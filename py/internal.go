@@ -276,6 +276,15 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		return res, err
 	}
 
+	// PEP 562: a module's module-level __getattr__ is consulted after the
+	// module's dictionary and its type did not provide the attribute. The
+	// module type's own attributes are resolved before it, matching
+	// CPython's module_getattro which uses generic attribute lookup before
+	// checking the dictionary's __getattr__.
+	if m, ok := self.(*Module); ok {
+		return m.moduleGetattr(key)
+	}
+
 	// And now only if not found call __getattr__
 	if I, ok := self.(I__getattr__); ok {
 		return I.M__getattr__(key)

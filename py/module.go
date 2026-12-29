@@ -232,6 +232,34 @@ func (m *Module) Call(name string, args Tuple, kwargs StringDict) (Object, error
 	return Call(attr, args, kwargs)
 }
 
+// moduleGetattr implements the PEP 562 module attribute fallback.
+//
+// GetAttrString calls it after the module's Globals dictionary and the
+// module type did not provide the attribute. If Globals contains a
+// "__getattr__" entry, it is called with the attribute name and its result
+// (or error) is returned; a non-callable entry raises the same TypeError
+// an ordinary call does. Without an entry the AttributeError matches
+// CPython 3.15's module_getattro: "module '<name>' has no attribute
+// '<name>'", dropping the quoted module name when __name__ is absent or
+// not a string (measured with python3.15 3.15.3).
+//
+// This is deliberately not an I__getattr__ implementation: GetAttrString
+// resolves reflected M__special__ Go methods before the instance
+// dictionary, so a Module.M__getattr__ would make `mod.__getattr__`
+// return a Go bound method instead of the module's own function in its
+// dictionary, unlike CPython.
+func (m *Module) moduleGetattr(name string) (Object, error) {
+	if hook, ok := m.Globals.Get("__getattr__"); ok {
+		return Call(hook, Tuple{String(name)}, StringDict{})
+	}
+	if nameObj, ok := m.Globals.Get("__name__"); ok {
+		if modname, ok := nameObj.(String); ok {
+			return nil, ExceptionNewf(AttributeError, "module '%s' has no attribute '%s'", string(modname), name)
+		}
+	}
+	return nil, ExceptionNewf(AttributeError, "module has no attribute '%s'", name)
+}
+
 // Interfaces
 var _ IGetDict = (*Module)(nil)
 

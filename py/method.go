@@ -85,6 +85,9 @@ const (
 	InternalMethodEval
 	InternalMethodExec
 	InternalMethodVars
+	// InternalMethodDir needs the calling frame for dir() with no argument,
+	// so it is dispatched in vm.callInternal like locals() and vars().
+	InternalMethodDir
 )
 
 var MethodType = NewType("method", "method object")

@@ -42,7 +42,7 @@ func init() {
 		py.MustNewMethod("copyright", builtin_copyright, 0, copyright_doc),
 		py.MustNewMethod("credits", builtin_credits, 0, credits_doc),
 		py.MustNewMethod("delattr", builtin_delattr, 0, delattr_doc),
-		// py.MustNewMethod("dir", builtin_dir, 0, dir_doc),
+		py.MustNewMethod("dir", py.InternalMethodDir, 0, dir_doc),
 		py.MustNewMethod("divmod", builtin_divmod, 0, divmod_doc),
 		py.MustNewMethod("eval", py.InternalMethodEval, 0, eval_doc),
 		py.MustNewMethod("exec", py.InternalMethodExec, 0, exec_doc),
@@ -620,12 +620,28 @@ func builtin_ord(self, obj py.Object) (py.Object, error) {
 	return nil, py.ExceptionNewf(py.TypeError, "ord() expected a character, but string of length %d found", size)
 }
 
+const dir_doc = `dir([object]) -> list of strings
+
+If called without an argument, return the names in the current scope.
+Else, return an alphabetized list of names comprising (some of) the
+attributes of the given object, and of attributes reachable from it.
+If the object supplies a method named __dir__, it will be used;
+otherwise the default dir() logic is used and returns:
+  for a module object: the module's attributes.
+  for a class object:  its attributes, and recursively the attributes
+    of its bases.
+  for any other object: its attributes, its class's attributes, and
+    recursively the attributes of its class's base classes.`
+
 const getattr_doc = `getattr(object, name[, default]) -> value
 
 Get a named attribute from an object; getattr(x, 'y') is equivalent to x.y.
 When a default argument is given, it is returned when the attribute doesn't
 exist; without it, an exception is raised in that case.`
 
+// builtin_getattr returns the named attribute, using the default only for an
+// AttributeError. CPython 3.15 propagates any other error a __getattr__ hook
+// raises, including the TypeError from a non-callable module __getattr__.
 func builtin_getattr(self py.Object, args py.Tuple) (py.Object, error) {
 	var v, result, dflt py.Object
 	var name py.Object
@@ -637,7 +653,7 @@ func builtin_getattr(self py.Object, args py.Tuple) (py.Object, error) {
 
 	result, err = py.GetAttr(v, name)
 	if err != nil {
-		if dflt == nil {
+		if dflt == nil || !py.IsException(py.AttributeError, err) {
 			return nil, err
 		}
 		result = dflt
@@ -650,6 +666,8 @@ const hasattr_doc = `hasattr(object, name) -> bool
 Return whether the object has an attribute with the given name.
 (This is done by calling getattr(object, name) and catching AttributeError.)`
 
+// builtin_hasattr reports whether the attribute can be read, propagating
+// every error except AttributeError as CPython 3.15 does.
 func builtin_hasattr(self py.Object, args py.Tuple) (py.Object, error) {
 	var v py.Object
 	var name py.Object
@@ -658,6 +676,9 @@ func builtin_hasattr(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, err
 	}
 	_, err = py.GetAttr(v, name)
+	if err != nil && !py.IsException(py.AttributeError, err) {
+		return nil, err
+	}
 	return py.NewBool(err == nil), nil
 }
 

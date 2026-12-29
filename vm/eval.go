@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
+	"sort"
 	"strings"
 
 	"github.com/go-python/gpython/py"
@@ -1631,6 +1632,21 @@ func callInternal(fn py.Object, args py.Tuple, kwargs py.StringDict, f *py.Frame
 				return attr, nil
 			default:
 				return nil, py.ExceptionNewf(py.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
+			}
+		case py.InternalMethodDir:
+			if kwargs.Len() > 0 {
+				return nil, py.ExceptionNewf(py.TypeError, "dir() takes no keyword arguments")
+			}
+			switch len(args) {
+			case 0:
+				f.FastToLocals()
+				names := f.Locals.Keys()
+				sort.Strings(names)
+				return py.NewListFromStrings(names), nil
+			case 1:
+				return py.Dir(args[0])
+			default:
+				return nil, py.ExceptionNewf(py.TypeError, "dir expected at most 1 argument, got %d", len(args))
 			}
 		default:
 			return nil, py.ExceptionNewf(py.SystemError, "Internal method %v not found", x)
