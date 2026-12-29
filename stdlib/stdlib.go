@@ -28,6 +28,12 @@ import (
 	_ "github.com/go-python/gpython/stdlib/sys"
 	_ "github.com/go-python/gpython/stdlib/tempfile"
 	_ "github.com/go-python/gpython/stdlib/time"
+
+	// The frozen importlib bootstrap. It registers itself with
+	// py.RegisterModule in its init() and is not imported by any other
+	// package, so without this blank import `import importlib` falls
+	// through to the filesystem search and fails with FileNotFoundError.
+	_ "github.com/go-python/gpython/importlib"
 )
 
 func init() {

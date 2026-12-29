@@ -241,6 +241,22 @@ func do_BINARY_POWER(vm *Vm, arg int32) error {
 	return vm.setTopAndCheckErr(py.Pow(a, b, py.None))
 }
 
+// Implements f_locals = TOS, and pops TOS.
+//
+// CPython 3.4 emits LOAD_FAST __locals__ ; STORE_LOCALS at the start of
+// every class body, so a code object compiled by CPython 3.4 needs this
+// handler. The frozen 3.4 importlib bootstrap contains such class bodies;
+// without it the VM raised SystemError: 'Illegal opcode' on
+// `import importlib`. gpython's own compiler never emits STORE_LOCALS.
+func do_STORE_LOCALS(vm *Vm, arg int32) error {
+	locals, ok := vm.POP().(py.StringDict)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "STORE_LOCALS expects a dict")
+	}
+	vm.frame.Locals = locals
+	return nil
+}
+
 // Implements TOS = TOS1 * TOS.
 func do_BINARY_MULTIPLY(vm *Vm, arg int32) error {
 	b := vm.POP()

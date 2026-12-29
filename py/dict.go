@@ -92,6 +92,59 @@ func init() {
 		}
 		return nil, ExceptionNewf(KeyError, "%v", args[0])
 	}, 0, "gets(key, default) -> If there is a val corresponding to key, return val, otherwise default")
+
+	// update takes a mapping, an iterable of key/value pairs, or keywords.
+	//
+	// Added in phase 1 because the frozen importlib bootstrap calls
+	// dict.update from _wrap() while the module body executes, so
+	// `import importlib` failed with "AttributeError: 'dict' has no
+	// attribute 'update'". dict.update is a phase 8 item; only the forms
+	// that bootstrap needs (a mapping and keywords) are implemented here
+	// and phase 8 completes the dict surface.
+	StringDictType.Dict["update"] = MustNewMethod("update", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
+		if len(args) > 1 {
+			return nil, ExceptionNewf(TypeError, "update expected at most 1 argument, got %d", len(args))
+		}
+		sMap := self.(StringDict)
+		if len(args) == 1 {
+			switch other := args[0].(type) {
+			case StringDict:
+				for k, v := range other {
+					sMap[k] = v
+				}
+			default:
+				seq, err := SequenceList(args[0])
+				if err != nil {
+					return nil, err
+				}
+				for i, item := range seq.Items {
+					pair, ok := item.(Tuple)
+					if !ok || len(pair) != 2 {
+						return nil, ExceptionNewf(ValueError, "dictionary update sequence element #%d has length %d; 2 is required", i, pairLength(item))
+					}
+					key, ok := pair[0].(String)
+					if !ok {
+						return nil, ExceptionNewf(TypeError, "cannot convert dictionary update sequence element #%d to a string key", i)
+					}
+					sMap[string(key)] = pair[1]
+				}
+			}
+		}
+		for k, v := range kwargs {
+			sMap[k] = v
+		}
+		return None, nil
+	}, 0, "D.update([E, ]**F) -> None.  Update D from dict/iterable E and F.")
+}
+
+// pairLength reports the length of a key/value pair for the dict.update error
+// message. It is 2 for a pair and the tuple length otherwise, and 0 for a
+// non-sequence.
+func pairLength(item Object) int {
+	if pair, ok := item.(Tuple); ok {
+		return len(pair)
+	}
+	return 0
 }
 
 // String to object dictionary
@@ -106,19 +159,30 @@ func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	}
 	out := NewStringDict()
 	if len(args) == 1 {
-		arg := args[0]
-		seq, err := SequenceList(arg)
-		if err != nil {
-			return nil, err
-		}
-		for _, i := range seq.Items {
-			switch z := i.(type) {
-			case Tuple:
-				if zStr, ok := z[0].(String); ok {
-					out[string(zStr)] = z[1]
+		// dict(mapping) copies the mapping. This used to run every
+		// argument through SequenceList and fail with "TypeError:
+		// 'non-tuple sequence'" for a dict argument, although dictDoc
+		// documents `dict(mapping)`; found by the phase 1 test
+		// py/tests/dict_update.py (`dict(d)`).
+		if mapping, ok := args[0].(StringDict); ok {
+			for k, v := range mapping {
+				out[k] = v
+			}
+		} else {
+			arg := args[0]
+			seq, err := SequenceList(arg)
+			if err != nil {
+				return nil, err
+			}
+			for _, i := range seq.Items {
+				switch z := i.(type) {
+				case Tuple:
+					if zStr, ok := z[0].(String); ok {
+						out[string(zStr)] = z[1]
+					}
+				default:
+					return nil, ExceptionNewf(TypeError, "non-tuple sequence")
 				}
-			default:
-				return nil, ExceptionNewf(TypeError, "non-tuple sequence")
 			}
 		}
 	}

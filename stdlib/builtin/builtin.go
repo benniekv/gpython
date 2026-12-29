@@ -476,7 +476,21 @@ func builtin___build_class__(self py.Object, args py.Tuple, kwargs py.StringDict
 	}
 	// fmt.Printf("Calling %v with %v and %v\n", fn.Name, fn.Globals, ns)
 	// fmt.Printf("Code = %#v\n", fn.Code)
-	cell, err = fn.Context.RunCode(fn.Code, fn.Globals, ns, fn.Closure)
+	//
+	// The class body is normally a function of no arguments that writes its
+	// names into the namespace through the frame's locals (gpython's own
+	// compiler). A class body compiled by CPython, such as the bytecode in
+	// the frozen 3.4 importlib bootstrap, instead declares one implicit
+	// parameter named __locals__ and expects the namespace as that
+	// argument. RunCode passes no arguments and would fail with "missing 1
+	// required positional argument: '__locals__'", so the CPython shape is
+	// called through CallInLocals with the namespace as both the frame
+	// locals and the single argument.
+	if fn.Code.Argcount == 1 && len(fn.Code.Varnames) > 0 && fn.Code.Varnames[0] == "__locals__" {
+		cell, err = fn.CallInLocals(ns, py.Tuple{py.Object(ns)}, nil)
+	} else {
+		cell, err = fn.Context.RunCode(fn.Code, fn.Globals, ns, fn.Closure)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -975,10 +989,21 @@ func isinstance(obj py.Object, classOrTuple py.Object) (py.Bool, error) {
 		}
 		return false, nil
 	default:
-		if classOrTuple.Type().ObjectType != py.TypeType {
+		// arg 2 must be a type or a tuple of types. This used to read
+		// `classOrTuple.Type().ObjectType != py.TypeType`, which only
+		// rejected a list because a Go type's ObjectType was set to its
+		// BASE rather than to its metatype; once NewTypeFlags set the
+		// metatype that check stopped rejecting `isinstance(1, [A])`
+		// (found by the phase 1 smoke test through builtin.py line 230).
+		// Ask the value itself instead.
+		class, ok := classOrTuple.(*py.Type)
+		if !ok {
 			return false, py.ExceptionNewf(py.TypeError, "isinstance() arg 2 must be a type or tuple of types")
 		}
-		return obj.Type() == classOrTuple, nil
+		if obj.Type().IsSubtype(class) {
+			return true, nil
+		}
+		return false, nil
 	}
 }
 

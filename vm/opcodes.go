@@ -46,13 +46,21 @@ const (
 	STORE_SUBSCR   OpCode = 60
 	DELETE_SUBSCR  OpCode = 61
 
-	BINARY_LSHIFT    OpCode = 62
-	BINARY_RSHIFT    OpCode = 63
-	BINARY_AND       OpCode = 64
-	BINARY_XOR       OpCode = 65
-	BINARY_OR        OpCode = 66
-	INPLACE_POWER    OpCode = 67
-	GET_ITER         OpCode = 68
+	BINARY_LSHIFT OpCode = 62
+	BINARY_RSHIFT OpCode = 63
+	BINARY_AND    OpCode = 64
+	BINARY_XOR    OpCode = 65
+	BINARY_OR     OpCode = 66
+	INPLACE_POWER OpCode = 67
+	GET_ITER      OpCode = 68
+	// STORE_LOCALS is opcode 69 in CPython 3.4's opcode table ("store TOS
+	// in f_locals"). gpython's own compiler never emits it because a
+	// gpython class body writes into the frame locals directly, but a class
+	// body compiled by CPython 3.4 begins LOAD_FAST __locals__ ;
+	// STORE_LOCALS and the frozen 3.4 importlib bootstrap is such a code
+	// object. Without the handler the VM fell through to do_ILLEGAL and
+	// `import importlib` failed with SystemError: 'Illegal opcode'.
+	STORE_LOCALS     OpCode = 69
 	PRINT_EXPR       OpCode = 70
 	LOAD_BUILD_CLASS OpCode = 71
 	YIELD_FROM       OpCode = 72

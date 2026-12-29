@@ -91,6 +91,25 @@ func (f *Function) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 	return result, nil
 }
 
+// CallInLocals calls the function with locals as its frame's locals mapping
+// and args as its positional arguments.
+//
+// It exists for class bodies. CPython compiles a class body to a code object
+// with one implicit parameter named __locals__, and __build_class__ runs it
+// with the class namespace as both the frame's locals and that argument.
+// gpython's own compiler emits a class body with no arguments and passes the
+// namespace as the frame locals only. A code object that came from CPython
+// bytecode (the frozen 3.4 importlib bootstrap, phase 1) carries the CPython
+// convention and fails with "missing 1 required positional argument:
+// '__locals__'" unless it is called this way. See builtin___build_class__.
+func (f *Function) CallInLocals(locals StringDict, args Tuple, kwargs StringDict) (Object, error) {
+	result, err := VmEvalCode(f.Context, f.Code, f.Globals, locals, args, kwargs, f.Defaults, f.KwDefaults, f.Closure)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // Read a function from a class which makes a bound method
 func (f *Function) M__get__(instance, owner Object) (Object, error) {
 	if instance != None {

@@ -297,7 +297,23 @@ func (t *Type) NewTypeFlags(Name string, Doc string, New NewFunc, Init InitFunc,
 	}
 	// FIXME inherit more stuff
 	tt := &Type{
-		ObjectType: t,
+		// The type of a type object is its METATYPE. For a type written in
+		// Go that is always TypeType: gpython has no Go-defined metaclass.
+		// Setting this to t (the base) made `type(RuntimeError)` report
+		// `Exception`, so a Python class that derived from an exception was
+		// built with ExceptionType as its metaclass and came out as an
+		// Exception INSTANCE: `class E(RuntimeError): pass` bound E to an
+		// Exception object and `E()` then raised
+		// "TypeError: 'Exception' object is not callable". The frozen
+		// importlib bootstrap hit this in its first class definition. Found
+		// by the phase 1 smoke test (`import importlib`); a regression test
+		// belongs in py/type_test.go.
+		//
+		// It must be TypeType and not t.ObjectType: package-level Go types
+		// such as IntType are built while the package variables are still
+		// initialising, before the init() that sets TypeType.ObjectType, so
+		// reading t.ObjectType here yields nil.
+		ObjectType: TypeType,
 		Name:       Name,
 		Doc:        Doc,
 		New:        New,
