@@ -80,7 +80,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `import importlib` | fails: `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-29 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
-| Type methods | 127 missing: str 35, bytes 41, set 16, int 11, list 8, dict 7, float 7, tuple 2 | `05-code-gap-analysis.md` Gap 3 |
+| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; bytes 41, set 16, int 11, list 8, dict 7, float 7, tuple 2 remain (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
@@ -120,7 +120,7 @@ D must be done, and the language features its modules need must be present.
 |---|---|---|---|
 | 3 | Exception types (Gap 4, exception half) | 2 | Done |
 | 4 | Builtin names (Gap 4, builtin half) | 3 | Done |
-| 5 | str methods (Gap 3) | 2 | Not started |
+| 5 | str methods (Gap 3) | 2 | Done |
 | 6 | bytes methods (Gap 3) | 2 | Not started |
 | 7 | int and float methods (Gap 3) | 2 | Not started |
 | 8 | list, tuple and dict methods (Gap 3) | 2 | Not started |
@@ -408,6 +408,21 @@ generated from CPython 3.15.2.
 - Exit: `dir(str)` on CPython 3.15.2 minus the gpython `str` methods is
   empty; every method has a test against the CPython output.
 - Spec: `05-code-gap-analysis.md` Gap 3.
+- State: done in 620761d (code) and 2c5fa3c (tests). All 47 public str
+  methods of CPython 3.15 exist (12 pre-existing, 35 added);
+  `TestStringMethodSurface` asserts the surface. The predicate and casing
+  tables are generated from CPython 3.15.3 into
+  `py/string_unicode_tables.go` because Go's unicode package differs on full
+  case folding, digit-only, CJK numeric and XID code points.
+- Recorded deviations: `encode` handles UTF-8, ASCII and latin-1 only and
+  raises LookupError for other encodings (codec registry is phase 53);
+  `maketrans` returns a code-point indexed sequence, not a dict with integer
+  keys, because StringDict keys are strings (phase 8); `format`/`format_map`
+  implement the field syntax and mini-language and raise NotImplementedError
+  for nested format specs and custom `__format__`.
+- Gates: `make difftest` 46 files, 39 pass on both, 0 disagreements;
+  `make test` keeps only the two known failures; the 120-line probe that
+  exercises every new method is byte-identical under both interpreters.
 
 ### Phase 6 - bytes methods (Gap 3)
 
