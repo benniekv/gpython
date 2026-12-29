@@ -42,8 +42,14 @@
 //     and the warnings module are not implemented in gpython yet.
 //   - The ImportWarning for an empty sys.meta_path and the warning for a
 //     child attribute that cannot be set on its parent are not emitted.
-//   - The stdlib-shadowing variants of the IMPORT_FROM ImportError (which
-//     need sys.stdlib_module_names) are not implemented.
+//   - The standard-library-shadowing variant of the IMPORT_FROM ImportError
+//     is not implemented: CPython gates it on sys.stdlib_module_names, which
+//     gpython does not define (phase 14 recorded this); the non-stdlib
+//     "consider renaming" variant also depends on CPython's
+//     _PyModule_IsPossiblyShadowing check and is not implemented. The three
+//     ordinary error shapes (unknown location, partially initialized, and
+//     fully initialized with an origin) match CPython 3.15 character for
+//     character.
 //   - fromlist is converted eagerly by BuiltinImport, so a non-iterable
 //     fromlist raises TypeError even for a non-package module, where
 //     CPython 3.15's C builtin only iterates it for a package. This keeps
@@ -722,7 +728,13 @@ func sysModulesNotExplicitNone(ctx Context, name string) bool {
 // It tries getattr(module, name) first, then falls back to
 // sys.modules[module.__name__ + "." + name] (the circular relative import
 // fix), and finally raises ImportError with CPython 3.15's state-dependent
-// message and the .name and .path attributes.
+// message and the .name, .path and .name_from attributes.
+//
+// The fallback uses the sys.modules entry as it is, including None and
+// non-module values, matching CPython 3.15's PyImport_GetModule; a missing
+// entry proceeds to the ImportError. A missing or non-string __name__ skips
+// the fallback and reports "<unknown module name>". A non-AttributeError
+// raised while reading __name__ is propagated.
 func ImportFrom(ctx Context, module Object, name string) (Object, error) {
 	value, err := GetAttrString(module, name)
 	if err == nil {
@@ -731,10 +743,13 @@ func ImportFrom(ctx Context, module Object, name string) (Object, error) {
 	if !IsException(AttributeError, err) {
 		return nil, err
 	}
-	modName, hasModName := objectModuleName(module)
+	modName, hasModName, err := objectModuleName(module)
+	if err != nil {
+		return nil, err
+	}
 	if hasModName {
 		fullName := modName + "." + name
-		if obj, ok := ctx.Store().lookupSysModule(fullName); ok && !isNoneObject(obj) {
+		if obj, ok := ctx.Store().lookupSysModule(fullName); ok {
 			return obj, nil
 		}
 	}
@@ -743,24 +758,39 @@ func ImportFrom(ctx Context, module Object, name string) (Object, error) {
 
 // importFromError builds CPython 3.15's IMPORT_FROM ImportError for module.
 //
-// The origin text is the module's __file__ when it is a string, otherwise
-// the spec's origin when the spec has_location (has a file location), and
-// "unknown location" (or no parenthesised part while initializing) when
-// neither is available. This reproduces python3.15 3.15.3's measured texts
-// for a builtin (unknown location), a file module (the path) and an
-// initializing module ("partially initialized module ... (most likely due
-// to a circular import) (path)").
+// The message follows ceval.c's _PyEval_ImportFrom: an absent __spec__
+// gives "(unknown location)" without consulting __file__; a spec with
+// has_location true and a string origin supplies the origin; otherwise a
+// gpython module's __file__ is the origin when present. An initializing
+// module produces the "partially initialized module ... (most likely due
+// to a circular import)" text with the origin in parentheses when known.
+// The ImportError carries CPython 3.15's .name (the module name, or None
+// when unknown), .path (the origin, or None) and .name_from (the attribute
+// name).
+//
+// Deviation from CPython 3.15: the two "consider renaming" shadowing
+// variants are not emitted (see the file comment); the standard-library
+// variant needs sys.stdlib_module_names, which does not exist in gpython,
+// and the non-stdlib variant needs _PyModule_IsPossiblyShadowing, which is
+// not implemented.
 func importFromError(module Object, attr, modName string, hasModName bool) error {
-	origin, hasOrigin := moduleOrigin(module)
+	origin, hasOrigin, specAbsent, err := importFromErrorOrigin(module)
+	if err != nil {
+		return err
+	}
 	initializing := moduleIsInitializing(module)
 	quotedAttr := reprName(attr)
 	displayName := modName
 	if !hasModName {
-		displayName = "<unknown>"
+		displayName = "<unknown module name>"
 	}
 	quotedMod := reprName(displayName)
 	var msg string
-	if initializing {
+	if specAbsent {
+		// _PyEval_ImportFrom's spec == NULL path goes straight to the
+		// unknown-location message.
+		msg = "cannot import name " + quotedAttr + " from " + quotedMod + " (unknown location)"
+	} else if initializing {
 		if hasOrigin {
 			msg = "cannot import name " + quotedAttr +
 				" from partially initialized module " + quotedMod +
@@ -786,53 +816,59 @@ func importFromError(module Object, attr, modName string, hasModName bool) error
 	} else {
 		e.Dict.Set("path", None)
 	}
+	e.Dict.Set("name_from", String(attr))
 	return e
 }
 
-// moduleOrigin returns the origin text used by the IMPORT_FROM error.
-func moduleOrigin(module Object) (string, bool) {
-	if fileObj, err := GetAttrString(module, "__file__"); err == nil {
-		if s, ok := fileObj.(String); ok {
-			return string(s), true
-		}
-	} else if !IsException(AttributeError, err) {
-		return "", false
-	}
+// importFromErrorOrigin returns the origin text used by the IMPORT_FROM
+// error, whether one exists, whether __spec__ was absent, and any error from
+// the attribute lookups.
+//
+// The order follows CPython 3.15's _PyEval_ImportFrom: an absent __spec__
+// returns specAbsent with no origin; otherwise _PyModuleSpec_GetFileOrigin
+// uses spec.origin only when spec.has_location is true and origin is a
+// string; if that yields no origin, a *Module falls back to its __file__
+// string (PyModule_Check plus PyModule_GetFilenameObject). A non-module
+// object never uses a __file__ fallback, matching CPython.
+func importFromErrorOrigin(module Object) (origin string, hasOrigin, specAbsent bool, err error) {
 	specObj, err := GetAttrString(module, "__spec__")
 	if err != nil {
 		if IsException(AttributeError, err) {
-			return "", false
+			return "", false, true, nil
 		}
-		return "", false
+		return "", false, false, err
 	}
-	if isNoneObject(specObj) {
-		return "", false
-	}
-	if spec, ok := specObj.(*ModuleSpec); ok {
-		if spec.SetFileattr && !isNoneObject(spec.Origin) {
-			if s, ok := spec.Origin.(String); ok {
-				return string(s), true
+	if !isNoneObject(specObj) {
+		hasLocation, locErr := GetAttrString(specObj, "has_location")
+		if locErr == nil {
+			located, truthErr := ObjectIsTrue(hasLocation)
+			if truthErr != nil {
+				return "", false, false, truthErr
 			}
+			if located {
+				originObj, originErr := GetAttrString(specObj, "origin")
+				if originErr == nil {
+					if s, ok := originObj.(String); ok {
+						return string(s), true, false, nil
+					}
+				} else if !IsException(AttributeError, originErr) {
+					return "", false, false, originErr
+				}
+			}
+		} else if !IsException(AttributeError, locErr) {
+			return "", false, false, locErr
 		}
-		return "", false
 	}
-	// A Python-level spec: use origin only when has_location is true.
-	locObj, err := GetAttrString(specObj, "has_location")
-	if err != nil {
-		return "", false
+	if _, isModule := module.(*Module); isModule {
+		if fileObj, fileErr := GetAttrString(module, "__file__"); fileErr == nil {
+			if s, ok := fileObj.(String); ok {
+				return string(s), true, false, nil
+			}
+		} else if !IsException(AttributeError, fileErr) {
+			return "", false, false, fileErr
+		}
 	}
-	loc, err := ObjectIsTrue(locObj)
-	if err != nil || !loc {
-		return "", false
-	}
-	originObj, err := GetAttrString(specObj, "origin")
-	if err != nil || isNoneObject(originObj) {
-		return "", false
-	}
-	if s, ok := originObj.(String); ok {
-		return string(s), true
-	}
-	return "", false
+	return "", false, false, nil
 }
 
 // moduleIsInitializing reports whether module.__spec__._initializing is true.
@@ -894,16 +930,23 @@ func moduleNameOf(module *Module) (string, bool) {
 }
 
 // objectModuleName reads __name__ from an arbitrary module object.
-func objectModuleName(module Object) (string, bool) {
+//
+// A missing __name__ or a non-string __name__ returns hasName false; a
+// non-AttributeError raised by the lookup is returned so ImportFrom can
+// propagate it, matching CPython 3.15's PyObject_GetOptionalAttr call.
+func objectModuleName(module Object) (name string, hasName bool, err error) {
 	obj, err := GetAttrString(module, "__name__")
 	if err != nil {
-		return "", false
+		if IsException(AttributeError, err) {
+			return "", false, nil
+		}
+		return "", false, err
 	}
 	s, ok := obj.(String)
 	if !ok {
-		return "", false
+		return "", false, nil
 	}
-	return string(s), true
+	return string(s), true, nil
 }
 
 // importErrorName extracts the .name attribute from an import exception

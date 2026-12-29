@@ -604,9 +604,10 @@ func (e *Exception) M__getattr__(name string) (Object, error) {
 	if value, ok := e.Dict.Get(name); ok {
 		return value, nil
 	}
-	// CPython's ImportError initialises name and path to None, so reading
-	// them on a plain ImportError() succeeds.
-	if e.Base != nil && e.Base.IsSubtype(ImportError) && (name == "name" || name == "path") {
+	// CPython's ImportError initialises name, path and name_from to None,
+	// so reading them on a plain ImportError() succeeds.
+	if e.Base != nil && e.Base.IsSubtype(ImportError) &&
+		(name == "name" || name == "path" || name == "name_from") {
 		return None, nil
 	}
 	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", e.Base.Name, name)

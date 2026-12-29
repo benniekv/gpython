@@ -102,7 +102,14 @@ const (
 	BUILD_MAP   OpCode = 105 // Always zero for now
 	LOAD_ATTR   OpCode = 106 // Index in name list
 	COMPARE_OP  OpCode = 107 // Comparison operator
-	IMPORT_NAME OpCode = 108 // Index in name list
+	// IMPORT_NAME's opcode number is gpython's 3.4-era 108, NOT CPython
+	// 3.15's 72: gpython's bytecode is a different instruction set and
+	// keeps the 3.4 opcode numbers (IMPORT_FROM 109, IMPORT_STAR 84;
+	// CPython 3.15 has no IMPORT_STAR, using CALL_INTRINSIC_1 with
+	// INTRINSIC_IMPORT_STAR instead). The ARGUMENT of IMPORT_NAME uses
+	// CPython 3.15's packed shape: bits 2 and up index co_names and the
+	// low two bits are the import mode, encoded with ImportNameArg.
+	IMPORT_NAME OpCode = 108 // (co_names index << 2) | import mode
 	IMPORT_FROM OpCode = 109 // Index in name list
 
 	JUMP_FORWARD         OpCode = 110 // Number of bytes to skip
@@ -172,4 +179,41 @@ const (
 // If op has an argument
 func (op OpCode) HAS_ARG() bool {
 	return op >= HAVE_ARGUMENT
+}
+
+// Import modes packed into the low two bits of IMPORT_NAME's argument,
+// matching CPython 3.15's bytecodes.c handler. Modes 0 and 2 are the only
+// ones gpython's compiler emits; mode 1 belongs to the `lazy import`
+// syntax (phase 32) and the lazy runtime (phase 15).
+const (
+	// ImportModeEager is a plain module-scope import (mode 0).
+	ImportModeEager uint32 = 0
+	// ImportModeLazy is a PEP 810 lazy import (mode 1). gpython's
+	// compiler does not emit it yet.
+	ImportModeLazy uint32 = 1
+	// ImportModeForcedEager is a forced eager import (mode 2): inside
+	// non-module scope, inside try/except/finally, or from a import *.
+	ImportModeForcedEager uint32 = 2
+	// ImportModeReserved is the reserved fourth encoding (mode 3); the
+	// compiler never emits it.
+	ImportModeReserved uint32 = 3
+)
+
+// ImportNameArg packs a co_names index and an import mode into the
+// IMPORT_NAME opcode's argument the way CPython 3.15 does: the name index
+// shifts left two bits and the mode occupies the low two bits.
+func ImportNameArg(nameIndex, mode uint32) uint32 {
+	return (nameIndex << 2) | (mode & 0x03)
+}
+
+// ImportNameIndex extracts the co_names index from a packed IMPORT_NAME
+// opcode argument.
+func ImportNameIndex(oparg int32) int32 {
+	return oparg >> 2
+}
+
+// ImportNameMode extracts the import mode from a packed IMPORT_NAME opcode
+// argument.
+func ImportNameMode(oparg int32) uint32 {
+	return uint32(oparg & 0x03)
 }

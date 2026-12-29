@@ -660,41 +660,142 @@ func do_YIELD_VALUE(vm *Vm, arg int32) error {
 // Loads all symbols not starting with '_' directly from the module
 // TOS to the local namespace. The module is popped after loading all
 // names. This opcode implements from module import *.
+//
+// gpython keeps the 3.4 IMPORT_STAR opcode (84) because its bytecode is not
+// CPython 3.15's: CPython 3.15 has no IMPORT_STAR opcode and emits
+// CALL_INTRINSIC_1 with INTRINSIC_IMPORT_STAR followed by POP_TOP instead.
+// The behaviour below follows CPython 3.15's import_all_from intrinsic,
+// including the __all__/__dict__ rules and the exact TypeError,
+// AttributeError and ImportError texts; a module without __all__ falls back
+// to its Globals dictionary and copies the names that do not start with '_'.
 func do_IMPORT_STAR(vm *Vm, arg int32) error {
 	vm.frame.FastToLocals()
 	from := vm.POP()
-	module := from.(*py.Module)
-	if all, ok := module.Globals.Get("__all__"); ok {
-		var loopErr error
-		iterErr := py.Iterate(all, func(item py.Object) bool {
-			name, err := py.AttributeName(item)
-			if err != nil {
-				loopErr = err
-				return true
-			}
-			value, err := py.GetAttrString(module, name)
-			if err != nil {
-				loopErr = err
-				return true
-			}
-			vm.frame.Locals.Set(name, value)
-			return false
-		})
-		if iterErr != nil {
-			return iterErr
-		}
-		if loopErr != nil {
-			return loopErr
-		}
-	} else {
-		for _, item := range module.Globals.Items() {
-			if !strings.HasPrefix(item.Key, "_") {
-				vm.frame.Locals.Set(item.Key, item.Value)
-			}
-		}
+	if err := importAllFrom(vm, from); err != nil {
+		return err
 	}
 	vm.frame.LocalsToFast(false)
 	return nil
+}
+
+// importAllFrom implements CPython 3.15's import_all_from intrinsic for an
+// IMPORT_STAR into the frame locals.
+//
+// It reads __all__ through the normal attribute lookup (so a PEP 562
+// module-level __getattr__ is consulted); without __all__ it reads
+// __dict__ (gpython modules use their Globals dictionary because a module
+// has no exposed __dict__ attribute yet, a phase 11 deviation), skips names
+// starting with '_', and copies each name with GetAttrString. Names are
+// enumerated with sequence indexing like CPython's PySequence_GetItem, not
+// with Iterate, so a non-sequence __all__ raises the same TypeError.
+//
+// Deviation from CPython 3.15: gpython's error texts for a non-indexable
+// __all__ come from GetItem ("'NoneType' object is not subscriptable")
+// rather than CPython's "'NoneType' object does not support indexing".
+func importAllFrom(vm *Vm, from py.Object) error {
+	var allObj py.Object
+	all, err := py.GetAttrString(from, "__all__")
+	if err != nil {
+		if !py.IsException(py.AttributeError, err) {
+			return err
+		}
+	} else {
+		allObj = all
+	}
+	skipUnderscores := false
+	namesObj := allObj
+	if allObj == nil {
+		var dict py.Object
+		if m, ok := from.(*py.Module); ok {
+			// A gpython module has no __dict__ attribute yet (phase 11),
+			// so its Globals dictionary stands in for CPython's
+			// PyObject_GetOptionalAttr(v, "__dict__") result.
+			dict = m.Globals
+		} else {
+			dict, err = py.GetAttrString(from, "__dict__")
+			if err != nil {
+				if py.IsException(py.AttributeError, err) {
+					return py.ExceptionNewf(py.ImportError,
+						"%s", "from-import-* object has no __dict__ and no __all__")
+				}
+				return err
+			}
+		}
+		keys, err := mappingKeys(dict)
+		if err != nil {
+			return err
+		}
+		// A Tuple is indexable like CPython's PyMapping_Keys list result.
+		namesObj = py.Tuple(keys)
+		skipUnderscores = true
+	}
+	for pos := 0; ; pos++ {
+		nameObj, err := py.GetItem(namesObj, py.Int(pos))
+		if err != nil {
+			if py.IsException(py.IndexError, err) {
+				// CPython stops iteration when PySequence_GetItem raises
+				// IndexError and clears it.
+				break
+			}
+			return err
+		}
+		nameStr, ok := nameObj.(py.String)
+		if !ok {
+			modNameObj, err := py.GetAttrString(from, "__name__")
+			if err != nil {
+				return err
+			}
+			modName, ok := modNameObj.(py.String)
+			if !ok {
+				return py.ExceptionNewf(py.TypeError,
+					"module __name__ must be a string, not %s", modNameObj.Type().Name)
+			}
+			kind, source := "Item", "__all__"
+			if skipUnderscores {
+				kind, source = "Key", "__dict__"
+			}
+			return py.ExceptionNewf(py.TypeError,
+				"%s in %s.%s must be str, not %s",
+				kind, string(modName), source, nameObj.Type().Name)
+		}
+		if skipUnderscores && strings.HasPrefix(string(nameStr), "_") {
+			continue
+		}
+		value, err := py.GetAttrString(from, string(nameStr))
+		if err != nil {
+			return err
+		}
+		vm.frame.Locals.Set(string(nameStr), value)
+	}
+	return nil
+}
+
+// mappingKeys returns the string keys of a mapping for IMPORT_STAR's
+// __dict__ fallback: a gpython StringDict yields its insertion-ordered keys,
+// and any other mapping is asked for keys() and converted to a sequence.
+// This matches CPython 3.15's PyMapping_Keys.
+func mappingKeys(mapping py.Object) ([]py.Object, error) {
+	if dict, ok := mapping.(py.StringDict); ok {
+		keys := dict.Keys()
+		out := make([]py.Object, len(keys))
+		for i, key := range keys {
+			out[i] = py.String(key)
+		}
+		return out, nil
+	}
+	keysMethod, err := py.GetAttrString(mapping, "keys")
+	if err != nil {
+		return nil, err
+	}
+	res, err := py.Call(keysMethod, py.Tuple{}, py.StringDict{})
+	if err != nil {
+		return nil, err
+	}
+	seq, err := py.SequenceTuple(res)
+	if err != nil {
+		return nil, err
+	}
+	return []py.Object(seq), nil
 }
 
 // Removes one block from the block stack. Per frame, there is a stack
@@ -1091,13 +1192,32 @@ func do_COMPARE_OP(vm *Vm, opname int32) error {
 	return nil
 }
 
-// Imports the module co_names[namei]. TOS and TOS1 are popped and
-// provide the fromlist and level arguments of __import__( ). The
-// module object is pushed onto the stack. The current namespace is
-// not affected: for a proper import statement, a subsequent
-// STORE_FAST instruction modifies the namespace.
+// Imports the module co_names[ImportNameIndex(namei)]. TOS and TOS1 are
+// popped and provide the fromlist and level arguments of __import__( ). The
+// module object is pushed onto the stack. The current namespace is not
+// affected: for a proper import statement, a subsequent STORE_FAST
+// instruction modifies the namespace.
+//
+// namei is CPython 3.15's packed IMPORT_NAME argument: bits 2 and up are
+// the co_names index and the low two bits are the import mode (see
+// vm/opcodes.go). Modes 0 (eager) and 2 (forced eager) are the only modes
+// gpython's compiler emits; both import eagerly. Mode 3 is reserved and
+// also runs eagerly.
+//
+// FIXME(phase 15): mode 1 (PEP 810 lazy import) must go through the lazy
+// import protocol once the LazyImport runtime exists. Until then mode 1 is
+// treated as eager, like modes 0, 2 and 3. The `lazy` keyword syntax that
+// would make the compiler emit mode 1 is phase 32.
+//
+// The frozen CPython 3.4 importlib bootstrap is the only old bytecode
+// gpython executes; its sole IMPORT_NAME instruction has argument 0
+// (name index 0, mode 0), which decodes identically under the packed shape.
 func do_IMPORT_NAME(vm *Vm, namei int32) error {
-	name := py.String(vm.frame.Code.Names[namei])
+	nameIndex := ImportNameIndex(namei)
+	// Decode the mode as well: every mode is eager until phase 15, so it is
+	// read here for completeness and to keep the bit layout in one place.
+	_ = ImportNameMode(namei)
+	name := py.String(vm.frame.Code.Names[nameIndex])
 	__import__, ok := vm.frame.Builtins.Get("__import__")
 	if !ok {
 		return py.ExceptionNewf(py.ImportError, "__import__ not found")

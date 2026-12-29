@@ -896,10 +896,13 @@ func (c *compiler) tryExcept(node *ast.Try) {
 		c.Label(except)
 	}
 	c.Op(vm.END_FINALLY)
+	c.loops.Pop()
+	// The else clause is not an exception handler, so the exceptLoop is
+	// popped before it: CPython 3.15's _PyCompile_InExceptionHandler is
+	// false in else and an import there uses mode 0.
 	c.Label(orelse)
 	c.Stmts(node.Orelse)
 	c.Label(end)
-	c.loops.Pop()
 }
 
 // Compile a try statement
@@ -929,22 +932,70 @@ func (c *compiler) importAs(name ast.Identifier, asname ast.Identifier) {
 	c.NameOp(string(asname), ast.Store)
 }
 
-/*
-The Import node stores a module name like a.b.c as a single
+// inExceptionHandler reports whether the compiler is inside a try, except
+// or finally block, matching CPython 3.15's _PyCompile_InExceptionHandler
+// for gpython's loop stack: exceptLoop covers the try body and handler
+// bodies, finallyTryLoop the try body of a try/finally, and finallyEndLoop
+// the finally body.
+func (c *compiler) inExceptionHandler() bool {
+	for _, l := range c.loops {
+		switch l.Type {
+		case exceptLoop, finallyTryLoop, finallyEndLoop:
+			return true
+		}
+	}
+	return false
+}
 
-	string.  This is convenient for all cases except
-	  import a.b.c as d
-	where we need to parse that string to extract the individual
-	module names.
-	XXX Perhaps change the representation to make this case simpler?
-*/
+// importNameMode returns the IMPORT_NAME mode bits for the current compiler
+// position, following CPython 3.15's codegen_import and codegen_from_import:
+// a plain module-scope import uses mode 0 (eager) and an import inside a
+// try/except/finally block, outside module scope (class, function, lambda,
+// comprehension) or `from a import *` uses mode 2 (forced eager).
+//
+// Deviation from CPython 3.15: CPython duplicates a try/finally body for
+// the normal and exceptional paths, so its normal copy uses mode 0 and its
+// exception copy mode 2; gpython emits the finally body once (tryFinally),
+// so it uses mode 2 there.
+//
+// FIXME(phase 32): PEP 810 lazy imports choose mode 1 (and reject `lazy
+// from a import *` with "cannot lazy import *") once the `lazy` keyword
+// grammar and AST is_lazy fields exist; gpython emits only modes 0 and 2.
+func (c *compiler) importNameMode(forceEager bool) uint32 {
+	if forceEager || c.inExceptionHandler() || c.scopeType != compilerScopeModule {
+		return vm.ImportModeForcedEager
+	}
+	return vm.ImportModeEager
+}
+
+// emitImportName emits IMPORT_NAME for name with the packed CPython 3.15
+// argument shape: the co_names index in the high bits and the mode in the
+// low two bits. gpython's opcode number is 108 (3.4 numbering), not
+// CPython 3.15's 72; see vm/opcodes.go.
+//
+// Note for the compile golden data: compile/compile_data_test.go records
+// CPython 3.4 bytecode, where IMPORT_NAME's argument was the bare co_names
+// index. With the packed 3.15 argument the golden data now differs for
+// "import mod1, mod2, mod3", "import mod as pod, mod2 as pod2" and
+// "from mod1.mod2.mod3 import *" (mode 2 forces an argument of 2 even at
+// name index 0). The golden data is generated from CPython, not gpython,
+// so it must be updated by a separate test-only commit from the oracle
+// rather than regenerated here.
+func (c *compiler) emitImportName(name ast.Identifier, mode uint32) {
+	nameIndex := c.Name(name)
+	c.OpArg(vm.IMPORT_NAME, vm.ImportNameArg(nameIndex, mode))
+}
+
+// import_ compiles an Import node: level 0 and fromlist None are loaded,
+// then IMPORT_NAME with the packed name-index-plus-mode argument, then the
+// alias is bound (importAs for the as form, otherwise the top-level name).
 func (c *compiler) import_(node *ast.Import) {
 	//n = asdl_seq_LEN(s.v.Import.names);
 
 	for _, alias := range node.Names {
 		c.LoadConst(py.Int(0))
 		c.LoadConst(py.None)
-		c.OpName(vm.IMPORT_NAME, alias.Name)
+		c.emitImportName(alias.Name, c.importNameMode(false))
 
 		if alias.AsName != "" {
 			c.importAs(alias.Name, alias.AsName)
@@ -959,6 +1010,10 @@ func (c *compiler) import_(node *ast.Import) {
 	}
 }
 
+// importFrom compiles an ImportFrom node: the relative level and the fromlist
+// tuple are loaded, then IMPORT_NAME with the packed argument, then each
+// alias via IMPORT_FROM (or IMPORT_STAR for the star form), then POP_TOP to
+// remove the imported module. Note that `from a import *` forces mode 2.
 func (c *compiler) importFrom(node *ast.ImportFrom) {
 	names := make(py.Tuple, len(node.Names))
 
@@ -971,9 +1026,10 @@ func (c *compiler) importFrom(node *ast.ImportFrom) {
 	// 	return compiler_error(c, "from __future__ imports must occur at the beginning of the file")
 	// }
 
+	star := len(node.Names) > 0 && len(node.Names[0].Name) > 0 && node.Names[0].Name[0] == '*'
 	c.LoadConst(py.Int(node.Level))
 	c.LoadConst(names)
-	c.OpName(vm.IMPORT_NAME, node.Module)
+	c.emitImportName(node.Module, c.importNameMode(star))
 	for i, alias := range node.Names {
 		if i == 0 && alias.Name[0] == '*' {
 			if len(alias.Name) != 1 {
