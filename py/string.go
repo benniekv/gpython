@@ -1267,23 +1267,13 @@ func (s String) Encode(args Tuple, kwargs StringDict) (Object, error) {
 	if errObj != nil {
 		errorsHandler = string(errObj.(String))
 	}
-	normalized := strings.ToLower(strings.ReplaceAll(encodingName, "_", "-"))
-	var codec string
-	switch normalized {
-	case "utf-8", "utf8", "u8", "utf":
-		codec = "utf-8"
-	case "ascii", "us-ascii", "646":
-		codec = "ascii"
-	case "latin-1", "latin1", "iso-8859-1", "iso8859-1", "l1":
-		codec = "latin-1"
-	default:
-		return nil, ExceptionNewf(LookupError, "unknown encoding: %s", encodingName)
+	codec, err := resolveEncodingName(encodingName)
+	if err != nil {
+		return nil, err
 	}
-	errorsLower := strings.ToLower(errorsHandler)
-	switch errorsLower {
-	case "strict", "replace", "ignore":
-	default:
-		return nil, ExceptionNewf(LookupError, "unknown error handler name '%s'", errorsHandler)
+	errorsLower, err := resolveErrorHandlerName(errorsHandler)
+	if err != nil {
+		return nil, err
 	}
 	if codec == "utf-8" {
 		// FIXME phase 53: invalid UTF-8 and lone surrogates need the codec
@@ -1328,6 +1318,38 @@ func (s String) Encode(args Tuple, kwargs StringDict) (Object, error) {
 		i = j
 	}
 	return Bytes(out), nil
+}
+
+// resolveEncodingName maps an encoding name to one of the codecs gpython
+// implements directly: utf-8, ascii and latin-1. It accepts the same alias
+// set str.encode supports and raises LookupError("unknown encoding: <name>")
+// for anything else. FIXME phase 53 (codecs and encodings): replace this with
+// the codec registry once _codecs exists.
+func resolveEncodingName(encodingName string) (string, error) {
+	normalized := strings.ToLower(strings.ReplaceAll(encodingName, "_", "-"))
+	switch normalized {
+	case "utf-8", "utf8", "u8", "utf":
+		return "utf-8", nil
+	case "ascii", "us-ascii", "646":
+		return "ascii", nil
+	case "latin-1", "latin1", "iso-8859-1", "iso8859-1", "l1":
+		return "latin-1", nil
+	default:
+		return "", ExceptionNewf(LookupError, "unknown encoding: %s", encodingName)
+	}
+}
+
+// resolveErrorHandlerName validates an errors handler name against the
+// handlers gpython implements (strict, replace and ignore), returning the
+// lowercased name or CPython's LookupError for an unknown handler.
+func resolveErrorHandlerName(errorsHandler string) (string, error) {
+	errorsLower := strings.ToLower(errorsHandler)
+	switch errorsLower {
+	case "strict", "replace", "ignore":
+		return errorsLower, nil
+	default:
+		return "", ExceptionNewf(LookupError, "unknown error handler name '%s'", errorsHandler)
+	}
 }
 
 // escapeEncodeRune renders a code point the way CPython's codec error message
