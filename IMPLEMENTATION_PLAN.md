@@ -80,7 +80,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `import importlib` | fails: `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-29 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
-| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; set 16, int 11, list 8, dict 7, float 7, tuple 2 remain (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
+| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; set 16, list 8, dict 7, tuple 2 remain (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
@@ -122,7 +122,7 @@ D must be done, and the language features its modules need must be present.
 | 4 | Builtin names (Gap 4, builtin half) | 3 | Done |
 | 5 | str methods (Gap 3) | 2 | Done |
 | 6 | bytes methods (Gap 3) | 2 | Done |
-| 7 | int and float methods (Gap 3) | 2 | Not started |
+| 7 | int and float methods (Gap 3) | 2 | Done |
 | 8 | list, tuple and dict methods (Gap 3) | 2 | Not started |
 | 9 | set methods (Gap 3) | 2 | Not started |
 
@@ -451,6 +451,24 @@ generated from CPython 3.15.2.
 - Touches: `py/int.go`, `py/bigint.go`, `py/float.go`.
 - Exit: `dir(int)` and `dir(float)` match CPython 3.15.2.
 - Spec: `05-code-gap-analysis.md` Gap 3.
+- State: done in 68fd5b8 (code) and 3e3f609 (tests). All 11 int members and
+  all 7 missing float members exist, on IntType, BigIntType and BoolType for
+  int; the 200-line probe is byte-identical under both interpreters;
+  `make difftest` is 48 files with 41 passing on both and 0 disagreements.
+- Also fixed here (smoke-test driven): a type object had no __name__, so
+  `int.__name__` and `type(e).__name__` raised AttributeError and masked the
+  real exception class; TypeType now has read-only __name__, __qualname__ and
+  __doc__ properties, and GetAttrString skips the raw instance-dictionary read
+  for TypeType so the properties are invoked instead of returned.
+- Recorded deviations: an unbound call through the type (int.bit_count(5))
+  fails because gpython binds the type or nil as the receiver; from_bytes has
+  no bytearray or memoryview to accept; from_bytes and fromhex on a subclass
+  return a plain int or float; to_bytes caps the requested length at 64 MiB.
+- Found for a later phase: `Float.M__str__` prints `+Inf`/`NaN` and loses the
+  sign of `-0.0`; `float('-nan')` raises ValueError; `float('inf').is_integer()`
+  returns True; BigIntType is named "bigint" so `type(2**100).__name__` is
+  "bigint"; `bytes * int` is missing; unbound builtin descriptor calls need
+  the Method/BoundMethod model fixed.
 
 ### Phase 8 - list, tuple and dict methods (Gap 3)
 
