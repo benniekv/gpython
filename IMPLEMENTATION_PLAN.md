@@ -305,7 +305,7 @@ D must be done, and the language features its modules need must be present.
   run five times.
 - Spec: `05-code-gap-analysis.md` Gap 2; CPython 3.7 and later insertion
   order semantics (3.15 Language Reference).
-- State: done in 9ffa71f (code) and b08ce47 (tests). `StringDict` is
+- State: done in 9ffa71f (code) and fc29bc4 (tests). `StringDict` is
   `struct{ data *stringDictData }` with `keys []string` plus
   `values map[string]Object`; the zero value reads as empty. API:
   Get, Set, Delete, Len, Keys, Items, IsZero, Copy, NewStringDict,
