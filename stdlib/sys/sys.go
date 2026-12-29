@@ -672,6 +672,167 @@ func sys_clear_type_cache(self py.Object, args py.Tuple) (py.Object, error) {
 //     5
 // };
 
+// get_lazy_imports_doc matches CPython 3.15.3's sys.get_lazy_imports.__doc__.
+const get_lazy_imports_doc = `Return the lazy import mode for the current interpreter.
+
+The mode is "all" if eligible module-scope imports are potentially lazy.
+The default mode, "normal", respects the 'lazy' keyword and
+__lazy_modules__.`
+
+// get_lazy_imports_filter_doc matches CPython 3.15.3's
+// sys.get_lazy_imports_filter.__doc__.
+const get_lazy_imports_filter_doc = `Get the current lazy imports filter callback.
+
+Returns the filter callable or None if no filter is set.`
+
+// set_lazy_imports_doc matches CPython 3.15.3's sys.set_lazy_imports.__doc__.
+const set_lazy_imports_doc = `Set the lazy import mode for the current interpreter.
+
+The mode parameter must be one of these strings:
+- "all": Make eligible module-scope imports potentially lazy.
+- "normal": Respect the 'lazy' keyword and __lazy_modules__.
+
+The filter from sys.set_lazy_imports_filter can force an eager import.`
+
+// set_lazy_imports_filter_doc matches CPython 3.15.3's
+// sys.set_lazy_imports_filter.__doc__.
+const set_lazy_imports_filter_doc = `Set the lazy imports filter callback.
+
+The filter receives three positional arguments:
+
+(importing_module_name, resolved_imported_module_name, fromlist)
+
+The filter returns True to allow a lazy import, or False to force an
+eager import.
+The filter runs when the import statement executes.
+
+Pass None to clear the filter.`
+
+// sysStoreOf returns the ModuleStore of the context that owns the sys module
+// self.
+func sysStoreOf(self py.Object) (*py.ModuleStore, error) {
+	if m, ok := self.(*py.Module); ok && m != nil && m.Context != nil {
+		return m.Context.Store(), nil
+	}
+	return nil, py.ExceptionNewf(py.SystemError, "sys module has no context")
+}
+
+// sysClinicNoArgs reproduces CPython 3.15 Argument Clinic's zero-argument
+// validation wording for a sys function, including the qualified name.
+func sysClinicNoArgs(qualified string, args py.Tuple, kwargs py.StringDict) error {
+	if kwargs.Len() > 0 {
+		return py.ExceptionNewf(py.TypeError, "%s() takes no keyword arguments", qualified)
+	}
+	if len(args) > 0 {
+		return py.ExceptionNewf(py.TypeError, "%s() takes no arguments (%d given)", qualified, len(args))
+	}
+	return nil
+}
+
+// sysClinicOneArg reproduces CPython 3.15 Argument Clinic's single-argument
+// parsing for a sys function: one optional positional or keyword argument,
+// the required keyword name paramName, and the exact TypeError texts for a
+// missing, extra or duplicate argument.
+func sysClinicOneArg(funcName, paramName string, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	if len(args) > 1 {
+		return nil, py.ExceptionNewf(py.TypeError,
+			"%s() takes at most 1 argument (%d given)", funcName, len(args))
+	}
+	if len(args) == 0 && kwargs.Len() > 1 {
+		return nil, py.ExceptionNewf(py.TypeError,
+			"%s() takes at most 1 keyword argument (%d given)", funcName, kwargs.Len())
+	}
+	if len(args) == 1 && kwargs.Len() > 0 {
+		return nil, py.ExceptionNewf(py.TypeError,
+			"%s() takes at most 1 argument (2 given)", funcName)
+	}
+	if len(args) == 0 {
+		if value, ok := kwargs.Get(paramName); ok {
+			return value, nil
+		}
+		return nil, py.ExceptionNewf(py.TypeError,
+			"%s() missing required argument '%s' (pos 1)", funcName, paramName)
+	}
+	return args[0], nil
+}
+
+// sys_get_lazy_imports implements sys.get_lazy_imports().
+//
+// Deviation from the task/spec naming: CPython 3.15.3 exposes
+// sys.get_lazy_imports and sys.lazy_modules (a set), not sys.lazy_imports;
+// gpython measures against and matches the oracle.
+func sys_get_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	if err := sysClinicNoArgs("sys.get_lazy_imports", args, kwargs); err != nil {
+		return nil, err
+	}
+	store, err := sysStoreOf(self)
+	if err != nil {
+		return nil, err
+	}
+	return py.String(store.LazyImportsMode()), nil
+}
+
+// sys_set_lazy_imports implements sys.set_lazy_imports(mode).
+//
+// CPython 3.15.3 accepts only the strings "normal" and "all"; any other
+// type raises TypeError "mode must be a string: 'normal' or 'all'" and any
+// other string raises ValueError "mode must be 'normal' or 'all'". The
+// function returns None.
+func sys_set_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	value, err := sysClinicOneArg("set_lazy_imports", "mode", args, kwargs)
+	if err != nil {
+		return nil, err
+	}
+	modeObj, ok := value.(py.String)
+	if !ok {
+		return nil, py.ExceptionNewf(py.TypeError, "mode must be a string: 'normal' or 'all'")
+	}
+	mode := string(modeObj)
+	if mode != "normal" && mode != "all" {
+		return nil, py.ExceptionNewf(py.ValueError, "mode must be 'normal' or 'all'")
+	}
+	store, err := sysStoreOf(self)
+	if err != nil {
+		return nil, err
+	}
+	if err := store.SetLazyImportsMode(mode); err != nil {
+		return nil, err
+	}
+	return py.None, nil
+}
+
+// sys_get_lazy_imports_filter implements sys.get_lazy_imports_filter().
+func sys_get_lazy_imports_filter(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	if err := sysClinicNoArgs("sys.get_lazy_imports_filter", args, kwargs); err != nil {
+		return nil, err
+	}
+	store, err := sysStoreOf(self)
+	if err != nil {
+		return nil, err
+	}
+	return store.LazyImportsFilter(), nil
+}
+
+// sys_set_lazy_imports_filter implements sys.set_lazy_imports_filter(filter).
+//
+// None clears the filter; any other non-callable value raises ValueError
+// "filter provided but is not callable", matching CPython 3.15.3. The
+// function returns None.
+func sys_set_lazy_imports_filter(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	value, err := sysClinicOneArg("set_lazy_imports_filter", "filter", args, kwargs)
+	if err != nil {
+		return nil, err
+	}
+	store, err := sysStoreOf(self)
+	if err != nil {
+		return nil, err
+	}
+	if err := store.SetLazyImportsFilter(value); err != nil {
+		return nil, err
+	}
+	return py.None, nil
+}
+
 // Initialise the module
 func init() {
 	methods := []*py.Method{
@@ -685,6 +846,10 @@ func init() {
 		py.MustNewMethod("exit", sys_exit, 0, exit_doc),
 		py.MustNewMethod("getdefaultencoding", sys_getdefaultencoding, 0, getdefaultencoding_doc),
 		py.MustNewMethod("getfilesystemencoding", sys_getfilesystemencoding, 0, getfilesystemencoding_doc),
+		py.MustNewMethod("get_lazy_imports", sys_get_lazy_imports, 0, get_lazy_imports_doc),
+		py.MustNewMethod("get_lazy_imports_filter", sys_get_lazy_imports_filter, 0, get_lazy_imports_filter_doc),
+		py.MustNewMethod("set_lazy_imports", sys_set_lazy_imports, 0, set_lazy_imports_doc),
+		py.MustNewMethod("set_lazy_imports_filter", sys_set_lazy_imports_filter, 0, set_lazy_imports_filter_doc),
 		py.MustNewMethod("getrefcount", sys_getrefcount, 0, getrefcount_doc),
 		py.MustNewMethod("getrecursionlimit", sys_getrecursionlimit, 0, getrecursionlimit_doc),
 		py.MustNewMethod("getsizeof", sys_getsizeof, 0, getsizeof_doc),

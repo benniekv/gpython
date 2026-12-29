@@ -477,6 +477,14 @@ func (d StringDict) IsZero() bool {
 	return d.data == nil
 }
 
+// Same reports whether d and other share the same backing storage, which is
+// how a module-level frame is recognised: CPython tests f_globals == f_locals
+// by mapping identity, and gpython's StringDict is a value type sharing its
+// data pointer.
+func (d StringDict) Same(other StringDict) bool {
+	return d.data == other.data
+}
+
 // Keys returns a fresh slice of the dictionary keys in insertion order. The
 // caller may modify the returned slice without affecting the dictionary.
 func (d StringDict) Keys() []string {

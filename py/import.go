@@ -54,7 +54,19 @@
 //     fromlist raises TypeError even for a non-package module, where
 //     CPython 3.15's C builtin only iterates it for a package. This keeps
 //     the existing stdlib/builtin test contract.
-//   - _imp._set_lazy_attributes is not called (lazy imports are phase 15).
+//   - _imp._set_lazy_attributes is not exposed because gpython has no _imp
+//     module; the loader calls py.SetLazyAttributes directly at the end of
+//     findAndLoadUnlocked, which is the same discard-from-sys.lazy_modules
+//     and clear-pending-submodule behaviour as CPython 3.15.3.
+//   - The PEP 810 lazy runtime (phase 15) implements sys.set_lazy_imports
+//     "all" and __lazy_modules__ at module scope and IMPORT_NAME mode 1
+//     proxies. CPython 3.15.3 defers `from a import b` through a projection
+//     lazy object; gpython resolves the proxy at IMPORT_FROM as the phase 15
+//     task specifies, so final results match but intermediate sys.modules and
+//     sys.lazy_modules state differs. CPython's "import" declaration-location
+//     exception cause and ImportCycleError class are not implemented: a
+//     cycle raises ImportError with the cycle message. There is no -X
+//     lazy_imports option or PYTHON_LAZY_IMPORTS handling yet.
 //   - sys.modules is a StringDict, so its keys are strings only; a
 //     non-Module value in a sys.modules entry is refused with TypeError
 //     rather than returned as CPython's import machinery would.
@@ -303,6 +315,22 @@ func calcPackage(globals StringDict) (Object, error) {
 // sys.path_hooks)) for a first-time import. gpython has no sys.audit yet.
 // FIXME(phase 13): emit the event here once sys.audit exists.
 func findAndLoad(ctx Context, name string, opts importOptions) (*Module, error) {
+	return findAndLoadWithLazySubmodule(ctx, name, opts, false)
+}
+
+// findAndLoadLazySubmodule is CPython 3.15's _find_and_load with
+// lazy_submodule=True: a missing specifier (or a parent that is not a
+// package) returns nil with no error instead of raising ModuleNotFoundError.
+// It is also the Go entry point behind the frozen bootstrap's
+// _find_and_load_lazy_submodule.
+func findAndLoadLazySubmodule(ctx Context, name string, opts importOptions) (*Module, error) {
+	return findAndLoadWithLazySubmodule(ctx, name, opts, true)
+}
+
+// findAndLoadWithLazySubmodule is _find_and_load with the lazy_submodule
+// keyword. The sys.modules cache lookup is the same in both modes; only the
+// unlocked find/load path treats a missing specifier as nil.
+func findAndLoadWithLazySubmodule(ctx Context, name string, opts importOptions, lazySubmodule bool) (*Module, error) {
 	if obj, ok := ctx.Store().lookupSysModule(name); ok {
 		if isNoneObject(obj) {
 			return nil, newImportError(ModuleNotFoundError,
@@ -317,13 +345,14 @@ func findAndLoad(ctx Context, name string, opts importOptions) (*Module, error) 
 		return nil, ExceptionNewf(TypeError,
 			"sys.modules[%s] is not a module", reprName(name))
 	}
-	return findAndLoadUnlocked(ctx, name, opts)
+	return findAndLoadUnlocked(ctx, name, opts, lazySubmodule)
 }
 
-// findAndLoadUnlocked is CPython's _find_and_load_unlocked without lazy
-// submodules: import the parent, verify the parent is a package, find the
-// spec, load it, and make the child an attribute of its parent.
-func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module, error) {
+// findAndLoadUnlocked is CPython's _find_and_load_unlocked. With
+// lazySubmodule true it mirrors _find_and_load_unlocked(name, import_,
+// lazy_submodule=True): a parent without __path__ or a missing spec returns
+// nil with no error instead of raising ModuleNotFoundError.
+func findAndLoadUnlocked(ctx Context, name string, opts importOptions, lazySubmodule bool) (*Module, error) {
 	store := ctx.Store()
 	parent := parentName(name)
 	var parentModule *Module
@@ -361,6 +390,9 @@ func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module,
 		pathAttr, err := GetAttrString(parentModule, "__path__")
 		if err != nil {
 			if IsException(AttributeError, err) {
+				if lazySubmodule {
+					return nil, nil
+				}
 				return nil, newImportError(ModuleNotFoundError,
 					"No module named "+reprName(name)+"; "+reprName(parent)+" is not a package",
 					name, nil)
@@ -397,6 +429,9 @@ func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module,
 		return nil, err
 	}
 	if spec == nil {
+		if lazySubmodule {
+			return nil, nil
+		}
 		return nil, newImportError(ModuleNotFoundError,
 			"No module named "+reprName(name), name, nil)
 	}
@@ -425,7 +460,19 @@ func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module,
 			_, _ = SetAttrString(parentModule, child, module)
 		}
 	}
+	// CPython's _find_and_load_unlocked calls
+	// _imp._set_lazy_attributes(module, name) here; gpython calls the Go
+	// equivalent directly (no _imp module yet).
+	_ = SetLazyAttributes(ctx, module, name)
 	return module, nil
+}
+
+// FindAndLoadLazySubmodule is the exported Go entry point for CPython 3.15's
+// _find_and_load(name, import_, lazy_submodule=True). A missing specifier or
+// a non-package parent returns (nil, nil) instead of raising
+// ModuleNotFoundError.
+func FindAndLoadLazySubmodule(ctx Context, name string) (*Module, error) {
+	return findAndLoadLazySubmodule(ctx, name, importOptions{})
 }
 
 // findSpec is CPython's _find_spec: it walks sys.meta_path in order and
@@ -736,6 +783,12 @@ func sysModulesNotExplicitNone(ctx Context, name string) bool {
 // the fallback and reports "<unknown module name>". A non-AttributeError
 // raised while reading __name__ is propagated.
 func ImportFrom(ctx Context, module Object, name string) (Object, error) {
+	// The PEP 810 lazy proxy check sits at the top of IMPORT_FROM: resolve
+	// the proxy, then perform the ordinary attribute lookup on the module.
+	if lz, ok := module.(*LazyImport); ok {
+		attr, _, err := LazyImportFrom(ctx, lz, name)
+		return attr, err
+	}
 	value, err := GetAttrString(module, name)
 	if err == nil {
 		return value, nil

@@ -1085,18 +1085,49 @@ func do_LOAD_CONST(vm *Vm, consti int32) error {
 }
 
 // Pushes the value associated with co_names[namei] onto the stack.
+//
+// A PEP 810 LazyImport proxy found in the namespace is reified on the name
+// load and the resolved value replaces the proxy in that namespace, matching
+// CPython 3.15's LOAD_NAME/_PyEval_LoadName.
 func do_LOAD_NAME(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	if debugging {
 		debugf("LOAD_NAME %v\n", name)
 	}
-	obj, ok := vm.frame.Lookup(name)
-	if !ok {
-		return py.ExceptionNewf(py.NameError, nameErrorMsg, name)
-	} else {
+	if obj, ok := vm.frame.Locals.Get(name); ok {
+		if lz, isLazy := obj.(*py.LazyImport); isLazy {
+			var err error
+			obj, err = py.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Locals)
+			if err != nil {
+				return err
+			}
+		}
 		vm.PUSH(obj)
+		return nil
 	}
-	return nil
+	if obj, ok := vm.frame.Globals.Get(name); ok {
+		if lz, isLazy := obj.(*py.LazyImport); isLazy {
+			var err error
+			obj, err = py.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
+			if err != nil {
+				return err
+			}
+		}
+		vm.PUSH(obj)
+		return nil
+	}
+	if obj, ok := vm.frame.Builtins.Get(name); ok {
+		if lz, isLazy := obj.(*py.LazyImport); isLazy {
+			var err error
+			obj, err = py.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
+			if err != nil {
+				return err
+			}
+		}
+		vm.PUSH(obj)
+		return nil
+	}
+	return py.ExceptionNewf(py.NameError, nameErrorMsg, name)
 }
 
 // Creates a tuple consuming count items from the stack, and pushes
@@ -1200,24 +1231,53 @@ func do_COMPARE_OP(vm *Vm, opname int32) error {
 //
 // namei is CPython 3.15's packed IMPORT_NAME argument: bits 2 and up are
 // the co_names index and the low two bits are the import mode (see
-// vm/opcodes.go). Modes 0 (eager) and 2 (forced eager) are the only modes
-// gpython's compiler emits; both import eagerly. Mode 3 is reserved and
-// also runs eagerly.
+// vm/opcodes.go). Modes 0 (lazy-capable module-scope import) and 1 (PEP 810
+// lazy import) go through py.ImportNameLazy, which decides whether the
+// import is deferred behind a LazyImport proxy based on the mode (sys.
+// set_lazy_imports("all") or __lazy_modules__ can make mode 0 lazy, matching
+// CPython 3.15). When it is not deferred, or for modes 2 (forced eager) and
+// 3 (reserved, eager), the ordinary __import__ call runs unchanged.
 //
-// FIXME(phase 15): mode 1 (PEP 810 lazy import) must go through the lazy
-// import protocol once the LazyImport runtime exists. Until then mode 1 is
-// treated as eager, like modes 0, 2 and 3. The `lazy` keyword syntax that
-// would make the compiler emit mode 1 is phase 32.
+// The `lazy` keyword syntax that would make the compiler emit mode 1 is
+// phase 32; mode 1 is exercised by Go tests and the sys.set_lazy_imports
+// path in Python.
+//
+// Deviation from CPython 3.15: gpython has no builtins.__lazy_import__
+// hook; ImportNameLazy creates the proxy directly instead of looking up that
+// builtin.
 //
 // The frozen CPython 3.4 importlib bootstrap is the only old bytecode
 // gpython executes; its sole IMPORT_NAME instruction has argument 0
 // (name index 0, mode 0), which decodes identically under the packed shape.
 func do_IMPORT_NAME(vm *Vm, namei int32) error {
 	nameIndex := ImportNameIndex(namei)
-	// Decode the mode as well: every mode is eager until phase 15, so it is
-	// read here for completeness and to keep the bit layout in one place.
-	_ = ImportNameMode(namei)
-	name := py.String(vm.frame.Code.Names[nameIndex])
+	mode := ImportNameMode(namei)
+	name := vm.frame.Code.Names[nameIndex]
+	if mode == ImportModeEager || mode == ImportModeLazy {
+		// TOS is fromlist and TOS1 is level (see the eager path below).
+		fromlistObj := vm.TOP()
+		levelObj := vm.SECOND()
+		levelInt := 0
+		if level, ok := levelObj.(py.Int); ok {
+			n, err := level.GoInt()
+			if err != nil {
+				return err
+			}
+			levelInt = n
+		}
+		moduleLevel := !vm.frame.Globals.IsZero() && vm.frame.Globals.Same(vm.frame.Locals)
+		res, isLazy, err := py.ImportNameLazy(vm.frame.Context, name, vm.frame.Globals,
+			vm.frame.Locals, fromlistObj, levelInt, mode == ImportModeLazy, moduleLevel)
+		if err != nil {
+			return err
+		}
+		if isLazy {
+			// Replace the level operand with the proxy, popping fromlist.
+			vm.POP()
+			vm.SET_TOP(res)
+			return nil
+		}
+	}
 	__import__, ok := vm.frame.Builtins.Get("__import__")
 	if !ok {
 		return py.ExceptionNewf(py.ImportError, "__import__ not found")
@@ -1228,11 +1288,12 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 	if !vm.frame.Locals.IsZero() {
 		locals = vm.frame.Locals
 	}
+	nameObj := py.String(name)
 	var args py.Tuple
 	if _, ok := u.(py.Int); ok {
-		args = py.Tuple{name, vm.frame.Globals, locals, v, u}
+		args = py.Tuple{nameObj, vm.frame.Globals, locals, v, u}
 	} else {
-		args = py.Tuple{name, vm.frame.Globals, locals, v}
+		args = py.Tuple{nameObj, vm.frame.Globals, locals, v}
 	}
 	x, err := callInternal(__import__, args, py.StringDict{}, vm.frame)
 	if err != nil {
@@ -1252,12 +1313,45 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 func do_IMPORT_FROM(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	module := vm.TOP()
+	// PEP 810: IMPORT_FROM on a LazyImport proxy resolves the real import at
+	// this point, performs the attribute lookup, and binds the resolved
+	// module over the proxy in the frame's namespaces (the original binding
+	// is replaced so a second access does not re-import). py.ImportFrom also
+	// contains the lazy check for Go callers.
+	if lz, ok := module.(*py.LazyImport); ok {
+		res, resolved, err := py.LazyImportFrom(vm.frame.Context, lz, name)
+		if err != nil {
+			return err
+		}
+		bindResolvedLazyImport(vm.frame.Globals, lz, resolved)
+		if !vm.frame.Locals.IsZero() && !vm.frame.Locals.Same(vm.frame.Globals) {
+			bindResolvedLazyImport(vm.frame.Locals, lz, resolved)
+		}
+		vm.PUSH(res)
+		return nil
+	}
 	res, err := py.ImportFrom(vm.frame.Context, module, name)
 	if err != nil {
 		return err
 	}
 	vm.PUSH(res)
 	return nil
+}
+
+// bindResolvedLazyImport replaces every entry of namespace that holds the
+// exact proxy lz with the resolved module. CPython's reify replaces only the
+// binding under the name being loaded; a from-import usually has no module
+// binding in globals, so this is a no-op there and covers the case where the
+// proxy was stored under the module's own name.
+func bindResolvedLazyImport(namespace py.StringDict, lz *py.LazyImport, resolved py.Object) {
+	if namespace.IsZero() || resolved == nil {
+		return
+	}
+	for _, key := range namespace.Keys() {
+		if value, ok := namespace.Get(key); ok && value == py.Object(lz) {
+			namespace.Set(key, resolved)
+		}
+	}
 }
 
 // Increments bytecode counter by delta.
@@ -1342,18 +1436,38 @@ func do_FOR_ITER(vm *Vm, delta int32) error {
 }
 
 // Loads the global named co_names[namei] onto the stack.
+//
+// A PEP 810 LazyImport proxy found in globals or builtins is reified on the
+// name load and replaces the proxy in that namespace, matching CPython
+// 3.15's LOAD_GLOBAL/_PyEval_LoadGlobalStackRef.
 func do_LOAD_GLOBAL(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	if debugging {
 		debugf("LOAD_GLOBAL %v\n", name)
 	}
-	obj, ok := vm.frame.LookupGlobal(name)
-	if !ok {
-		return py.ExceptionNewf(py.NameError, nameErrorMsg, name)
-	} else {
+	if obj, ok := vm.frame.Globals.Get(name); ok {
+		if lz, isLazy := obj.(*py.LazyImport); isLazy {
+			var err error
+			obj, err = py.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
+			if err != nil {
+				return err
+			}
+		}
 		vm.PUSH(obj)
+		return nil
 	}
-	return nil
+	if obj, ok := vm.frame.Builtins.Get(name); ok {
+		if lz, isLazy := obj.(*py.LazyImport); isLazy {
+			var err error
+			obj, err = py.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
+			if err != nil {
+				return err
+			}
+		}
+		vm.PUSH(obj)
+		return nil
+	}
+	return py.ExceptionNewf(py.NameError, nameErrorMsg, name)
 }
 
 // Pushes a block for a loop onto the block stack. The block spans

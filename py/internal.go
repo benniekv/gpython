@@ -261,6 +261,19 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		dict := I.GetDict()
 		res, ok = dict.Get(key)
 		if ok {
+			// A module dictionary may hold a PEP 810 LazyImport proxy (for
+			// example a lazily imported submodule or a plain import binding).
+			// CPython's module_getattro reifies it on access and replaces
+			// the dictionary entry; do the same here.
+			if lz, isLazy := res.(*LazyImport); isLazy {
+				if m, isModule := self.(*Module); isModule {
+					ctx := lz.Context
+					if ctx == nil {
+						ctx = m.Context
+					}
+					return ReifyLazyImport(ctx, lz, key, dict)
+				}
+			}
 			return res, err
 		}
 	}

@@ -85,6 +85,21 @@ type ModuleStore struct {
 	// this should be the frozen module importlib/_bootstrap.py generated
 	// by Modules/_freeze_importlib.c into Python/importlib.h
 	Importlib *Module
+	// lazyMode is the PEP 810 mode, "normal" (default) or "all".
+	lazyMode string
+	// lazyFilter is the callable installed by sys.set_lazy_imports_filter,
+	// or nil when no filter is set.
+	lazyFilter Object
+	// lazyModules is the Python-visible sys.lazy_modules set of module names
+	// whose import is currently deferred.
+	lazyModules *Set
+	// lazyPending records pending lazy submodule declarations: parent module
+	// name -> child attribute name -> root LazyImport source (nil for a
+	// from-import alias registered only for lazy_modules).
+	lazyPending map[string]map[string]Object
+	// lazyResolving tracks LazyImport proxies being resolved so a cycle
+	// raises an ImportError instead of recursing forever.
+	lazyResolving map[*LazyImport]bool
 }
 
 // RegisterModule records a builtin module implementation in the inittab.
@@ -225,8 +240,12 @@ func (rt *Runtime) RegisterModule(impl *ModuleImpl) {
 
 func NewModuleStore() *ModuleStore {
 	return &ModuleStore{
-		modules:    make(map[string]*Module),
-		sysModules: NewStringDict(),
+		modules:       make(map[string]*Module),
+		sysModules:    NewStringDict(),
+		lazyMode:      "normal",
+		lazyModules:   NewSet(),
+		lazyPending:   make(map[string]map[string]Object),
+		lazyResolving: make(map[*LazyImport]bool),
 	}
 }
 
@@ -285,6 +304,14 @@ func (m *Module) Call(name string, args Tuple, kwargs StringDict) (Object, error
 // return a Go bound method instead of the module's own function in its
 // dictionary, unlike CPython.
 func (m *Module) moduleGetattr(name string) (Object, error) {
+	// Check the lazy submodule declarations before the PEP 562 fallback,
+	// following module_getattro: a pending child is imported and bound into
+	// the module dictionary on first attribute access.
+	if m.Context != nil {
+		if res, handled, err := m.Context.Store().tryLoadLazySubmodule(m.Context, m, name); handled || err != nil {
+			return res, err
+		}
+	}
 	if hook, ok := m.Globals.Get("__getattr__"); ok {
 		return Call(hook, Tuple{String(name)}, StringDict{})
 	}
@@ -525,6 +552,9 @@ func (store *ModuleStore) newModuleWithSpec(ctx Context, impl *ModuleImpl, spec 
 	// sys.modules is a live dict shared with every sys module instance.
 	if name == "sys" {
 		m.Globals.Set("modules", store.sysModules)
+		// sys.lazy_modules is the per-interpreter set of deferred module
+		// names, created with the sys module in CPython's _PySys_Create.
+		m.Globals.Set("lazy_modules", store.LazyModules())
 		// Install the default import attributes (meta_path, path_hooks and
 		// path_importer_cache) as the sys module is created, the way
 		// CPython's _bootstrap._install() does at startup.
