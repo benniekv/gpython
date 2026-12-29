@@ -82,8 +82,9 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | Type methods | 127 missing: str 35, bytes 41, set 16, int 11, list 8, dict 7, float 7, tuple 2 | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing | `05-code-gap-analysis.md` Gap 4 |
 | AST node types | 22 missing (measured by name on 2026-12-29) | `05-code-gap-analysis.md` Gap 5 |
-| Statement coverage | 22% overall; `py` 17%, `stdlib` 8%, `vm` 25% | `05-code-gap-analysis.md` Gap 8 |
-| Differential harness | `py3test.py` still names `python3.4`; `make difftest` is not in `make check` | measured 2026-12-29 |
+| Statement coverage | 20.8% overall; `py` 17.6%, `vm` 29.2%, `ast` 23.8%, `compile` 41.9%, `parser` 33.5%, `symtable` 48.0%, `stdlib/*` between 4.9% and 14.2% (`bin/cover.out`, measured 2026-12-29, phase 0) | `05-code-gap-analysis.md` Gap 8 |
+| Differential harness | `make difftest` runs the 40 `tests/` files under CPython 3.15.3 and `bin/gpython`: 33 pass on both, 0 disagree, 7 fail only under CPython 3.15 because the test still asserts 3.4 behaviour (measured 2026-12-29, phase 0) |
+| Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
 | gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) | `ls stdlib/` |
 | Hand-written parser | token layer, scanner and comparison tool exist (`parser/tokens.go`, `parser/scanner.go`, `parser/scanner_api.go`, `parser/tokcmp/`, added in d9fc5df); `make test` fails in `TestScannerTokens` (4 cases) | measured 2026-12-29 |
@@ -106,7 +107,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 0 | Differential harness and measured baseline | - | Not started |
+| 0 | Differential harness and measured baseline | - | Done |
 | 1 | Register the importlib package (Gap 1) | 0 | Not started |
 | 2 | Insertion-ordered dict (Gap 2) | 0 | Not started |
 
@@ -239,6 +240,22 @@ D must be done, and the language features its modules need must be present.
 - Verify: `make difftest; make cover`.
 - Spec: `05-code-gap-analysis.md` Gap 9; `06-porting-and-build-system.md`
   Part 2.
+- State: done in 3369855. `make difftest` runs all 40 `tests/` files under
+  CPython 3.15.3 and `bin/gpython`: 33 pass on both, 0 disagree, 7 fail only
+  under CPython 3.15. Those 7 files still assert Python 3.4 behaviour that
+  3.15 changed, so they PASS on gpython and are reported as oracle failures:
+  `py/tests/dict.py` (`dict("a")` raises ValueError, not TypeError),
+  `py/tests/int.py` (a TypeError case the 3.4 int accepted),
+  `py/tests/string.py` (`str.split(1)` message text),
+  `stdlib/builtin/tests/builtin.py` (`print(sep=1)` raises TypeError),
+  `stdlib/math/tests/mathtests.py` (`math.factorial(0.0)` raises TypeError),
+  `vm/tests/decorators.py` (calling a non-method raises TypeError),
+  `vm/tests/functions.py` (`f(a=1, **{'a': 2})` raises TypeError). The
+  behaviour is the code's, the test is the stale contract; per hard
+  requirement 3 they are diagnosed with the person and not edited here.
+  `bin/cover.out`: total 20.8% (45395/218599 statements).
+- Environment note: this host has CPython 3.15.3, not 3.15.2. Golden data
+  generated with it is stamped with the interpreter that produced it.
 
 ### Phase 1 - Register the importlib package (Gap 1)
 
