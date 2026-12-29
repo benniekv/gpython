@@ -240,8 +240,15 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 	// the attribute name before the dict's own methods, so a dict key named
 	// "keys" shadows dict.keys(): a module global `keys = [...]` makes
 	// `globals().keys()` raise `TypeError: 'list' object is not callable`.
-	// Found while writing the phase 2 test py/tests/dict_order.py; the dict
-	// attribute model is a later phase item.
+	// Found while writing the phase 2 test py/tests/dict_order.py. The phase 8
+	// smoke test confirmed the same shadowing for the phase 8 methods:
+	// {'copy': 1}.copy() and {'pop': 5}.pop('a', 9) raise the same TypeError.
+	// It is recorded here for the dict attribute-model phase: excluding
+	// StringDictType from this read would fix it, but that changes the
+	// attribute behaviour the phase 5 test
+	// TestStringFormatFields/attr-on-dict relies on ({0.x} on a dict returns
+	// the key's value, which CPython 3.15 rejects with AttributeError), so
+	// the stale test and the attribute model must be settled together.
 	//
 	// The type object itself (TypeType) is skipped. Its instance dictionary is
 	// also its type dictionary, so the raw read below returned the Property

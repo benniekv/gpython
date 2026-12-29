@@ -39,6 +39,41 @@ func init() {
 		return NoneType{}, nil
 	}, 0, "extend([item])"))
 
+	// The list surface added in phase 8. CPython 3.15's dir(list) has 8
+	// members gpython lacked: clear, copy, count, index, insert, pop, remove
+	// and reverse; append, extend and sort already existed.
+	//
+	// Every member accepts both the bound call ([1, 2].copy()) and the
+	// unbound call through the type (list.copy([1, 2])), like CPython's
+	// method descriptor; see listReceiver.
+	//
+	// Deviation from CPython 3.15: a keyword argument to any of these members
+	// is rejected with the shared Method wording "<name>() takes no keyword
+	// arguments" instead of "list.<name>() takes no keyword arguments".
+	ListType.Dict.Set("clear", MustNewMethod("clear", listClear, 0,
+		"Remove all items from list."))
+
+	ListType.Dict.Set("copy", MustNewMethod("copy", listCopy, 0,
+		"Return a shallow copy of the list."))
+
+	ListType.Dict.Set("count", MustNewMethod("count", listCount, 0,
+		"Return number of occurrences of value."))
+
+	ListType.Dict.Set("index", MustNewMethod("index", listIndex, 0,
+		"Return first index of value.\n\nRaises ValueError if the value is not present."))
+
+	ListType.Dict.Set("insert", MustNewMethod("insert", listInsert, 0,
+		"Insert object before index."))
+
+	ListType.Dict.Set("pop", MustNewMethod("pop", listPop, 0,
+		"Remove and return item at index (default last).\n\nRaises IndexError if list is empty or index is out of range."))
+
+	ListType.Dict.Set("remove", MustNewMethod("remove", listRemove, 0,
+		"Remove first occurrence of value.\n\nRaises ValueError if the value is not present."))
+
+	ListType.Dict.Set("reverse", MustNewMethod("reverse", listReverse, 0,
+		"Reverse *IN PLACE*."))
+
 	ListType.Dict.Set("sort", MustNewMethod("sort", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
 		const funcName = "sort"
 		l, isList := self.(*List)
@@ -503,4 +538,285 @@ func SortInPlace(l *List, kwargs StringDict, funcName string) error {
 	s := ptrSortable{&sortable{l, keyFunc, ok, nil}}
 	sort.Stable(s)
 	return s.s.firstErr
+}
+
+// listReceiver resolves the receiver of a list member and returns it with the
+// remaining arguments. A member read from an instance receives the *List as
+// self. A member read from the type, as in list.copy([1, 2]), arrives as a
+// Method whose self is the module object and whose first positional argument
+// is the list, which reproduces CPython's unbound method descriptor. A call
+// with no argument at all reports CPython 3.15's "unbound method" TypeError,
+// and a first argument that is not a list reports the descriptor TypeError.
+func listReceiver(name string, self Object, args Tuple) (*List, Tuple, error) {
+	if l, ok := self.(*List); ok {
+		return l, args, nil
+	}
+	if len(args) == 0 {
+		return nil, nil, ExceptionNewf(TypeError, "unbound method list.%s() needs an argument", name)
+	}
+	if l, ok := args[0].(*List); ok {
+		return l, args[1:], nil
+	}
+	return nil, nil, ExceptionNewf(TypeError, "descriptor '%s' for 'list' objects doesn't apply to a '%s' object", name, args[0].Type().Name)
+}
+
+// listClear implements list.clear(): removes every item in place and returns
+// None, matching CPython 3.15.
+func listClear(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("clear", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if err := noArgsMethod("list.clear", rest); err != nil {
+		return nil, err
+	}
+	l.Items = nil
+	return None, nil
+}
+
+// listCopy implements list.copy(): a shallow copy in a new list, so mutating
+// the copy leaves the original alone. CPython 3.15 returns a plain list even
+// for a subclass; gpython has no builtin subclasses.
+func listCopy(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("copy", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if err := noArgsMethod("list.copy", rest); err != nil {
+		return nil, err
+	}
+	return l.Copy(), nil
+}
+
+// sequenceCount returns how many items compare equal to target with Python
+// ==, propagating a comparison error. It backs list.count and tuple.count.
+func sequenceCount(items []Object, target Object) (int, error) {
+	n := 0
+	for _, item := range items {
+		eq, err := Eq(item, target)
+		if err != nil {
+			return 0, err
+		}
+		if eq == True {
+			n++
+		}
+	}
+	return n, nil
+}
+
+// listCount implements list.count(value): the number of items equal to value
+// under Python ==, with CPython 3.15's TypeError text for a wrong argument
+// count.
+func listCount(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("count", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 1 {
+		return nil, ExceptionNewf(TypeError, "list.count() takes exactly one argument (%d given)", len(rest))
+	}
+	n, err := sequenceCount(l.Items, rest[0])
+	if err != nil {
+		return nil, err
+	}
+	return Int(n), nil
+}
+
+// sequenceIndexArg converts the start or stop argument of list.index and
+// tuple.index to a Go int. CPython 3.15 reports a value that has no __index__
+// with the slice wording "slice indices must be integers or have an __index__
+// method" instead of the single-index wording list.pop uses.
+func sequenceIndexArg(obj Object) (int, error) {
+	i, err := Index(obj)
+	if err != nil {
+		if IsException(TypeError, err) {
+			return 0, ExceptionNewf(TypeError, "slice indices must be integers or have an __index__ method")
+		}
+		return 0, err
+	}
+	value, err := i.GoInt()
+	if err != nil {
+		return 0, ExceptionNewf(IndexError, "cannot fit %d into an index-sized integer", i)
+	}
+	return value, nil
+}
+
+// sequenceIndex implements the shared body of list.index and tuple.index:
+// the first position of args[0] in items between the optional start and stop
+// bounds args[1] and args[2]. The bounds follow slice rules - a negative
+// bound counts from the end and an out-of-range bound is clamped - a value
+// not found raises ValueError with the notFound text, and a wrong argument
+// count raises CPython 3.15's "index expected at least/at most N argument"
+// TypeError.
+func sequenceIndex(items []Object, args Tuple, notFound string) (Object, error) {
+	if len(args) < 1 {
+		return nil, ExceptionNewf(TypeError, "index expected at least 1 argument, got %d", len(args))
+	}
+	if len(args) > 3 {
+		return nil, ExceptionNewf(TypeError, "index expected at most 3 arguments, got %d", len(args))
+	}
+	n := len(items)
+	start, stop := 0, n
+	if len(args) >= 2 {
+		value, err := sequenceIndexArg(args[1])
+		if err != nil {
+			return nil, err
+		}
+		if value < 0 {
+			value += n
+		}
+		if value < 0 {
+			value = 0
+		}
+		if value > n {
+			value = n
+		}
+		start = value
+	}
+	if len(args) == 3 {
+		value, err := sequenceIndexArg(args[2])
+		if err != nil {
+			return nil, err
+		}
+		if value < 0 {
+			value += n
+		}
+		if value < 0 {
+			value = 0
+		}
+		if value > n {
+			value = n
+		}
+		stop = value
+	}
+	for i := start; i < stop; i++ {
+		eq, err := Eq(items[i], args[0])
+		if err != nil {
+			return nil, err
+		}
+		if eq == True {
+			return Int(i), nil
+		}
+	}
+	return nil, ExceptionNewf(ValueError, "%s", notFound)
+}
+
+// listIndex implements list.index(value, start=0, stop=sys.maxsize): the
+// first index of value within the slice bounds, or ValueError
+// "list.index(x): x not in list" when absent, as CPython 3.15 words it.
+func listIndex(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("index", self, args)
+	if err != nil {
+		return nil, err
+	}
+	return sequenceIndex(l.Items, rest, "list.index(x): x not in list")
+}
+
+// listInsert implements list.insert(index, object): inserts the object
+// before index and returns None. The index is clamped the way CPython 3.15
+// clamps it: a negative index counts from the end and then clamps to 0, an
+// index past the end appends. A wrong argument count uses CPython's
+// "insert expected 2 arguments, got N" TypeError.
+func listInsert(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("insert", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 2 {
+		return nil, ExceptionNewf(TypeError, "insert expected 2 arguments, got %d", len(rest))
+	}
+	i, err := argToIndex(rest[0])
+	if err != nil {
+		return nil, err
+	}
+	if i < 0 {
+		i += len(l.Items)
+		if i < 0 {
+			i = 0
+		}
+	}
+	if i > len(l.Items) {
+		i = len(l.Items)
+	}
+	l.Items = append(l.Items, nil)
+	copy(l.Items[i+1:], l.Items[i:])
+	l.Items[i] = rest[1]
+	return None, nil
+}
+
+// listPop implements list.pop(index=-1): removes and returns the item at the
+// index. CPython 3.15 raises IndexError "pop from empty list" for an empty
+// list regardless of the index, "pop index out of range" for an index that is
+// out of range after the negative adjustment, and the TypeError
+// "'<type>' object cannot be interpreted as an integer" for a non-index
+// argument.
+func listPop(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("pop", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) > 1 {
+		return nil, ExceptionNewf(TypeError, "pop expected at most 1 argument, got %d", len(rest))
+	}
+	i := -1
+	if len(rest) == 1 {
+		i, err = argToIndex(rest[0])
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(l.Items) == 0 {
+		return nil, ExceptionNewf(IndexError, "pop from empty list")
+	}
+	if i < 0 {
+		i += len(l.Items)
+	}
+	if i < 0 || i >= len(l.Items) {
+		return nil, ExceptionNewf(IndexError, "pop index out of range")
+	}
+	item := l.Items[i]
+	l.DelItem(i)
+	return item, nil
+}
+
+// listRemove implements list.remove(value): removes the first item equal to
+// value under Python == and returns None, or raises ValueError
+// "list.remove(x): x not in list" as CPython 3.15 words it. A wrong argument
+// count uses CPython's "list.remove() takes exactly one argument (N given)"
+// TypeError.
+func listRemove(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("remove", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 1 {
+		return nil, ExceptionNewf(TypeError, "list.remove() takes exactly one argument (%d given)", len(rest))
+	}
+	for i, item := range l.Items {
+		eq, err := Eq(item, rest[0])
+		if err != nil {
+			return nil, err
+		}
+		if eq == True {
+			l.DelItem(i)
+			return None, nil
+		}
+	}
+	return nil, ExceptionNewf(ValueError, "list.remove(x): x not in list")
+}
+
+// listReverse implements list.reverse(): reverses the items in place and
+// returns None.
+func listReverse(self Object, args Tuple) (Object, error) {
+	l, rest, err := listReceiver("reverse", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if err := noArgsMethod("list.reverse", rest); err != nil {
+		return nil, err
+	}
+	for i, j := 0, len(l.Items)-1; i < j; i, j = i+1, j-1 {
+		l.Items[i], l.Items[j] = l.Items[j], l.Items[i]
+	}
+	return None, nil
 }

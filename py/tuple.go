@@ -12,6 +12,71 @@ var TupleType = ObjectType.NewType("tuple", "tuple() -> empty tuple\ntuple(itera
 
 type Tuple []Object
 
+// The tuple surface added in phase 8. CPython 3.15's dir(tuple) has 2
+// members gpython lacked: count and index. Like listReceiver, tupleReceiver
+// accepts both the bound call ((1, 2).count(1)) and the unbound call through
+// the type (tuple.count((1, 2), 1)).
+//
+// Deviation from CPython 3.15: a keyword argument is rejected with the shared
+// Method wording "<name>() takes no keyword arguments" instead of
+// "tuple.<name>() takes no keyword arguments".
+func init() {
+	TupleType.Dict.Set("count", MustNewMethod("count", tupleCount, 0,
+		"Return number of occurrences of value."))
+
+	TupleType.Dict.Set("index", MustNewMethod("index", tupleIndex, 0,
+		"Return first index of value.\n\nRaises ValueError if the value is not present."))
+}
+
+// tupleReceiver resolves the receiver of a tuple member and returns it with
+// the remaining arguments. A member read from a tuple receives the Tuple as
+// self; a member read from the type, as in tuple.count((1, 2), 1), arrives as
+// a Method whose first positional argument is the tuple, like CPython's
+// unbound method descriptor, and reports CPython 3.15's "unbound method"
+// TypeError when no argument is given.
+func tupleReceiver(name string, self Object, args Tuple) (Tuple, Tuple, error) {
+	if t, ok := self.(Tuple); ok {
+		return t, args, nil
+	}
+	if len(args) == 0 {
+		return nil, nil, ExceptionNewf(TypeError, "unbound method tuple.%s() needs an argument", name)
+	}
+	if t, ok := args[0].(Tuple); ok {
+		return t, args[1:], nil
+	}
+	return nil, nil, ExceptionNewf(TypeError, "descriptor '%s' for 'tuple' objects doesn't apply to a '%s' object", name, args[0].Type().Name)
+}
+
+// tupleCount implements tuple.count(value): the number of items equal to
+// value under Python ==, with CPython 3.15's TypeError text for a wrong
+// argument count.
+func tupleCount(self Object, args Tuple) (Object, error) {
+	t, rest, err := tupleReceiver("count", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 1 {
+		return nil, ExceptionNewf(TypeError, "tuple.count() takes exactly one argument (%d given)", len(rest))
+	}
+	n, err := sequenceCount(t, rest[0])
+	if err != nil {
+		return nil, err
+	}
+	return Int(n), nil
+}
+
+// tupleIndex implements tuple.index(value, start=0, stop=sys.maxsize): the
+// first index of value within the slice bounds, or ValueError
+// "tuple.index(x): x not in tuple" when absent, as CPython 3.15 words it. It
+// shares the bounds handling with list.index through sequenceIndex.
+func tupleIndex(self Object, args Tuple) (Object, error) {
+	t, rest, err := tupleReceiver("index", self, args)
+	if err != nil {
+		return nil, err
+	}
+	return sequenceIndex(t, rest, "tuple.index(x): x not in tuple")
+}
+
 // Type of this Tuple object
 func (o Tuple) Type() *Type {
 	return TupleType
