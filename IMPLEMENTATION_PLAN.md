@@ -133,7 +133,7 @@ D must be done, and the language features its modules need must be present.
 | 10 | Module object model and ModuleSpec | 1-4 | Done |
 | 11 | Module-level `__getattr__` and `__dir__` (PEP 562) | 10 | Done |
 | 12 | The import pipeline | 10 | Done |
-| 13 | Meta path, path finders, loaders and `sys.path` | 12 | Not started |
+| 13 | Meta path, path finders, loaders and sys.path | 12 | Done |
 | 14 | Import bytecodes | 12 | Not started |
 | 15 | Lazy import runtime (PEP 810) | 12, 14 | Not started |
 | 16 | The 3.15 importlib bootstrap | 10-15 | Not started |
@@ -632,6 +632,22 @@ the specs' Verification sections.
 - Spec: `01-import-pipeline.md`, "The meta path" through "`sys.path`
   initialisation"; `03-import-bytecodes.md`, "The `sys.path` initialisation
   and `.pth` processing" and "`importlib.invalidate_caches()`".
+- State: done in 1393dc6 (code) and 56faabd (tests). sys.meta_path holds the
+  BuiltinImporter, FrozenImporter and PathFinder finders; _find_spec walks it
+  in order with CPython's find_spec(name, path, target) arguments; sys.path_hooks
+  holds the FileFinder hook and the importer cache is keyed by the path entry;
+  sys.path[0] is the script directory and the default entries are the 3.15
+  layout; .pth files are processed in alphabetical order. The meta_path,
+  .pth, sys.path, script-path and invalidate_caches probes are identical under
+  both interpreters; `make difftest` is 54 files with 47 passing on both and 0
+  disagreements; gpytest gained 2 cases (741 fail of 751).
+- Recorded deviations: no per-module locking, ancestor-lock order or
+  _DeadlockError tolerance (single-threaded context); no "import" audit event
+  because sys.audit does not exist yet (phase 74); no zipimport hook so
+  sys.path_hooks has one entry; FileFinder handles .py and .pyc only with no
+  ExtensionFileLoader; a namespace package gets a plain list __path__ and a
+  None loader; invalidate_caches does not bump a namespace epoch; .pth
+  processing runs in Go at context creation until the site module of phase 74.
 
 ### Phase 14 - Import bytecodes
 
