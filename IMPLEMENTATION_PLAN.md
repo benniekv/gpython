@@ -81,7 +81,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing: str 35, bytes 41, set 16, int 11, list 8, dict 7, float 7, tuple 2 | `05-code-gap-analysis.md` Gap 3 |
-| Builtins | 17 missing | `05-code-gap-analysis.md` Gap 4 |
+| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | 22 missing (measured by name on 2026-12-29) | `05-code-gap-analysis.md` Gap 5 |
@@ -119,7 +119,7 @@ D must be done, and the language features its modules need must be present.
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 3 | Exception types (Gap 4, exception half) | 2 | Done |
-| 4 | Builtin names (Gap 4, builtin half) | 3 | Not started |
+| 4 | Builtin names (Gap 4, builtin half) | 3 | Done |
 | 5 | str methods (Gap 3) | 2 | Not started |
 | 6 | bytes methods (Gap 3) | 2 | Not started |
 | 7 | int and float methods (Gap 3) | 2 | Not started |
@@ -381,6 +381,24 @@ generated from CPython 3.15.2.
 - Exit: the registered builtin names match `dir(__builtins__)` of CPython
   3.15.2 for this set; `breakpoint()` calls `sys.breakpointhook`.
 - Spec: `05-code-gap-analysis.md` Gap 4.
+- State: done in aab2c63 (code) and 1bbf3c1 (tests). aiter, anext, breakpoint,
+  help, copyright, credits and license are in the builtins module globals;
+  sys gains breakpointhook and __breakpointhook__ as the same object;
+  Method gains __doc__, __name__ and __qualname__ so help.__doc__ is the
+  method's own doc. `py/tests/async_builtins.py` exits 0 under both
+  interpreters, `make difftest` is 45 files with 38 passing on both and 0
+  disagreements, `make test` keeps only the two known failures.
+- Recorded deviations from CPython 3.15 (each in a doc comment at the
+  site): aiter does not validate that the result has __anext__; anext calls
+  __anext__() directly and applies default to a synchronous
+  StopAsyncIteration; sys.breakpointhook honours only PYTHONBREAKPOINT=0 and
+  otherwise raises RuntimeError because gpython has no pdb; help() prints the
+  banner without the interactive help> prompt; help(obj) prints the doc
+  string rather than full pydoc introspection; license() prints a short
+  summary.
+- Found for a later phase: `type(len).__doc__` is a Property instance
+  (CPython returns a getset descriptor, so this is close, but the descriptor
+  repr differs); a one-element tuple still reprs as `(1)`.
 
 ### Phase 5 - str methods (Gap 3)
 
