@@ -4,6 +4,11 @@
 
 package py
 
+import (
+	"os"
+	"path/filepath"
+)
+
 type CompileMode string
 
 const (
@@ -74,11 +79,28 @@ var DefaultCoreSysPaths = []string{
 
 // DefaultAuxSysPaths are secondary default search paths for module sys.
 // This can be changed during runtime and plays nice with others using DefaultContextOpts()
-// They are separated from the default core paths since they the more likley thing you will want to completely replace when using gpython.
+//
+// CPython 3.15 computes these from its install prefix and site.py; gpython
+// embeds into Go applications, so the defaults are fixed. Deviation from
+// CPython 3.15: they name the 3.15 library layout rather than the old
+// hard-coded 3.4 paths. The context processes .pth files only for entries
+// that exist and are named site-packages or dist-packages; a missing
+// directory in sys.path is harmless.
 var DefaultAuxSysPaths = []string{
-	"/usr/lib/python3.4",
-	"/usr/local/lib/python3.4/dist-packages",
+	"/usr/lib/python3.15",
+	"/usr/local/lib/python3.15/dist-packages",
 	"/usr/lib/python3/dist-packages",
+}
+
+// UserSitePackages returns the user site-packages directory for the
+// running OS, ~/.local/lib/python3.15/site-packages on POSIX, or "" when
+// it cannot be determined.
+func UserSitePackages() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return filepath.Join(home, ".local", "lib", "python3.15", "site-packages")
 }
 
 // ContextOpts specifies fundamental environment and input settings for creating a new py.Context
@@ -90,11 +112,41 @@ type ContextOpts struct {
 var (
 	// DefaultContextOpts should be the default opts created for py.NewContext.
 	// Calling this ensure that you future proof you code for suggested/default settings.
+	//
+	// The user site-packages directory is appended when it exists, matching
+	// CPython 3.15's site.py (which adds ~/.local/lib/python3.15/
+	// site-packages). sys.path[0] stays "." for the embedded/REPL default;
+	// the script driver replaces it with the script directory.
 	DefaultContextOpts = func() ContextOpts {
 		opts := ContextOpts{
-			SysPaths: DefaultCoreSysPaths,
+			SysPaths: append([]string(nil), DefaultCoreSysPaths...),
 		}
 		opts.SysPaths = append(opts.SysPaths, DefaultAuxSysPaths...)
+		if userSite := UserSitePackages(); userSite != "" {
+			if info, err := os.Stat(userSite); err == nil && info.IsDir() {
+				opts.SysPaths = append(opts.SysPaths, userSite)
+			}
+		}
+		return opts
+	}
+
+	// DefaultContextOptsForScript returns the context options for running
+	// script as the main program: sys.path[0] is the script's directory,
+	// made absolute, as CPython 3.15 does for `python script.py` (measured
+	// with python3.15 3.15.3: both `python sub/pp.py` and
+	// `python pp.py` put the absolute directory of the script in
+	// sys.path[0]). The remaining default entries follow.
+	DefaultContextOptsForScript = func(script string) ContextOpts {
+		opts := DefaultContextOpts()
+		dir, err := filepath.Abs(filepath.Dir(script))
+		if err != nil {
+			dir = filepath.Dir(script)
+		}
+		if len(opts.SysPaths) == 0 {
+			opts.SysPaths = []string{dir}
+		} else {
+			opts.SysPaths[0] = dir
+		}
 		return opts
 	}
 

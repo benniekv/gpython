@@ -101,11 +101,12 @@ func RegisterModule(module *ModuleImpl) {
 //
 // The frozen 3.4 importlib blob registered as "importlib" is the
 // _bootstrap module, not the importlib package initializer, so it has no
-// import_module function. A Go implementation that routes to the same
-// pipeline as __import__ is installed on it here. Recorded deviation from
-// CPython 3.15: CPython's importlib is a source package whose
-// import_module is defined in importlib/__init__.py. Phase 16 replaces the
-// frozen blob with the 3.15 source package and this method disappears.
+// import_module or invalidate_caches function. Go implementations that
+// route to the same pipeline as __import__ and the meta path are installed
+// on it here. Recorded deviation from CPython 3.15: CPython's importlib is
+// a source package defining both in importlib/__init__.py. Phase 16
+// replaces the frozen blob with the 3.15 source package and these methods
+// disappear.
 func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 	gRuntime.mu.Lock()
 	if gRuntime.FrozenModules == nil {
@@ -124,6 +125,10 @@ func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 	if name == "importlib" {
 		impl.Methods = append(impl.Methods, MustNewMethod(
 			"import_module", builtinImportModule, 0, importModuleDoc))
+		// Temporary Go method on the frozen 3.4 bootstrap; phase 16
+		// replaces it with the 3.15 importlib source package.
+		impl.Methods = append(impl.Methods, MustNewMethod(
+			"invalidate_caches", builtinInvalidateCaches, 0, invalidateCachesDoc))
 	}
 	RegisterModule(impl)
 }
@@ -475,7 +480,9 @@ func (store *ModuleStore) NewModule(ctx Context, impl *ModuleImpl) (*Module, err
 // attributes are initialised first, then the module is placed in both the
 // store's map and the Python-visible sys.modules. The import pipeline sets
 // spec.Initializing before calling so _initializing is True before the
-// module becomes visible in sys.modules, as the spec requires.
+// module becomes visible in sys.modules, as the spec requires. When the
+// module is sys, initSysImportState installs its default meta_path,
+// path_hooks and path_importer_cache.
 func (store *ModuleStore) newModuleWithSpec(ctx Context, impl *ModuleImpl, spec *ModuleSpec) (*Module, error) {
 	name := spec.Name
 	m := &Module{
@@ -518,6 +525,12 @@ func (store *ModuleStore) newModuleWithSpec(ctx Context, impl *ModuleImpl, spec 
 	// sys.modules is a live dict shared with every sys module instance.
 	if name == "sys" {
 		m.Globals.Set("modules", store.sysModules)
+		// Install the default import attributes (meta_path, path_hooks and
+		// path_importer_cache) as the sys module is created, the way
+		// CPython's _bootstrap._install() does at startup.
+		if err := initSysImportState(ctx, m); err != nil {
+			return nil, err
+		}
 	}
 	store.setModule(name, m)
 	return m, nil

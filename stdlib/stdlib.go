@@ -71,6 +71,25 @@ func NewContext(opts py.ContextOpts) py.Context {
 	sys_mod.Globals.Set("argv", py.NewListFromStrings(opts.SysArgs))
 	sys_mod.Globals.Set("path", py.NewListFromStrings(opts.SysPaths))
 
+	// Process the .pth files in each site directory of sys.path, the work
+	// CPython 3.15's site.py does during startup. gpython has no site
+	// module yet (phase 74), so this Go step stands in for it. A site
+	// directory is an entry named site-packages or dist-packages; errors
+	// are ignored so a broken .pth cannot abort interpreter creation, as
+	// site.py only warns and continues.
+	for _, entry := range opts.SysPaths {
+		base := filepath.Base(entry)
+		if base != "site-packages" && base != "dist-packages" {
+			continue
+		}
+		if info, err := os.Stat(entry); err != nil || !info.IsDir() {
+			continue
+		}
+		// The error is deliberately ignored: site.py prints a warning and
+		// continues when a .pth file cannot be read.
+		_ = py.AddSiteDir(ctx, entry)
+	}
+
 	return ctx
 }
 

@@ -20,10 +20,15 @@
 //
 // Recorded deviations from CPython 3.15 (all measured against python3.15
 // 3.15.3):
-//   - The meta path, path finders and loaders are phase 13. findSpec only
-//     consults the frozen module table, the builtin inittab, and a
-//     filesystem search through Context.ResolveAndCompile. There is no
-//     sys.meta_path, no namespace package support and no .pth processing.
+//   - The per-module import locking model (per-module locks, the
+//     _resolve_parents ancestor lock order and _DeadlockError tolerance)
+//     is not implemented: gpython contexts are single-threaded. A module
+//     already in sys.modules is returned even while initializing, which
+//     gives circular imports the same visible partially-initialized
+//     module. FIXME at findAndLoad when a threading model exists.
+//   - The "import" audit event (sys.audit("import", name, None, sys.path,
+//     sys.meta_path, sys.path_hooks)) is not emitted because gpython has
+//     no sys.audit yet. FIXME at findAndLoad.
 //   - A frozen module has no __file__ in gpython (phase 10 recorded this),
 //     so the IMPORT_FROM error for a gpython frozen module says
 //     "(unknown location)" where CPython 3.15, which sets __file__ on
@@ -35,24 +40,28 @@
 //   - The DeprecationWarning for __package__ != __spec__.parent and the
 //     ImportWarning for a __package__ fallback are not emitted: warnings
 //     and the warnings module are not implemented in gpython yet.
+//   - The ImportWarning for an empty sys.meta_path and the warning for a
+//     child attribute that cannot be set on its parent are not emitted.
 //   - The stdlib-shadowing variants of the IMPORT_FROM ImportError (which
 //     need sys.stdlib_module_names) are not implemented.
 //   - fromlist is converted eagerly by BuiltinImport, so a non-iterable
 //     fromlist raises TypeError even for a non-package module, where
 //     CPython 3.15's C builtin only iterates it for a package. This keeps
 //     the existing stdlib/builtin test contract.
-//   - Module locking (per-module locks, _resolve_parents ordering and
-//     _DeadlockError tolerance) is not implemented; gpython's contexts are
-//     single-threaded. A module already in sys.modules is returned even
-//     while initializing, which gives circular imports the same visible
-//     partially-initialized module.
-//   - The audit event and _imp._set_lazy_attributes are not emitted
-//     (lazy imports are phase 15, audit is phase 13).
+//   - _imp._set_lazy_attributes is not called (lazy imports are phase 15).
 //   - sys.modules is a StringDict, so its keys are strings only; a
 //     non-Module value in a sys.modules entry is refused with TypeError
 //     rather than returned as CPython's import machinery would.
-//   - Namespace packages (directories without __init__.py) are not found;
-//     that is the path-finder work of phase 13.
+//   - For embedded callers gpython keeps the calling module's __file__
+//     directory as a fallback search path after the meta path, so py/tests
+//     can import libtest without putting its directory on sys.path.
+//     CPython searches only sys.path. The script driver puts the script
+//     directory in sys.path[0], so command-line parity holds.
+//   - importlib.import_module and importlib.invalidate_caches are temporary
+//     Go methods on the frozen 3.4 importlib blob; phase 16 replaces them
+//     with the 3.15 importlib bootstrap.
+//   - The meta path finders, path hooks, FileFinder and .pth processing
+//     live in py/finder.go, whose header lists their deviations.
 package py
 
 import (
@@ -275,6 +284,18 @@ func calcPackage(globals StringDict) (Object, error) {
 // findAndLoad is CPython's _find_and_load: the sys.modules cache lookup
 // followed by the unlocked find/load path. A None entry in sys.modules is
 // the "import halted" error.
+//
+// Deviation from CPython 3.15: _resolve_parents, the per-module lock and
+// the _DeadlockError tolerance are not implemented. gpython contexts are
+// single-threaded, so there is no lock ordering to obey and a partially
+// initialized module is accepted directly (the circular-import rule).
+// FIXME(phase 13): implement the locking model if gpython ever gains a
+// threading model; do not invent one before then.
+//
+// Deviation from CPython 3.15: CPython emits the "import" audit event
+// (sys.audit("import", name, None, sys.path, sys.meta_path,
+// sys.path_hooks)) for a first-time import. gpython has no sys.audit yet.
+// FIXME(phase 13): emit the event here once sys.audit exists.
 func findAndLoad(ctx Context, name string, opts importOptions) (*Module, error) {
 	if obj, ok := ctx.Store().lookupSysModule(name); ok {
 		if isNoneObject(obj) {
@@ -365,7 +386,7 @@ func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module,
 		child = leafName(name)
 	}
 
-	spec, impl, _, fileCode, err := findSpec(ctx, name, pathObj, opts)
+	spec, err := findSpec(ctx, name, pathObj, None, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -382,7 +403,7 @@ func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module,
 			}
 		}()
 	}
-	module, err := loadUnlocked(ctx, spec, impl, fileCode)
+	module, err := loadUnlocked(ctx, spec)
 	if err != nil {
 		return nil, err
 	}
@@ -401,81 +422,69 @@ func findAndLoadUnlocked(ctx Context, name string, opts importOptions) (*Module,
 	return module, nil
 }
 
-// findSpec is CPython's _find_spec for the three sources gpython has:
-// the frozen module table, the builtin inittab, and the filesystem.
-// It returns a nil spec when nothing was found.
-func findSpec(ctx Context, name string, parentPath Object, opts importOptions) (*ModuleSpec, *ModuleImpl, string, *Code, error) {
-	if entry, ok := lookupFrozenModule(name); ok {
-		impl := GetModuleImpl(name)
-		if impl == nil {
-			impl = &ModuleImpl{
-				Info:    ModuleInfo{Name: name},
-				CodeBuf: append([]byte(nil), entry.Code...),
-			}
-		}
-		spec := newModuleSpecForImpl(name, impl)
-		return spec, impl, "", nil, nil
-	}
-	if impl := lookupInittabImpl(name); impl != nil {
-		spec := newModuleSpecForImpl(name, impl)
-		return spec, impl, "", nil, nil
-	}
-	code, fileDesc, found, err := findFileModule(ctx, name, parentPath, opts)
+// findSpec is CPython's _find_spec: it walks sys.meta_path in order and
+// uses the first non-None spec a finder returns. When sys.meta_path does
+// not exist yet (during the bootstrap import of builtins and sys) it uses
+// the default BuiltinImporter, FrozenImporter and PathFinder classes.
+//
+// The finder is called with find_spec(name, path, target), where path is
+// None for a top-level module and the parent package's __path__ object for
+// a child, matching CPython 3.15. A finder without a find_spec attribute
+// is skipped when the lookup raises AttributeError.
+//
+// Deviation from CPython 3.15: for embedded callers gpython falls back to
+// the calling module's directory (opts.curDir) when no finder finds the
+// name, because pytest runs py/tests files without putting that directory
+// on sys.path. The script driver sets sys.path[0] so command-line parity
+// is preserved.
+func findSpec(ctx Context, name string, parentPath, target Object, opts importOptions) (*ModuleSpec, error) {
+	finders, err := metaPathFinders(ctx)
 	if err != nil {
-		return nil, nil, "", nil, err
+		return nil, err
 	}
-	if !found {
-		return nil, nil, "", nil, nil
-	}
-	impl := &ModuleImpl{
-		Info: ModuleInfo{Name: name, FileDesc: fileDesc},
-		Code: code,
-	}
-	spec := newModuleSpecForImpl(name, impl)
-	return spec, impl, fileDesc, code, nil
-}
-
-// findFileModule resolves a source module or package through
-// Context.ResolveAndCompile. For a top-level module it searches sys.path
-// (plus the caller directory); for a child it searches the parent's
-// __path__ entries, as CPython's PathFinder does.
-func findFileModule(ctx Context, name string, parentPath Object, opts importOptions) (*Code, string, bool, error) {
-	if parentPath == nil {
-		out, err := ctx.ResolveAndCompile(name, CompileOpts{
-			UseSysPaths: true,
-			CurDir:      opts.curDir,
-		})
+	pathArg := nonNilOrNone(parentPath)
+	targetArg := nonNilOrNone(target)
+	for _, finder := range finders {
+		findSpecAttr, err := GetAttrString(finder, "find_spec")
 		if err != nil {
-			if IsException(FileNotFoundError, err) {
-				return nil, "", false, nil
-			}
-			return nil, "", false, err
-		}
-		return out.Code, out.FileDesc, true, nil
-	}
-	entries, err := pathEntries(parentPath)
-	if err != nil {
-		return nil, "", false, err
-	}
-	leaf := leafName(name)
-	for _, dir := range entries {
-		candidate := leaf
-		if dir != "" {
-			candidate = filepath.Join(dir, leaf)
-		}
-		out, err := ctx.ResolveAndCompile(candidate, CompileOpts{})
-		if err != nil {
-			if IsException(FileNotFoundError, err) {
+			if IsException(AttributeError, err) {
 				continue
 			}
-			return nil, "", false, err
+			return nil, err
 		}
-		return out.Code, out.FileDesc, true, nil
+		specObj, err := Call(findSpecAttr, Tuple{String(name), pathArg, targetArg}, StringDict{})
+		if err != nil {
+			return nil, err
+		}
+		if specObj == nil || isNoneObject(specObj) {
+			continue
+		}
+		spec, ok := specObj.(*ModuleSpec)
+		if !ok {
+			// CPython accepts any object with the spec attributes; gpython
+			// only constructs ModuleSpec in Go until importlib.machinery
+			// is available (phase 51).
+			return nil, ExceptionNewf(TypeError,
+				"finder returned %s, not a ModuleSpec", specObj.Type().Name)
+		}
+		return spec, nil
 	}
-	return nil, "", false, nil
+	if parentPath == nil && opts.curDir != "" {
+		fileFinder := NewFileFinder(opts.curDir)
+		spec, err := fileFinder.findSpecFor(name, targetArg)
+		if err != nil {
+			return nil, err
+		}
+		if spec != nil {
+			return spec, nil
+		}
+	}
+	return nil, nil
 }
 
-// pathEntries converts a package __path__ object to its string entries.
+// pathEntries converts a package __path__ or sys.path object to its string
+// entries. Non-string entries are skipped, as CPython's PathFinder does
+// for a sys.path entry that is not a str.
 func pathEntries(pathObj Object) ([]string, error) {
 	var out []string
 	switch p := pathObj.(type) {
@@ -498,20 +507,109 @@ func pathEntries(pathObj Object) ([]string, error) {
 	return out, nil
 }
 
+// moduleImplForSpec builds the ModuleImpl the Go runtime uses to execute
+// the module described by spec.
+//
+// Builtins and frozen modules resolve their registered ModuleImpl, file
+// loaders get an implementation carrying the loader's path (the code is
+// compiled or unmarshalled during loadUnlocked), and a namespace package
+// (loader None with submodule_search_locations) gets a bodyless module.
+// Any other loader gets a bodyless implementation and its Python
+// exec_module() is called by loadUnlocked.
+func moduleImplForSpec(spec *ModuleSpec) (*ModuleImpl, error) {
+	switch {
+	case spec.Loader == BuiltinImporter:
+		if impl := lookupInittabImpl(spec.Name); impl != nil {
+			return impl, nil
+		}
+		if impl := GetModuleImpl(spec.Name); impl != nil {
+			return impl, nil
+		}
+		return nil, ExceptionNewf(ImportError, "No module named %s", reprName(spec.Name))
+	case spec.Loader == FrozenImporter:
+		if impl := GetModuleImpl(spec.Name); impl != nil {
+			return impl, nil
+		}
+		entry, ok := lookupFrozenModule(spec.Name)
+		if !ok {
+			return nil, ExceptionNewf(ImportError, "No module named %s", reprName(spec.Name))
+		}
+		return &ModuleImpl{
+			Info:    ModuleInfo{Name: spec.Name},
+			CodeBuf: append([]byte(nil), entry.Code...),
+		}, nil
+	case isSourceLoader(spec.Loader):
+		loader := spec.Loader.(*SourceFileLoader)
+		return &ModuleImpl{Info: ModuleInfo{Name: spec.Name, FileDesc: loader.Path}}, nil
+	case isSourcelessLoader(spec.Loader):
+		loader := spec.Loader.(*SourcelessFileLoader)
+		return &ModuleImpl{Info: ModuleInfo{Name: spec.Name, FileDesc: loader.Path}}, nil
+	case isNoneObject(spec.Loader):
+		if isNoneObject(spec.SubmoduleSearchLocations) {
+			return nil, ExceptionNewf(ImportError, "%s", "missing loader")
+		}
+		return &ModuleImpl{Info: ModuleInfo{Name: spec.Name}}, nil
+	default:
+		return &ModuleImpl{Info: ModuleInfo{Name: spec.Name}}, nil
+	}
+}
+
+// isSourceLoader reports whether loader is a SourceFileLoader instance.
+func isSourceLoader(loader Object) bool {
+	_, ok := loader.(*SourceFileLoader)
+	return ok
+}
+
+// isSourcelessLoader reports whether loader is a SourcelessFileLoader instance.
+func isSourcelessLoader(loader Object) bool {
+	_, ok := loader.(*SourcelessFileLoader)
+	return ok
+}
+
 // loadUnlocked is CPython's _load_unlocked: mark the spec initializing,
 // create the module, insert it into sys.modules, execute its body, remove it
 // on failure, and move it to the end of sys.modules on success.
-func loadUnlocked(ctx Context, spec *ModuleSpec, impl *ModuleImpl, fileCode *Code) (*Module, error) {
+//
+// Source files are compiled and .pyc files unmarshalled through
+// Context.ResolveAndCompile; builtin and frozen modules use their
+// registered ModuleImpl. For a loader that is not one of gpython's Go
+// loaders, exec_module(module) is called after the module enters
+// sys.modules. Deviation from CPython 3.15: create_module() is not called
+// for such a loader, so a custom module object returned by it is ignored.
+func loadUnlocked(ctx Context, spec *ModuleSpec) (*Module, error) {
 	store := ctx.Store()
 	// _initializing is set before the module enters sys.modules.
 	spec.Initializing = true
-	if fileCode != nil {
-		impl.Code = fileCode
+	impl, err := moduleImplForSpec(spec)
+	if err != nil {
+		spec.Initializing = false
+		return nil, err
 	}
 	module, err := store.newModuleWithSpec(ctx, impl, spec)
 	if err != nil {
 		spec.Initializing = false
 		return nil, err
+	}
+	// Any failure after the module enters sys.modules removes it so a later
+	// import retries, matching CPython's _load_unlocked.
+	fail := func(err error) (*Module, error) {
+		spec.Initializing = false
+		store.removeModule(spec.Name)
+		return nil, err
+	}
+	switch loader := spec.Loader.(type) {
+	case *SourceFileLoader:
+		out, compileErr := ctx.ResolveAndCompile(loader.Path, CompileOpts{})
+		if compileErr != nil {
+			return fail(compileErr)
+		}
+		impl.Code = out.Code
+	case *SourcelessFileLoader:
+		out, compileErr := ctx.ResolveAndCompile(loader.Path, CompileOpts{})
+		if compileErr != nil {
+			return fail(compileErr)
+		}
+		impl.Code = out.Code
 	}
 	// Compiling CodeSrc / unmarshalling CodeBuf happens in the context
 	// (stdlib owns the parser/marshal packages); gpython's test contexts
@@ -520,16 +618,23 @@ func loadUnlocked(ctx Context, spec *ModuleSpec, impl *ModuleImpl, fileCode *Cod
 		PrepareModuleImpl(*ModuleImpl) error
 	}); ok {
 		if err := preparer.PrepareModuleImpl(impl); err != nil {
-			spec.Initializing = false
-			store.removeModule(spec.Name)
-			return nil, err
+			return fail(err)
 		}
 	}
 	if impl.Code != nil {
 		if _, err := ctx.RunCode(impl.Code, module.Globals, module.Globals, nil); err != nil {
-			spec.Initializing = false
-			store.removeModule(spec.Name)
-			return nil, err
+			return fail(err)
+		}
+	}
+	if !isNoneObject(spec.Loader) && spec.Loader != BuiltinImporter &&
+		spec.Loader != FrozenImporter && !isSourceLoader(spec.Loader) &&
+		!isSourcelessLoader(spec.Loader) {
+		execModule, err := GetAttrString(spec.Loader, "exec_module")
+		if err != nil {
+			return fail(err)
+		}
+		if _, err := Call(execModule, Tuple{module}, StringDict{}); err != nil {
+			return fail(err)
 		}
 	}
 	spec.Initializing = false
@@ -943,6 +1048,32 @@ Import a module.
 The 'package' argument is required when performing a relative import. It
 specifies the package to use as the anchor point from which to resolve the
 relative import to an absolute import.`
+
+const invalidateCachesDoc = `invalidate_caches()
+
+Invalidate the caches of all finders on sys.meta_path.`
+
+// builtinInvalidateCaches is the Go implementation of
+// importlib.invalidate_caches installed on the frozen importlib module.
+//
+// It calls invalidate_caches() on every finder in sys.meta_path that has
+// one, which includes PathFinder.invalidate_caches and therefore the path
+// importer cache cleanup, matching CPython 3.15. Deviation from CPython
+// 3.15: CPython defines this in importlib/__init__.py; phase 16 replaces
+// gpython's frozen 3.4 importlib blob with the 3.15 source package.
+func builtinInvalidateCaches(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	if err := UnpackTuple(args, kwargs, "invalidate_caches", 0, 0); err != nil {
+		return nil, err
+	}
+	ctx, err := moduleContextOf(self)
+	if err != nil {
+		return nil, err
+	}
+	if err := InvalidateCaches(ctx); err != nil {
+		return nil, err
+	}
+	return None, nil
+}
 
 // builtinImportModule is the Go implementation of importlib.import_module
 // installed on the frozen importlib module.

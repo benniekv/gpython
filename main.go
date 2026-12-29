@@ -44,6 +44,11 @@ func main() {
 
 func xmain(args []string) {
 	opts := py.DefaultContextOpts()
+	if len(args) > 0 {
+		// `gpython script.py` puts the script's directory in sys.path[0],
+		// matching CPython 3.15's script mode.
+		opts = py.DefaultContextOptsForScript(args[0])
+	}
 	opts.SysArgs = args
 	ctx := py.NewContext(opts)
 	defer ctx.Close()
