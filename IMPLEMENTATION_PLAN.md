@@ -144,7 +144,7 @@ D must be done, and the language features its modules need must be present.
 |---|---|---|---|
 | 17 | Opcode infrastructure | 0 | Done |
 | 18 | General unpacking (PEP 448) | 17 | Done |
-| 19 | Numeric underscores (PEP 515) | 0 | Not started |
+| 19 | Numeric underscores (PEP 515) | 0 | Done |
 | 20 | f-strings, basic (PEP 498) | 17, 18 | Not started |
 | 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Not started |
 | 22 | Walrus (PEP 572) | 17 | Not started |
@@ -807,6 +807,19 @@ tests comes from CPython 3.15.2.
 - Exit: the lexer accepts the PEP 515 forms and rejects the illegal ones as
   CPython 3.15.2 does.
 - Spec: `02-gpython-work-plan.md` step 2.
+- State: done in cf716b0 (code) and ad57011 (tests). parser/lexer.go ports the
+  3.15 number scanner: base prefixes with a leading underscore, separators in
+  every literal kind, the exponent, the keyword boundary and CPython's exact
+  SyntaxError texts for each illegal form; the underscore-free path keeps the
+  legacy scanner so the lexer tests and the grammar golden data are unchanged.
+  The 103-line probe over every accepted and rejected form matches the oracle
+  except the known bigint, complex64 and tuple-repr type names and the parser
+  EOF wording. `make difftest` is 58 files with 51 passing on both and 0
+  disagreements.
+- Recorded deviations: no SyntaxWarning for a number followed by a keyword; the
+  SyntaxError source range is not set; a malformed underscore-free decimal
+  literal keeps the legacy 3.4 behaviour; parser/scanner.go has its own
+  underscore handling that phases 39 and 47 align.
 
 ### Phase 20 - f-strings, basic (PEP 498)
 
