@@ -81,7 +81,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; the 16 set methods landed in phase 9, so all 127 are done (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
-| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
+| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super and dir is now added in phase 11 while bytearray, callable, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | 22 missing (measured by name on 2026-12-29) | `05-code-gap-analysis.md` Gap 5 |
@@ -131,7 +131,7 @@ D must be done, and the language features its modules need must be present.
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 10 | Module object model and ModuleSpec | 1-4 | Done |
-| 11 | Module-level `__getattr__` and `__dir__` (PEP 562) | 10 | Not started |
+| 11 | Module-level `__getattr__` and `__dir__` (PEP 562) | 10 | Done |
 | 12 | The import pipeline | 10 | Not started |
 | 13 | Meta path, path finders, loaders and `sys.path` | 12 | Not started |
 | 14 | Import bytecodes | 12 | Not started |
@@ -567,6 +567,26 @@ the specs' Verification sections.
   3.15.2, including the AttributeError when no hook exists.
 - Spec: `03-import-bytecodes.md`, "Module-level `__getattr__` and `__dir__`
   (PEP 562)".
+- State: done in 9fc72fc (code) and 883627c (tests). A module attribute miss
+  calls a module-level __getattr__(name) before AttributeError, with CPython's
+  "module '<name>' has no attribute '<name>'" text and a TypeError for a
+  non-callable hook; __dir__ provides the dir() listing. The probe that
+  exercises both hooks, dir() of a module, class, instance, int and str is
+  identical under both interpreters. `make difftest` is 52 files with 45
+  passing on both and 0 disagreements; gpytest gained 5 cases (746 failing of
+  751).
+- Added in this phase because the probe needs it and no other phase owned it:
+  the `dir` builtin (Gap 4 did not list it). dir() with no argument uses the
+  calling locals, dir(obj) calls __dir__ when present and otherwise lists the
+  attributes of the module, class, instance, int, str, dict or function.
+- Test contract change, recorded for the person: repl/repl_test.go expected the
+  \"di\" completion list to be dict and divmod; with the required dir builtin the
+  list is dict, dir, divmod, and the expectation was updated in the test-only
+  commit 883627c.
+- Recorded deviations: dir lists only the registered type-dict names, so Go
+  reflected M__ methods and unimplemented builtin members are absent; a dict's
+  keys are not listed as attributes; the module type has no bound __dir__ and a
+  module has no __dict__ attribute yet.
 
 ### Phase 12 - The import pipeline
 
