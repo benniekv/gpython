@@ -164,9 +164,10 @@ func init() {
 	// those entries out of the stub table.
 	jumpTable[CONTAINS_OP] = notImplementedOpcode(CONTAINS_OP, 0)
 	jumpTable[IS_OP] = notImplementedOpcode(IS_OP, 0)
-	jumpTable[FORMAT_SIMPLE] = notImplementedOpcode(FORMAT_SIMPLE, 20)
-	jumpTable[FORMAT_WITH_SPEC] = notImplementedOpcode(FORMAT_WITH_SPEC, 20)
-	jumpTable[BUILD_STRING] = notImplementedOpcode(BUILD_STRING, 20)
+	jumpTable[FORMAT_SIMPLE] = do_FORMAT_SIMPLE
+	jumpTable[FORMAT_WITH_SPEC] = do_FORMAT_WITH_SPEC
+	jumpTable[BUILD_STRING] = do_BUILD_STRING
+	jumpTable[CONVERT_VALUE] = do_CONVERT_VALUE
 	jumpTable[MAKE_CELL] = notImplementedOpcode(MAKE_CELL, 22)
 	jumpTable[COPY_FREE_VARS] = notImplementedOpcode(COPY_FREE_VARS, 23)
 	jumpTable[LOAD_FAST_AND_CLEAR] = notImplementedOpcode(LOAD_FAST_AND_CLEAR, 23)

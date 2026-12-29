@@ -36,24 +36,35 @@ const tabSize = 8
 // the methods Lex(*<prefix>SymType) int and Error(string).
 type yyLex struct {
 	reader        *bufio.Reader
-	filename      string     // name of the file being read
-	line          string     // current line being parsed
-	lastLine      string     // last line that was parsed
-	pos           ast.Pos    // current position within file
-	yylval        *yySymType // last token
-	eof           bool       // flag to show EOF was read
-	error         bool       // set if an error has ocurred
-	errorString   string     // the string of the error
-	indentStack   []int      // indent stack to control INDENT / DEDENT tokens
-	state         int        // current state of state machine
-	currentIndent string     // whitespace at start of current line
-	interactive   bool       // set if mode "single" reading interactive input
-	exec          bool       // set if mode "exec" reading from file
-	bracket       int        // number of open [ ]
-	parenthesis   int        // number of open ( )
-	brace         int        // number of open { }
-	mod           ast.Mod    // output
-	tokens        []int      // buffered tokens to output
+	filename      string         // name of the file being read
+	line          string         // current line being parsed
+	lastLine      string         // last line that was parsed
+	pos           ast.Pos        // current position within file
+	yylval        *yySymType     // last token
+	eof           bool           // flag to show EOF was read
+	error         bool           // set if an error has ocurred
+	errorString   string         // the string of the error
+	indentStack   []int          // indent stack to control INDENT / DEDENT tokens
+	state         int            // current state of state machine
+	currentIndent string         // whitespace at start of current line
+	interactive   bool           // set if mode "single" reading interactive input
+	exec          bool           // set if mode "exec" reading from file
+	bracket       int            // number of open [ ]
+	parenthesis   int            // number of open ( )
+	brace         int            // number of open { }
+	mod           ast.Mod        // output
+	tokens        []int          // buffered tokens to output
+	pending       []pendingToken // buffered tokens with values (f-string expansions)
+}
+
+// pendingToken is one queued token produced ahead of time, used by the
+// f-string scanner to feed literal pieces, expression tokens and punctuation
+// back to the grammar in order.
+type pendingToken struct {
+	token int
+	obj   py.Object
+	str   string
+	pos   ast.Pos
 }
 
 // Create a new lexer
@@ -285,6 +296,10 @@ func init() {
 	tokenToString[FILE_INPUT] = "FILE_INPUT"
 	tokenToString[SINGLE_INPUT] = "SINGLE_INPUT"
 	tokenToString[EVAL_INPUT] = "EVAL_INPUT"
+	tokenToString[FSTRING_START] = "FSTRING_START"
+	tokenToString[FSTRING_MIDDLE] = "FSTRING_MIDDLE"
+	tokenToString[FSTRING_CONVERSION] = "FSTRING_CONVERSION"
+	tokenToString[FSTRING_END] = "FSTRING_END"
 }
 
 // True if there are any open brackets
@@ -314,9 +329,9 @@ type LexToken struct {
 func newLexToken(token int, yylval *yySymType) (lt LexToken) {
 	lt.token = token
 	lt.pos = yylval.pos
-	if token == NAME {
+	if token == NAME || token == FSTRING_CONVERSION {
 		lt.value = py.String(yylval.str)
-	} else if token == STRING || token == NUMBER {
+	} else if token == STRING || token == NUMBER || token == FSTRING_MIDDLE {
 		lt.value = yylval.obj
 	} else {
 		lt.value = nil
@@ -375,6 +390,9 @@ func (x *yyLex) queueDedents() {
 
 // The parser calls this method to get each new token.  This
 // implementation returns operators and NUM.
+//
+// Tokens queued by an f-string expansion in pending are returned first, with
+// their own values and positions, before the normal line scanner runs.
 func (x *yyLex) Lex(yylval *yySymType) (ret int) {
 	// Clear out the yySymType on each token (copied from rsc's cc)
 	*yylval = yySymType{}
@@ -384,6 +402,16 @@ func (x *yyLex) Lex(yylval *yySymType) (ret int) {
 			lt := newLexToken(ret, yylval)
 			fmt.Printf("LEX> %s\n", lt.String())
 		}()
+	}
+
+	// Return pre-expanded tokens (an f-string's pieces) first.
+	if len(x.pending) > 0 {
+		p := x.pending[0]
+		x.pending = x.pending[1:]
+		yylval.pos = p.pos
+		yylval.obj = p.obj
+		yylval.str = p.str
+		return p.token
 	}
 
 	// Return queued tokens if there are any
@@ -1255,12 +1283,18 @@ func (x *yyLex) readNumber() (token int, value py.Object) {
 
 // Read one of the many types of python string
 //
-// May return eof to skip to next matcher, or eofError indicating there was a problem
+// # May return eof to skip to next matcher, or eofError indicating there was a problem
+//
+// f-strings (f'...', F"..." and the fr/rf raw forms, including the
+// triple-quoted forms) are scanned by scanFString, which expands the literal
+// and replacement-field pieces into queued FSTRING_* tokens and expression
+// tokens for the grammar.
 func (x *yyLex) readString() (token int, value py.Object) {
 	// Quick check for this being a string
 	if len(x.line) == 0 {
 		return eof, nil
 	}
+	startPos := x.pos
 	r0 := x.line[0]
 	r1 := byte(0)
 	r2 := byte(0)
@@ -1273,10 +1307,30 @@ func (x *yyLex) readString() (token int, value py.Object) {
 
 	rawString := false  // whether we are parsing a r"" string
 	byteString := false // whether we are parsing a b"" string
+	fString := false    // whether we are parsing an f"" string
 	// u"" strings are just normal strings so we ignore that qualifier
 
 	// Start of string
 	if r0 == '\'' || r0 == '"' {
+		goto found
+	}
+	// Or start of f"", fr"", rf"" (checked before the other one-letter
+	// prefixes because none of their second characters can collide)
+	if (r0 == 'f' || r0 == 'F') && (r1 == '\'' || r1 == '"') {
+		fString = true
+		x.cut(1)
+		goto found
+	}
+	if (r0 == 'f' || r0 == 'F') && (r1 == 'r' || r1 == 'R') && (r2 == '\'' || r2 == '"') {
+		fString = true
+		rawString = true
+		x.cut(2)
+		goto found
+	}
+	if (r0 == 'r' || r0 == 'R') && (r1 == 'f' || r1 == 'F') && (r2 == '\'' || r2 == '"') {
+		fString = true
+		rawString = true
+		x.cut(2)
 		goto found
 	}
 	// Or start of r"" u"" b""
@@ -1313,7 +1367,7 @@ found:
 	stringEnd := ""
 
 	// Use x.rawString and x.byteString flags
-	// Parse "x" """x""" 'x' '''x'''
+	// Parse "x" """"x"""" 'x' '''x'''
 	if strings.HasPrefix(x.line, `"""`) {
 		stringEnd = `"""`
 		x.cut(3)
@@ -1330,6 +1384,9 @@ found:
 		x.cut(1)
 	} else {
 		panic("Bad string start")
+	}
+	if fString {
+		return x.scanFString(startPos, stringEnd, multiLineString, rawString)
 	}
 	buf := new(bytes.Buffer)
 	for {
@@ -1385,6 +1442,619 @@ foundEndOfString:
 		return STRING, py.Bytes(buf.Bytes())
 	}
 	return STRING, py.String(buf.String())
+}
+
+// fstringScan holds the state for one f-string being expanded into queued
+// tokens by scanFString.
+type fstringScan struct {
+	x         *yyLex
+	quote     string // opening/closing quote text, "..." or """...
+	multiLine bool   // triple-quoted f-string
+	raw       bool   // fr/rf prefix: literal pieces keep escapes
+	startLine int
+	toks      []pendingToken
+}
+
+// emit appends one token to the f-string's expansion.
+func (s *fstringScan) emit(token int, obj py.Object, str string, pos ast.Pos) {
+	s.toks = append(s.toks, pendingToken{token: token, obj: obj, str: str, pos: pos})
+}
+
+// ensure refills the current line until it has input, returning false at EOF.
+func (s *fstringScan) ensure() bool {
+	for len(s.x.line) == 0 {
+		if s.x.eof {
+			return false
+		}
+		s.x.refill()
+	}
+	return true
+}
+
+// consume removes n bytes from the current line and returns them.
+func (s *fstringScan) consume(n int) string {
+	return s.x.cut(n)
+}
+
+// unterminatedMsg is CPython 3.15's message for an f-string that reaches EOF
+// or the end of a single-quoted line before its closing quote.
+func (s *fstringScan) unterminatedMsg() string {
+	kind := "f-string"
+	if s.multiLine {
+		kind = "triple-quoted f-string"
+	}
+	return fmt.Sprintf("unterminated %s literal (detected at line %d)", kind, s.startLine)
+}
+
+// flushLiteral decodes and emits the accumulated literal text as one
+// FSTRING_MIDDLE token. Escapes are decoded only for non-raw f-strings; a
+// trailing odd backslash before a field is kept, matching CPython's handling
+// of an invalid escape such as f"\{x}" (the warning is a recorded deviation
+// because gpython has no warnings module).
+func (s *fstringScan) flushLiteral(lit *bytes.Buffer, pos ast.Pos) bool {
+	if lit.Len() == 0 {
+		return true
+	}
+	text := lit.String()
+	lit.Reset()
+	if s.raw {
+		s.emit(FSTRING_MIDDLE, py.String(text), "", pos)
+		return true
+	}
+	buf := new(bytes.Buffer)
+	buf.WriteString(text)
+	// DecodeEscape reports an error for a trailing backslash. CPython keeps
+	// the backslash (with a SyntaxWarning), so double an odd trailing run to
+	// decode it as a literal backslash.
+	odd := 0
+	for i := len(text) - 1; i >= 0 && text[i] == '\\'; i-- {
+		odd++
+	}
+	if odd%2 == 1 {
+		buf.WriteByte('\\')
+	}
+	out, err := DecodeEscape(buf, false)
+	if err != nil {
+		s.x.SyntaxErrorf("Decode error: %v", err)
+		return false
+	}
+	s.emit(FSTRING_MIDDLE, py.String(out.String()), "", pos)
+	return true
+}
+
+// appendExprTokens lexes the source text of one replacement-field expression
+// with a nested lexer and appends its tokens, hiding the synthetic eval-mode
+// framing tokens. Positions are shifted to the line of the field.
+func (s *fstringScan) appendExprTokens(src string, basePos ast.Pos) bool {
+	sub, err := NewLex(bytes.NewBufferString(src), s.x.filename, py.EvalMode)
+	if err != nil {
+		s.x.SyntaxErrorf("f-string: %v", err)
+		return false
+	}
+	var val yySymType
+	for {
+		tok := sub.Lex(&val)
+		if tok == eof || tok == eofError {
+			break
+		}
+		switch tok {
+		case EVAL_INPUT, NEWLINE, ENDMARKER, INDENT, DEDENT:
+			continue
+		}
+		pos := ast.Pos{
+			Lineno:    basePos.Lineno + val.pos.Lineno - 1,
+			ColOffset: val.pos.ColOffset,
+		}
+		s.emit(tok, val.obj, val.str, pos)
+	}
+	if subErr := sub.ErrorReturn(); subErr != nil {
+		msg := "invalid syntax"
+		if exc, ok := subErr.(*py.Exception); ok {
+			if args, ok := exc.Args.(py.Tuple); ok && len(args) > 0 {
+				if m, ok := args[0].(py.String); ok {
+					msg = string(m)
+				}
+			}
+		}
+		s.x.SyntaxError("f-string: " + msg)
+		return false
+	}
+	return true
+}
+
+// scanExprString copies one string literal nested inside a replacement-field
+// expression into buf. It knows about the three quote characters and triple
+// quotes so braces and colons inside a nested literal do not end the field.
+func (s *fstringScan) scanExprString(buf *bytes.Buffer) bool {
+	x := s.x
+	q := x.line[0]
+	delim := string(q)
+	if len(x.line) >= 3 && x.line[1] == q && x.line[2] == q {
+		delim = strings.Repeat(string(q), 3)
+	}
+	buf.WriteString(s.consume(len(delim)))
+	for {
+		if !s.ensure() {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		if strings.HasPrefix(x.line, delim) {
+			buf.WriteString(s.consume(len(delim)))
+			return true
+		}
+		c := x.line[0]
+		if c == '\n' && !s.multiLine && len(delim) == 1 {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		buf.WriteByte(c)
+		s.consume(1)
+		if c == '\\' {
+			if !s.ensure() {
+				x.SyntaxError("f-string: expecting '}'")
+				return false
+			}
+			buf.WriteByte(x.line[0])
+			s.consume(1)
+		}
+	}
+}
+
+// scanFString scans the body of an f-string after its opening quote has been
+// consumed. It emits FSTRING_START, FSTRING_MIDDLE, FSTRING_END and the
+// expression tokens of each replacement field, mirroring the token shape
+// CPython 3.15's tokenizer produces for the basic PEP 498 cases.
+//
+// Left for phase 29 (PEP 701): the full formalisation of comments and
+// backslashes inside expressions, nested f-strings whose own expressions reuse
+// quotes, and the five-level nesting guarantee. This scanner already allows
+// ordinary nested quotes and nested format-spec fields.
+//
+// Other recorded deviations from CPython 3.15: a \N{...} escape in a non-raw
+// literal is kept literal because DecodeEscape does not decode it yet (the
+// braces are still kept out of the field scanner), and no SyntaxWarning is
+// emitted for an invalid escape such as \{.
+func (x *yyLex) scanFString(startPos ast.Pos, quote string, multiLine, raw bool) (int, py.Object) {
+	s := &fstringScan{
+		x:         x,
+		quote:     quote,
+		multiLine: multiLine,
+		raw:       raw,
+		startLine: startPos.Lineno,
+	}
+	s.emit(FSTRING_START, nil, "", startPos)
+	if !s.scanText() {
+		return eofError, nil
+	}
+	first := s.toks[0]
+	x.pending = append(x.pending, s.toks[1:]...)
+	return first.token, first.obj
+}
+
+// scanText scans the literal text of an f-string until its closing quote,
+// expanding replacement fields and doubled-brace escapes.
+func (s *fstringScan) scanText() bool {
+	x := s.x
+	var lit bytes.Buffer
+	litPos := x.pos
+	for {
+		if !s.ensure() {
+			x.SyntaxError(s.unterminatedMsg())
+			return false
+		}
+		if strings.HasPrefix(x.line, s.quote) {
+			if !s.flushLiteral(&lit, litPos) {
+				return false
+			}
+			pos := x.pos
+			s.consume(len(s.quote))
+			s.emit(FSTRING_END, nil, "", pos)
+			return true
+		}
+		c := x.line[0]
+		if c == '\n' {
+			if !s.multiLine {
+				x.SyntaxError(s.unterminatedMsg())
+				return false
+			}
+			lit.WriteByte(c)
+			s.consume(1)
+			continue
+		}
+		if c == '\\' {
+			lit.WriteByte('\\')
+			s.consume(1)
+			if !s.ensure() {
+				x.SyntaxError(s.unterminatedMsg())
+				return false
+			}
+			nc := x.line[0]
+			if nc == '\n' {
+				// Backslash-newline line continuation: drop both.
+				lit.Truncate(lit.Len() - 1)
+				s.consume(1)
+				continue
+			}
+			if !s.raw && nc == 'N' && len(x.line) >= 2 && x.line[1] == '{' {
+				// \N{NAME} is one escape; keep its braces out of the
+				// replacement-field scanner. DecodeEscape does not decode
+				// \N yet, so it stays literal (recorded deviation).
+				lit.WriteByte('N')
+				s.consume(1)
+				lit.WriteByte('{')
+				s.consume(1)
+				for {
+					if !s.ensure() {
+						x.SyntaxError(s.unterminatedMsg())
+						return false
+					}
+					b := x.line[0]
+					lit.WriteByte(b)
+					s.consume(1)
+					if b == '}' {
+						break
+					}
+				}
+				continue
+			}
+			if nc == '{' || nc == '}' {
+				// A backslash never escapes a brace in an f-string; the
+				// brace is still a field delimiter.
+				continue
+			}
+			lit.WriteByte(nc)
+			s.consume(1)
+			continue
+		}
+		if c == '{' {
+			if len(x.line) >= 2 && x.line[1] == '{' {
+				lit.WriteByte('{')
+				s.consume(2)
+				continue
+			}
+			if !s.flushLiteral(&lit, litPos) {
+				return false
+			}
+			fieldPos := x.pos
+			s.consume(1)
+			if !s.parseField(fieldPos) {
+				return false
+			}
+			litPos = x.pos
+			continue
+		}
+		if c == '}' {
+			if len(x.line) >= 2 && x.line[1] == '}' {
+				lit.WriteByte('}')
+				s.consume(2)
+				continue
+			}
+			x.SyntaxError("f-string: single '}' is not allowed")
+			return false
+		}
+		lit.WriteByte(c)
+		s.consume(1)
+	}
+}
+
+// parseField scans one replacement field after its '{' has been consumed.
+// It emits the field's tokens (with an optional leading FSTRING_MIDDLE for
+// the 3.8 debug '=' form), the expression tokens, the conversion token and
+// the format-spec tokens ending with the field's '}'.
+//
+// Deviations from CPython 3.15 recorded here: the text of syntax errors
+// raised inside the expression comes from gpython's own parser rather than
+// CPython's PEG diagnostic (for example f"{1+}"); a lambda at the top level
+// is detected by inspecting the expression text; and walrus (':=') is not
+// yet distinguished from the format-spec ':'; that belongs to phase 22.
+//
+// The 3.8 debug '=' form is handled here even though phase 20 is named for
+// PEP 498: CPython 3.15 supports it, no later phase in the plan names it, and
+// the scanner keeps the raw source prefix and applies CPython's default !r
+// conversion when there is no format spec or explicit conversion.
+func (s *fstringScan) parseField(fieldPos ast.Pos) bool {
+	x := s.x
+	startIdx := len(s.toks)
+	s.emit('{', nil, "", fieldPos)
+	exprPos := x.pos
+	var expr bytes.Buffer
+	depth := 0
+	debug := false
+	debugLiteral := ""
+	delimiter := byte(0)
+
+	for delimiter == 0 {
+		if !s.ensure() {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		c := x.line[0]
+		if c == '\n' && !s.multiLine {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		if c == '\'' || c == '"' {
+			if !s.scanExprString(&expr) {
+				return false
+			}
+			continue
+		}
+		if c == '#' {
+			for {
+				if !s.ensure() {
+					break
+				}
+				b := x.line[0]
+				expr.WriteByte(b)
+				s.consume(1)
+				if b == '\n' {
+					break
+				}
+			}
+			continue
+		}
+		if c == '\\' {
+			expr.WriteByte(c)
+			s.consume(1)
+			if !s.ensure() {
+				x.SyntaxError("f-string: expecting '}'")
+				return false
+			}
+			expr.WriteByte(x.line[0])
+			s.consume(1)
+			continue
+		}
+		if depth == 0 {
+			switch c {
+			case '}':
+				delimiter = '}'
+				continue
+			case ':':
+				delimiter = ':'
+				continue
+			case '!':
+				if len(x.line) >= 2 && x.line[1] == '=' {
+					expr.WriteString(s.consume(2))
+					continue
+				}
+				delimiter = '!'
+				continue
+			case '=':
+				if len(x.line) >= 2 && x.line[1] == '=' {
+					expr.WriteString(s.consume(2))
+					continue
+				}
+				prev := byte(0)
+				if expr.Len() > 0 {
+					b := expr.Bytes()
+					prev = b[len(b)-1]
+				}
+				if strings.ContainsRune("=!<>:+-*/%&|^@", rune(prev)) {
+					expr.WriteByte(c)
+					s.consume(1)
+					continue
+				}
+				// The 3.8 debug form: keep the raw source text from the
+				// opening brace through '=' and any whitespace after it as
+				// the literal prefix, and default to !r when there is no
+				// format spec or explicit conversion.
+				debug = true
+				var suffix strings.Builder
+				s.consume(1)
+				for s.ensure() {
+					b := x.line[0]
+					if b == ' ' || b == '\t' || b == '\r' || b == '\n' {
+						suffix.WriteByte(b)
+						s.consume(1)
+					} else {
+						break
+					}
+				}
+				debugLiteral = expr.String() + "=" + suffix.String()
+				continue
+			}
+		}
+		switch c {
+		case '(', '[', '{':
+			depth++
+			expr.WriteByte(c)
+			s.consume(1)
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+			expr.WriteByte(c)
+			s.consume(1)
+		default:
+			expr.WriteByte(c)
+			s.consume(1)
+		}
+	}
+
+	exprText := expr.String()
+	trimmed := strings.TrimSpace(exprText)
+	if trimmed == "" {
+		x.SyntaxErrorf("f-string: valid expression required before '%c'", delimiter)
+		return false
+	}
+	if strings.HasPrefix(trimmed, "lambda") &&
+		(len(trimmed) == len("lambda") || !isIdentifierChar(rune(trimmed[len("lambda")]))) {
+		x.SyntaxError("f-string: lambda expressions are not allowed without parentheses")
+		return false
+	}
+	if !s.appendExprTokens(exprText, exprPos) {
+		return false
+	}
+
+	conv := ""
+	pos := x.pos
+	switch delimiter {
+	case '}':
+		if debug {
+			conv = "r"
+		}
+		s.consume(1)
+		if conv != "" {
+			s.emit(FSTRING_CONVERSION, nil, conv, pos)
+		}
+		s.emit('}', nil, "", pos)
+	case ':':
+		s.consume(1)
+		s.emit(':', nil, "", pos)
+		if !s.scanSpec() {
+			return false
+		}
+	case '!':
+		s.consume(1)
+		if !s.ensure() {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		ch := x.line[0]
+		if ch == '}' || ch == '\n' {
+			x.SyntaxError("f-string: missing conversion character")
+			return false
+		}
+		if ch == ' ' || ch == '\t' {
+			x.SyntaxError("f-string: conversion type must come right after the exclamation mark")
+			return false
+		}
+		if ch != 's' && ch != 'r' && ch != 'a' {
+			x.SyntaxErrorf("f-string: invalid conversion character '%c': expected 's', 'r', or 'a'", ch)
+			return false
+		}
+		conv = string(ch)
+		s.consume(1)
+		for s.ensure() && (x.line[0] == ' ' || x.line[0] == '\t') {
+			s.consume(1)
+		}
+		if !s.ensure() {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		switch x.line[0] {
+		case '}':
+			s.consume(1)
+			s.emit(FSTRING_CONVERSION, nil, conv, pos)
+			s.emit('}', nil, "", pos)
+		case ':':
+			s.consume(1)
+			s.emit(FSTRING_CONVERSION, nil, conv, pos)
+			s.emit(':', nil, "", pos)
+			if !s.scanSpec() {
+				return false
+			}
+		default:
+			x.SyntaxError("f-string: expecting ':' or '}'")
+			return false
+		}
+	}
+
+	if debug {
+		litToken := pendingToken{
+			token: FSTRING_MIDDLE,
+			obj:   py.String(debugLiteral),
+			pos:   fieldPos,
+		}
+		s.toks = append(s.toks, pendingToken{})
+		copy(s.toks[startIdx+1:], s.toks[startIdx:])
+		s.toks[startIdx] = litToken
+	}
+	return true
+}
+
+// scanSpec scans an f-string format specification after its ':' has been
+// consumed, ending at and consuming the field's closing '}'. Nested
+// replacement fields recurse through parseField; doubled braces produce
+// literal braces, matching CPython 3.15's basic nested format specs.
+//
+// Deviation from CPython 3.15: a malformed nested spec such as f"{x:{{}}"
+// reports "f-string: expecting '}'" where CPython reports
+// "f-string: expecting '}', or format specs".
+func (s *fstringScan) scanSpec() bool {
+	x := s.x
+	var lit bytes.Buffer
+	litPos := x.pos
+	for {
+		if !s.ensure() {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		c := x.line[0]
+		if c == '\n' && !s.multiLine {
+			x.SyntaxError("f-string: expecting '}'")
+			return false
+		}
+		if c == '}' {
+			if len(x.line) >= 2 && x.line[1] == '}' {
+				lit.WriteByte('}')
+				s.consume(2)
+				continue
+			}
+			if !s.flushLiteral(&lit, litPos) {
+				return false
+			}
+			pos := x.pos
+			s.consume(1)
+			s.emit('}', nil, "", pos)
+			return true
+		}
+		if c == '{' {
+			if len(x.line) >= 2 && x.line[1] == '{' {
+				lit.WriteByte('{')
+				s.consume(2)
+				continue
+			}
+			if !s.flushLiteral(&lit, litPos) {
+				return false
+			}
+			fieldPos := x.pos
+			s.consume(1)
+			if !s.parseField(fieldPos) {
+				return false
+			}
+			litPos = x.pos
+			continue
+		}
+		if c == '\\' {
+			lit.WriteByte('\\')
+			s.consume(1)
+			if !s.ensure() {
+				x.SyntaxError("f-string: expecting '}'")
+				return false
+			}
+			nc := x.line[0]
+			if nc == '\n' {
+				lit.Truncate(lit.Len() - 1)
+				s.consume(1)
+				continue
+			}
+			if !s.raw && nc == 'N' && len(x.line) >= 2 && x.line[1] == '{' {
+				lit.WriteByte('N')
+				s.consume(1)
+				lit.WriteByte('{')
+				s.consume(1)
+				for {
+					if !s.ensure() {
+						x.SyntaxError("f-string: expecting '}'")
+						return false
+					}
+					b := x.line[0]
+					lit.WriteByte(b)
+					s.consume(1)
+					if b == '}' {
+						break
+					}
+				}
+				continue
+			}
+			lit.WriteByte(nc)
+			s.consume(1)
+			continue
+		}
+		lit.WriteByte(c)
+		s.consume(1)
+	}
 }
 
 // The parser calls this method on a parse error.

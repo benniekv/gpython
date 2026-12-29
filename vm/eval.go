@@ -1727,6 +1727,117 @@ func callStackHas(vm *Vm, n int) bool {
 	return vm != nil && vm.frame != nil && len(vm.frame.Stack) >= n
 }
 
+// do_CONVERT_VALUE implements CPython 3.15's f-string conversion opcode. The
+// argument selects the conversion: 1 calls str() on TOS, 2 calls repr(), and
+// 3 calls repr() and escapes non-ASCII characters like ascii(). The result is
+// a str which replaces TOS.
+//
+// The TypeError texts for a __str__/__repr__ that returns a non-string match
+// CPython 3.15 ("<type>.__str__() must return a str, not <type>"). An unknown
+// argument is a SystemError like CPython's bad opcode argument check.
+func do_CONVERT_VALUE(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "CONVERT_VALUE stack underflow")
+	}
+	obj := vm.TOP()
+	var res py.Object
+	var err error
+	switch arg {
+	case 1:
+		res, err = py.Str(obj)
+		if err == nil {
+			if _, ok := res.(py.String); !ok {
+				return py.ExceptionNewf(py.TypeError, "%s.__str__() must return a str, not %s",
+					obj.Type().Name, res.Type().Name)
+			}
+		}
+	case 2:
+		res, err = py.Repr(obj)
+		if err == nil {
+			if _, ok := res.(py.String); !ok {
+				return py.ExceptionNewf(py.TypeError, "%s.__repr__() must return a str, not %s",
+					obj.Type().Name, res.Type().Name)
+			}
+		}
+	case 3:
+		res, err = py.Repr(obj)
+		if err == nil {
+			repr, ok := res.(py.String)
+			if !ok {
+				return py.ExceptionNewf(py.TypeError, "%s.__repr__() must return a str, not %s",
+					obj.Type().Name, res.Type().Name)
+			}
+			res = py.String(py.StringEscape(repr, true))
+		}
+	default:
+		return py.ExceptionNewf(py.SystemError, "bad CONVERT_VALUE argument %d", arg)
+	}
+	if err != nil {
+		return err
+	}
+	vm.SET_TOP(res)
+	return nil
+}
+
+// do_FORMAT_SIMPLE implements CPython 3.15's argless FORMAT_SIMPLE: it replaces
+// TOS with format(value, ""), which invokes __format__ for a value that
+// defines it and falls back to str() for the builtin types.
+func do_FORMAT_SIMPLE(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "FORMAT_SIMPLE stack underflow")
+	}
+	res, err := py.Format(vm.TOP(), py.String(""))
+	if err != nil {
+		return err
+	}
+	vm.SET_TOP(res)
+	return nil
+}
+
+// do_FORMAT_WITH_SPEC implements CPython 3.15's argless FORMAT_WITH_SPEC: the
+// format spec is on TOS and the value below it, and both are replaced by
+// format(value, spec). A non-str spec raises the same TypeError as the
+// format() builtin.
+func do_FORMAT_WITH_SPEC(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "FORMAT_WITH_SPEC stack underflow")
+	}
+	spec := vm.POP()
+	res, err := py.Format(vm.TOP(), spec)
+	if err != nil {
+		return err
+	}
+	vm.SET_TOP(res)
+	return nil
+}
+
+// do_BUILD_STRING implements CPython 3.15's BUILD_STRING: it pops oparg
+// values and pushes their concatenation. CPython's bytecode builder feeds it
+// only str values; a non-str raises CPython's str.join item TypeError.
+func do_BUILD_STRING(vm *Vm, count int32) error {
+	if count < 0 || !callStackHas(vm, int(count)) {
+		return py.ExceptionNewf(py.SystemError, "BUILD_STRING stack underflow")
+	}
+	if count == 0 {
+		vm.PUSH(py.String(""))
+		return nil
+	}
+	start := len(vm.frame.Stack) - int(count)
+	var b strings.Builder
+	for i := start; i < len(vm.frame.Stack); i++ {
+		s, ok := vm.frame.Stack[i].(py.String)
+		if !ok {
+			return py.ExceptionNewf(py.TypeError,
+				"sequence item %d: expected str instance, %s found",
+				i-start, vm.frame.Stack[i].Type().Name)
+		}
+		b.WriteString(string(s))
+	}
+	vm.DROPN(int(count))
+	vm.PUSH(py.String(b.String()))
+	return nil
+}
+
 // do_CALL_FUNCTION_EX implements PEP 448's general call opcode. It is
 // argless: the stack holds the callable, the positional-argument tuple and
 // the keyword-argument mapping (a StringDict built by the compiler with

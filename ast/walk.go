@@ -316,6 +316,19 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 
 	case *Ellipsis:
 
+	case *JoinedStr:
+		// Values []Expr
+		walkExprs(node.Values)
+
+	case *FormattedValue:
+		// Value      Expr
+		// Conversion int
+		// FormatSpec Expr
+		walk(node.Value)
+		if node.FormatSpec != nil {
+			walk(node.FormatSpec)
+		}
+
 	case *Attribute:
 		// Value Expr
 		// Attr  Identifier

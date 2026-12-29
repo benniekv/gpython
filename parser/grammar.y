@@ -98,6 +98,102 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 	}
 }
 
+// stringAstNode wraps a STRING token value in its AST literal node.
+func stringAstNode(pos ast.Pos, tok py.Object) ast.Expr {
+	switch s := tok.(type) {
+	case py.String:
+		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: s}
+	case py.Bytes:
+		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: pos}, S: s}
+	default:
+		panic("not Bytes or String in strings")
+	}
+}
+
+// appendJoinedValue appends v to the f-string value list, merging it into the
+// previous value when both are literal string nodes. CPython 3.15 merges
+// adjacent literals into one Constant in its JoinedStr; gpython has no
+// Constant node, so the merged value is an *ast.Str.
+func appendJoinedValue(values []ast.Expr, v ast.Expr) []ast.Expr {
+	if v == nil {
+		return values
+	}
+	if s, ok := v.(*ast.Str); ok && len(values) > 0 {
+		if last, ok := values[len(values)-1].(*ast.Str); ok {
+			values[len(values)-1] = &ast.Str{ExprBase: last.ExprBase, S: last.S + s.S}
+			return values
+		}
+	}
+	return append(values, v)
+}
+
+// joinFStringValues appends the values of right to a copy of left's values.
+func joinFStringValues(left, right *ast.JoinedStr) []ast.Expr {
+	values := make([]ast.Expr, len(left.Values))
+	copy(values, left.Values)
+	for _, v := range right.Values {
+		values = appendJoinedValue(values, v)
+	}
+	return values
+}
+
+// joinStringExpr concatenates two adjacent string literals or f-strings, as in
+// PEP 498's implicit concatenation of f-strings with plain literals. Mixing
+// bytes and text is rejected with the same messages the 3.4 grammar used.
+func joinStringExpr(yylex yyLexer, pos ast.Pos, left, right ast.Expr) ast.Expr {
+	switch a := left.(type) {
+	case *ast.Str:
+		switch b := right.(type) {
+		case *ast.Str:
+			return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: a.S + b.S}
+		case *ast.JoinedStr:
+			values := []ast.Expr{a}
+			for _, v := range b.Values {
+				values = appendJoinedValue(values, v)
+			}
+			return &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: pos}, Values: values}
+		default:
+			yylex.(*yyLex).SyntaxError("cannot mix string and nonstring literals")
+			return left
+		}
+	case *ast.Bytes:
+		switch b := right.(type) {
+		case *ast.Bytes:
+			return &ast.Bytes{ExprBase: ast.ExprBase{Pos: pos}, S: append(a.S, b.S...)}
+		default:
+			yylex.(*yyLex).SyntaxError("cannot mix bytes and nonbytes literals")
+			return left
+		}
+	case *ast.JoinedStr:
+		switch b := right.(type) {
+		case *ast.Str:
+			return &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: pos}, Values: appendJoinedValue(append([]ast.Expr(nil), a.Values...), b)}
+		case *ast.JoinedStr:
+			return &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: pos}, Values: joinFStringValues(a, b)}
+		default:
+			yylex.(*yyLex).SyntaxError("cannot mix bytes and nonbytes literals")
+			return left
+		}
+	default:
+		panic("not Bytes or String in strings")
+	}
+}
+
+// conversionNumber maps an f-string conversion character to its AST code,
+// which CPython 3.15 stores as the character's ASCII value.
+func conversionNumber(conv string) int {
+	switch conv {
+	case "s":
+		return int('s')
+	case "r":
+		return int('r')
+	case "a":
+		return int('a')
+	default:
+		panic(fmt.Sprintf("unknown f-string conversion %q", conv))
+	}
+}
+
 // argumentKind identifies one item of a call or class argument list so the
 // grammar can enforce PEP 448's ordering rules.
 type argumentKind int
@@ -213,7 +309,8 @@ func mergeCallArguments(yylex yyLexer, left, right *callArguments) *callArgument
 	arguments	*ast.Arguments
 }
 
-%type <obj> strings
+%type <expr> strings fstring fstring_part fstring_field
+%type <exprs> fstring_parts
 %type <mod> inputs file_input single_input eval_input
 %type <stmts> simple_stmt stmt nl_or_stmt small_stmts stmts suite optional_else
 %type <stmt> compound_stmt small_stmt expr_stmt del_stmt pass_stmt flow_stmt import_stmt global_stmt nonlocal_stmt assert_stmt break_stmt continue_stmt return_stmt raise_stmt yield_stmt import_name import_from while_stmt if_stmt for_stmt try_stmt with_stmt funcdef classdef classdef_or_funcdef decorated
@@ -308,6 +405,14 @@ func mergeCallArguments(yylex yyLexer, left, right *callArguments) *callArgument
 %token '(' ')' '[' ']' ':' ',' ';' '+' '-' '*' '/' '|' '&' '<' '>' '=' '.' '%' '{' '}' '^' '~' '@'
 
 %token SINGLE_INPUT FILE_INPUT EVAL_INPUT
+
+// F-string tokens are declared after the pre-existing tokens so that adding
+// them does not renumber the existing token constants (parser/lexer_test.go
+// asserts some of the generated numbers).
+%token FSTRING_START
+%token <obj> FSTRING_MIDDLE
+%token <str> FSTRING_CONVERSION
+%token FSTRING_END
 
 // Note:  Changing the grammar specified in this file will most likely
 //        require corresponding changes in the parser module
@@ -1619,26 +1724,73 @@ trailers:
 strings:
 	STRING
 	{
+		$$ = stringAstNode($<pos>$, $1)
+	}
+|	fstring
+	{
 		$$ = $1
 	}
 |	strings STRING
 	{
-		switch a := $$.(type) {
-		case py.String:
-			switch b := $2.(type) {
-			case py.String:
-				$$ = a + b
-			default:
-				yylex.(*yyLex).SyntaxError("cannot mix string and nonstring literals")
-			}
-		case py.Bytes:
-			switch b := $2.(type) {
-			case py.Bytes:
-				$$ = append(a, b...)
-			default:
-				yylex.(*yyLex).SyntaxError("cannot mix bytes and nonbytes literals")
-			}
+		$$ = joinStringExpr(yylex, $<pos>$, $1, stringAstNode($<pos>2, $2))
+	}
+|	strings fstring
+	{
+		$$ = joinStringExpr(yylex, $<pos>$, $1, $2)
+	}
+
+// An f-string (PEP 498) is a sequence of literal FSTRING_MIDDLE pieces and
+// replacement fields between FSTRING_START and FSTRING_END. The lexer emits
+// the expression tokens inside each field directly, plus FSTRING_CONVERSION
+// for !s/!r/!a; nested replacement fields in a format specification recurse
+// through fstring_parts.
+fstring:
+	FSTRING_START fstring_parts FSTRING_END
+	{
+		$$ = &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: $<pos>$}, Values: $2}
+	}
+
+fstring_parts:
+	{
+		$$ = nil
+	}
+|	fstring_parts fstring_part
+	{
+		$$ = appendJoinedValue($$, $2)
+	}
+
+fstring_part:
+	FSTRING_MIDDLE
+	{
+		s, ok := $1.(py.String)
+		if !ok {
+			panic("f-string middle is not a string")
 		}
+		$$ = &ast.Str{ExprBase: ast.ExprBase{Pos: $<pos>$}, S: s}
+	}
+|	fstring_field
+	{
+		$$ = $1
+	}
+
+fstring_field:
+	'{' testlist_star_expr '}'
+	{
+		$$ = &ast.FormattedValue{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Conversion: -1}
+	}
+|	'{' testlist_star_expr FSTRING_CONVERSION '}'
+	{
+		$$ = &ast.FormattedValue{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Conversion: conversionNumber($3)}
+	}
+|	'{' testlist_star_expr ':' fstring_parts '}'
+	{
+		spec := &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: $<pos>$}, Values: $4}
+		$$ = &ast.FormattedValue{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Conversion: -1, FormatSpec: spec}
+	}
+|	'{' testlist_star_expr FSTRING_CONVERSION ':' fstring_parts '}'
+	{
+		spec := &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: $<pos>$}, Values: $5}
+		$$ = &ast.FormattedValue{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Conversion: conversionNumber($3), FormatSpec: spec}
 	}
 
 atom:
@@ -1696,14 +1848,7 @@ atom:
 	}
 |	strings
 	{
-		switch s := $1.(type) {
-		case py.String:
-			$$ = &ast.Str{ExprBase: ast.ExprBase{Pos: $<pos>$}, S: s}
-		case py.Bytes:
-			$$ = &ast.Bytes{ExprBase: ast.ExprBase{Pos: $<pos>$}, S: s}
-		default:
-			panic("not Bytes or String in strings")
-		}
+		$$ = $1
 	}
 |	ELIPSIS
 	{

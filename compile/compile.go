@@ -1882,6 +1882,70 @@ func (c *compiler) Exprs(exprs []ast.Expr) {
 	}
 }
 
+// conversionArg maps an f-string FormattedValue conversion code (the ASCII
+// value of 's', 'r' or 'a') to CPython 3.15's CONVERT_VALUE argument (1 for
+// str, 2 for repr, 3 for ascii).
+func conversionArg(conv int) uint32 {
+	switch conv {
+	case int('s'):
+		return 1
+	case int('r'):
+		return 2
+	case int('a'):
+		return 3
+	default:
+		panic(fmt.Sprintf("compile: unknown f-string conversion %d", conv))
+	}
+}
+
+// joinedStr compiles an f-string JoinedStr node. Each *ast.Str piece loads a
+// constant; each *FormattedValue compiles its expression, optional
+// CONVERT_VALUE and format spec. CPython 3.15 only emits BUILD_STRING when
+// there is more than one piece (FORMAT_SIMPLE/FORMAT_WITH_SPEC already return
+// a string for a lone formatted value), and an empty f-string loads ”.
+//
+// Deviation from CPython 3.15: the empty f-string and an empty format spec
+// use LOAD_CONST ” where CPython 3.15 uses LOAD_COMMON_CONSTANT 8; gpython
+// does not define LOAD_COMMON_CONSTANT (the spec makes it optional).
+func (c *compiler) joinedStr(node *ast.JoinedStr) {
+	values := node.Values
+	if len(values) == 0 {
+		c.LoadConst(py.String(""))
+		return
+	}
+	for _, value := range values {
+		switch v := value.(type) {
+		case *ast.Str:
+			c.LoadConst(v.S)
+		case *ast.FormattedValue:
+			c.formattedValue(v)
+		case *ast.JoinedStr:
+			c.joinedStr(v)
+		default:
+			panic(fmt.Sprintf("compile: invalid JoinedStr value %T", value))
+		}
+	}
+	if len(values) > 1 {
+		c.OpArg(vm.BUILD_STRING, uint32(len(values)))
+	}
+}
+
+// formattedValue compiles one FormattedValue replacement field. The order
+// matches CPython 3.15: value, CONVERT_VALUE if requested, format spec if
+// present, then FORMAT_WITH_SPEC or FORMAT_SIMPLE.
+func (c *compiler) formattedValue(node *ast.FormattedValue) {
+	c.Expr(node.Value)
+	if node.Conversion != -1 {
+		c.OpArg(vm.CONVERT_VALUE, conversionArg(node.Conversion))
+	}
+	if node.FormatSpec != nil {
+		c.Expr(node.FormatSpec)
+		c.Op(vm.FORMAT_WITH_SPEC)
+	} else {
+		c.Op(vm.FORMAT_SIMPLE)
+	}
+}
+
 // Compile and expression
 func (c *compiler) Expr(expr ast.Expr) {
 	c.SetLineno(expr)
@@ -2164,6 +2228,14 @@ func (c *compiler) Expr(expr ast.Expr) {
 		c.LoadConst(node.Value)
 	case *ast.Ellipsis:
 		c.LoadConst(py.Ellipsis)
+	case *ast.JoinedStr:
+		// Values []Expr
+		c.joinedStr(node)
+	case *ast.FormattedValue:
+		// Standalone FormattedValue is not produced by the parser (it only
+		// appears inside JoinedStr), but compile it the same way so a
+		// hand-built AST still works.
+		c.formattedValue(node)
 	case *ast.Attribute:
 		// Value Expr
 		// Attr  Identifier

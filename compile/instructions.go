@@ -216,6 +216,18 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 	case vm.LIST_TO_TUPLE:
 		// Replaces a list on TOS with a tuple.
 		return 0
+	case vm.CONVERT_VALUE:
+		// Replaces TOS with its str/repr/ascii conversion.
+		return 0
+	case vm.FORMAT_SIMPLE:
+		// Replaces TOS with format(TOS, "").
+		return 0
+	case vm.FORMAT_WITH_SPEC:
+		// Pops the value and the format spec, pushes the formatted string.
+		return -1
+	case vm.BUILD_STRING:
+		// Pops oparg strings and pushes their concatenation.
+		return 1 - int(oparg)
 	case vm.MAKE_FUNCTION:
 		return -1 - nArgs(oparg) - ((int(oparg) >> 16) & 0xffff)
 	case vm.MAKE_CLOSURE:

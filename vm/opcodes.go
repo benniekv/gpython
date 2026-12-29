@@ -274,6 +274,14 @@ const (
 
 	// PEP 649 deferred annotations and __annotate__ (phase 30).
 	SET_FUNCTION_ATTRIBUTE OpCode = 174
+
+	// CONVERT_VALUE converts TOS with the f-string conversion named by its
+	// argument: 1 is str(), 2 is repr(), 3 is ascii() (phase 20). CPython
+	// 3.15 numbers it differently (its CONVERT_VALUE takes the same 1/2/3
+	// argument); gpython appends it after the phase 17 block because gpython
+	// bytecode is not CPython bytecode. Phase 17 named this as the conversion
+	// opcode phase 20 would need instead of a combined FORMAT_VALUE.
+	CONVERT_VALUE OpCode = 175
 )
 
 // Rich comparison opcodes

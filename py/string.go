@@ -37,7 +37,10 @@ or repr(object).
 encoding defaults to sys.getdefaultencoding().
 errors defaults to 'strict'.`, StrNew, nil)
 
-// Escape the py.String
+// StringEscape escapes a string for repr when ascii is false, or the way
+// ascii() escapes its argument when ascii is true: printable ASCII (including
+// the quotes of a repr) is kept and every non-ASCII or non-printable character
+// becomes a \x, \u or \U escape.
 func StringEscape(a String, ascii bool) string {
 	s := string(a)
 	var out bytes.Buffer
@@ -67,7 +70,15 @@ func StringEscape(a String, ascii bool) string {
 			}
 			out.WriteRune(c)
 		case c < 0x100:
-			if ascii || strconv.IsPrint(c) {
+			if ascii {
+				// !a and ascii() escape every non-ASCII character, but
+				// keep printable ASCII (including the quotes of a repr).
+				if c < 0x80 && strconv.IsPrint(c) {
+					out.WriteRune(c)
+				} else {
+					fmt.Fprintf(&out, "\\x%02x", c)
+				}
+			} else if strconv.IsPrint(c) {
 				out.WriteRune(c)
 			} else {
 				fmt.Fprintf(&out, "\\x%02x", c)
@@ -2348,9 +2359,11 @@ func isAlignByte(c rune) bool {
 }
 
 // parseStrFormatSpec parses the format mini-language. It returns CPython's
-// ValueError for malformed specifications; unknown type codes are left for the
-// per-type formatter so that the error names the object's type.
-func parseStrFormatSpec(spec string) (strFormatSpec, error) {
+// ValueError for malformed specifications, naming the type of the object
+// being formatted ("Invalid format specifier '...' for object of type '...'");
+// unknown type codes are left for the per-type formatter so that the error
+// names the object's type as well.
+func parseStrFormatSpec(spec, typeName string) (strFormatSpec, error) {
 	sp := strFormatSpec{precision: -1}
 	r := []rune(spec)
 	i := 0
@@ -2386,7 +2399,7 @@ func parseStrFormatSpec(spec string) (strFormatSpec, error) {
 	if i > start {
 		w, err := strconv.Atoi(string(r[start:i]))
 		if err != nil {
-			return sp, ExceptionNewf(ValueError, "Invalid format specifier '%s'", spec)
+			return sp, ExceptionNewf(ValueError, "Invalid format specifier '%s' for object of type '%s'", spec, typeName)
 		}
 		sp.width = w
 	}
@@ -2405,13 +2418,13 @@ func parseStrFormatSpec(spec string) (strFormatSpec, error) {
 		}
 		p, err := strconv.Atoi(string(r[start:i]))
 		if err != nil {
-			return sp, ExceptionNewf(ValueError, "Invalid format specifier '%s'", spec)
+			return sp, ExceptionNewf(ValueError, "Invalid format specifier '%s' for object of type '%s'", spec, typeName)
 		}
 		sp.precision = p
 	}
 	if i < len(r) {
 		if i != len(r)-1 {
-			return sp, ExceptionNewf(ValueError, "Invalid format specifier '%s'", spec)
+			return sp, ExceptionNewf(ValueError, "Invalid format specifier '%s' for object of type '%s'", spec, typeName)
 		}
 		sp.typ = byte(r[i])
 	}
@@ -2783,13 +2796,30 @@ func formatStringSpec(s string, sp strFormatSpec) (string, error) {
 	return body, nil
 }
 
+// formatStrValueTypeName is the type name CPython 3.15 uses in str.format's
+// format-spec errors for the builtin types formatStrValue implements.
+func formatStrValueTypeName(value Object) string {
+	switch value.(type) {
+	case String:
+		return "str"
+	case Bool:
+		return "bool"
+	case Int, *BigInt:
+		return "int"
+	case Float:
+		return "float"
+	default:
+		return value.Type().Name
+	}
+}
+
 // formatStrValue formats one value for str.format with the given raw format
 // specification. String, int, bool and float are implemented; any other type
 // uses __format__ when it implements the Go interface, and otherwise default
 // (empty) formatting uses str() while a non-empty spec raises
 // NotImplementedError as recorded in the FIXME below.
 func formatStrValue(value Object, rawSpec string) (string, error) {
-	sp, err := parseStrFormatSpec(rawSpec)
+	sp, err := parseStrFormatSpec(rawSpec, formatStrValueTypeName(value))
 	if err != nil {
 		return "", err
 	}

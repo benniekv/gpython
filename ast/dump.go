@@ -81,6 +81,8 @@ func dump(ast interface{}, name string) string {
 			fname = "optional_vars"
 		case "kwdefaults":
 			fname = "kw_defaults"
+		case "formatspec":
+			fname = "format_spec"
 		case "decoratorlist":
 			fname = "decorator_list"
 		}
