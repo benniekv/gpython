@@ -111,6 +111,13 @@ type SymTable struct {
 	Varkeywords       bool      // true if block has varkeywords
 	ReturnsValue      bool      // true if namespace uses return with an argument
 	NeedsClassClosure bool      // for class scopes, true if a closure over __class__ should be created
+	// HasAnnotations is true when a module or class scope contains a simple
+	// annotated assignment (PEP 526). The compiler emits the annotation
+	// namespace setup at the start of such a scope, matching CPython's
+	// ste_annotations rule.
+	// Function scopes do not set it: local annotations are not stored or
+	// evaluated, so a function needs no __annotations__ dict for them.
+	HasAnnotations bool
 	// col_offset        int       // offset of first line of block
 	// opt_lineno        int       // lineno of last exec or import *
 	// opt_col_offset    int       // offset of last exec or import *
@@ -200,9 +207,16 @@ func (st *SymTable) GetScope(name string) Scope {
 }
 
 // Add arguments to the symbol table
+//
+// Posonlyargs are added before Args so Varnames order matches CPython 3.15's
+// argument layout: positional-only parameters first, then positional-or-
+// keyword parameters, then keyword-only parameters, then *args and **kwargs.
 func (st *SymTable) addArgumentsToSymbolTable(node *ast.Arguments) {
 	// skip default arguments inside function block
 	// XXX should ast be different?
+	for _, arg := range node.Posonlyargs {
+		st.AddDef(node, arg.Arg, DefParam)
+	}
 	for _, arg := range node.Args {
 		st.AddDef(node, arg.Arg, DefParam)
 	}
@@ -366,6 +380,23 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 		case *ast.Return:
 			if node.Value != nil {
 				st.ReturnsValue = true
+			}
+		case *ast.AnnAssign:
+			// A simple module- or class-level annotation needs the scope's
+			// __annotations__ dict; CPython sets ste_annotations for the
+			// same condition. The target Name is recorded by the *ast.Name
+			// case from its Store context and the annotation expression is
+			// walked as a use, as CPython 3.6-3.13 did. CPython 3.15 puts
+			// annotation expressions in a separate __annotate__ scope
+			// (PEP 649, phase 30); recording them as uses here is the
+			// pre-3.14 behaviour and is recorded as a deviation.
+			if node.Simple == 1 && (st.Type == ModuleBlock || st.Type == ClassBlock) {
+				st.HasAnnotations = true
+				// The compiler needs a symbol-table entry for
+				// __annotations__ so NameOp emits LOAD_NAME (module/class
+				// scopes) instead of panicking on an unknown scope. CPython
+				// 3.6-3.13's compiler adds the same implicit local.
+				st.AddDef(node, "__annotations__", DefLocal)
 			}
 		case *ast.Yield, *ast.YieldFrom:
 			st.Generator = true

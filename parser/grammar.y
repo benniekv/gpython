@@ -276,6 +276,222 @@ func mergeCallArguments(yylex yyLexer, left, right *callArguments) *callArgument
 	return left
 }
 
+// slashParameterMarker is the Arg name the grammar uses to carry a `/`
+// positional-only separator (PEP 570) through tfpdeftests1/vfpdeftests1.
+// NAME never yields "/", so it cannot collide with a real parameter name.
+const slashParameterMarker = "/"
+
+// isSlashParameter reports whether arg is a `/` positional-only marker entry.
+func isSlashParameter(arg *ast.Arg) bool {
+	return arg != nil && arg.Arg == slashParameterMarker
+}
+
+// compactDefaults turns the grammar's positional default list, which is
+// aligned with the parameter list and holds nil for a parameter without a
+// default, into CPython's `defaults` list (only the trailing default
+// expressions). buildArguments has already rejected a parameter without a
+// default that follows one with a default, so the non-nil entries are a
+// contiguous suffix.
+func compactDefaults(defaults []ast.Expr) []ast.Expr {
+	first := len(defaults)
+	for i, def := range defaults {
+		if def != nil {
+			first = i
+			break
+		}
+	}
+	if first == len(defaults) {
+		return nil
+	}
+	out := make([]ast.Expr, 0, len(defaults)-first)
+	for _, def := range defaults[first:] {
+		if def != nil {
+			out = append(out, def)
+		}
+	}
+	return out
+}
+
+// buildArguments builds the *ast.Arguments for a function or lambda parameter
+// list, applying PEP 570's `/` positional-only marker and CPython 3.15's
+// SyntaxError texts. positional and kwonly may contain slash marker entries;
+// positionalDefaults and kwonlyDefaults are aligned with them (nil for a
+// parameter without a default).
+//
+// CPython 3.15 error texts reproduced here (measured with python3.15 3.15.3):
+// `def f(/):` and `lambda /: 1` are "invalid syntax"; `def f(/,):` and
+// `lambda /,: 1` are "at least one parameter must precede /"; a second `/` is
+// "/ may appear only once"; a `/` after `*` or after the `*` vararg is
+// "/ must be ahead of *"; a bare `*` with no keyword-only parameter is
+// "named parameters must follow bare *"; and a positional parameter without a
+// default after one with a default is "parameter without a default follows
+// parameter with a default".
+//
+// Deviations from CPython 3.15 recorded at the site:
+//   - A parameter after `**kw` is reported by the grammar rule's own action as
+//     "parameters cannot follow var-keyword parameter"; a `/` in that position
+//     takes the same message where CPython reports it too.
+//   - A duplicate parameter name is still diagnosed by symtable/symtable.go
+//     with the 3.4 text "duplicate argument '<name>' in function definition"
+//     where CPython 3.15 says "duplicate parameter '<name>' in function
+//     definition". The old text is asserted by symtable_data_test.go, which is
+//     the CPython 3.4 oracle and must not be regenerated from gpython.
+//   - The error is reported at the start of the parameter list, not at the
+//     offending token, because gpython's goyacc grammar has no per-token
+//     source locations for parameter fragments.
+func buildArguments(yylex yyLexer, pos ast.Pos, positional []*ast.Arg, positionalDefaults []ast.Expr, kwonly []*ast.Arg, kwonlyDefaults []ast.Expr, hasStar bool, vararg *ast.Arg, kwarg *ast.Arg, trailingComma bool) *ast.Arguments {
+	args := &ast.Arguments{Pos: pos}
+
+	// A bare single `/` with no parameters is legal nowhere. CPython reports
+	// "invalid syntax" without a trailing comma and the "at least one
+	// parameter" rule with one.
+	if len(positional) == 1 && isSlashParameter(positional[0]) {
+		if trailingComma {
+			yylex.(*yyLex).SyntaxError("at least one parameter must precede /")
+		} else {
+			yylex.(*yyLex).SyntaxError("invalid syntax")
+		}
+		return args
+	}
+
+	// Locate the positional-only marker among the positional parameters.
+	slashCount := 0
+	slashIndex := -1
+	for i, arg := range positional {
+		if isSlashParameter(arg) {
+			slashCount++
+			slashIndex = i
+		}
+	}
+	if slashCount > 1 {
+		yylex.(*yyLex).SyntaxError("/ may appear only once")
+		return args
+	}
+	if slashCount == 1 && slashIndex == 0 {
+		yylex.(*yyLex).SyntaxError("at least one parameter must precede /")
+		return args
+	}
+	if hasStar {
+		for _, arg := range kwonly {
+			if isSlashParameter(arg) {
+				yylex.(*yyLex).SyntaxError("/ must be ahead of *")
+				return args
+			}
+		}
+	}
+
+	// Split the positional parameters into posonlyargs and args and validate
+	// the default ordering over the combined list (a default must be followed
+	// only by parameters with defaults; defaults are bound to the trailing
+	// positional parameters).
+	var posonly []*ast.Arg
+	var regular []*ast.Arg
+	var combinedDefaults []ast.Expr
+	seenDefault := false
+	for i, arg := range positional {
+		if isSlashParameter(arg) {
+			continue
+		}
+		var def ast.Expr
+		if i < len(positionalDefaults) {
+			def = positionalDefaults[i]
+		}
+		if def != nil {
+			seenDefault = true
+		} else if seenDefault {
+			yylex.(*yyLex).SyntaxError("parameter without a default follows parameter with a default")
+			return args
+		}
+		if slashCount == 1 && i < slashIndex {
+			posonly = append(posonly, arg)
+		} else {
+			regular = append(regular, arg)
+		}
+		combinedDefaults = append(combinedDefaults, def)
+	}
+	if len(posonly) == 0 {
+		posonly = nil
+	}
+	if len(regular) == 0 {
+		regular = nil
+	}
+	args.Posonlyargs = posonly
+	args.Args = regular
+	args.Defaults = compactDefaults(combinedDefaults)
+
+	// Keyword-only parameters keep their default list aligned with the
+	// parameter list, using nil for a parameter with no default, as CPython's
+	// kw_defaults does. Keyword-only defaults may be followed by parameters
+	// without defaults, so there is no ordering check here.
+	var kwArgs []*ast.Arg
+	var kwDefs []ast.Expr
+	for i, arg := range kwonly {
+		if isSlashParameter(arg) {
+			// Already reported above when hasStar is true; skip a marker in
+			// any other shape so it never reaches the AST as a parameter.
+			continue
+		}
+		kwArgs = append(kwArgs, arg)
+		var def ast.Expr
+		if i < len(kwonlyDefaults) {
+			def = kwonlyDefaults[i]
+		}
+		kwDefs = append(kwDefs, def)
+	}
+	if hasStar && vararg == nil && len(kwArgs) == 0 {
+		yylex.(*yyLex).SyntaxError("named parameters must follow bare *")
+		return args
+	}
+	if len(kwArgs) == 0 {
+		kwArgs = nil
+		kwDefs = nil
+	}
+	args.Vararg = vararg
+	args.Kwonlyargs = kwArgs
+	args.KwDefaults = kwDefs
+	args.Kwarg = kwarg
+	return args
+}
+
+// buildAnnAssign validates an annotated assignment target and returns an
+// *ast.AnnAssign statement. simple is 1 only for the unparenthesised NAME
+// grammar rule and 0 for every other target, matching CPython 3.15's
+// AnnAssign.simple (measured with python3.15 3.15.3: `(x): int = 1` has
+// simple=0 and does not store the annotation).
+//
+// CPython 3.15 error texts reproduced here: a tuple target
+// ("only single target (not tuple) can be annotated"), a list target
+// ("only single target (not list) can be annotated"), and every other
+// non-target expression ("illegal target for annotation").
+//
+// Deviation from CPython 3.15: the error is reported at the start of the
+// grammar rule rather than at the target expression's own line and column,
+// because gpython's goyacc grammar keeps only the rule-start position.
+func buildAnnAssign(yylex yyLexer, pos ast.Pos, target ast.Expr, annotation ast.Expr, value ast.Expr, simple int) ast.Stmt {
+	stmt := &ast.AnnAssign{
+		StmtBase:   ast.StmtBase{Pos: pos},
+		Target:     target,
+		Annotation: annotation,
+		Value:      value,
+		Simple:     simple,
+	}
+	switch target.(type) {
+	case *ast.Name, *ast.Attribute, *ast.Subscript:
+		// Legal annotated assignment targets.
+	case *ast.Tuple:
+		yylex.(*yyLex).SyntaxError("only single target (not tuple) can be annotated")
+		return stmt
+	case *ast.List:
+		yylex.(*yyLex).SyntaxError("only single target (not list) can be annotated")
+		return stmt
+	default:
+		yylex.(*yyLex).SyntaxError("illegal target for annotation")
+		return stmt
+	}
+	setCtx(yylex, target, ast.Store)
+	return stmt
+}
+
 %}
 
 %union {
@@ -315,7 +531,7 @@ func mergeCallArguments(yylex yyLexer, left, right *callArguments) *callArgument
 %type <stmts> simple_stmt stmt nl_or_stmt small_stmts stmts suite optional_else
 %type <stmt> compound_stmt small_stmt expr_stmt del_stmt pass_stmt flow_stmt import_stmt global_stmt nonlocal_stmt assert_stmt break_stmt continue_stmt return_stmt raise_stmt yield_stmt import_name import_from while_stmt if_stmt for_stmt try_stmt with_stmt funcdef classdef classdef_or_funcdef decorated
 %type <op> augassign
-%type <expr> expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator
+%type <expr> expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator optional_assign_rhs
 %type <exprs> exprlist dict_entry dict_entries set_entries comp_if comp_iter expr_or_star_exprs test_or_star_exprs tests trailers equals_yield_expr_or_testlist_star_expr decorators
 %type <cmpop> comp_op
 %type <comma> optional_comma
@@ -598,6 +814,12 @@ optional_typedargslist:
 	}
 
 // (',' tfpdef ['=' test])*
+// The default value is carried in the separate $<expr> slot and is always
+// appended to the parallel $<exprs> list (nil when the parameter has no
+// default), so buildArguments can tell `a=1, b` from `a, b=1` and report
+// CPython 3.15's "parameter without a default follows parameter with a
+// default". A bare `/` is a positional-only marker (PEP 570) carried as an
+// Arg named slashParameterMarker through the list.
 tfpdeftest:
 	tfpdef
 	{
@@ -609,6 +831,11 @@ tfpdeftest:
 		$$ = $1
 		$<expr>$ = $3
 	}
+|	'/'
+	{
+		$$ = &ast.Arg{Pos: $<pos>$, Arg: ast.Identifier(slashParameterMarker)}
+		$<expr>$ = nil
+	}
 
 tfpdeftests:
 	{
@@ -618,27 +845,19 @@ tfpdeftests:
 |	tfpdeftests ',' tfpdeftest
 	{
 		$$ = append($$, $3)
-		if $<expr>3 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>3)
-		}
+		$<exprs>$ = append($<exprs>$, $<expr>3)
 	}
 
 tfpdeftests1:
 	tfpdeftest
 	{
-		$$ = nil
-		$$ = append($$, $1)
-		$<exprs>$ = nil
-		if $<expr>1 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>1)
-		}
+		$$ = []*ast.Arg{$1}
+		$<exprs>$ = []ast.Expr{$<expr>1}
 	}
 |	tfpdeftests1 ',' tfpdeftest
 	{
 		$$ = append($$, $3)
-		if $<expr>3 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>3)
-		}
+		$<exprs>$ = append($<exprs>$, $<expr>3)
 	}
 
 optional_tfpdef:
@@ -650,35 +869,43 @@ optional_tfpdef:
 		$$ = $1
 	}
 
-// FIXME this isn't checking all the python rules for args before kwargs etc
+// The parameter list of a def. buildArguments splits the `/` positional-only
+// marker, applies the PEP 570 rules and reports CPython 3.15's error texts.
+// A parameter list may end with a trailing comma (also after `**kw`).
 typedargslist: 
 	tfpdeftests1 optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, nil, nil, false, nil, nil, $2)
 	}
-|	tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests
+|	tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1, Vararg: $4, Kwonlyargs: $5, KwDefaults: $<exprs>5}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, $5, $<exprs>5, true, $4, nil, $6)
 	}
-|	tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef
+|	tfpdeftests1 ',' '*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1, Vararg: $4, Kwonlyargs: $5, KwDefaults: $<exprs>5, Kwarg: $8}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, $5, $<exprs>5, true, $4, $8, $9)
 	}
-|	tfpdeftests1 ',' STARSTAR tfpdef
+|	tfpdeftests1 ',' STARSTAR tfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1, Kwarg: $4}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, nil, nil, false, nil, $4, $5)
 	}
-|	'*' optional_tfpdef tfpdeftests
+|	'*' optional_tfpdef tfpdeftests optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Vararg: $2, Kwonlyargs: $3, KwDefaults: $<exprs>3}
+		$$ = buildArguments(yylex, $<pos>$, nil, nil, $3, $<exprs>3, true, $2, nil, $4)
 	}
-|	'*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef
+|	'*' optional_tfpdef tfpdeftests ',' STARSTAR tfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Vararg: $2, Kwonlyargs: $3, KwDefaults: $<exprs>3, Kwarg: $6}
+		$$ = buildArguments(yylex, $<pos>$, nil, nil, $3, $<exprs>3, true, $2, $6, $7)
 	}
-|	STARSTAR tfpdef
+|	STARSTAR tfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Kwarg: $2}
+		$$ = buildArguments(yylex, $<pos>$, nil, nil, nil, nil, false, nil, $2, $3)
+	}
+|	tfpdeftests1 ',' STARSTAR tfpdef ',' tfpdeftests1 optional_comma
+	{
+		// CPython 3.15: "parameters cannot follow var-keyword parameter".
+		yylex.(*yyLex).SyntaxError("parameters cannot follow var-keyword parameter")
+		$$ = &ast.Arguments{Pos: $<pos>$}
 	}
 
 tfpdef:
@@ -691,6 +918,8 @@ tfpdef:
 		$$ = &ast.Arg{Pos: $<pos>$, Arg: ast.Identifier($1), Annotation: $3}
 	}
 
+// The lambda parameter list. Same default alignment and `/` marker handling
+// as tfpdeftest/tfpdeftests, but a parameter cannot carry an annotation.
 vfpdeftest:
 	vfpdef
 	{
@@ -702,6 +931,11 @@ vfpdeftest:
 		$$ = $1
 		$<expr>$ = $3
 	}
+|	'/'
+	{
+		$$ = &ast.Arg{Pos: $<pos>$, Arg: ast.Identifier(slashParameterMarker)}
+		$<expr>$ = nil
+	}
 
 vfpdeftests:
 	{
@@ -711,27 +945,19 @@ vfpdeftests:
 |	vfpdeftests ',' vfpdeftest
 	{
 		$$ = append($$, $3)
-		if $<expr>3 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>3)
-		}
+		$<exprs>$ = append($<exprs>$, $<expr>3)
 	}
 
 vfpdeftests1:
 	vfpdeftest
 	{
-		$$ = nil
-		$$ = append($$, $1)
-		$<exprs>$ = nil
-		if $<expr>1 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>1)
-		}
+		$$ = []*ast.Arg{$1}
+		$<exprs>$ = []ast.Expr{$<expr>1}
 	}
 |	vfpdeftests1 ',' vfpdeftest
 	{
 		$$ = append($$, $3)
-		if $<expr>3 != nil {
-			$<exprs>$ = append($<exprs>$, $<expr>3)
-		}
+		$<exprs>$ = append($<exprs>$, $<expr>3)
 	}
 
 optional_vfpdef:
@@ -743,35 +969,41 @@ optional_vfpdef:
 		$$ = $1
 	}
 
-// FIXME this isn't checking all the python rules for args before kwargs etc
+// The parameter list of a lambda, sharing buildArguments with typedargslist.
 varargslist:
 	vfpdeftests1 optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, nil, nil, false, nil, nil, $2)
 	}
-|	vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests
+|	vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1, Vararg: $4, Kwonlyargs: $5, KwDefaults: $<exprs>5}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, $5, $<exprs>5, true, $4, nil, $6)
 	}
-|	vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef
+|	vfpdeftests1 ',' '*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1, Vararg: $4, Kwonlyargs: $5, KwDefaults: $<exprs>5, Kwarg: $8}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, $5, $<exprs>5, true, $4, $8, $9)
 	}
-|	vfpdeftests1 ',' STARSTAR vfpdef
+|	vfpdeftests1 ',' STARSTAR vfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Args: $1, Defaults: $<exprs>1, Kwarg: $4}
+		$$ = buildArguments(yylex, $<pos>$, $1, $<exprs>1, nil, nil, false, nil, $4, $5)
 	}
-|	'*' optional_vfpdef vfpdeftests
+|	'*' optional_vfpdef vfpdeftests optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Vararg: $2, Kwonlyargs: $3, KwDefaults: $<exprs>3}
+		$$ = buildArguments(yylex, $<pos>$, nil, nil, $3, $<exprs>3, true, $2, nil, $4)
 	}
-|	'*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef
+|	'*' optional_vfpdef vfpdeftests ',' STARSTAR vfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Vararg: $2, Kwonlyargs: $3, KwDefaults: $<exprs>3, Kwarg: $6}
+		$$ = buildArguments(yylex, $<pos>$, nil, nil, $3, $<exprs>3, true, $2, $6, $7)
 	}
-|	STARSTAR vfpdef
+|	STARSTAR vfpdef optional_comma
 	{
-		$$ = &ast.Arguments{Pos: $<pos>$, Kwarg: $2}
+		$$ = buildArguments(yylex, $<pos>$, nil, nil, nil, nil, false, nil, $2, $3)
+	}
+|	vfpdeftests1 ',' STARSTAR vfpdef ',' vfpdeftests1 optional_comma
+	{
+		// CPython 3.15: "parameters cannot follow var-keyword parameter".
+		yylex.(*yyLex).SyntaxError("parameters cannot follow var-keyword parameter")
+		$$ = &ast.Arguments{Pos: $<pos>$}
 	}
 
 vfpdef:
@@ -883,6 +1115,34 @@ expr_stmt:
 |	testlist_star_expr
 	{
 		$$ = &ast.ExprStmt{StmtBase: ast.StmtBase{Pos: $<pos>$}, Value: $1}
+	}
+// PEP 526 annotated assignment. The bare NAME alternative (simple=1) is
+// listed before the general target alternative: goyacc resolves the
+// shift/reduce conflict on NAME with lookahead ':' by shifting ':', so an
+// unparenthesised NAME takes the simple=1 path and every other target
+// (attribute, subscript, parenthesised name, literal, call, tuple, ...)
+// takes the second, where buildAnnAssign validates it and sets simple=0.
+|	NAME ':' test optional_assign_rhs
+	{
+		target := &ast.Name{ExprBase: ast.ExprBase{Pos: $<pos>$}, Id: ast.Identifier($1), Ctx: ast.Load}
+		$$ = buildAnnAssign(yylex, $<pos>$, target, $3, $4, 1)
+	}
+|	testlist_star_expr ':' test optional_assign_rhs
+	{
+		$$ = buildAnnAssign(yylex, $<pos>$, $1, $3, $4, 0)
+	}
+
+// The optional `= value` of an annotated assignment. CPython 3.15's
+// annotated_rhs is a yield expression or a starred expression list, so
+// `x: int = 1, 2` is a tuple value while `x: int = 1, y: int` is a syntax
+// error at the second ':'. Value is nil for a bare annotation.
+optional_assign_rhs:
+	{
+		$$ = nil
+	}
+|	'=' yield_expr_or_testlist_star_expr
+	{
+		$$ = $2
 	}
 
 yield_expr_or_testlist:

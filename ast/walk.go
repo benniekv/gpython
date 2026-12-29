@@ -118,6 +118,15 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walk(node.Target)
 		walk(node.Value)
 
+	case *AnnAssign:
+		// Target     Expr
+		// Annotation Expr
+		// Value      Expr
+		// Simple     int
+		walk(node.Target)
+		walk(node.Annotation)
+		walk(node.Value)
+
 	case *For:
 		// Target Expr
 		// Iter   Expr

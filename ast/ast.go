@@ -323,6 +323,20 @@ type AugAssign struct {
 	Value  Expr
 }
 
+// AnnAssign is a PEP 526 variable annotation statement. Simple is 1 when the
+// target is a bare, unparenthesised Name (`x: int = 1`) and 0 for every other
+// legal target (`self.x: int = 1`, `x[0]: int = 1`, `(x): int = 1`), matching
+// CPython 3.15's `AnnAssign(target, annotation, value, simple)` node where
+// simple is an int 0 or 1. Value is nil for a bare annotation (`x: int`),
+// matching CPython's value=None.
+type AnnAssign struct {
+	StmtBase
+	Target     Expr
+	Annotation Expr
+	Value      Expr
+	Simple     int
+}
+
 type For struct {
 	StmtBase
 	Target Expr
@@ -703,14 +717,27 @@ type ExceptHandler struct {
 	Body     []Stmt
 }
 
+// Arguments is a function or lambda signature, in CPython 3.15's field order.
+// Posonlyargs holds the parameters before a `/` marker (PEP 570) and Args the
+// positional-or-keyword parameters after it. CPython 3.15's ASDL has no
+// posonly/kwonly flag on Arg: positional-only-ness lives only in this list,
+// which is why the work plan's Layer 1 table ("Arg add posonly, kwonly flags")
+// is not followed. KwDefaults is aligned with Kwonlyargs and holds nil for a
+// keyword-only parameter with no default, as CPython 3.15 does.
+//
+// Posonlyargs is omitted from Dump when it is empty so that the CPython 3.4
+// grammar golden data (parser/grammar_data_test.go), whose arguments nodes
+// have no such field, keeps its existing output. CPython 3.15's own
+// ast.dump(..., show_empty=False) also omits an empty posonlyargs.
 type Arguments struct {
 	Pos
-	Args       []*Arg
-	Vararg     *Arg
-	Kwonlyargs []*Arg
-	KwDefaults []Expr
-	Kwarg      *Arg
-	Defaults   []Expr
+	Posonlyargs []*Arg
+	Args        []*Arg
+	Vararg      *Arg
+	Kwonlyargs  []*Arg
+	KwDefaults  []Expr
+	Kwarg       *Arg
+	Defaults    []Expr
 }
 
 type Arg struct {
@@ -760,6 +787,7 @@ var _ Stmt = (*Return)(nil)
 var _ Stmt = (*Delete)(nil)
 var _ Stmt = (*Assign)(nil)
 var _ Stmt = (*AugAssign)(nil)
+var _ Stmt = (*AnnAssign)(nil)
 var _ Stmt = (*For)(nil)
 var _ Stmt = (*While)(nil)
 var _ Stmt = (*If)(nil)
@@ -839,6 +867,7 @@ var ReturnType = StmtBaseType.NewType("Return", "Return Node", nil, nil)
 var DeleteType = StmtBaseType.NewType("Delete", "Delete Node", nil, nil)
 var AssignType = StmtBaseType.NewType("Assign", "Assign Node", nil, nil)
 var AugAssignType = StmtBaseType.NewType("AugAssign", "AugAssign Node", nil, nil)
+var AnnAssignType = StmtBaseType.NewType("AnnAssign", "AnnAssign Node", nil, nil)
 var ForType = StmtBaseType.NewType("For", "For Node", nil, nil)
 var WhileType = StmtBaseType.NewType("While", "While Node", nil, nil)
 var IfType = StmtBaseType.NewType("If", "If Node", nil, nil)
@@ -914,6 +943,7 @@ func (o *Return) Type() *py.Type         { return ReturnType }
 func (o *Delete) Type() *py.Type         { return DeleteType }
 func (o *Assign) Type() *py.Type         { return AssignType }
 func (o *AugAssign) Type() *py.Type      { return AugAssignType }
+func (o *AnnAssign) Type() *py.Type      { return AnnAssignType }
 func (o *For) Type() *py.Type            { return ForType }
 func (o *While) Type() *py.Type          { return WhileType }
 func (o *If) Type() *py.Type             { return IfType }

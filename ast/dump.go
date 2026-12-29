@@ -86,6 +86,12 @@ func dump(ast interface{}, name string) string {
 		case "decoratorlist":
 			fname = "decorator_list"
 		}
+		// Omitting an empty posonlyargs keeps the CPython 3.4 grammar
+		// golden data, whose arguments nodes predate PEP 570, byte-for-byte
+		// unchanged; CPython 3.15's ast.dump(show_empty=False) also omits it.
+		if fname == "posonlyargs" && (fieldValue.Kind() == reflect.Slice && fieldValue.Len() == 0) {
+			continue
+		}
 		if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() != reflect.Uint8 {
 			strs := make([]string, fieldValue.Len())
 			for i := 0; i < fieldValue.Len(); i++ {

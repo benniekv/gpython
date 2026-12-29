@@ -98,6 +98,14 @@ type Type struct {
 	Init     InitFunc
 	Flags    uint // Flags to define presence of optional/expanded features
 	Qualname string
+	// Annotations is the class's __annotations__ dict (PEP 526) when a
+	// Python class has none stored in Dict. CPython 3.15 keeps a class's
+	// annotations out of its __dict__ and behind a type descriptor; gpython
+	// uses this field for a class that has never been annotated and stores
+	// the dict in Dict when a class body created annotations through the
+	// compiler's annotation setup. Builtin types have no __annotations__
+	// attribute.
+	Annotations StringDict
 
 	/*
 	   Py_ssize_t tp_basicsize, tp_itemsize; // For allocation
@@ -1886,5 +1894,58 @@ func init() {
 			return String(t.Doc), nil
 		},
 		Fset: typeAttrSetter("__doc__", false),
+	})
+	// __annotations__ is a property on TypeType (PEP 526/649). CPython 3.15
+	// returns an empty dict for a heap class and raises AttributeError for a
+	// builtin type; measured with python3.15 3.15.3:
+	//   int.__annotations__  -> AttributeError: type object 'int' has no
+	//                           attribute '__annotations__'
+	//   (class D: pass).__annotations__ -> {}
+	//   D.__annotations__ = {'z': int}  -> accepted and returned later
+	// A class whose body contains an annotation already has the dict in
+	// Type.Dict from the compiler's annotation setup, and GetAttrString returns
+	// that entry
+	// before calling this getter.
+	//
+	// Deviation from CPython 3.15: the dict for a class without annotations
+	// lives in Type.Annotations (hidden from __dict__, as in CPython), but a
+	// class with annotations keeps the dict in Type.Dict because the class
+	// body writes the namespace through that setup, so it appears in
+	// C.__dict__ and can be seen through an instance. CPython 3.15 keeps
+	// __annotations__ out of the class dict in both cases. The setter also
+	// requires a dict and raises TypeError for any other value, where
+	// CPython 3.13 and 3.15 accept `C.__annotations__ = 5` and return 5 on
+	// the next read; gpython's py.Function.__annotations__ setter has the
+	// same dict-only rule.
+	TypeType.Dict.Set("__annotations__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__annotations__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			if t.Flags&TPFLAGS_HEAPTYPE == 0 {
+				return nil, ExceptionNewf(AttributeError, "type object '%s' has no attribute '__annotations__'", t.Name)
+			}
+			if t.Annotations.IsZero() {
+				t.Annotations = NewStringDict()
+			}
+			return t.Annotations, nil
+		},
+		Fset: func(self, value Object) error {
+			t, ok := self.(*Type)
+			if !ok || t.Flags&TPFLAGS_HEAPTYPE == 0 {
+				return typeAttrError("__annotations__", self)
+			}
+			annotations, ok := value.(StringDict)
+			if !ok {
+				return ExceptionNewf(TypeError, "__annotations__ must be set to a dict")
+			}
+			if _, inDict := t.Dict.Get("__annotations__"); inDict {
+				t.Dict.Set("__annotations__", annotations)
+			} else {
+				t.Annotations = annotations
+			}
+			return nil
+		},
 	})
 }

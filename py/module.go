@@ -304,6 +304,22 @@ func (m *Module) Call(name string, args Tuple, kwargs StringDict) (Object, error
 // return a Go bound method instead of the module's own function in its
 // dictionary, unlike CPython.
 func (m *Module) moduleGetattr(name string) (Object, error) {
+	// CPython 3.15 resolves a module's __annotations__ to a cached dict even
+	// when a PEP 562 __getattr__ hook is present (measured: the hook is not
+	// called for __annotations__), and it materialises the dict in the
+	// module globals on first access. The compiler creates the dict eagerly
+	// through the compiler's annotation setup (CPython's SETUP_ANNOTATIONS)
+	// for a module that has annotations; this is the fallback for a module
+	// with none, so every module has a dict.
+	//
+	// Deviation from CPython 3.15: an annotated module has
+	// globals()["__annotations__"] from the start of execution (the
+	// pre-3.14 model) rather than only after the attribute is first read.
+	if name == "__annotations__" {
+		annotations := NewStringDict()
+		m.Globals.Set(name, annotations)
+		return annotations, nil
+	}
 	// Check the lazy submodule declarations before the PEP 562 fallback,
 	// following module_getattro: a pending child is imported and bound into
 	// the module dictionary on first attribute access.

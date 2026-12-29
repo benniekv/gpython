@@ -178,7 +178,15 @@ func init() {
 	})
 	FunctionType.Dict.Set("__annotations__", &Property{
 		Fget: func(self Object) (Object, error) {
-			return self.(*Function).Annotations, nil
+			f := self.(*Function)
+			// CPython 3.15 always returns a dict (lazily created from
+			// __annotate__); gpython's Code may leave Annotations zero
+			// for a function without annotated parameters, so create the
+			// dict on first access and keep mutations on the function.
+			if f.Annotations.IsZero() {
+				f.Annotations = NewStringDict()
+			}
+			return f.Annotations, nil
 		},
 		Fset: func(self, value Object) error {
 			f := self.(*Function)

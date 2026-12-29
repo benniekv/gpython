@@ -19,17 +19,24 @@ import (
 // Cellvars are names of local variables referenced by functions with
 // a closure.
 type Code struct {
-	Argcount       int32    // #arguments, except *args
-	Kwonlyargcount int32    // #keyword only arguments
-	Nlocals        int32    // #local variables
-	Stacksize      int32    // #entries needed for evaluation stack
-	Flags          int32    // CO_..., see below
-	Code           string   // instruction opcodes
-	Consts         Tuple    // list (constants used)
-	Names          []string // list of strings (names used)
-	Varnames       []string // tuple of strings (local variable names)
-	Freevars       []string // tuple of strings (free variable names)
-	Cellvars       []string // tuple of strings (cell variable names)
+	Argcount       int32 // #arguments, except *args (includes posonlyargs)
+	Kwonlyargcount int32 // #keyword only arguments
+	// Posonlyargcount is the number of leading positional-only arguments
+	// (PEP 570). It counts the first Posonlyargcount entries of Varnames,
+	// which come before the positional-or-keyword arguments counted by the
+	// rest of Argcount. CPython 3.15 calls this co_posonlyargcount. The 3.4
+	// NewCode constructor does not take it, so the compiler sets it directly;
+	// the 3.4 marshal format has no slot for it either.
+	Posonlyargcount int32
+	Nlocals         int32    // #local variables
+	Stacksize       int32    // #entries needed for evaluation stack
+	Flags           int32    // CO_..., see below
+	Code            string   // instruction opcodes
+	Consts          Tuple    // list (constants used)
+	Names           []string // list of strings (names used)
+	Varnames        []string // tuple of strings (local variable names)
+	Freevars        []string // tuple of strings (free variable names)
+	Cellvars        []string // tuple of strings (cell variable names)
 	// The rest doesn't count for hash or comparisons
 	Cell2arg    []byte // Maps cell vars which are arguments.
 	Filename    string // unicode (where it was loaded from)

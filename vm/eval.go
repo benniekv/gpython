@@ -2135,11 +2135,24 @@ func _make_function(vm *Vm, argc int32, opcode OpCode) {
 		if num_annotations != name_ix+1 {
 			panic("vm: num_annotations wrong - corrupt bytecode?")
 		}
+		// The compiler pushes annotation values in source order (positional-
+		// only, positional-or-keyword, *args, keyword-only, **kwargs, then
+		// return) with the name tuple on top, so popping walks the names
+		// backwards. Collect the pairs first and insert them in the names
+		// tuple's order: CPython 3.15's function __annotations__ dict is in
+		// parameter order, and gpython's StringDict preserves insertion
+		// order. Inserting while popping would reverse every function's
+		// annotations (found by the phase 21 probe: def f(a: int, b: str) ->
+		// bool had keys ['return', 'b', 'a'] instead of ['a', 'b', 'return']).
+		pairs := make([]py.DictItem, name_ix)
 		for name_ix > 0 {
 			name_ix--
 			name := names[name_ix]
 			value := vm.POP()
-			anns.Set(string(name.(py.String)), value)
+			pairs[name_ix] = py.DictItem{Key: string(name.(py.String)), Value: value}
+		}
+		for _, pair := range pairs {
+			anns.Set(pair.Key, pair.Value)
 		}
 		function.Annotations = anns
 	}
@@ -2670,6 +2683,19 @@ func pluralSuffix(plural bool) string {
 	return ""
 }
 
+// isPosonlyParam reports whether name is one of the positional-only
+// parameters of co, that is, one of the first Posonlyargcount entries of
+// Varnames. It backs the PEP 570 error when such a name is passed as a
+// keyword without a **kwargs parameter to absorb it.
+func isPosonlyParam(co *py.Code, name string) bool {
+	for i := int32(0); i < co.Posonlyargcount && int(i) < len(co.Varnames); i++ {
+		if co.Varnames[i] == name {
+			return true
+		}
+	}
+	return false
+}
+
 // Format and error for missing arguments
 func formatMissing(kind string, co *py.Code, names []string) error {
 	var name_str string
@@ -2800,24 +2826,63 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 			u[i-n] = args[i]
 		}
 	}
+	var posonlyPassed map[string]bool
+	var unexpectedKeyword string
+	hasUnexpectedKeyword := false
 	for _, kwItem := range kws.Items() {
 		keyword, value := kwItem.Key, kwItem.Value
-		j := 0
+		// Positional-only parameters (PEP 570) can never be bound by
+		// keyword. Start the search after them. A keyword that names one is
+		// captured by **kwargs when the function has a var-keyword
+		// parameter, and otherwise reported with CPython 3.15's
+		// "got some positional-only arguments passed as keyword arguments"
+		// error listing every such name in one quoted, comma-separated
+		// string in parameter order. CPython reports that error ahead of an
+		// unexpected keyword argument, so the unexpected name is remembered
+		// rather than returned immediately (measured with python3.15 3.15.3:
+		// q(z=1, a=2) for def q(a, /) reports 'a', and p(b=2, a=1) reports
+		// 'a, b' not 'b, a').
+		j := int(co.Posonlyargcount)
 		for ; j < total_args; j++ {
 			if co.Varnames[j] == keyword {
 				goto kw_found
 			}
 		}
-		if j >= total_args && kwdict.IsZero() {
-			return nil, py.ExceptionNewf(py.TypeError, "%s() got an unexpected keyword argument '%s'", co.Name, keyword)
+		if !kwdict.IsZero() {
+			kwdict.Set(keyword, value)
+			continue
 		}
-		kwdict.Set(keyword, value)
+		if isPosonlyParam(co, keyword) {
+			if posonlyPassed == nil {
+				posonlyPassed = make(map[string]bool)
+			}
+			posonlyPassed[keyword] = true
+			continue
+		}
+		if !hasUnexpectedKeyword {
+			unexpectedKeyword = keyword
+			hasUnexpectedKeyword = true
+		}
 		continue
 	kw_found:
 		if fastlocals[j] != nil {
 			return nil, py.ExceptionNewf(py.TypeError, "%s() got multiple values for argument '%s'", co.Name, keyword)
 		}
 		fastlocals[j] = value
+	}
+	if len(posonlyPassed) != 0 {
+		var names []string
+		for i := int32(0); i < co.Posonlyargcount && int(i) < len(co.Varnames); i++ {
+			if posonlyPassed[co.Varnames[i]] {
+				names = append(names, co.Varnames[i])
+			}
+		}
+		return nil, py.ExceptionNewf(py.TypeError,
+			"%s() got some positional-only arguments passed as keyword arguments: '%s'",
+			co.Name, strings.Join(names, ", "))
+	}
+	if hasUnexpectedKeyword {
+		return nil, py.ExceptionNewf(py.TypeError, "%s() got an unexpected keyword argument '%s'", co.Name, unexpectedKeyword)
 	}
 	if len(args) > int(co.Argcount) && co.Flags&py.CO_VARARGS == 0 {
 		return nil, tooManyPositional(co, len(args), len(defs), fastlocals)

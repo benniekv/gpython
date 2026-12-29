@@ -203,8 +203,18 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 	c.SetLineno(Ast)
 	switch node := Ast.(type) {
 	case *ast.Module:
+		// A module scope with a simple annotation gets its __annotations__
+		// dict at scope start, matching CPython's annotation setup emitted
+		// from the scope's symbol table; a module with none gets the empty
+		// dict lazily at attribute lookup (py.Module.moduleGetattr).
+		if SymTable.HasAnnotations {
+			c.setupAnnotations()
+		}
 		c.Stmts(c.docString(node.Body, false))
 	case *ast.Interactive:
+		if SymTable.HasAnnotations {
+			c.setupAnnotations()
+		}
 		c.interactive = true
 		c.Stmts(node.Body)
 	case *ast.Expression:
@@ -213,7 +223,11 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 	case *ast.Suite:
 		panic("suite should not be possible")
 	case *ast.Lambda:
-		code.Argcount = int32(len(node.Args.Args))
+		// PEP 570: Argcount counts positional-only and positional-or-keyword
+		// arguments together, and Posonlyargcount says how many leading
+		// Varnames are positional-only.
+		code.Argcount = int32(len(node.Args.Posonlyargs) + len(node.Args.Args))
+		code.Posonlyargcount = int32(len(node.Args.Posonlyargs))
 		code.Kwonlyargcount = int32(len(node.Args.Kwonlyargs))
 		// Make None the first constant as lambda can't have a docstring
 		c.Const(py.None)
@@ -222,7 +236,8 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		c.Expr(node.Body)
 		valueOnStack = true
 	case *ast.FunctionDef:
-		code.Argcount = int32(len(node.Args.Args))
+		code.Argcount = int32(len(node.Args.Posonlyargs) + len(node.Args.Args))
+		code.Posonlyargcount = int32(len(node.Args.Posonlyargs))
 		code.Kwonlyargcount = int32(len(node.Args.Kwonlyargs))
 		code.Name = string(node.Name)
 		c.setQualname()
@@ -240,6 +255,14 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 
 		c.LoadConst(py.String(c.qualname))
 		c.NameOp("__qualname__", ast.Store)
+
+		// A class body with a simple annotation creates its __annotations__
+		// dict in the class namespace at body start, as CPython 3.6-3.13's
+		// annotation setup does. A class without annotations gets the empty
+		// dict from the TypeType __annotations__ property in py/type.go.
+		if SymTable.HasAnnotations {
+			c.setupAnnotations()
+		}
 
 		/* compile the body proper */
 		c.Stmts(c.docString(node.Body, false))
@@ -565,21 +588,38 @@ func (c *compiler) setQualname() {
 }
 
 // Compile a function
+//
+// Args.Posonlyargs and Args.Args are counted together in Argcount, with
+// Posonlyargcount naming the leading positional-only arguments (PEP 570), so
+// Varnames order is positional-only, positional-or-keyword, keyword-only,
+// *args, **kwargs. Args.KwDefaults is aligned with Args.Kwonlyargs and may
+// hold nil for a keyword-only parameter without a default, as CPython 3.15's
+// kw_defaults does; only the non-nil entries are loaded for MAKE_FUNCTION.
+// Parameter annotations follow source order: positional-only, positional-or-
+// keyword, *args, keyword-only, **kwargs, then return.
 func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Args *ast.Arguments, DecoratorList []ast.Expr, Returns ast.Expr) {
 	newC := c.newCompilerScope(compilerScope, Ast, "")
-	newC.Code.Argcount = int32(len(Args.Args))
+	newC.Code.Argcount = int32(len(Args.Posonlyargs) + len(Args.Args))
+	newC.Code.Posonlyargcount = int32(len(Args.Posonlyargs))
 	newC.Code.Kwonlyargcount = int32(len(Args.Kwonlyargs))
 
 	// Defaults
 	c.Exprs(Args.Defaults)
 
-	// KwDefaults
+	// KwDefaults: aligned with Kwonlyargs, nil marks a parameter with no
+	// default. Each non-nil default is pushed as a name/value pair for
+	// MAKE_FUNCTION and counted in the kwdefaults argument.
+	kwdefaultsCount := 0
 	if len(Args.KwDefaults) > len(Args.Kwonlyargs) {
 		panic("compile: more KwDefaults than Kwonlyargs")
 	}
-	for i := range Args.KwDefaults {
+	for i, def := range Args.KwDefaults {
+		if def == nil {
+			continue
+		}
 		c.LoadConst(py.String(Args.Kwonlyargs[i].Arg))
-		c.Expr(Args.KwDefaults[i])
+		c.Expr(def)
+		kwdefaultsCount++
 	}
 
 	// Annotations
@@ -592,6 +632,7 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 			}
 		}
 	}
+	addAnnotation(Args.Posonlyargs...)
 	addAnnotation(Args.Args...)
 	addAnnotation(Args.Vararg)
 	addAnnotation(Args.Kwonlyargs...)
@@ -611,7 +652,7 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 
 	// Make function or closure, leaving it on the stack
 	posdefaults := uint32(len(Args.Defaults))
-	kwdefaults := uint32(len(Args.KwDefaults))
+	kwdefaults := uint32(kwdefaultsCount)
 	args := uint32(posdefaults + (kwdefaults << 8) + (num_annotations << 16))
 	c.makeClosure(newC.Code, args, newC, newC.qualname)
 
@@ -1051,6 +1092,131 @@ func (c *compiler) importFrom(node *ast.ImportFrom) {
 	c.Op(vm.POP_TOP)
 }
 
+// setupAnnotations emits the scope setup that CPython 3.6-3.13 performs with
+// its SETUP_ANNOTATIONS opcode: ensure the current namespace has a dict under
+// "__annotations__" before a simple annotated assignment stores into it.
+//
+// For a class body the namespace is always fresh (__build_class__ allocates
+// it), so the setup is simply `__annotations__ = {}`. CPython's
+// SETUP_ANNOTATIONS checks the class namespace only; a LOAD_NAME fallback
+// would find a module-level __annotations__ and the class's annotations would
+// be stored into the module's dict instead. That bug was found by the phase
+// 21 probe (`class C: a: int` after a module-level `x: int` printed C.ann {}
+// and polluted the module annotations).
+//
+// For a module scope the setup is equivalent to:
+//
+//	try:
+//	    __annotations__
+//	except NameError:
+//	    __annotations__ = {}
+//
+// so an existing mapping (a pre-populated globals dict for exec, which CPython
+// 3.13 preserves) is kept, and a non-dict value is left in place so the later
+// STORE_SUBSCR raises the same TypeError ("'<type>' object does not support
+// item assignment").
+//
+// This uses a synthetic ast.Try rather than a dedicated opcode because
+// vm/opcodes_test.go's TestOpcodeProbe asserts a hard-coded list of 129
+// defined opcodes; adding SETUP_ANNOTATIONS made it 130 and failed that test,
+// and existing test files may not be edited under the phase's rules. The
+// synthetic nodes are local to the compiler and never reach the parser or
+// ast.Walk.
+//
+// Deviation from CPython 3.15: 3.15 has no annotation setup because PEP 649
+// generates a __annotate__ function instead (phase 30). In the module form
+// the NameError lookup resolves through LOAD_NAME as ordinary Python code
+// would, so a user global named NameError would shadow the handler's type
+// check; CPython's SETUP_ANNOTATIONS has no such lookup.
+func (c *compiler) setupAnnotations() {
+	pos := ast.Pos{Lineno: c.Lineno}
+	name := func(id string, ctx ast.ExprContext) *ast.Name {
+		return &ast.Name{ExprBase: ast.ExprBase{Pos: pos}, Id: ast.Identifier(id), Ctx: ctx}
+	}
+	if c.scopeType == compilerScopeClass {
+		// A class body always starts with an empty namespace, so no
+		// existence check is needed.
+		c.OpArg(vm.BUILD_MAP, 0)
+		c.NameOp("__annotations__", ast.Store)
+		return
+	}
+	c.Stmt(&ast.Try{
+		StmtBase: ast.StmtBase{Pos: pos},
+		Body: []ast.Stmt{
+			&ast.ExprStmt{StmtBase: ast.StmtBase{Pos: pos}, Value: name("__annotations__", ast.Load)},
+		},
+		Handlers: []*ast.ExceptHandler{{
+			Pos:      pos,
+			ExprType: name("NameError", ast.Load),
+			Body: []ast.Stmt{
+				&ast.Assign{
+					StmtBase: ast.StmtBase{Pos: pos},
+					Targets:  []ast.Expr{name("__annotations__", ast.Store)},
+					Value:    &ast.Dict{ExprBase: ast.ExprBase{Pos: pos}},
+				},
+			},
+		}},
+	})
+}
+
+// annAssign compiles a PEP 526 variable annotation.
+//
+// The value, when present, is evaluated and assigned first, as CPython 3.15
+// does. For a simple target (an unparenthesised Name, Simple == 1) in a
+// module or class scope, the annotation is then evaluated and stored in
+// __annotations__ under the target name. The scope's __annotations__ dict is
+// created by setupAnnotations at the start of the scope (symtable
+// HasAnnotations).
+//
+// Function-local annotations are not stored and their annotation expression
+// is not evaluated, matching CPython 3.15 (measured: `x: ann = val` in a
+// function evaluates only val) and PEP 526. A non-simple target (attribute,
+// subscript, or parenthesized name) is assigned its value when present and
+// its annotation is neither stored nor evaluated; CPython 3.15 also does not
+// evaluate it (measured: `o.x: ann = val` at module and class level runs only
+// val), whereas 3.6-3.13 evaluated the annotation without storing it. gpython
+// follows the 3.15 oracle.
+//
+// Deviation from CPython 3.15: 3.15 evaluates and stores simple annotations
+// lazily through a compiler-generated __annotate__ function (PEP 649, phase
+// 30). gpython evaluates the annotation expression eagerly at definition time
+// and keeps a plain dict in __annotations__; the dict contents match, but
+// annotation side effects happen at definition instead of on the first
+// access to __annotations__, and an annotation expression that only later
+// phases implement (for example `int | str`, PEP 604, phase 27) raises at
+// definition time here where 3.15 tolerates it until the annotations are
+// accessed.
+//
+// A bare local annotation leaves the name local but emits no code, so an
+// unbound read later goes through do_LOAD_FAST: CPython 3.15 raises
+// UnboundLocalError while gpython raises NameError (the pre-existing FIXME
+// at do_LOAD_FAST in vm/eval.go).
+func (c *compiler) annAssign(node *ast.AnnAssign) {
+	functionScope := c.SymTable.Type == symtable.FunctionBlock
+
+	// The value (if any) is assigned before the annotation is stored.
+	if node.Value != nil {
+		c.Expr(node.Value)
+		c.Expr(node.Target)
+	}
+
+	// Nothing else to do for a function-local annotation or a non-simple
+	// target: neither is recorded in __annotations__ and neither annotation
+	// expression is evaluated.
+	if node.Simple != 1 || functionScope {
+		return
+	}
+
+	name, ok := node.Target.(*ast.Name)
+	if !ok {
+		panic(fmt.Sprintf("compile: simple AnnAssign target is %T, not a Name", node.Target))
+	}
+	c.Expr(node.Annotation)
+	c.NameOp("__annotations__", ast.Load)
+	c.LoadConst(py.String(name.Id))
+	c.Op(vm.STORE_SUBSCR)
+}
+
 // Compile statements
 func (c *compiler) Stmts(stmts []ast.Stmt) {
 	for _, stmt := range stmts {
@@ -1146,6 +1312,12 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		c.Op(op)
 		setctx.SetCtx(ast.AugStore)
 		c.Expr(node.Target)
+	case *ast.AnnAssign:
+		// Target     Expr
+		// Annotation Expr
+		// Value      Expr
+		// Simple     int
+		c.annAssign(node)
 	case *ast.For:
 		// Target Expr
 		// Iter   Expr
