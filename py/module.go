@@ -8,6 +8,8 @@ package py
 
 import (
 	"fmt"
+	"path/filepath"
+	"sort"
 	"sync"
 )
 
@@ -45,6 +47,30 @@ type ModuleImpl struct {
 	OnContextClosed func(*Module) // Callback for when a py.Context is closing to release resources
 }
 
+// FrozenModuleEntry is one entry of the frozen module table.
+//
+// It mirrors CPython's struct _frozen (Include/cpython/import.h) without the
+// size field, which a Go slice carries. Code is the marshalled bytecode of
+// the module, not source, and IsPackage marks a frozen package so its module
+// gets __path__.
+type FrozenModuleEntry struct {
+	Name      string
+	Code      []byte
+	IsPackage bool
+}
+
+// InittabEntry is one entry of the builtin module inittab.
+//
+// It mirrors CPython's struct _inittab (Include/cpython/import.h): a module
+// name and its init function. Init returns a fresh module object; it is the
+// create step, so gpython's context-bound initialization (Context.ModuleInit)
+// still executes the module body. Until phase 12 the import machinery does
+// not call Init directly.
+type InittabEntry struct {
+	Name string
+	Init func() (*Module, error)
+}
+
 // ModuleStore is a container of Module imported into an owning py.Context.
 type ModuleStore struct {
 	// Registry of installed modules
@@ -56,10 +82,88 @@ type ModuleStore struct {
 	Importlib *Module
 }
 
+// RegisterModule records a builtin module implementation in the inittab.
 func RegisterModule(module *ModuleImpl) {
 	gRuntime.RegisterModule(module)
 }
 
+// RegisterFrozenModule records a frozen module in the frozen module table
+// and registers its ModuleImpl so the current import resolution keeps
+// finding it.
+//
+// gpython's import pipeline does not resolve modules from the frozen table
+// yet: that is phase 12 (the import pipeline). Until then the ModuleImpl
+// built here with CodeBuf is what ImportModuleLevelObject picks up, and the
+// frozen table is what the module object model uses to give the module a
+// FrozenImporter spec with origin "frozen".
+func RegisterFrozenModule(name string, code []byte, isPackage bool) {
+	gRuntime.mu.Lock()
+	if gRuntime.FrozenModules == nil {
+		gRuntime.FrozenModules = make(map[string]FrozenModuleEntry)
+	}
+	gRuntime.FrozenModules[name] = FrozenModuleEntry{
+		Name:      name,
+		Code:      code,
+		IsPackage: isPackage,
+	}
+	gRuntime.mu.Unlock()
+	RegisterModule(&ModuleImpl{
+		Info:    ModuleInfo{Name: name},
+		CodeBuf: code,
+	})
+}
+
+// FrozenModules returns the frozen module table, sorted by name.
+//
+// The returned Code slices are copies so a caller cannot mutate the table.
+func FrozenModules() []FrozenModuleEntry {
+	gRuntime.mu.RLock()
+	entries := make([]FrozenModuleEntry, 0, len(gRuntime.FrozenModules))
+	for _, entry := range gRuntime.FrozenModules {
+		entry.Code = append([]byte(nil), entry.Code...)
+		entries = append(entries, entry)
+	}
+	gRuntime.mu.RUnlock()
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
+	return entries
+}
+
+// Inittab returns the builtin module inittab derived from the module
+// implementations registered with RegisterModule, sorted by name.
+//
+// Frozen modules are excluded: they live in the frozen module table, not the
+// builtin inittab. Each Init creates a new module instance with a nil
+// Context, matching CPython's PyObject *(*)(void) init function (the create
+// step only); Context.ModuleInit is the path that also runs the body.
+func Inittab() []InittabEntry {
+	gRuntime.mu.RLock()
+	entries := make([]InittabEntry, 0, len(gRuntime.ModuleImpls))
+	for name, impl := range gRuntime.ModuleImpls {
+		if _, frozen := gRuntime.FrozenModules[name]; frozen {
+			continue
+		}
+		impl := impl
+		entries = append(entries, InittabEntry{
+			Name: name,
+			Init: func() (*Module, error) {
+				return NewModuleStore().NewModule(nil, impl)
+			},
+		})
+	}
+	gRuntime.mu.RUnlock()
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
+	return entries
+}
+
+// lookupFrozenModule returns the frozen table entry for name, if any.
+func lookupFrozenModule(name string) (FrozenModuleEntry, bool) {
+	gRuntime.mu.RLock()
+	defer gRuntime.mu.RUnlock()
+	entry, ok := gRuntime.FrozenModules[name]
+	return entry, ok
+}
+
+// GetModuleImpl returns the registered module implementation for moduleName.
 func GetModuleImpl(moduleName string) *ModuleImpl {
 	gRuntime.mu.RLock()
 	defer gRuntime.mu.RUnlock()
@@ -68,12 +172,14 @@ func GetModuleImpl(moduleName string) *ModuleImpl {
 }
 
 type Runtime struct {
-	mu          sync.RWMutex
-	ModuleImpls map[string]*ModuleImpl
+	mu            sync.RWMutex
+	ModuleImpls   map[string]*ModuleImpl
+	FrozenModules map[string]FrozenModuleEntry
 }
 
 var gRuntime = Runtime{
-	ModuleImpls: make(map[string]*ModuleImpl),
+	ModuleImpls:   make(map[string]*ModuleImpl),
+	FrozenModules: make(map[string]FrozenModuleEntry),
 }
 
 func (rt *Runtime) RegisterModule(impl *ModuleImpl) {
@@ -129,9 +235,165 @@ func (m *Module) Call(name string, args Tuple, kwargs StringDict) (Object, error
 // Interfaces
 var _ IGetDict = (*Module)(nil)
 
+// newModuleSpecForImpl builds the ModuleSpec for a module implementation.
+//
+// The kind is decided in the order CPython's import system discovers it:
+// a name in the frozen module table is frozen (origin "frozen",
+// FrozenImporter); a ModuleImpl with a FileDesc is a file module (origin the
+// path, SourceFileLoader) and is a package when its file is __init__.py;
+// anything else is a builtin (origin "built-in", BuiltinImporter).
+//
+// The attribute values these branches produce were measured against
+// python3.15 (3.15.3) for the phase 10 exit probe:
+//
+//   - builtin sys: __name__ 'sys', __package__ ”, loader type "type"
+//     (BuiltinImporter class, repr <class '_frozen_importlib.BuiltinImporter'>),
+//     __spec__ type ModuleSpec, spec.origin 'built-in', spec.parent ”,
+//     spec.has_location False, spec.cached/loader_state/submodule_search_locations
+//     None, no __file__/__path__/__cached__, __doc__ str (CPython's sys has no
+//     __builtins__; the spec table makes gpython set it, see initModuleAttrs).
+//   - file modx from a temp dir: loader type "SourceFileLoader", spec.origin
+//     the absolute modx.py path, __package__ ”, spec.parent ”,
+//     spec.has_location True, __file__ the path, no __path__/__cached__,
+//     __doc__ None when the file has no docstring.
+//   - frozen module: CPython 3.15's own importlib is NOT frozen (it is a
+//     source package with SourceFileLoader, an absolute __init__.py origin,
+//     has_location True and __file__ set), so the phase 10 probe cannot match
+//     CPython's importlib on loader/origin/__file__. CPython's real frozen
+//     modules (importlib._bootstrap, zipimport, __phello__) report origin
+//     'frozen', loader type "type" (FrozenImporter class),
+//     has_location False, spec.parent ” for a non-package and the package
+//     name for a package, and CPython still sets __file__ from the frozen
+//     code's filename. gpython's frozen importlib (the frozen 3.4 _bootstrap
+//     blob) has __name__/__package__/spec.parent 'importlib', origin 'frozen',
+//     loader type "type", __path__ [] (IsPackage), no __file__ (the spec
+//     table's fileattr rule) and no __cached__.
+func newModuleSpecForImpl(name string, impl *ModuleImpl) *ModuleSpec {
+	if entry, ok := lookupFrozenModule(name); ok {
+		isPackage := Object(None)
+		if entry.IsPackage {
+			isPackage = True
+		}
+		spec := NewModuleSpec(name, FrozenImporter, String("frozen"), nil, isPackage)
+		if entry.IsPackage {
+			spec.SubmoduleSearchLocations = NewList()
+		}
+		return spec
+	}
+	if impl.Info.FileDesc != "" {
+		isPackage := filepath.Base(impl.Info.FileDesc) == "__init__.py"
+		isPackageObj := Object(None)
+		if isPackage {
+			isPackageObj = True
+		}
+		spec := NewModuleSpec(name,
+			NewSourceFileLoader(name, impl.Info.FileDesc),
+			String(impl.Info.FileDesc), nil, isPackageObj)
+		if isPackage {
+			spec.SubmoduleSearchLocations = NewListFromStrings([]string{
+				filepath.Dir(impl.Info.FileDesc),
+			})
+		}
+		// A source file loader has a location: CPython's SourceFileLoader
+		// sets spec._set_fileattr = True, so __file__ is set from origin.
+		spec.SetFileattr = true
+		return spec
+	}
+	return NewModuleSpec(name, BuiltinImporter, String("built-in"), nil, nil)
+}
+
+// moduleAttrIsNone reports whether the module's attribute name is absent or
+// None, which is the "if None" condition of _init_module_attrs.
+func moduleAttrIsNone(m *Module, name string) bool {
+	v, ok := m.Globals.Get(name)
+	return !ok || isNoneObject(v)
+}
+
+// initModuleAttrs implements CPython's _init_module_attrs(spec, module,
+// override=False) from Lib/importlib/_bootstrap.py, in the attribute order
+// and with the conditions of the spec's table
+// (specs/01-module-system/02-module-object-model.md):
+//
+//	__name__      always
+//	__loader__    always
+//	__package__   when currently None (or override)
+//	__spec__      always
+//	__path__      when submodule_search_locations is not None
+//	__file__      when _set_fileattr and origin is not None
+//	__cached__    when _set_fileattr and cached is not None
+//	__builtins__  when currently None (or override)
+//	__doc__       when currently None (or override), from loader.get_doc(spec)
+//
+// The builtins module itself never receives __builtins__: it is where the
+// builtins dict comes from and CPython 3.15 does not set it on builtins
+// either. builtins may be nil when a module is created outside a context.
+//
+// __name__ and __loader__ are overwritten unconditionally here per the spec
+// table; CPython 3.15's Python _init_module_attrs only writes them when they
+// are None or override is true, but module_from_spec always calls it on a
+// fresh module whose attributes are None, so the observable result for a new
+// module is the same.
+//
+// Other recorded deviations from CPython 3.15's shipped _init_module_attrs:
+//   - CPython's function does not set __builtins__ or __doc__ at all: the
+//     module's executing code stores __builtins__ and the docstring (which is
+//     why CPython's sys and builtins have no __builtins__). This follows the
+//     spec table, so a builtin module created here has __builtins__ and a
+//     bound-doc builtin has __doc__ from its loader before any code runs.
+//   - CPython's _init_module_attrs does not set __cached__; it also only
+//     sets __file__ when the attribute is currently None. The spec table's
+//     _set_fileattr + origin and _set_fileattr + cached conditions are used
+//     here, and cached stays None until phase 13/51 computes _get_cached.
+//   - CPython sets __file__ on a frozen module from the frozen code's
+//     filename even though the spec has has_location False; the spec table
+//     leaves it absent here.
+func initModuleAttrs(spec *ModuleSpec, m *Module, builtins *Module, override bool) error {
+	// __name__ is always set.
+	m.Globals.Set("__name__", String(spec.Name))
+	// __loader__ is always set.
+	m.Globals.Set("__loader__", nonNilOrNone(spec.Loader))
+	// __package__ is only set when the module does not have one yet.
+	if override || moduleAttrIsNone(m, "__package__") {
+		m.Globals.Set("__package__", String(spec.Parent()))
+	}
+	// __spec__ is always set.
+	m.Globals.Set("__spec__", spec)
+	// __path__ exists only for packages.
+	if !isNoneObject(spec.SubmoduleSearchLocations) {
+		m.Globals.Set("__path__", spec.SubmoduleSearchLocations)
+	}
+	// __file__ needs both a location sensitive spec and an origin.
+	if spec.SetFileattr && !isNoneObject(spec.Origin) {
+		m.Globals.Set("__file__", spec.Origin)
+	}
+	// __cached__ needs both a location sensitive spec and a cached path.
+	if spec.SetFileattr && !isNoneObject(spec.Cached) {
+		m.Globals.Set("__cached__", spec.Cached)
+	}
+	// __builtins__ is set when the module has none yet.
+	if (override || moduleAttrIsNone(m, "__builtins__")) &&
+		builtins != nil && builtins != m {
+		m.Globals.Set("__builtins__", builtins.Globals)
+	}
+	// __doc__ is filled from the loader's GetDoc when it is still None.
+	if override || moduleAttrIsNone(m, "__doc__") {
+		doc, err := loaderGetDoc(nonNilOrNone(spec.Loader), spec)
+		if err != nil {
+			return err
+		}
+		m.Globals.Set("__doc__", nonNilOrNone(doc))
+	}
+	return nil
+}
+
 // NewModule adds a new Module instance to this ModuleStore.
 // Each given Method prototype is used to create a new "live" Method bound this the newly created Module.
 // This func also sets appropriate module global attribs based on the given ModuleInfo (e.g. __name__).
+//
+// The special module attributes are set by initModuleAttrs from a fresh
+// ModuleSpec, so every module has __spec__, __loader__, __name__ and
+// __package__, a package has __path__, and a source file module has __file__.
+// Each context gets its own Module, its own Globals and its own ModuleSpec.
 func (store *ModuleStore) NewModule(ctx Context, impl *ModuleImpl) (*Module, error) {
 	name := impl.Info.Name
 	if name == "" {
@@ -150,23 +412,30 @@ func (store *ModuleStore) NewModule(ctx Context, impl *ModuleImpl) (*Module, err
 		methodInst.Module = m
 		m.Globals.Set(method.Name, methodInst)
 	}
-	// Set some module globals
-	m.Globals.Set("__name__", String(name))
-	m.Globals.Set("__doc__", String(impl.Info.Doc))
-	m.Globals.Set("__package__", None)
-	if len(impl.Info.FileDesc) > 0 {
-		m.Globals.Set("__file__", String(impl.Info.FileDesc))
-	}
-	// Register the module
+	// Register the module before the attributes are initialised so the
+	// builtins module is found and skipped when its own __builtins__ is
+	// considered.
 	store.modules[name] = m
-	// Make a note of some modules
+	// Make a note of some modules. The importlib entry is legacy bookkeeping
+	// used by XImportModuleLevelObject; the spec's frozen loader comes from
+	// the frozen module table in newModuleSpecForImpl, not from this switch.
 	switch name {
 	case "builtins":
 		store.Builtins = m
 	case "importlib":
 		store.Importlib = m
 	}
-	// fmt.Printf("Registered module %q\n", moduleName)
+	spec := newModuleSpecForImpl(name, impl)
+	// A builtin module's docstring belongs to its ModuleImpl (CPython's
+	// PyModuleDef.m_doc). loaderGetDoc finds it through the registry; an
+	// unregistered ModuleImpl (a test or harness module created directly)
+	// has no registry entry, so seed __doc__ from the impl in that case.
+	if spec.Loader == BuiltinImporter && impl.Info.Doc != "" && GetModuleImpl(name) != impl {
+		m.Globals.Set("__doc__", String(impl.Info.Doc))
+	}
+	if err := initModuleAttrs(spec, m, store.Builtins, false); err != nil {
+		return nil, err
+	}
 	return m, nil
 }
 
