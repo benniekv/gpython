@@ -74,6 +74,37 @@ func NewContext(opts py.ContextOpts) py.Context {
 	return ctx
 }
 
+// PrepareModuleImpl compiles a ModuleImpl's CodeSrc or unmarshals its
+// CodeBuf into impl.Code, mirroring the code-preparation step CPython's
+// loaders perform before exec_module.
+//
+// The import pipeline calls this through the PrepareModuleImpl optional
+// interface on a py.Context after the module has entered sys.modules and
+// before running its body, so a syntax or marshal failure removes the failed
+// entry from sys.modules.
+func (ctx *context) PrepareModuleImpl(impl *py.ModuleImpl) error {
+	var err error
+	if impl.Code == nil && len(impl.CodeSrc) > 0 {
+		impl.Code, err = py.Compile(string(impl.CodeSrc), impl.Info.FileDesc, py.ExecMode, 0, true)
+		if err != nil {
+			return err
+		}
+	}
+
+	if impl.Code == nil && len(impl.CodeBuf) > 0 {
+		codeBuf := bytes.NewBuffer(impl.CodeBuf)
+		obj, err := marshal.ReadObject(codeBuf)
+		if err != nil {
+			return err
+		}
+		impl.Code, _ = obj.(*py.Code)
+		if impl.Code == nil {
+			return py.ExceptionNewf(py.AssertionError, "Embedded code did not produce a py.Code object")
+		}
+	}
+	return nil
+}
+
 // ModuleInit digests a ModuleImpl, compiling and marshalling as needed, creating a new Module instance in this Context.
 func (ctx *context) ModuleInit(impl *py.ModuleImpl) (*py.Module, error) {
 	err := ctx.pushBusy()
@@ -82,23 +113,8 @@ func (ctx *context) ModuleInit(impl *py.ModuleImpl) (*py.Module, error) {
 		return nil, err
 	}
 
-	if impl.Code == nil && len(impl.CodeSrc) > 0 {
-		impl.Code, err = py.Compile(string(impl.CodeSrc), impl.Info.FileDesc, py.ExecMode, 0, true)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if impl.Code == nil && len(impl.CodeBuf) > 0 {
-		codeBuf := bytes.NewBuffer(impl.CodeBuf)
-		obj, err := marshal.ReadObject(codeBuf)
-		if err != nil {
-			return nil, err
-		}
-		impl.Code, _ = obj.(*py.Code)
-		if impl.Code == nil {
-			return nil, py.ExceptionNewf(py.AssertionError, "Embedded code did not produce a py.Code object")
-		}
+	if err := ctx.PrepareModuleImpl(impl); err != nil {
+		return nil, err
 	}
 
 	module, err := ctx.Store().NewModule(ctx, impl)

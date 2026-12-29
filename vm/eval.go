@@ -1125,15 +1125,15 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 // Loads the attribute co_names[namei] from the module found in
 // TOS. The resulting object is pushed onto the stack, to be
 // subsequently stored by a STORE_FAST instruction.
+//
+// The lookup, the sys.modules fallback for a circular relative import and
+// the CPython 3.15 cannot-import-name ImportError are implemented by
+// py.ImportFrom so the opcode and Go callers share one implementation.
 func do_IMPORT_FROM(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	module := vm.TOP()
-	res, err := py.GetAttrString(module, name)
+	res, err := py.ImportFrom(vm.frame.Context, module, name)
 	if err != nil {
-		// Catch AttributeError and rethrow as ImportError
-		if py.IsException(py.AttributeError, err) {
-			err = py.ExceptionNewf(py.ImportError, "cannot import name %s", name)
-		}
 		return err
 	}
 	vm.PUSH(res)

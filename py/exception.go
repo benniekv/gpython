@@ -590,13 +590,24 @@ func IsException(exception *Type, r interface{}) bool {
 	return t.IsSubtype(exception)
 }
 
-// M__getattr__ supplies BaseException's .args attribute and reports
-// AttributeError for every other missing name. It used to return e.Args for
-// any name, so `ValueError().exceptions` silently returned the args tuple
-// instead of raising AttributeError as CPython 3.15 does.
+// M__getattr__ supplies BaseException's .args attribute, any attribute
+// stored in the exception's instance dictionary (import errors carry .name
+// and .path there) and the default None for ImportError.name/path even when
+// unset, matching CPython 3.15. It reports AttributeError for every other
+// missing name. It used to return e.Args for any name, so
+// `ValueError().exceptions` silently returned the args tuple instead of
+// raising AttributeError as CPython 3.15 does.
 func (e *Exception) M__getattr__(name string) (Object, error) {
 	if name == "args" {
 		return e.Args, nil
+	}
+	if value, ok := e.Dict.Get(name); ok {
+		return value, nil
+	}
+	// CPython's ImportError initialises name and path to None, so reading
+	// them on a plain ImportError() succeeds.
+	if e.Base != nil && e.Base.IsSubtype(ImportError) && (name == "name" || name == "path") {
+		return None, nil
 	}
 	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", e.Base.Name, name)
 }

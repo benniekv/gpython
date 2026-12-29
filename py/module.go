@@ -64,8 +64,9 @@ type FrozenModuleEntry struct {
 // It mirrors CPython's struct _inittab (Include/cpython/import.h): a module
 // name and its init function. Init returns a fresh module object; it is the
 // create step, so gpython's context-bound initialization (Context.ModuleInit)
-// still executes the module body. Until phase 12 the import machinery does
-// not call Init directly.
+// still executes the module body. The import pipeline resolves a builtin
+// module from the inittab and executes its registered ModuleImpl directly;
+// Init remains the narrow create-only view of the same table.
 type InittabEntry struct {
 	Name string
 	Init func() (*Module, error)
@@ -75,6 +76,10 @@ type InittabEntry struct {
 type ModuleStore struct {
 	// Registry of installed modules
 	modules map[string]*Module
+	// sysModules is the Python-visible sys.modules dictionary. It is kept
+	// in step with modules: it is the authoritative cache the import
+	// pipeline consults, so Python code that edits sys.modules is honoured.
+	sysModules StringDict
 	// Builtin module
 	Builtins *Module
 	// this should be the frozen module importlib/_bootstrap.py generated
@@ -88,14 +93,19 @@ func RegisterModule(module *ModuleImpl) {
 }
 
 // RegisterFrozenModule records a frozen module in the frozen module table
-// and registers its ModuleImpl so the current import resolution keeps
-// finding it.
+// and registers its ModuleImpl so the import pipeline finds it.
 //
-// gpython's import pipeline does not resolve modules from the frozen table
-// yet: that is phase 12 (the import pipeline). Until then the ModuleImpl
-// built here with CodeBuf is what ImportModuleLevelObject picks up, and the
-// frozen table is what the module object model uses to give the module a
-// FrozenImporter spec with origin "frozen".
+// The import pipeline reads the frozen table directly and gives the module a
+// FrozenImporter spec with origin "frozen"; the ModuleImpl carries the
+// marshalled code and methods.
+//
+// The frozen 3.4 importlib blob registered as "importlib" is the
+// _bootstrap module, not the importlib package initializer, so it has no
+// import_module function. A Go implementation that routes to the same
+// pipeline as __import__ is installed on it here. Recorded deviation from
+// CPython 3.15: CPython's importlib is a source package whose
+// import_module is defined in importlib/__init__.py. Phase 16 replaces the
+// frozen blob with the 3.15 source package and this method disappears.
 func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 	gRuntime.mu.Lock()
 	if gRuntime.FrozenModules == nil {
@@ -107,10 +117,15 @@ func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 		IsPackage: isPackage,
 	}
 	gRuntime.mu.Unlock()
-	RegisterModule(&ModuleImpl{
+	impl := &ModuleImpl{
 		Info:    ModuleInfo{Name: name},
 		CodeBuf: code,
-	})
+	}
+	if name == "importlib" {
+		impl.Methods = append(impl.Methods, MustNewMethod(
+			"import_module", builtinImportModule, 0, importModuleDoc))
+	}
+	RegisterModule(impl)
 }
 
 // FrozenModules returns the frozen module table, sorted by name.
@@ -171,6 +186,21 @@ func GetModuleImpl(moduleName string) *ModuleImpl {
 	return impl
 }
 
+// lookupInittabImpl returns the built-in inittab implementation for name.
+//
+// It is the inittab half of the import pipeline's finder: a name in the
+// frozen module table is not a builtin, so it returns nil there. Frozen
+// modules are resolved from the frozen table itself, matching CPython's
+// separate BuiltinImporter and FrozenImporter finders.
+func lookupInittabImpl(name string) *ModuleImpl {
+	gRuntime.mu.RLock()
+	defer gRuntime.mu.RUnlock()
+	if _, frozen := gRuntime.FrozenModules[name]; frozen {
+		return nil
+	}
+	return gRuntime.ModuleImpls[name]
+}
+
 type Runtime struct {
 	mu            sync.RWMutex
 	ModuleImpls   map[string]*ModuleImpl
@@ -190,7 +220,8 @@ func (rt *Runtime) RegisterModule(impl *ModuleImpl) {
 
 func NewModuleStore() *ModuleStore {
 	return &ModuleStore{
-		modules: make(map[string]*Module),
+		modules:    make(map[string]*Module),
+		sysModules: NewStringDict(),
 	}
 }
 
@@ -422,38 +453,53 @@ func initModuleAttrs(spec *ModuleSpec, m *Module, builtins *Module, override boo
 // ModuleSpec, so every module has __spec__, __loader__, __name__ and
 // __package__, a package has __path__, and a source file module has __file__.
 // Each context gets its own Module, its own Globals and its own ModuleSpec.
+//
+// A module created as __main__ from a script or the REPL has __spec__ None
+// and __package__ None, as CPython 3.15's script __main__ does (measured:
+// __loader__ SourceFileLoader, __file__ the script path, __spec__ None,
+// __package__ None). Deviation from CPython 3.15: CPython's `python -m`
+// gives __main__ a real spec and __package__, but gpython has no -m mode, so
+// every __main__ created here is the script/REPL form.
 func (store *ModuleStore) NewModule(ctx Context, impl *ModuleImpl) (*Module, error) {
 	name := impl.Info.Name
 	if name == "" {
 		name = MainModuleName
 	}
+	spec := newModuleSpecForImpl(name, impl)
+	return store.newModuleWithSpec(ctx, impl, spec)
+}
+
+// newModuleWithSpec creates and registers a Module from impl using spec.
+//
+// It follows module_from_spec followed by sys.modules insertion: the
+// attributes are initialised first, then the module is placed in both the
+// store's map and the Python-visible sys.modules. The import pipeline sets
+// spec.Initializing before calling so _initializing is True before the
+// module becomes visible in sys.modules, as the spec requires.
+func (store *ModuleStore) newModuleWithSpec(ctx Context, impl *ModuleImpl, spec *ModuleSpec) (*Module, error) {
+	name := spec.Name
 	m := &Module{
 		ModuleImpl: impl,
 		Globals:    impl.Globals.Copy(),
 		Context:    ctx,
 	}
-	// Insert the methods into the module dictionary
-	// Copy each method an insert each "live" with a ptr back to the module (which can also lead us to the host Context)
+	// Insert the methods into the module dictionary. Copy each method and
+	// insert each "live" with a pointer back to the module (which can also
+	// lead us to the host Context).
 	for _, method := range impl.Methods {
 		methodInst := new(Method)
 		*methodInst = *method
 		methodInst.Module = m
 		m.Globals.Set(method.Name, methodInst)
 	}
-	// Register the module before the attributes are initialised so the
-	// builtins module is found and skipped when its own __builtins__ is
-	// considered.
-	store.modules[name] = m
-	// Make a note of some modules. The importlib entry is legacy bookkeeping
-	// used by XImportModuleLevelObject; the spec's frozen loader comes from
-	// the frozen module table in newModuleSpecForImpl, not from this switch.
+	// Make a note of some modules before initialising the attributes so
+	// the builtins module is known when its own __builtins__ is considered.
 	switch name {
 	case "builtins":
 		store.Builtins = m
 	case "importlib":
 		store.Importlib = m
 	}
-	spec := newModuleSpecForImpl(name, impl)
 	// A builtin module's docstring belongs to its ModuleImpl (CPython's
 	// PyModuleDef.m_doc). loaderGetDoc finds it through the registry; an
 	// unregistered ModuleImpl (a test or harness module created directly)
@@ -464,7 +510,49 @@ func (store *ModuleStore) NewModule(ctx Context, impl *ModuleImpl) (*Module, err
 	if err := initModuleAttrs(spec, m, store.Builtins, false); err != nil {
 		return nil, err
 	}
+	// CPython's script __main__ has no spec and no package.
+	if name == MainModuleName {
+		m.Globals.Set("__spec__", None)
+		m.Globals.Set("__package__", None)
+	}
+	// sys.modules is a live dict shared with every sys module instance.
+	if name == "sys" {
+		m.Globals.Set("modules", store.sysModules)
+	}
+	store.setModule(name, m)
 	return m, nil
+}
+
+// setModule records a module in both the Go registry and sys.modules.
+func (store *ModuleStore) setModule(name string, m *Module) {
+	store.modules[name] = m
+	store.sysModules.Set(name, m)
+}
+
+// removeModule deletes a module from both the Go registry and sys.modules.
+// Used when a module body fails: CPython removes the failed module from
+// sys.modules so a later import retries it.
+func (store *ModuleStore) removeModule(name string) {
+	delete(store.modules, name)
+	store.sysModules.Delete(name)
+}
+
+// moveSysModuleToEnd pops and reinserts name in sys.modules so the entry
+// reflects completion order, as CPython's _load_unlocked does.
+func (store *ModuleStore) moveSysModuleToEnd(name string) {
+	value, ok := store.sysModules.Get(name)
+	if !ok {
+		return
+	}
+	store.sysModules.Delete(name)
+	store.sysModules.Set(name, value)
+}
+
+// lookupSysModule reads an entry from the Python-visible sys.modules dict.
+// It is the authoritative lookup the import pipeline uses, so assignments
+// and deletions Python code makes to sys.modules are seen.
+func (store *ModuleStore) lookupSysModule(name string) (Object, bool) {
+	return store.sysModules.Get(name)
 }
 
 // Gets a module
