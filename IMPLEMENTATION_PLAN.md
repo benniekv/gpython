@@ -78,7 +78,8 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | Go toolchain | go 1.27 in go.mod; Go 1.27 upgrade and the Makefile are done | `06-porting-and-build-system.md` Parts 1 to 2 |
 | Makefile targets | build, test, check, cover, difftest, generate, generate-testdata and the rest are present | `make help` |
 | `import importlib` | fails: `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-29 |
-| `dict` order | random: the 8-key probe prints a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
+| `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
+| `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing: str 35, bytes 41, set 16, int 11, list 8, dict 7, float 7, tuple 2 | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing | `05-code-gap-analysis.md` Gap 4 |
 | AST node types | 22 missing (measured by name on 2026-12-29) | `05-code-gap-analysis.md` Gap 5 |
@@ -109,7 +110,7 @@ D must be done, and the language features its modules need must be present.
 |---|---|---|---|
 | 0 | Differential harness and measured baseline | - | Done |
 | 1 | Register the importlib package (Gap 1) | 0 | Done |
-| 2 | Insertion-ordered dict (Gap 2) | 0 | Not started |
+| 2 | Insertion-ordered dict (Gap 2) | 0 | Done |
 
 ### Part B - Builtin and type surface (Gaps 3 and 4)
 
@@ -304,6 +305,27 @@ D must be done, and the language features its modules need must be present.
   run five times.
 - Spec: `05-code-gap-analysis.md` Gap 2; CPython 3.7 and later insertion
   order semantics (3.15 Language Reference).
+- State: done in 9ffa71f (code) and b08ce47 (tests). `StringDict` is
+  `struct{ data *stringDictData }` with `keys []string` plus
+  `values map[string]Object`; the zero value reads as empty. API:
+  Get, Set, Delete, Len, Keys, Items, IsZero, Copy, NewStringDict,
+  NewStringDictSized, NewStringDictFromItems, NewStringDictFromMap,
+  DictItem. Both probes print the CPython order on 5 of 5 runs and agree
+  character for character with `python3.15`. `make difftest`: 43 files,
+  36 pass on both, 0 disagree, the same 7 stale oracle failures.
+- Deviation recorded: the code commit also carries a compile-only change in
+  three existing Go test files (`exc.Dict["x"]` -> `exc.Dict.Get("x")` in
+  compile, parser and symtable) because Go cannot index the new struct
+  type. No assertion or expectation changed; the alternative was a commit
+  where those three test packages do not compile.
+- Smoke-test fix in this phase: `resolveRunPath` in `stdlib/stdlib.go`
+  joined a `sys.path` entry with an absolute script path and `path.Join`
+  cleaned the leading slash away, so `bin/gpython /abs/probe.py` failed.
+  Regression test: `TestResolveAbsoluteScriptPath`.
+- Found for a later phase: `py/internal.go` `GetAttrString` looks a dict
+  key up before the dict's own methods, so a module global named `keys`
+  makes `globals().keys()` raise `TypeError: 'list' object is not
+  callable`. Recorded as a FIXME at the site.
 
 ## Part B - Builtin and type surface
 
