@@ -1427,8 +1427,23 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	// Allocate the type object
 	_ = nslots // FIXME
 	new_type = metatype.Alloc()
-	new_type.New = ObjectNew   // FIXME metatype.New // FIXME?
-	new_type.Init = ObjectInit // FIXME metatype.New // FIXME?
+	if base.IsSubtype(BaseException) {
+		// A Python-defined exception subclass must make exception INSTANCES,
+		// not another *Type. With ObjectNew, `class D(RuntimeError): pass;
+		// raise D('x')` allocated a *Type, so py.MakeException took its *Type
+		// branch and raised TypeError("exceptions must derive from
+		// BaseException") instead of D('x'), and str(D('x')) was the default
+		// object repr `<D object at 0x...>`. exceptionClassNew returns an
+		// *Exception whose Base is this heap class; exceptionClassInit stores
+		// the constructor args and dispatches a subclass __init__. The
+		// TPFLAGS_BASE_EXC_SUBCLASS flag is added by Ready's inherit_special
+		// from the base, so except D matches the class.
+		new_type.New = exceptionClassNew
+		new_type.Init = exceptionClassInit
+	} else {
+		new_type.New = ObjectNew   // FIXME metatype.New // FIXME?
+		new_type.Init = ObjectInit // FIXME metatype.New // FIXME?
+	}
 
 	// Keep name and slots alive in the extended type object
 	et := new_type
