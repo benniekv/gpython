@@ -135,7 +135,7 @@ D must be done, and the language features its modules need must be present.
 | 12 | The import pipeline | 10 | Done |
 | 13 | Meta path, path finders, loaders and sys.path | 12 | Done |
 | 14 | Import bytecodes | 12 | Done |
-| 15 | Lazy import runtime (PEP 810) | 12, 14 | Not started |
+| 15 | Lazy import runtime (PEP 810) | 12, 14 | Done |
 | 16 | The 3.15 importlib bootstrap | 10-15 | Not started |
 
 ### Part D - Language and runtime upgrade (workstream B)
@@ -693,6 +693,21 @@ the specs' Verification sections.
 - Exit: the probes in "The lazy import protocol" match CPython 3.15.2.
 - Spec: `03-import-bytecodes.md`, "The lazy import protocol";
   `02-module-object-model.md`, "The lazy import machinery (3.15)".
+- State: done in cd351e0 (code) and 0fb2271 (tests). py/lazy_import.go adds the
+  LazyImport proxy, the mode decision, IMPORT_FROM resolution and globals
+  binding, reification on LOAD_NAME and LOAD_GLOBAL, the module lazy attribute
+  set and pending submodules, and findAndLoad(lazySubmodule=true) returning nil
+  without an error. sys gains set_lazy_imports, get_lazy_imports,
+  set_lazy_imports_filter, get_lazy_imports_filter and lazy_modules. The
+  oracle reports "normal"/"all" modes and no sys.lazy_imports attribute, and
+  the implementation matches that. The probe is identical under both
+  interpreters; `make difftest` is 56 files with 49 passing on both and 0
+  disagreements.
+- Recorded deviations: no types module so LazyImportType is Go-only; no
+  -X lazy_imports flag or PYTHON_LAZY_IMPORTS environment handling; no _imp
+  module; a from-import resolves at IMPORT_FROM where CPython keeps the proxy
+  until first use, so the intermediate state differs and the final state
+  matches; no ImportCycleError; no per-thread resolving set.
 
 ### Phase 16 - The 3.15 importlib bootstrap
 
