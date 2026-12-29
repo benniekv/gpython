@@ -147,7 +147,7 @@ D must be done, and the language features its modules need must be present.
 | 19 | Numeric underscores (PEP 515) | 0 | Done |
 | 20 | f-strings, basic (PEP 498) | 17, 18 | Done |
 | 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Done |
-| 22 | Walrus (PEP 572) | 17 | Not started |
+| 22 | Walrus (PEP 572) | 17 | Done |
 | 23 | Comprehension inlining (PEP 709) | 17 | Not started |
 | 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Not started |
 | 25 | Pattern matching (PEP 634) | 22, 23, 24 | Not started |
@@ -887,6 +887,24 @@ tests comes from CPython 3.15.2.
 - Exit: the PEP 572 cases, including the binding and the illegal positions,
   match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 5.
+- State: done in ed13561 (code) and f4a42df (tests). NamedExpr exists in the
+  AST, the lexer has the := token, the grammar accepts the walrus in every
+  position the oracle allows and rejects the illegal targets with CPython's
+  texts, the symtable binds it in the enclosing non-comprehension scope and
+  rejects the comprehension rebinding, iterable and class-body cases, and the
+  compiler emits value, DUP_TOP and the target store. The 72-line probe is
+  byte-identical under both interpreters (same SHA-256); `make difftest` is 61
+  files with 54 passing on both and 0 disagreements.
+- Measured, contrary to the brief: python3.15.3 accepts f"{x := 1}" and parses
+  it as x with the format spec "= 1"; f"{(x := 1)}" is the walrus form. The
+  f-string field scanner already matched and is unchanged.
+- Recorded deviations: the error position is the rule start; a target
+  description collapses to expression in context; a few illegal positions say
+  cannot use assignment expressions where CPython says invalid syntax; the
+  compiler uses DUP_TOP where 3.11 and later use COPY 1; a comprehension is
+  still a nested function so the binding is STORE_DEREF or STORE_GLOBAL until
+  phase 23; MAKE_CELL and COPY_FREE_VARS were not needed.
+- Unblocks: phase 16, because every CPython 3.15 importlib file now parses.
 
 ### Phase 23 - Comprehension inlining (PEP 709)
 
