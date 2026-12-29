@@ -108,7 +108,7 @@ D must be done, and the language features its modules need must be present.
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 0 | Differential harness and measured baseline | - | Done |
-| 1 | Register the importlib package (Gap 1) | 0 | Not started |
+| 1 | Register the importlib package (Gap 1) | 0 | Done |
 | 2 | Insertion-ordered dict (Gap 2) | 0 | Not started |
 
 ### Part B - Builtin and type surface (Gaps 3 and 4)
@@ -267,6 +267,28 @@ D must be done, and the language features its modules need must be present.
   the registered-module count test in `stdlib/` includes `importlib`.
 - Verify: `printf 'import importlib\nprint("ok")\n' > tmptest.py && bin/gpython tmptest.py; rm tmptest.py`.
 - Spec: `05-code-gap-analysis.md` Gap 1.
+- State: done in f9bb13c (code) and 15a282f (tests). `bin/gpython` prints
+  `ok` for `import importlib`. Three faults blocked the 3.4 bootstrap and
+  are fixed, each with the comment that records the failure in the source:
+  the metatype of a Go-defined type (`py/type.go` `NewTypeFlags` set
+  `ObjectType` to the base, so `type(RuntimeError)` was `Exception` and a
+  Python exception subclass became an exception INSTANCE), the CPython
+  class-body `__locals__` convention (`py.Function.CallInLocals` and
+  `builtin___build_class__`), and `STORE_LOCALS` (opcode 69, `vm/eval.go`).
+  Also fixed: `isinstance` accepted a non-type because it read the metatype;
+  it now type-asserts to `*py.Type` and walks the base classes with
+  `IsSubtype`. `dict.update` and `dict(mapping)` landed here because the
+  bootstrap calls them; phase 8 owns the rest of the dict surface.
+- Known red gates after this phase: `fmt-check` fails on
+  `parser/tokcmp/corpus.go` (pre-existing, phase 39 work in progress);
+  `make test` fails in `gpytest` (751 recreated-case failures, documented)
+  and `parser` (`TestScannerTokens`, 4 cases, documented).
+- Found for phase 3: a Python-defined `Exception` subclass cannot be
+  raised. `ObjectNew` allocates an instance as a `*py.Type`, so
+  `py.MakeException` takes its `*Type` branch and raises `TypeError
+  ("exceptions must derive from BaseException")` instead of the instance;
+  `str()` of such an instance is the default object repr for the same
+  reason.
 
 ### Phase 2 - Insertion-ordered dict (Gap 2)
 
