@@ -676,28 +676,518 @@ var (
 	floatNumber           = regexp.MustCompile(`^(([0-9]+|` + pointFloat + `)[eE][+-]?[0-9]+|` + pointFloat + `)[jJ]?`)
 )
 
+// numberScan is a cursor over one line of source for scanPythonNumber.
+//
+// It ports CPython 3.15's Parser/lexer/number.c number scanner so that PEP
+// 515 underscore separators are accepted and rejected exactly as CPython
+// does, including CPython's SyntaxError text for each invalid literal.
+type numberScan struct {
+	line          string
+	pos           int
+	sawUnderscore bool
+	errMsg        string
+}
+
+// next returns the byte at the cursor and advances it.
+//
+// It returns 0 at the end of the line, matching the end-of-input sentinel
+// CPython's scanner sees; NUL is not valid Python source, so 0 cannot be a
+// real input byte here.
+func (s *numberScan) next() byte {
+	if s.pos >= len(s.line) {
+		return 0
+	}
+	c := s.line[s.pos]
+	s.pos++
+	if c == '_' {
+		s.sawUnderscore = true
+	}
+	return c
+}
+
+// backup puts back a byte returned by next.
+//
+// The 0 end-of-line sentinel was never consumed, so backing it up is a no-op.
+func (s *numberScan) backup(c byte) {
+	if c != 0 {
+		s.pos--
+	}
+}
+
+// isPotentialIdentifierChar reports whether c can continue an identifier.
+//
+// CPython's tokeniser uses the same ASCII test in verify_end_of_number and
+// treats non-ASCII bytes as identifier characters.
+func isPotentialIdentifierChar(c byte) bool {
+	if c == '_' || c >= 128 {
+		return true
+	}
+	return ('0' <= c && c <= '9') || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
+}
+
+// isNumberDigit reports whether c is an ASCII decimal digit.
+func isNumberDigit(c byte) bool {
+	return '0' <= c && c <= '9'
+}
+
+// isHexNumberDigit reports whether c is an ASCII hexadecimal digit.
+func isHexNumberDigit(c byte) bool {
+	return isNumberDigit(c) || ('a' <= c && c <= 'f') || ('A' <= c && c <= 'F')
+}
+
+// lookahead reports whether the text at the cursor matches test and the
+// character after it cannot continue an identifier.
+//
+// It restores the cursor and the underscore flag before returning, like the
+// tok_backup calls in CPython's lookahead helper.
+func (s *numberScan) lookahead(test string) bool {
+	savePos := s.pos
+	saveUnderscore := s.sawUnderscore
+	matched := true
+	for i := 0; i < len(test); i++ {
+		if s.next() != test[i] {
+			matched = false
+			break
+		}
+	}
+	res := false
+	if matched {
+		res = !isPotentialIdentifierChar(s.next())
+	}
+	s.pos = savePos
+	s.sawUnderscore = saveUnderscore
+	return res
+}
+
+// verifyEndOfNumber checks the byte after a number and sets errMsg when the
+// literal is malformed, following CPython's verify_end_of_number.
+//
+// It returns true when the character ends the number or starts one of the
+// keywords CPython allows directly after a number ("and", "else", "for",
+// "if", "in", "is", "not" and "or"). CPython also emits a SyntaxWarning for
+// those keyword-adjacent cases; gpython has no warnings module yet, so the
+// warning is a recorded deviation and only the boundary is honoured.
+func (s *numberScan) verifyEndOfNumber(c byte, kind string) bool {
+	keywordFollows := false
+	switch c {
+	case 'a':
+		keywordFollows = s.lookahead("nd")
+	case 'e':
+		keywordFollows = s.lookahead("lse")
+	case 'f':
+		keywordFollows = s.lookahead("or")
+	case 'i':
+		saveUnderscore := s.sawUnderscore
+		c2 := s.next()
+		if c2 == 'f' || c2 == 'n' || c2 == 's' {
+			keywordFollows = true
+		}
+		s.backup(c2)
+		s.sawUnderscore = saveUnderscore
+	case 'o':
+		keywordFollows = s.lookahead("r")
+	case 'n':
+		keywordFollows = s.lookahead("ot")
+	}
+	if keywordFollows {
+		return true
+	}
+	if c < 128 && isPotentialIdentifierChar(c) {
+		s.errMsg = "invalid " + kind + " literal"
+		return false
+	}
+	return true
+}
+
+// decimalTail consumes the rest of a decimal digit run, allowing an
+// underscore only between two digits.
+//
+// The caller passes control after at least one digit has been consumed.
+// It returns the terminating byte and false when an illegal underscore sets
+// errMsg to CPython's "invalid decimal literal".
+func (s *numberScan) decimalTail() (byte, bool) {
+	var c byte
+	for {
+		for {
+			c = s.next()
+			if !isNumberDigit(c) {
+				break
+			}
+		}
+		if c != '_' {
+			break
+		}
+		c = s.next()
+		if !isNumberDigit(c) {
+			s.backup(c)
+			s.errMsg = "invalid decimal literal"
+			return c, false
+		}
+	}
+	return c, true
+}
+
+// scanPythonNumber scans one numeric literal at the start of line as
+// CPython 3.15's number.c does.
+//
+// It returns the byte offset just past the literal, CPython's SyntaxError
+// text when the literal is malformed, and whether the scan read an
+// underscore. readNumber uses the underscore flag to keep the pre-PEP 515
+// regex path for literals without underscores: those forms must keep the
+// existing 3.4 error texts for the grammar golden data (for example "1234d"
+// and "01234"), and matching CPython's newer messages for them belongs to
+// the parser error-message phase.
+//
+// Deviations recorded here: CPython emits a SyntaxWarning when a number is
+// directly followed by a keyword such as "if" or "and", which is not
+// emitted because gpython has no warnings module yet; and the source-range
+// fields on the SyntaxError are not set by the lexer.
+func scanPythonNumber(line string) (end int, errMsg string, sawUnderscore bool) {
+	s := &numberScan{line: line}
+	var c, e byte
+	var tailOK, nonzero bool
+	fail := func(msg string) (int, string, bool) {
+		return s.pos, msg, s.sawUnderscore
+	}
+	success := func() (int, string, bool) {
+		s.backup(c)
+		return s.pos, "", s.sawUnderscore
+	}
+
+	if line[0] == '.' {
+		s.next() // consume the dot
+		c = s.next()
+		goto fraction
+	}
+
+	c = s.next() // first digit
+	if c == '0' {
+		c = s.next()
+		if c == 'x' || c == 'X' {
+			c = s.next()
+			for {
+				if c == '_' {
+					c = s.next()
+				}
+				if !isHexNumberDigit(c) {
+					s.backup(c)
+					return fail("invalid hexadecimal literal")
+				}
+				for isHexNumberDigit(c) {
+					c = s.next()
+				}
+				if c != '_' {
+					break
+				}
+			}
+			if !s.verifyEndOfNumber(c, "hexadecimal") {
+				return fail(s.errMsg)
+			}
+			return success()
+		}
+		if c == 'o' || c == 'O' {
+			c = s.next()
+			for {
+				if c == '_' {
+					c = s.next()
+				}
+				if c < '0' || c >= '8' {
+					if isNumberDigit(c) {
+						return fail(fmt.Sprintf("invalid digit '%c' in octal literal", c))
+					}
+					s.backup(c)
+					return fail("invalid octal literal")
+				}
+				for '0' <= c && c < '8' {
+					c = s.next()
+				}
+				if c != '_' {
+					break
+				}
+			}
+			if isNumberDigit(c) {
+				return fail(fmt.Sprintf("invalid digit '%c' in octal literal", c))
+			}
+			if !s.verifyEndOfNumber(c, "octal") {
+				return fail(s.errMsg)
+			}
+			return success()
+		}
+		if c == 'b' || c == 'B' {
+			c = s.next()
+			for {
+				if c == '_' {
+					c = s.next()
+				}
+				if c != '0' && c != '1' {
+					if isNumberDigit(c) {
+						return fail(fmt.Sprintf("invalid digit '%c' in binary literal", c))
+					}
+					s.backup(c)
+					return fail("invalid binary literal")
+				}
+				for c == '0' || c == '1' {
+					c = s.next()
+				}
+				if c != '_' {
+					break
+				}
+			}
+			if isNumberDigit(c) {
+				return fail(fmt.Sprintf("invalid digit '%c' in binary literal", c))
+			}
+			if !s.verifyEndOfNumber(c, "binary") {
+				return fail(s.errMsg)
+			}
+			return success()
+		}
+
+		// A decimal literal starting with zero: leading zeros are only
+		// allowed for zero itself or a float or imaginary literal.
+		nonzero = false
+		for {
+			if c == '_' {
+				c = s.next()
+				if !isNumberDigit(c) {
+					s.backup(c)
+					return fail("invalid decimal literal")
+				}
+			}
+			if c != '0' {
+				break
+			}
+			c = s.next()
+		}
+		if isNumberDigit(c) {
+			nonzero = true
+			c, tailOK = s.decimalTail()
+			if !tailOK {
+				return fail(s.errMsg)
+			}
+		}
+		if c == '.' {
+			c = s.next()
+			goto fraction
+		}
+		if c == 'e' || c == 'E' {
+			goto exponent
+		}
+		if c == 'j' || c == 'J' {
+			goto imaginary
+		}
+		if nonzero {
+			return fail("leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers")
+		}
+		goto finishDecimal
+	}
+
+	// A decimal literal whose first digit is not zero.
+	c, tailOK = s.decimalTail()
+	if !tailOK {
+		return fail(s.errMsg)
+	}
+	if c == '.' {
+		c = s.next()
+		goto fraction
+	}
+	if c == 'e' || c == 'E' {
+		goto exponent
+	}
+	if c == 'j' || c == 'J' {
+		goto imaginary
+	}
+	goto finishDecimal
+
+fraction:
+	if isNumberDigit(c) {
+		c, tailOK = s.decimalTail()
+		if !tailOK {
+			return fail(s.errMsg)
+		}
+	}
+	if c == 'e' || c == 'E' {
+		goto exponent
+	}
+	if c == 'j' || c == 'J' {
+		goto imaginary
+	}
+	goto finishDecimal
+
+exponent:
+	e = c
+	c = s.next()
+	if c == '+' || c == '-' {
+		c = s.next()
+		if !isNumberDigit(c) {
+			s.backup(c)
+			return fail("invalid decimal literal")
+		}
+	} else if !isNumberDigit(c) {
+		s.backup(c)
+		if !s.verifyEndOfNumber(e, "decimal") {
+			return fail(s.errMsg)
+		}
+		s.backup(e)
+		return s.pos, "", s.sawUnderscore
+	}
+	c, tailOK = s.decimalTail()
+	if !tailOK {
+		return fail(s.errMsg)
+	}
+	if c == 'j' || c == 'J' {
+		goto imaginary
+	}
+	goto finishDecimal
+
+imaginary:
+	c = s.next()
+	if !s.verifyEndOfNumber(c, "imaginary") {
+		return fail(s.errMsg)
+	}
+	return success()
+
+finishDecimal:
+	if !s.verifyEndOfNumber(c, "decimal") {
+		return fail(s.errMsg)
+	}
+	return success()
+}
+
+// numberValue converts a numeric literal that scanPythonNumber accepted
+// into its Python value.
+//
+// The scanner has already validated the syntax, so a conversion error is an
+// internal invariant rather than user input and panics like the old lexer.
+func (x *yyLex) numberValue(lit string) py.Object {
+	// Base-prefixed integer literal.
+	if len(lit) > 2 && lit[0] == '0' {
+		base := 0
+		switch lit[1] {
+		case 'x', 'X':
+			base = 16
+		case 'o', 'O':
+			base = 8
+		case 'b', 'B':
+			base = 2
+		}
+		if base != 0 {
+			digits := strings.ReplaceAll(lit[2:], "_", "")
+			value, err := py.IntFromString(digits, base)
+			if err != nil {
+				panic(err)
+			}
+			return value
+		}
+	}
+
+	// Imaginary literal: a decimal float with a j/J suffix.
+	last := lit[len(lit)-1]
+	if last == 'j' || last == 'J' {
+		toParse := strings.ReplaceAll(lit[:len(lit)-1], "_", "")
+		value, err := py.FloatFromString(toParse)
+		if err != nil {
+			panic(err)
+		}
+		return py.Complex(complex(0, value.(py.Float)))
+	}
+
+	clean := strings.ReplaceAll(lit, "_", "")
+	if strings.ContainsAny(clean, ".eE") {
+		value, err := py.FloatFromString(clean)
+		if err != nil {
+			panic(err)
+		}
+		return value
+	}
+	value, err := py.IntFromString(clean, 10)
+	if err != nil {
+		panic(err)
+	}
+	return value
+}
+
+// shouldReportCPythonNumberError reports whether CPython 3.15's SyntaxError
+// text should be attached to a malformed literal that has no underscore.
+//
+// The grammar golden data was generated from CPython 3.4 and still expects
+// "illegal decimal with leading zero" for 01234 and 007 and an
+// "unexpected EOF while parsing" parser error for 1234d, so those pre-PEP
+// 515 decimal-integer forms keep the legacy text. Every other malformed
+// literal (a base prefix, an imaginary suffix, a float or an exponent)
+// reports the CPython 3.15 message.
+func shouldReportCPythonNumberError(line, errMsg string) bool {
+	switch errMsg {
+	case "invalid hexadecimal literal", "invalid octal literal",
+		"invalid binary literal", "invalid imaginary literal":
+		return true
+	}
+	if strings.HasPrefix(errMsg, "invalid digit ") {
+		return true
+	}
+	if errMsg != "invalid decimal literal" {
+		// Both "leading zeros in decimal integer literals..." and any
+		// other text stay with the legacy path.
+		return false
+	}
+	// A decimal float, exponent or leading-dot literal has a '.' or an
+	// exponent marker before the first delimiter; a bare decimal integer
+	// followed by letters (1234d, 1abc) does not.
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+		if c == '.' || c == 'e' || c == 'E' {
+			return true
+		}
+		if !isPotentialIdentifierChar(c) {
+			break
+		}
+	}
+	return false
+}
+
 // Read one of the many types of python number
 //
-// Returns eof for couldn't read number or eofError on a bad read
+// Returns eof for couldn't read number or eofError on a bad read.
+//
+// Literals containing an underscore follow CPython 3.15's PEP 515 scanner
+// and its SyntaxError messages. Literals without an underscore keep the
+// existing regexp path so the pre-existing lexer unit tests and the 3.4
+// grammar golden data do not change; shouldReportCPythonNumberError chooses
+// which of their malformed forms still report the CPython 3.15 text.
 func (x *yyLex) readNumber() (token int, value py.Object) {
 	// Quick check for this being a number
 	if len(x.line) == 0 {
 		return eof, nil
 	}
-	// Starts with a digit
 	r0 := x.line[0]
-	if '0' <= r0 && r0 <= '9' {
-		goto isNumber
+	startsNumber := '0' <= r0 && r0 <= '9'
+	if !startsNumber && len(x.line) > 1 && r0 == '.' {
+		r1 := x.line[1]
+		startsNumber = '0' <= r1 && r1 <= '9'
 	}
-	// Or starts with . then a digit
-	if len(x.line) > 1 && r0 == '.' {
-		if r1 := x.line[1]; '0' <= r1 && r1 <= '9' {
-			goto isNumber
-		}
+	if !startsNumber {
+		return eof, nil
 	}
-	return eof, nil
 
-isNumber:
+	end, errMsg, sawUnderscore := scanPythonNumber(x.line)
+	if sawUnderscore {
+		if errMsg != "" {
+			x.SyntaxError(errMsg)
+			return eofError, nil
+		}
+		lit := x.line[:end]
+		value = x.numberValue(lit)
+		x.cut(len(lit))
+		return NUMBER, value
+	}
+	// For a malformed literal without an underscore whose legacy path
+	// still produces a token (which TestLexerReadNumber asserts), record
+	// CPython's error here. The parser and Lex callers still return this
+	// message through ErrorReturn; only the token stream is legacy.
+	if errMsg != "" && shouldReportCPythonNumberError(x.line, errMsg) {
+		x.SyntaxError(errMsg)
+	}
+
+	// Legacy path for numeric literals without underscores.
 	var s string
 	var err error
 	if s = octalInteger.FindString(x.line); s != "" {
@@ -742,15 +1232,18 @@ isNumber:
 		} else {
 			// Discard numbers with leading 0 except all 0s
 			if illegalDecimalInteger.FindString(s) != "" {
-				// FIXME where is this error going in the grammar?
-				x.SyntaxError("illegal decimal with leading zero")
+				// Keep CPython's error if scanPythonNumber already
+				// recorded one for this literal.
+				if x.errorString == "" {
+					// FIXME where is this error going in the grammar?
+					x.SyntaxError("illegal decimal with leading zero")
+				}
 				return eofError, nil
 			}
 			value, err = py.IntFromString(s, 10)
 			if err != nil {
 				panic(err)
 			}
-
 		}
 	} else {
 		panic("Unparsed number")
