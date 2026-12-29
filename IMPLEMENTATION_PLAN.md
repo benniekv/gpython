@@ -80,7 +80,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `import importlib` | fails: `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-29 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
-| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; set 16 remains (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
+| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; the 16 set methods landed in phase 9, so all 127 are done (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
@@ -124,7 +124,7 @@ D must be done, and the language features its modules need must be present.
 | 6 | bytes methods (Gap 3) | 2 | Done |
 | 7 | int and float methods (Gap 3) | 2 | Done |
 | 8 | list, tuple and dict methods (Gap 3) | 2 | Done |
-| 9 | set methods (Gap 3) | 2 | Not started |
+| 9 | set methods (Gap 3) | 2 | Done |
 
 ### Part C - Module system (workstream A)
 
@@ -500,6 +500,22 @@ generated from CPython 3.15.2.
 - Touches: `py/set.go`.
 - Exit: `dir(set)` matches CPython 3.15.2.
 - Spec: `05-code-gap-analysis.md` Gap 3.
+- State: done in 3b37943 (code) and bb5c331 (tests). The 16 set methods and
+  the 8 frozenset methods exist, plus FrozenSetNew so a frozenset instance
+  can be created. The four set operators returned the wrong message for `|`,
+  `-` and `^` and rejected frozenset operands; they now return NotImplemented
+  for a non-set operand, mix set and frozenset, and a frozenset operator
+  returns a frozenset. The 86-line probe is byte-identical under both
+  interpreters; `make difftest` is 50 files with 43 passing on both and 0
+  disagreements.
+- Recorded deviations: Set stores elements in a Go map keyed by Object, so Go
+  equality applies (1 and 1.0 stay distinct and an unhashable object is
+  accepted) until Python hash/equality lands; set.pop follows Go map order;
+  FrozenSetNew always allocates.
+- Found for a later phase: frozenset reprs as `{...}` not `frozenset({...})`
+  and an empty set reprs as `{}`; the `hash` builtin is absent; set
+  relational operators (`<`, `<=`, `>`, `>=`) are still missing; the
+  missing-attribute message omits the word "object".
 
 ## Part C - Module system
 
