@@ -295,13 +295,6 @@ func TestNewOpcodeStubs(t *testing.T) {
 		name  string
 		phase int
 	}{
-		{CALL_FUNCTION_EX, "CALL_FUNCTION_EX", 18},
-		{CALL_KW, "CALL_KW", 18},
-		{LIST_EXTEND, "LIST_EXTEND", 18},
-		{DICT_MERGE, "DICT_MERGE", 18},
-		{DICT_UPDATE, "DICT_UPDATE", 18},
-		{SET_UPDATE, "SET_UPDATE", 18},
-		{LIST_TO_TUPLE, "LIST_TO_TUPLE", 18},
 		{CONTAINS_OP, "CONTAINS_OP", 0},
 		{IS_OP, "IS_OP", 0},
 		{FORMAT_SIMPLE, "FORMAT_SIMPLE", 20},
@@ -322,8 +315,8 @@ func TestNewOpcodeStubs(t *testing.T) {
 		{RESUME, "RESUME", 24},
 		{SET_FUNCTION_ATTRIBUTE, "SET_FUNCTION_ATTRIBUTE", 30},
 	}
-	if len(stubs) != 26 {
-		t.Fatalf("stub table has %d entries, want 26", len(stubs))
+	if len(stubs) != 19 {
+		t.Fatalf("stub table has %d entries, want 19", len(stubs))
 	}
 	for _, test := range stubs {
 		if test.op.String() != test.name {
