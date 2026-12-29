@@ -3,6 +3,27 @@
 // license that can be found in the LICENSE file.
 
 // Opcodes from opcodes.h
+//
+// This table is gpython's own instruction set, not CPython 3.15 bytecode.
+// The original opcodes keep CPython 3.4's exact numeric values (for example
+// IMPORT_NAME is 108, IMPORT_FROM is 109, IMPORT_STAR is 84 and
+// HAVE_ARGUMENT is 90). CPython 3.15 numbers the same names differently
+// (IMPORT_NAME is 72, IMPORT_FROM is 71, there is no IMPORT_STAR, and
+// HAVE_ARGUMENT is 41) and has 248 opcodes of its own. The CPython 3.15
+// opcodes gpython needs for later phases are appended above the 3.4 range
+// starting at 149, so a gpython instruction number must never be compared
+// with CPython 3.15's disassembly without translating the name first.
+//
+// gpython also keeps the expanded BINARY_* and INPLACE_* family (one opcode
+// per operator) rather than CPython 3.11+'s unified BINARY_OP; the spec's
+// Layer 6 recommends keeping it. See the BINARY_* group below. IMPORT_STAR
+// likewise stays at 84: phase 14 kept the standalone opcode, so gpython does
+// not add CPython 3.15's CALL_INTRINSIC_1/2 replacement for it. Layer 6
+// names no PEP 634 pattern-matching opcodes, so none are defined here; phase
+// 25 must add the MATCH_* opcodes it needs when pattern matching lands. The
+// remaining Layer 6 names (NOT_TAKEN, BINARY_OP, CALL_INTRINSIC_1/2,
+// LOAD_FAST_LOAD_FAST, LOAD_COMMON_CONSTANT) are optional CPython
+// optimisations the spec says gpython can skip.
 package vm
 
 // Type for OpCodes
@@ -24,6 +45,10 @@ const (
 
 	UNARY_INVERT OpCode = 15
 
+	// gpython keeps the expanded BINARY_* and INPLACE_* set rather than
+	// CPython 3.11+'s unified BINARY_OP. The spec's Layer 6 recommends
+	// keeping it because gpython has its own bytecode format; BINARY_OP is
+	// deliberately absent.
 	BINARY_POWER OpCode = 19
 
 	BINARY_MULTIPLY OpCode = 20
@@ -83,6 +108,11 @@ const (
 
 	HAVE_ARGUMENT OpCode = 90 // OpCodes from here have an argument:
 
+	// STORE_NAME shares value 90 with HAVE_ARGUMENT, as in CPython 3.4. The
+	// stringer-generated name table has one entry for 90 and labels it
+	// HAVE_ARGUMENT (the first constant with that value), so OpCode(90).String()
+	// reports HAVE_ARGUMENT even for a STORE_NAME instruction. Dispatch is
+	// unaffected: jumpTable[90] is do_STORE_NAME.
 	STORE_NAME      OpCode = 90 // Index in name list
 	DELETE_NAME     OpCode = 91 // ""
 	UNPACK_SEQUENCE OpCode = 92 // Number of sequence items
@@ -158,6 +188,92 @@ const (
 	MAP_ADD     OpCode = 147
 
 	LOAD_CLASSDEREF OpCode = 148 // New in Python 3.4
+
+	// CPython 3.15 opcodes needed by later phases (phase 17). Their numeric
+	// values are gpython's own: they continue after LOAD_CLASSDEREF at 149
+	// and have no relation to CPython 3.15's numbers. Every one of these has
+	// a stub handler in vm/jumptable.go that raises a SystemError naming the
+	// opcode and the phase that will implement it, so an emitted stub fails
+	// loudly instead of silently doing nothing.
+	//
+	// The argument layout follows CPython 3.15's instruction shape: an opcode
+	// whose 3.15 counterpart takes no argument is listed in hasArgExcept
+	// so HAS_ARG reports false even though the number is above
+	// HAVE_ARGUMENT.
+
+	// PEP 448 general unpacking at call sites and in displays (phase 18).
+	// CALL_FUNCTION_EX takes no argument in 3.15; the callable, positional
+	// arguments and keyword mapping are on the stack.
+	CALL_FUNCTION_EX OpCode = 149
+	// CALL_KW is CPython 3.15's keyword-call opcode, replacing the absent
+	// KW_NAMES (phase 18).
+	CALL_KW OpCode = 150
+	// LIST_EXTEND extends the list at the given stack position with TOS
+	// (phase 18).
+	LIST_EXTEND OpCode = 151
+	// DICT_MERGE merges TOS into the mapping at the given stack position,
+	// reporting duplicate keys (phase 18).
+	DICT_MERGE OpCode = 152
+	// DICT_UPDATE updates the mapping at the given stack position with TOS
+	// (phase 18).
+	DICT_UPDATE OpCode = 153
+	// SET_UPDATE updates the set at the given stack position with TOS. The
+	// layer 6 table lists only DICT_MERGE/DICT_UPDATE, but PEP 448 set
+	// displays ({*a}) need this opcode in phase 18.
+	SET_UPDATE OpCode = 154
+	// LIST_TO_TUPLE converts TOS from a list to a tuple for star unpacking
+	// (phase 18). CPython 3.15 replaced it with the INTRINSIC_LIST_TO_TUPLE
+	// intrinsic; gpython keeps the standalone opcode because Layer 6 names
+	// it and gpython is not adding the intrinsic opcodes yet. It takes no
+	// argument.
+	LIST_TO_TUPLE OpCode = 155
+
+	// 3.9 comparison opcodes named in Layer 6. gpython's compiler still
+	// emits COMPARE_OP for these operations; they are defined here for the
+	// later compiler alignment that moves comparisons to the 3.15 shape.
+	// No Part D phase schedules that emission yet.
+	CONTAINS_OP OpCode = 156
+	IS_OP       OpCode = 157
+
+	// PEP 498 f-strings (phase 20). FORMAT_SIMPLE and FORMAT_WITH_SPEC take
+	// no argument in CPython 3.15; the conversion is performed by a separate
+	// CONVERT_VALUE opcode there. FORMAT_VALUE does not exist in 3.15 and is
+	// deliberately absent.
+	FORMAT_SIMPLE    OpCode = 158
+	FORMAT_WITH_SPEC OpCode = 159
+	// BUILD_STRING concatenates the given number of strings on the stack
+	// (phase 20).
+	BUILD_STRING OpCode = 160
+
+	// Cell variables and PEP 709 comprehension inlining (phases 22 and 23).
+	// MAKE_CELL and COPY_FREE_VARS are also needed by the closure work the
+	// walrus statement (phase 22) exercises.
+	MAKE_CELL      OpCode = 161
+	COPY_FREE_VARS OpCode = 162
+	// LOAD_FAST_AND_CLEAR and END_FOR were added for PEP 709 (phase 23).
+	// END_FOR takes no argument in CPython 3.15.
+	LOAD_FAST_AND_CLEAR OpCode = 163
+	END_FOR             OpCode = 164
+
+	// PEP 654 exception groups and except* (phase 24). POP_EXCEPT already
+	// exists above at its 3.4 number 89 and is reused by phase 24. The
+	// argument-less handlers are listed in hasArgExcept.
+	CHECK_EG_MATCH    OpCode = 165
+	CHECK_EXC_MATCH   OpCode = 166
+	PUSH_EXC_INFO     OpCode = 167
+	CLEANUP_THROW     OpCode = 168
+	RERAISE           OpCode = 169
+	WITH_EXCEPT_START OpCode = 170
+	COPY              OpCode = 171
+	SWAP              OpCode = 172
+	RESUME            OpCode = 173
+
+	// PEP 634 pattern matching (phase 25) is not represented here: Layer 6
+	// of 02-gpython-work-plan.md names no MATCH_* opcode, so phase 17 does
+	// not invent one. Phase 25 adds the opcodes its code shape needs.
+
+	// PEP 649 deferred annotations and __annotate__ (phase 30).
+	SET_FUNCTION_ATTRIBUTE OpCode = 174
 )
 
 // Rich comparison opcodes
@@ -176,9 +292,35 @@ const (
 	PyCmp_BAD
 )
 
-// If op has an argument
+// HAS_ARG reports whether op is followed by a two-byte little-endian
+// argument (optionally extended by EXTENDED_ARG). The 3.4 opcodes use the
+// HAVE_ARGUMENT threshold; the phase 17 additions are numbered above it, so
+// the ones whose CPython 3.15 counterpart takes no argument are listed in
+// hasArgExcept and report false.
 func (op OpCode) HAS_ARG() bool {
-	return op >= HAVE_ARGUMENT
+	if op < HAVE_ARGUMENT {
+		return false
+	}
+	return !hasArgExcept(op)
+}
+
+// hasArgExcept reports whether op is a phase 17 opcode that takes no
+// argument even though its number is at or above HAVE_ARGUMENT. Each entry
+// matches CPython 3.15's instruction metadata: an opcode whose 3.15
+// counterpart has no operand cannot consume an argument byte on gpython's
+// stack either. This is the only place where the HAVE_ARGUMENT threshold is
+// not the whole rule.
+func hasArgExcept(op OpCode) bool {
+	switch op {
+	case CALL_FUNCTION_EX, LIST_TO_TUPLE,
+		FORMAT_SIMPLE, FORMAT_WITH_SPEC,
+		END_FOR,
+		CHECK_EG_MATCH, CHECK_EXC_MATCH, PUSH_EXC_INFO, CLEANUP_THROW,
+		WITH_EXCEPT_START:
+		return true
+	default:
+		return false
+	}
 }
 
 // Import modes packed into the low two bits of IMPORT_NAME's argument,

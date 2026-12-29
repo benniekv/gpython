@@ -148,6 +148,23 @@ func do_ILLEGAL(vm *Vm, arg int32) error {
 	return py.ExceptionNewf(py.SystemError, "Illegal opcode")
 }
 
+// notImplementedOpcode returns a dispatch handler for a CPython 3.15 opcode
+// that phase 17 defines but no implementing phase has filled in yet. Calling
+// it raises a SystemError naming the opcode and the phase, so a compiler
+// that emits the opcode early fails loudly rather than leaving the stack in
+// an unknown state. A phase of 0 means no Part D phase schedules the opcode
+// yet.
+func notImplementedOpcode(op OpCode, phase int) func(*Vm, int32) error {
+	return func(vm *Vm, arg int32) error {
+		if phase == 0 {
+			return py.ExceptionNewf(py.SystemError,
+				"opcode %s is not implemented yet (no implementing phase scheduled)", op.String())
+		}
+		return py.ExceptionNewf(py.SystemError,
+			"opcode %s is not implemented yet (planned for phase %d)", op.String(), phase)
+	}
+}
+
 // Do nothing code. Used as a placeholder by the bytecode optimizer.
 func do_NOP(vm *Vm, arg int32) error {
 	return nil

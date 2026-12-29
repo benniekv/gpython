@@ -143,4 +143,35 @@ func init() {
 	jumpTable[MAP_ADD] = do_MAP_ADD
 
 	jumpTable[LOAD_CLASSDEREF] = do_LOAD_CLASSDEREF
+
+	// Phase 17: CPython 3.15 opcodes for later phases. Every handler is a
+	// stub from notImplementedOpcode; the phase number is the one in
+	// IMPLEMENTATION_PLAN.md that will replace it, or 0 when no Part D
+	// phase schedules it yet.
+	jumpTable[CALL_FUNCTION_EX] = notImplementedOpcode(CALL_FUNCTION_EX, 18)
+	jumpTable[CALL_KW] = notImplementedOpcode(CALL_KW, 18)
+	jumpTable[LIST_EXTEND] = notImplementedOpcode(LIST_EXTEND, 18)
+	jumpTable[DICT_MERGE] = notImplementedOpcode(DICT_MERGE, 18)
+	jumpTable[DICT_UPDATE] = notImplementedOpcode(DICT_UPDATE, 18)
+	jumpTable[SET_UPDATE] = notImplementedOpcode(SET_UPDATE, 18)
+	jumpTable[LIST_TO_TUPLE] = notImplementedOpcode(LIST_TO_TUPLE, 18)
+	jumpTable[CONTAINS_OP] = notImplementedOpcode(CONTAINS_OP, 0)
+	jumpTable[IS_OP] = notImplementedOpcode(IS_OP, 0)
+	jumpTable[FORMAT_SIMPLE] = notImplementedOpcode(FORMAT_SIMPLE, 20)
+	jumpTable[FORMAT_WITH_SPEC] = notImplementedOpcode(FORMAT_WITH_SPEC, 20)
+	jumpTable[BUILD_STRING] = notImplementedOpcode(BUILD_STRING, 20)
+	jumpTable[MAKE_CELL] = notImplementedOpcode(MAKE_CELL, 22)
+	jumpTable[COPY_FREE_VARS] = notImplementedOpcode(COPY_FREE_VARS, 23)
+	jumpTable[LOAD_FAST_AND_CLEAR] = notImplementedOpcode(LOAD_FAST_AND_CLEAR, 23)
+	jumpTable[END_FOR] = notImplementedOpcode(END_FOR, 23)
+	jumpTable[CHECK_EG_MATCH] = notImplementedOpcode(CHECK_EG_MATCH, 24)
+	jumpTable[CHECK_EXC_MATCH] = notImplementedOpcode(CHECK_EXC_MATCH, 24)
+	jumpTable[PUSH_EXC_INFO] = notImplementedOpcode(PUSH_EXC_INFO, 24)
+	jumpTable[CLEANUP_THROW] = notImplementedOpcode(CLEANUP_THROW, 24)
+	jumpTable[RERAISE] = notImplementedOpcode(RERAISE, 24)
+	jumpTable[WITH_EXCEPT_START] = notImplementedOpcode(WITH_EXCEPT_START, 24)
+	jumpTable[COPY] = notImplementedOpcode(COPY, 24)
+	jumpTable[SWAP] = notImplementedOpcode(SWAP, 24)
+	jumpTable[RESUME] = notImplementedOpcode(RESUME, 24)
+	jumpTable[SET_FUNCTION_ATTRIBUTE] = notImplementedOpcode(SET_FUNCTION_ATTRIBUTE, 30)
 }
