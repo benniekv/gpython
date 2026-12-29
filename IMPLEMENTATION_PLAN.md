@@ -86,6 +86,13 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | Differential harness | `py3test.py` still names `python3.4`; `make difftest` is not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
 | gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) | `ls stdlib/` |
+| Hand-written parser | token layer, scanner and comparison tool exist (`parser/tokens.go`, `parser/scanner.go`, `parser/scanner_api.go`, `parser/tokcmp/`, added in d9fc5df); `make test` fails in `TestScannerTokens` (4 cases) | measured 2026-12-29 |
+
+`make test` is not green today: `parser`'s `TestScannerTokens` fails in four
+cases (`empty`, `comment_is_skipped`, `indent`, `two_indents`), all expecting a
+trailing newline token before end of file. By hard requirement 3 that failing
+test is diagnosed with the person; it is not fixed, weakened or skipped
+automatically.
 
 ## The phase table
 
@@ -156,8 +163,8 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 38 | Token layer and scanner | 37 | Not started |
-| 39 | Scanner tests over the corpus | 38 | Not started |
+| 38 | Token layer and scanner | 37 | In progress |
+| 39 | Scanner tests over the corpus | 38 | In progress |
 | 40 | Expression parser with precedence climbing | 38 | Not started |
 | 41 | Statement parser | 40 | Not started |
 | 42 | AST builders matching the grammar actions | 40, 41 | Not started |
@@ -617,12 +624,17 @@ phase 49 passes. No phase before 50 removes `parser/y.go` from the build.
 
 ### Phase 38 - Token layer and scanner
 
+- State: in progress. `parser/tokens.go`, `parser/scanner.go` and
+  `parser/scanner_api.go` landed in d9fc5df. `TestScannerTokens` fails in four
+  cases and is diagnosed with the person before the phase closes.
 - Goal: the hand-written token layer and scanner beside the goyacc parser.
 - Touches: new files under `parser/` (scanner, tokens).
 - Spec: `09-hand-written-parser-plan.md`, Parts 2 and 3.
 
 ### Phase 39 - Scanner tests over the corpus
 
+- State: in progress. `parser/tokcmp/` holds the comparison tool (d9fc5df);
+  the token-stream comparison over the corpus is not complete.
 - Goal: the scanner alone against the corpus, compared with goyacc's token
   stream.
 - Spec: Part 5 and Part 6 of the parser plan.
