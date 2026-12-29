@@ -146,7 +146,7 @@ D must be done, and the language features its modules need must be present.
 | 18 | General unpacking (PEP 448) | 17 | Done |
 | 19 | Numeric underscores (PEP 515) | 0 | Done |
 | 20 | f-strings, basic (PEP 498) | 17, 18 | Done |
-| 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Not started |
+| 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Done |
 | 22 | Walrus (PEP 572) | 17 | Not started |
 | 23 | Comprehension inlining (PEP 709) | 17 | Not started |
 | 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Not started |
@@ -859,6 +859,26 @@ tests comes from CPython 3.15.2.
   `compile/compile.go`, `vm/jumptable.go`.
 - Exit: the annotation and parameter probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 4.
+- State: done in 0766e9d (code) and c96d8bc (tests). AnnAssign and
+  Arguments.Posonlyargs exist in the AST; the grammar accepts the annotated
+  assignment and the / marker with CPython's error texts; the symtable and the
+  compiler record the positional-only count and the implicit __annotations__;
+  the runtime exposes __annotations__ on the module, the class and the
+  function; a positional-only parameter passed as a keyword raises the oracle's
+  TypeError. The probe is identical under both interpreters and `make difftest`
+  is 60 files with 53 passing on both and 0 disagreements; gpytest is at 555
+  failing detail lines.
+- Recorded deviations: deferred annotations (PEP 649) are phase 30 so a simple
+  annotation is evaluated eagerly; an annotated class keeps __annotations__ in
+  Type.Dict where 3.15 hides it behind a descriptor; the descriptor setter
+  requires a dict; the module annotation setup is synthetic try/except bytecode
+  because vm/opcodes_test.go pins the opcode count; the duplicate parameter
+  message keeps the symtable 3.4 text; syntax error positions are rule-start; a
+  bare local annotation read raises NameError where 3.15 raises
+  UnboundLocalError; Posonlyargcount is not in the 3.4 marshal format.
+- Found: the function annotation key order was reversed by MAKE_FUNCTION
+  popping and is fixed in vm/eval.go; phase 27 must make eager annotation
+  expressions such as int | str work.
 
 ### Phase 22 - Walrus (PEP 572)
 
