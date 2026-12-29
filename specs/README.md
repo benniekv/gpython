@@ -30,6 +30,7 @@ Read in this order. Each file assumes the ones before it.
 | 10 | `02-language-upgrade/06-porting-and-build-system.md` | The Go 1.27 upgrade, the Makefile, and the open web-target port |
 | 11 | `02-language-upgrade/07-repository-guide.md` | The layout, the dependency graph, the code generators, the full style rules |
 | 12 | `02-language-upgrade/08-hand-written-parsers.md` | Hand-written parsers and lexers in Go, and the grammar-generator options |
+| 13 | `02-language-upgrade/09-hand-written-parser-plan.md` | **The parser plan**: the hand-written parser and scanner, the equivalence test, and the performance gate |
 | 8 | `03-c-modules/01-c-module-inventory.md` | The complete inventory of CPython's C-coded modules, with the Go-portability assessment |
 
 ## The three workstreams
@@ -70,7 +71,7 @@ because they only show up when you run the interpreter. Both are in
 
 ## The open decisions
 
-Two decisions are waiting on the person. Both are recorded in full in the
+One decision is waiting on the person. It is recorded in full in the
 spec files.
 
 1. **The web target.** `repl/web` imports `github.com/gopherjs/gopherwasm`,
@@ -81,13 +82,12 @@ spec files.
    only supports Go 1.21 and gpython now requires 1.27.
    See `02-language-upgrade/06-porting-and-build-system.md`.
 
-2. **The parser.** gpython's **lexer is already hand-written** (992 lines).
-   Only the parser uses goyacc: 129 rules in a 1,987-line grammar producing
-   3,155 lines of Go. CPython's PEG grammar has **147 `invalid_`
-   alternatives**, which is the mechanism an LALR parser cannot express, and
-   that is what blocks PEP 634's soft keywords. The options range from
-   keeping goyacc to hand-writing the whole parser.
-   See `02-language-upgrade/08-hand-written-parsers.md`.
+**The parser decision is made.** gpython keeps goyacc running as the
+oracle and builds a hand-written recursive-descent parser and scanner
+alongside it. The switch to the hand-written parser happens only when it
+**outperforms** goyacc, measured by a benchmark and profiler comparison
+over the corpus. Correctness equivalence is a precondition, not the gate.
+See `02-language-upgrade/09-hand-written-parser-plan.md`.
 
 ## The headline numbers
 
