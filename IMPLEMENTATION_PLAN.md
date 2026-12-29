@@ -134,7 +134,7 @@ D must be done, and the language features its modules need must be present.
 | 11 | Module-level `__getattr__` and `__dir__` (PEP 562) | 10 | Done |
 | 12 | The import pipeline | 10 | Done |
 | 13 | Meta path, path finders, loaders and sys.path | 12 | Done |
-| 14 | Import bytecodes | 12 | Not started |
+| 14 | Import bytecodes | 12 | Done |
 | 15 | Lazy import runtime (PEP 810) | 12, 14 | Not started |
 | 16 | The 3.15 importlib bootstrap | 10-15 | Not started |
 
@@ -659,7 +659,29 @@ the specs' Verification sections.
 - Exit: the emitted bytecode and the error paths match the probes in
   `03-import-bytecodes.md`.
 - Spec: `03-import-bytecodes.md`, "The opcode arguments" through "The
-  `__spec__` difference".
+  `__spec__` difference between `import_module` and `__import__`".
+- State: done in c7289e7 (code) and 29232ee (tests). IMPORT_NAME now carries
+  the packed 3.15 argument (name index >> 2 with the mode in the low two
+  bits); the compiler emits mode 0 at module scope and mode 2 inside a
+  function, class or try/except/finally block and for `from a import *`;
+  do_IMPORT_STAR matches CPython's import_all_from; py.ImportFrom returns the
+  sys.modules entry as it is and sets .name, .path and the new .name_from.
+  The 30-line probe over the four import forms and the __spec__ of each is
+  identical under both interpreters; `make difftest` is 55 files with 48
+  passing on both and 0 disagreements.
+- Recorded deviations: gpython keeps the 3.4 opcode numbers (IMPORT_NAME 108,
+  IMPORT_FROM 109, IMPORT_STAR 84) where 3.15 has 72, 71 and no IMPORT_STAR;
+  mode 1 executes eagerly until phase 15 and the lazy keyword is phase 32; a
+  try/finally body is emitted once so it uses mode 2; the shadowing error
+  variants need sys.stdlib_module_names; a module has no __dict__ yet.
+- KNOWN FAILURE awaiting the person (hard requirement 3): three cases of
+  compile/compile_data_test.go ("import mod1, mod2, mod3", "import mod as pod,
+  mod2 as pod2", "from mod1.mod2.mod3 import *") record CPython 3.4's bare
+  name-index byte for IMPORT_NAME and now disagree with the packed argument.
+  The golden data is generated from CPython and is not regenerated from
+  gpython, so it was left failing and recorded at emitImportName. The person
+  chooses between updating those three expected byte strings or reverting the
+  packed encoding to phase 32.
 
 ### Phase 15 - Lazy import runtime (PEP 810)
 
