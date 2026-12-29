@@ -721,6 +721,13 @@ the specs' Verification sections.
   3.15 API surface the spec lists.
 - Spec: `05-code-gap-analysis.md` Gaps 1 and 10;
   `02-module-object-model.md`, "The module creation sequence".
+- BLOCKED and carried after phase 22 (measured 2026-12-29): CPython 3.15.2's
+  importlib keeps 136 lines in `__init__.py` and 1558 in `_bootstrap.py`, and
+  its source uses f-strings (phase 20) and the walrus operator (phase 22), which
+  gpython's parser rejects today. `compile()` on the 3.15 files gives
+  SyntaxError for `__init__.py`, `_bootstrap.py`, `_bootstrap_external.py` and
+  `util.py`, while `abc.py`, `readers.py`, `simple.py` and `_abc.py` parse. The
+  phase lands once those two syntaxes exist; phase 33 waits for it.
 
 ## Part D - Language and runtime upgrade
 
