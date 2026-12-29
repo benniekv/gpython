@@ -5,6 +5,8 @@
 package stdlib_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/go-python/gpython/compile"
@@ -86,5 +88,35 @@ func TestImportImportlib(t *testing.T) {
 	}
 	if _, err := ctx.GetModule("importlib"); err != nil {
 		t.Errorf("importlib is not in the context after the import: %v", err)
+	}
+}
+
+// TestResolveAbsoluteScriptPath resolves a script by its absolute path.
+//
+// resolveRunPath joined every search path entry with the script path before
+// it tested for an absolute path, and path.Join cleans its result: joining
+// the default "." with "/tmp/x/probe.py" gave "tmp/x/probe.py", so
+// `bin/gpython /abs/probe.py` failed with FileNotFoundError although the
+// file exists. Found by the phase 2 dict-order smoke probes.
+func TestResolveAbsoluteScriptPath(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "probe.py")
+	if err := os.WriteFile(script, []byte("print('ok')\n"), 0o600); err != nil {
+		t.Fatalf("WriteFile failed: %v", err)
+	}
+
+	ctx := py.NewContext(py.DefaultContextOpts())
+	defer func() {
+		if err := ctx.Close(); err != nil {
+			t.Errorf("Close failed: %v", err)
+		}
+	}()
+
+	out, err := ctx.ResolveAndCompile(script, py.CompileOpts{})
+	if err != nil {
+		t.Fatalf("ResolveAndCompile(%q) failed: %v", script, err)
+	}
+	if out.Code == nil {
+		t.Fatalf("ResolveAndCompile(%q) returned no code", script)
 	}
 }
