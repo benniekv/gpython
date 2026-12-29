@@ -48,3 +48,28 @@ func TestMro(t *testing.T) {
 		}
 	}
 }
+
+// TestNewTypeMetatype checks that the type of a Go-defined type is its
+// metatype, TypeType.
+//
+// NewTypeFlags used to set the new type's ObjectType to its BASE type, so
+// type(RuntimeError) reported Exception, a Python class deriving from an
+// exception was built with ExceptionType as its metaclass, and
+// `class E(RuntimeError): pass` bound E to an exception INSTANCE. The
+// frozen importlib bootstrap failed on its first class definition. Found by
+// the phase 1 smoke test (`import importlib`).
+func TestNewTypeMetatype(t *testing.T) {
+	for _, typ := range []*Type{ObjectType, IntType, StringType, ListType, ValueError, RuntimeError, ExceptionType} {
+		got := typ.Type()
+		if got == nil {
+			t.Errorf("type(%s) is nil, want type", typ.Name)
+			continue
+		}
+		if got != TypeType {
+			t.Errorf("type(%s) = %s, want type", typ.Name, got.Name)
+		}
+	}
+	if ValueError.Type() == ExceptionType {
+		t.Error("type(ValueError) is its base Exception, not its metatype")
+	}
+}
