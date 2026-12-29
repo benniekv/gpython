@@ -2102,6 +2102,30 @@ func (c *compiler) joinedStr(node *ast.JoinedStr) {
 	}
 }
 
+// namedExpr compiles a PEP 572 assignment expression. CPython 3.15 evaluates
+// the value, copies it with COPY 1, stores it into the target and leaves the
+// value on the stack. gpython has no COPY opcode yet and uses its existing
+// DUP_TOP for the duplicate; the emitted sequence is the same shape and uses
+// no new opcode, so the phase 17 stub table is unchanged.
+//
+// The target is a Name; NameOp chooses STORE_FAST in an ordinary function,
+// STORE_DEREF when a comprehension binds an enclosing function's cell,
+// STORE_GLOBAL for a module-level comprehension binding (CPython 3.15's
+// pre-3.12 shape; phase 23 inlining changes the bytecode shape) and
+// STORE_NAME at module/class scope. A hand-built AST with a non-Name target is
+// rejected with CPython 3.15's "cannot use assignment expressions with
+// <kind>" syntax error rather than panicking.
+func (c *compiler) namedExpr(node *ast.NamedExpr) {
+	target, ok := node.Target.(*ast.Name)
+	if !ok {
+		c.panicSyntaxErrorf(node, "cannot use assignment expressions with %T", node.Target)
+		return
+	}
+	c.Expr(node.Value)
+	c.Op(vm.DUP_TOP)
+	c.NameOp(string(target.Id), ast.Store)
+}
+
 // formattedValue compiles one FormattedValue replacement field. The order
 // matches CPython 3.15: value, CONVERT_VALUE if requested, format spec if
 // present, then FORMAT_WITH_SPEC or FORMAT_SIMPLE.
@@ -2408,6 +2432,10 @@ func (c *compiler) Expr(expr ast.Expr) {
 		// appears inside JoinedStr), but compile it the same way so a
 		// hand-built AST still works.
 		c.formattedValue(node)
+	case *ast.NamedExpr:
+		// Target Expr (Name in Store context)
+		// Value  Expr
+		c.namedExpr(node)
 	case *ast.Attribute:
 		// Value Expr
 		// Attr  Identifier

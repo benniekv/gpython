@@ -74,6 +74,7 @@ module Python
          | Ellipsis
          | JoinedStr(expr* values)
          | FormattedValue(expr value, int conversion, expr? format_spec)
+         | NamedExpr(expr target, expr value)
 
          -- the following expression can appear in assignment context
          | Attribute(expr value, identifier attr, expr_context ctx)

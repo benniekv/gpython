@@ -130,6 +130,24 @@ type SymTable struct {
 	Varnames    []string    // list of function parameters
 	Children    Children    // Child SymTables
 	LookupChild LookupChild // Child symtables keyed by ast
+
+	// comprehension is true for the FunctionBlock symtable of a list, set
+	// or dict comprehension or a generator expression. NamedExpr handling
+	// uses it to extend the binding scope to the nearest enclosing
+	// non-comprehension block, as PEP 572 requires (CPython 3.15's
+	// ste_comprehension).
+	comprehension bool
+	// compIterVars holds every iteration target name of this comprehension,
+	// collected before its expressions are visited so a NamedExpr anywhere
+	// in the comprehension can be rejected with CPython 3.15's
+	// "assignment expression cannot rebind comprehension iteration variable"
+	// error.
+	compIterVars map[string]bool
+	// iterExprDepth counts how many enclosing comprehension iterable
+	// expressions are being visited in this scope. A NamedExpr while it is
+	// positive is rejected with CPython 3.15's "assignment expression cannot
+	// be used in a comprehension iterable expression" error.
+	iterExprDepth int
 }
 
 // Make a new top symbol table from the ast supplied
@@ -274,6 +292,12 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			if node.Ctx == ast.Load && st.Type == FunctionBlock && node.Id == "super" {
 				st.AddDef(node, ast.Identifier("__class__"), DefUse)
 			}
+		case *ast.NamedExpr:
+			// Handle the assignment expression itself so the binding goes to
+			// the enclosing scope when this is inside a comprehension, and
+			// so the comprehension rules below can be enforced.
+			st.parseNamedExpr(node)
+			return false
 		case *ast.FunctionDef:
 			// Add the function name to the SymTable
 			st.AddDef(node, node.Name, DefLocal)
@@ -412,14 +436,87 @@ func (st *SymTable) newTmpName(node ast.Ast) {
 	st.AddDef(node, id, DefLocal)
 }
 
+// collectTargetNames adds every Name bound by a comprehension target
+// expression to names.
+func collectTargetNames(expr ast.Expr, names map[string]bool) {
+	switch node := expr.(type) {
+	case *ast.Name:
+		names[string(node.Id)] = true
+	case *ast.Tuple:
+		for _, elt := range node.Elts {
+			collectTargetNames(elt, names)
+		}
+	case *ast.List:
+		for _, elt := range node.Elts {
+			collectTargetNames(elt, names)
+		}
+	case *ast.Starred:
+		collectTargetNames(node.Value, names)
+	}
+}
+
+// parseNamedExpr records a PEP 572 assignment expression in the symbol table.
+//
+// Outside a comprehension the target binds the current scope, which is what
+// walking the Store-context *Name target would do. Inside a comprehension the
+// target binds the nearest enclosing non-comprehension scope instead (PEP 572,
+// CPython 3.15's symtable_extend_namedexpr_scope): the comprehension scope
+// records only a use so the analyzer makes the name free in the comprehension
+// (or global when the enclosing scope is the module). A NamedExpr inside a
+// comprehension iterable expression, one that rebinds any enclosing
+// comprehension's iteration variable, and one in a comprehension in a class
+// body are the three CPython 3.15 SyntaxErrors reproduced here.
+func (st *SymTable) parseNamedExpr(node *ast.NamedExpr) {
+	target, ok := node.Target.(*ast.Name)
+	if !ok {
+		st.panicSyntaxErrorf(node, "cannot use assignment expressions with %T", node.Target)
+		return
+	}
+	name := string(target.Id)
+	if st.iterExprDepth > 0 {
+		st.panicSyntaxErrorf(node, "assignment expression cannot be used in a comprehension iterable expression")
+	}
+	if st.comprehension {
+		for scope := st; scope != nil; scope = scope.Parent {
+			if scope.comprehension {
+				if scope.compIterVars[name] {
+					st.panicSyntaxErrorf(node, "assignment expression cannot rebind comprehension iteration variable '%s'", name)
+				}
+				continue
+			}
+			if scope.Type == ClassBlock {
+				st.panicSyntaxErrorf(node, "assignment expression within a comprehension cannot be used in a class body")
+			}
+			scope.AddDef(node, target.Id, DefLocal)
+			st.AddDef(node, target.Id, DefUse)
+			if node.Value != nil {
+				st.Parse(node.Value)
+			}
+			return
+		}
+	}
+	st.AddDef(node, target.Id, DefLocal)
+	if node.Value != nil {
+		st.Parse(node.Value)
+	}
+}
+
 func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators []ast.Comprehension, elt ast.Expr, value ast.Expr) {
 	_, isGenerator := Ast.(*ast.GeneratorExp)
 	needsTmp := !isGenerator
 	outermost := generators[0]
-	// Outermost iterator is evaluated in current scope
+	// Outermost iterator is evaluated in current scope. A NamedExpr in any
+	// comprehension iterable is a SyntaxError, including the outermost one.
+	st.iterExprDepth++
 	st.Parse(outermost.Iter)
+	st.iterExprDepth--
 	// Create comprehension scope for the rest
 	stNew := newSymTableBlock(Ast, FunctionBlock, scopeName, st)
+	stNew.comprehension = true
+	stNew.compIterVars = make(map[string]bool)
+	for _, comprehension := range generators {
+		collectTargetNames(comprehension.Target, stNew.compIterVars)
+	}
 	stNew.Generator = isGenerator
 	// Outermost iter is received as an argument
 	id := ast.Identifier(fmt.Sprintf(".%d", 0))
@@ -434,7 +531,9 @@ func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators
 	}
 	for _, comprehension := range generators[1:] {
 		stNew.Parse(comprehension.Target)
+		stNew.iterExprDepth++
 		stNew.Parse(comprehension.Iter)
+		stNew.iterExprDepth--
 		for _, expr := range comprehension.Ifs {
 			stNew.Parse(expr)
 		}

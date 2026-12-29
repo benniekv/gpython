@@ -209,6 +209,7 @@ var operators = map[string]int{
 	"@": '@',
 
 	// 2 Character operators
+	":=": COLONEQUAL,
 	"!=": PLINGEQ,
 	"%=": PERCEQ,
 	"&=": ANDEQ,
@@ -1745,8 +1746,14 @@ func (s *fstringScan) scanText() bool {
 // Deviations from CPython 3.15 recorded here: the text of syntax errors
 // raised inside the expression comes from gpython's own parser rather than
 // CPython's PEG diagnostic (for example f"{1+}"); a lambda at the top level
-// is detected by inspecting the expression text; and walrus (':=') is not
-// yet distinguished from the format-spec ':'; that belongs to phase 22.
+// is detected by inspecting the expression text.
+//
+// PEP 572 (phase 22): a ':' at top level in a field still starts the format
+// specification, including the colon of a top-level ':='. That matches the
+// CPython 3.15 oracle (measured with python3.15 3.15.3): f"{x := 1}" is legal
+// and means x formatted with the specification "= 1", while f"{(x := 1)}" is
+// a parenthesized NamedExpr. The nested expression lexer in appendExprTokens
+// now recognizes ':=' inside parentheses because the grammar has COLONEQUAL.
 //
 // The 3.8 debug '=' form is handled here even though phase 20 is named for
 // PEP 498: CPython 3.15 supports it, no later phase in the plan names it, and

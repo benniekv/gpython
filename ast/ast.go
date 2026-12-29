@@ -586,6 +586,18 @@ type FormattedValue struct {
 	FormatSpec Expr
 }
 
+// NamedExpr is a PEP 572 assignment expression (`x := expr`), matching
+// CPython 3.15's NamedExpr(target, value) node. Target is always a *Name in
+// Store context; the parser rejects every other target with CPython 3.15's
+// "cannot use assignment expressions with ..." SyntaxError text. Value is the
+// expression whose value is assigned to Target and also yields the value of
+// the NamedExpr.
+type NamedExpr struct {
+	ExprBase
+	Target Expr
+	Value  Expr
+}
+
 type Attribute struct {
 	ExprBase
 	Value Expr
@@ -828,6 +840,7 @@ var _ Expr = (*NameConstant)(nil)
 var _ Expr = (*Ellipsis)(nil)
 var _ Expr = (*JoinedStr)(nil)
 var _ Expr = (*FormattedValue)(nil)
+var _ Expr = (*NamedExpr)(nil)
 var _ Expr = (*Attribute)(nil)
 var _ Expr = (*Subscript)(nil)
 var _ Expr = (*Starred)(nil)
@@ -908,6 +921,7 @@ var NameConstantType = ExprBaseType.NewType("NameConstant", "NameConstant Node",
 var EllipsisType = ExprBaseType.NewType("Ellipsis", "Ellipsis Node", nil, nil)
 var JoinedStrType = ExprBaseType.NewType("JoinedStr", "JoinedStr Node", nil, nil)
 var FormattedValueType = ExprBaseType.NewType("FormattedValue", "FormattedValue Node", nil, nil)
+var NamedExprType = ExprBaseType.NewType("NamedExpr", "NamedExpr Node", nil, nil)
 var AttributeType = ExprBaseType.NewType("Attribute", "Attribute Node", nil, nil)
 var SubscriptType = ExprBaseType.NewType("Subscript", "Subscript Node", nil, nil)
 var StarredType = ExprBaseType.NewType("Starred", "Starred Node", nil, nil)
@@ -982,6 +996,7 @@ func (o *NameConstant) Type() *py.Type   { return NameConstantType }
 func (o *Ellipsis) Type() *py.Type       { return EllipsisType }
 func (o *JoinedStr) Type() *py.Type      { return JoinedStrType }
 func (o *FormattedValue) Type() *py.Type { return FormattedValueType }
+func (o *NamedExpr) Type() *py.Type      { return NamedExprType }
 func (o *Attribute) Type() *py.Type      { return AttributeType }
 func (o *Subscript) Type() *py.Type      { return SubscriptType }
 func (o *Starred) Type() *py.Type        { return StarredType }

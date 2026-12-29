@@ -338,6 +338,12 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 			walk(node.FormatSpec)
 		}
 
+	case *NamedExpr:
+		// Target Expr (always a *Name in Store context)
+		// Value  Expr
+		walk(node.Target)
+		walk(node.Value)
+
 	case *Attribute:
 		// Value Expr
 		// Attr  Identifier

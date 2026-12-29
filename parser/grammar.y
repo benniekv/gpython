@@ -48,6 +48,13 @@ func applyTrailers(expr ast.Expr, trailers []ast.Expr) ast.Expr {
 
 // Set the context for expr
 func setCtx(yylex yyLexer, expr ast.Expr, ctx ast.ExprContext) {
+	// A named expression is never a legal assignment or deletion target.
+	// Checking recursively before the SetCtxer assertion also avoids a panic
+	// inside Tuple.SetCtx/List.SetCtx, whose element type assertion assumes
+	// every child implements SetCtxer. CPython 3.15 reports these texts.
+	if rejectNamedExprTarget(yylex, expr, ctx) {
+		return
+	}
 	setctxer, ok := expr.(ast.SetCtxer)
 	if !ok {
 		expr_name := ""
@@ -96,6 +103,112 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 	for i := range exprs {
 		setCtx(yylex, exprs[i], ctx)
 	}
+}
+
+// rejectNamedExprTarget reports whether expr contains a NamedExpr anywhere a
+// context is being changed for assignment or deletion, and records CPython
+// 3.15's SyntaxError when it does. It descends through tuple, list and
+// starred targets because setCtx passes the context down into them.
+func rejectNamedExprTarget(yylex yyLexer, expr ast.Expr, ctx ast.ExprContext) bool {
+	switch node := expr.(type) {
+	case *ast.NamedExpr:
+		if ctx == ast.Del {
+			yylex.(*yyLex).SyntaxError("cannot delete named expression")
+		} else {
+			yylex.(*yyLex).SyntaxError("cannot assign to named expression")
+		}
+		return true
+	case *ast.Tuple:
+		for _, elt := range node.Elts {
+			if rejectNamedExprTarget(yylex, elt, ctx) {
+				return true
+			}
+		}
+	case *ast.List:
+		for _, elt := range node.Elts {
+			if rejectNamedExprTarget(yylex, elt, ctx) {
+				return true
+			}
+		}
+	case *ast.Starred:
+		return rejectNamedExprTarget(yylex, node.Value, ctx)
+	}
+	return false
+}
+
+// namedExprDescription returns the expression description CPython 3.15 uses in
+// "cannot use assignment expressions with <description>" for a NamedExpr whose
+// target is not a plain Name.
+func namedExprDescription(expr ast.Expr) string {
+	switch expr.(type) {
+	case *ast.Num, *ast.Str, *ast.Bytes, *ast.NameConstant, *ast.Ellipsis, *ast.JoinedStr:
+		return "literal"
+	case *ast.Attribute:
+		return "attribute"
+	case *ast.Subscript:
+		return "subscript"
+	case *ast.Call:
+		return "function call"
+	case *ast.ListComp:
+		return "list comprehension"
+	case *ast.SetComp:
+		return "set comprehension"
+	case *ast.DictComp:
+		return "dict comprehension"
+	case *ast.GeneratorExp:
+		return "generator expression"
+	case *ast.Lambda:
+		return "lambda"
+	case *ast.IfExp:
+		return "conditional expression"
+	case *ast.Tuple:
+		return "tuple"
+	case *ast.List:
+		return "list"
+	case *ast.Set:
+		return "set display"
+	case *ast.Dict:
+		return "dict literal"
+	case *ast.Compare:
+		return "comparison"
+	case *ast.BoolOp, *ast.BinOp, *ast.UnaryOp:
+		return "expression"
+	default:
+		return "expression"
+	}
+}
+
+// buildNamedExpr validates the target of a PEP 572 walrus expression and
+// returns the *ast.NamedExpr node. The only legal target is a plain Name;
+// every other expression produces CPython 3.15's SyntaxError text
+// "cannot use assignment expressions with <kind>" (for example "literal",
+// "attribute" or "expression").
+//
+// Deviations from CPython 3.15:
+//   - The error position is the start of the named_expr rule rather than the
+//     offending target token, and a few expression kinds whose CPython
+//     wording is context-dependent collapse to "expression".
+//   - Call arguments and class bases use named_expr too, so f(1 := 2) and
+//     class C(1 := 2) report "cannot use assignment expressions with literal"
+//     where CPython 3.15's assignment_expression-only argument grammar reports
+//     plain "invalid syntax".
+//   - A tuple assignment target such as (x := 1), y = 2, 3 reports "cannot
+//     assign to named expression" from setCtx where CPython reports "invalid
+//     syntax. Maybe you meant '==' or ':=' instead of '='?"; the single-target
+//     form (x := 1) = 2 gets CPython's exact contextual message in expr_stmt.
+//   - Decorators keep the pre-existing dotted_name grammar, so @(x := dec) is
+//     rejected with "invalid syntax" where CPython 3.15 accepts it.
+func buildNamedExpr(yylex yyLexer, pos ast.Pos, left, right ast.Expr) ast.Expr {
+	if name, ok := left.(*ast.Name); ok {
+		target := &ast.Name{
+			ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: name.GetLineno(), ColOffset: name.GetColOffset()}},
+			Id:       name.Id,
+			Ctx:      ast.Store,
+		}
+		return &ast.NamedExpr{ExprBase: ast.ExprBase{Pos: pos}, Target: target, Value: right}
+	}
+	yylex.(*yyLex).SyntaxErrorf("cannot use assignment expressions with %s", namedExprDescription(left))
+	return &ast.NamedExpr{ExprBase: ast.ExprBase{Pos: pos}, Target: left, Value: right}
 }
 
 // stringAstNode wraps a STRING token value in its AST literal node.
@@ -531,8 +644,8 @@ func buildAnnAssign(yylex yyLexer, pos ast.Pos, target ast.Expr, annotation ast.
 %type <stmts> simple_stmt stmt nl_or_stmt small_stmts stmts suite optional_else
 %type <stmt> compound_stmt small_stmt expr_stmt del_stmt pass_stmt flow_stmt import_stmt global_stmt nonlocal_stmt assert_stmt break_stmt continue_stmt return_stmt raise_stmt yield_stmt import_name import_from while_stmt if_stmt for_stmt try_stmt with_stmt funcdef classdef classdef_or_funcdef decorated
 %type <op> augassign
-%type <expr> expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator optional_assign_rhs
-%type <exprs> exprlist dict_entry dict_entries set_entries comp_if comp_iter expr_or_star_exprs test_or_star_exprs tests trailers equals_yield_expr_or_testlist_star_expr decorators
+%type <expr> expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator optional_assign_rhs named_expr named_or_star_expr
+%type <exprs> exprlist dict_entry dict_entries set_entries comp_if comp_iter expr_or_star_exprs test_or_star_exprs named_or_star_exprs tests trailers equals_yield_expr_or_testlist_star_expr decorators
 %type <cmpop> comp_op
 %type <comma> optional_comma
 %type <comprehensions> comp_for
@@ -583,6 +696,7 @@ func buildAnnAssign(yylex yyLexer, pos ast.Pos, target ast.Expr, annotation ast.
 %token GTGTEQ // >>=
 %token HATEQ // ^=
 %token PIPEEQ // |=
+%token COLONEQUAL // :=
 
 %token FALSE // False
 %token NONE // None
@@ -1100,7 +1214,13 @@ expr_stmt:
 	testlist_star_expr augassign yield_expr_or_testlist
 	{
 		target := $1
-		setCtx(yylex, target, ast.Store)
+		if _, isNamed := target.(*ast.NamedExpr); isNamed {
+			// CPython 3.15's wording for a named expression in an augmented
+			// assignment target.
+			yylex.(*yyLex).SyntaxError("'named expression' is an illegal expression for augmented assignment")
+		} else {
+			setCtx(yylex, target, ast.Store)
+		}
 		$$ = &ast.AugAssign{StmtBase: ast.StmtBase{Pos: $<pos>$}, Target: target, Op: $2, Value: $3}
 	}
 |	testlist_star_expr equals_yield_expr_or_testlist_star_expr
@@ -1109,7 +1229,19 @@ expr_stmt:
 		targets = append(targets, $2...)
 		value := targets[len(targets)-1]
 		targets = targets[:len(targets)-1]
-		setCtxs(yylex, targets, ast.Store)
+		// CPython 3.15 reports a bare named expression as the first target
+		// with a contextual hint ("here. Maybe you meant ..."); a named
+		// expression in a later target or inside a tuple/list gets the plain
+		// "cannot assign to named expression" text from setCtx.
+		if len(targets) == 1 {
+			if _, isNamed := targets[0].(*ast.NamedExpr); isNamed {
+				yylex.(*yyLex).SyntaxError("cannot assign to named expression here. Maybe you meant '==' instead of '='?")
+			} else {
+				setCtxs(yylex, targets, ast.Store)
+			}
+		} else {
+			setCtxs(yylex, targets, ast.Store)
+		}
 		$$ = &ast.Assign{StmtBase: ast.StmtBase{Pos: $<pos>$}, Targets: targets, Value: value}
 	}
 |	testlist_star_expr
@@ -1195,6 +1327,49 @@ test_or_star_expr:
 |	star_expr
 	{
 		$$ = $1
+	}
+
+// named_expr is CPython 3.15's named_expression (PEP 572): a walrus
+// assignment expression or an ordinary test. It is used only in the grammar
+// positions where CPython allows a top-level walrus: an if/elif/while test, a
+// parenthesised expression or display, a set element, a subscript index, a
+// call positional argument and a comprehension element. The bare
+// test_or_star_expr grammar used for statement expressions, assignment RHSs,
+// return values and annotation values deliberately keeps rejecting an
+// unparenthesised walrus with CPython's "invalid syntax".
+//
+// The walrus target is checked by buildNamedExpr, which accepts only a Name
+// and otherwise reports CPython's "cannot use assignment expressions with
+// <kind>" text.
+named_expr:
+	test
+	{
+		$$ = $1
+	}
+|	test COLONEQUAL test
+	{
+		$$ = buildNamedExpr(yylex, $<pos>$, $1, $3)
+	}
+
+named_or_star_expr:
+	named_expr
+	{
+		$$ = $1
+	}
+|	star_expr
+	{
+		$$ = $1
+	}
+
+named_or_star_exprs:
+	named_or_star_expr
+	{
+		$$ = nil
+		$$ = append($$, $1)
+	}
+|	named_or_star_exprs ',' named_or_star_expr
+	{
+		$$ = append($$, $3)
 	}
 
 optional_comma:
@@ -1549,7 +1724,7 @@ elifs:
 		$$ = nil
 		$<lastif>$ = nil
 	}
-|	elifs ELIF test ':' suite
+|	elifs ELIF named_expr ':' suite
 	{
 		elifs := $$
 		newif := &ast.If{StmtBase: ast.StmtBase{Pos: $<pos>$}, Test: $3, Body: $5}
@@ -1571,7 +1746,7 @@ optional_else:
 	}
 
 if_stmt:
-	IF test ':' suite elifs optional_else
+	IF named_expr ':' suite elifs optional_else
 	{
 		newif := &ast.If{StmtBase: ast.StmtBase{Pos: $<pos>$}, Test: $2, Body: $4}
 		$$ = newif
@@ -1592,7 +1767,7 @@ if_stmt:
 	}
 
 while_stmt:
-	WHILE test ':' suite optional_else
+	WHILE named_expr ':' suite optional_else
 	{
 		$$ = &ast.While{StmtBase: ast.StmtBase{Pos: $<pos>$}, Test: $2, Body: $4, Orelse: $5}
 	}
@@ -2053,6 +2228,9 @@ fstring_field:
 		$$ = &ast.FormattedValue{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Conversion: conversionNumber($3), FormatSpec: spec}
 	}
 
+// A named expression is legal in a parenthesised expression/tuple, a list
+// display, the element of a list comprehension and the head of a generator
+// expression. Each of those positions uses CPython 3.15's named_expression.
 atom:
 	'(' ')'
 	{
@@ -2062,11 +2240,11 @@ atom:
 	{
 		$$ = $2
 	}
-|	'(' test_or_star_expr comp_for ')'
+|	'(' named_or_star_expr comp_for ')'
 	{
 		$$ = &ast.GeneratorExp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $2, Generators: $3}
 	}
-|	'(' test_or_star_exprs optional_comma ')' 
+|	'(' named_or_star_exprs optional_comma ')' 
 	{
 		// A parenthesized single starred expression without a trailing
 		// comma, `(*a)`, is not a tuple; CPython 3.15 rejects it with this
@@ -2082,11 +2260,11 @@ atom:
 	{
 		$$ = &ast.List{ExprBase: ast.ExprBase{Pos: $<pos>$}, Ctx: ast.Load}
 	}
-|	'[' test_or_star_expr comp_for ']'
+|	'[' named_or_star_expr comp_for ']'
 	{
 		$$ = &ast.ListComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $2, Generators: $3}
 	}
-|	'[' test_or_star_exprs optional_comma ']'
+|	'[' named_or_star_exprs optional_comma ']'
 	{
 		$$ = &ast.List{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elts: $2, Ctx: ast.Load}
 	}
@@ -2203,7 +2381,7 @@ subscriptlist:
 	}
 
 subscript:
-	test
+	named_expr
 	{
 		$$ = &ast.Index{SliceBase: ast.SliceBase{Pos: $<pos>$}, Value: $1}
 	}
@@ -2316,7 +2494,7 @@ dict_entries:
 	}
 
 set_entries:
-	test
+	named_expr
 	{
 		$$ = []ast.Expr{$1}
 	}
@@ -2324,7 +2502,7 @@ set_entries:
 	{
 		$$ = []ast.Expr{$1}
 	}
-|	set_entries ',' test
+|	set_entries ',' named_expr
 	{
 		$$ = append($$, $3)
 	}
@@ -2352,7 +2530,7 @@ dictorsetmaker:
 	{
 		$$ = &ast.DictComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Key: $1, Value: $3, Generators: $4}
 	}
-|	test comp_for
+|	named_expr comp_for
 	{
 		$$ = &ast.SetComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $1, Generators: $2}
 	}
@@ -2370,13 +2548,13 @@ classdef:
 	}
 
 argument:
-	test
+	named_expr
 	{
 		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
 		call.Args = []ast.Expr{$1}
 		$$ = newCallArguments(argumentPositional, $<pos>$, call)
 	}
-|	test comp_for
+|	named_expr comp_for
 	{
 		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
 		call.Args = []ast.Expr{

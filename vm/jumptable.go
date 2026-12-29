@@ -170,6 +170,11 @@ func init() {
 	jumpTable[CONVERT_VALUE] = do_CONVERT_VALUE
 	jumpTable[MAKE_CELL] = notImplementedOpcode(MAKE_CELL, 22)
 	jumpTable[COPY_FREE_VARS] = notImplementedOpcode(COPY_FREE_VARS, 23)
+	// Phase 22 did not need MAKE_CELL or COPY_FREE_VARS: the frame already
+	// allocates Code.Cellvars cells and closure cells, so the walrus binding
+	// uses DUP_TOP plus STORE_FAST/STORE_DEREF/STORE_GLOBAL. Both stay stubs
+	// with their existing phase numbers so vm/opcodes_test.go's pinned stub
+	// table is unchanged.
 	jumpTable[LOAD_FAST_AND_CLEAR] = notImplementedOpcode(LOAD_FAST_AND_CLEAR, 23)
 	jumpTable[END_FOR] = notImplementedOpcode(END_FOR, 23)
 	jumpTable[CHECK_EG_MATCH] = notImplementedOpcode(CHECK_EG_MATCH, 24)

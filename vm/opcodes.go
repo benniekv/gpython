@@ -246,8 +246,10 @@ const (
 	BUILD_STRING OpCode = 160
 
 	// Cell variables and PEP 709 comprehension inlining (phases 22 and 23).
-	// MAKE_CELL and COPY_FREE_VARS are also needed by the closure work the
-	// walrus statement (phase 22) exercises.
+	// Phase 22's walrus operator uses gpython's existing cell allocation
+	// (Code.Cellvars and the closure cells made by MAKE_CLOSURE) rather than
+	// MAKE_CELL or COPY_FREE_VARS, so those two remain stubs for phase 23;
+	// vm/opcodes_test.go still pins them in the stub table.
 	MAKE_CELL      OpCode = 161
 	COPY_FREE_VARS OpCode = 162
 	// LOAD_FAST_AND_CLEAR and END_FOR were added for PEP 709 (phase 23).
