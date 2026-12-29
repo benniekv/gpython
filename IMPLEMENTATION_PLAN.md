@@ -82,9 +82,11 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing: str 35, bytes 41, set 16, int 11, list 8, dict 7, float 7, tuple 2 | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing | `05-code-gap-analysis.md` Gap 4 |
+| Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
+| Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | 22 missing (measured by name on 2026-12-29) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | 20.8% overall; `py` 17.6%, `vm` 29.2%, `ast` 23.8%, `compile` 41.9%, `parser` 33.5%, `symtable` 48.0%, `stdlib/*` between 4.9% and 14.2% (`bin/cover.out`, measured 2026-12-29, phase 0) | `05-code-gap-analysis.md` Gap 8 |
-| Differential harness | `make difftest` runs the 40 `tests/` files under CPython 3.15.3 and `bin/gpython`: 33 pass on both, 0 disagree, 7 fail only under CPython 3.15 because the test still asserts 3.4 behaviour (measured 2026-12-29, phase 0) |
+| Differential harness | `make difftest` runs the 44 `tests/` files under CPython 3.15.3 and `bin/gpython`: 37 pass on both, 0 disagree, 7 fail only under CPython 3.15 because the test still asserts 3.4 behaviour (measured 2026-12-29, phase 3) |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
 | gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) | `ls stdlib/` |
@@ -116,7 +118,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 3 | Exception types (Gap 4, exception half) | 2 | Not started |
+| 3 | Exception types (Gap 4, exception half) | 2 | Done |
 | 4 | Builtin names (Gap 4, builtin half) | 3 | Not started |
 | 5 | str methods (Gap 3) | 2 | Not started |
 | 6 | bytes methods (Gap 3) | 2 | Not started |
@@ -343,6 +345,33 @@ generated from CPython 3.15.2.
 - Exit: each name exists in `builtins`, has the CPython 3.15.2 base-class
   chain, and `isinstance` and `except` behave as in CPython 3.15.2.
 - Spec: `05-code-gap-analysis.md` Gap 4.
+- State: done in 46951b8 (code) and d599d62 (tests). The seven missing names
+  exist with the CPython 3.15 base chains: ExceptionGroup has the two bases
+  BaseExceptionGroup and Exception, RecursionError and
+  PythonFinalizationError derive from RuntimeError, ModuleNotFoundError
+  from ImportError, StopAsyncIteration from Exception, EncodingWarning from
+  Warning. StopIteration, EnvironmentError (== OSError) and IOError
+  (== OSError) already matched and were left aliases. `py/tests/exceptions.py`
+  exits 0 under both interpreters; `make difftest` is 44 files with 0
+  disagreements; `make test` keeps only the two known failures.
+- Also fixed in this phase, each with a comment at the fix site and a
+  regression test: a Python class deriving from an exception could not be
+  raised (`TypeError: exceptions must derive from BaseException`) and its
+  str() was the default object repr; `str(KeyError('k'))` was `k` instead
+  of `"'k'"`; `str(ValueError())` panicked on an empty args tuple;
+  `M__getattr__` answered every missing attribute with the args tuple.
+- Also in this phase: ExceptionGroup construction with the CPython
+  validation messages and the message/exceptions attributes, and
+  BaseExceptionGroup downcasting to ExceptionGroup when every item is an
+  Exception. Note: the BaseExceptionGroup and ExceptionGroup New
+  functions are installed in init() to avoid an initialisation cycle.
+- Deviation: CPython 3.15 raises ValueError (not TypeError) for
+  `ExceptionGroup('m', [1])` and `ExceptionGroup('m', [])`; the oracle's
+  types and messages were followed.
+- Left to phase 24: ExceptionGroup subgroup, split, derive and except*.
+- Found for a later phase: a one-element tuple reprs as `('x')` instead of
+  `('x',)` (`py/tuple.go`); `__cause__` and `__context__` are Go fields not
+  reachable as attributes.
 
 ### Phase 4 - Builtin names (Gap 4, builtin half)
 
