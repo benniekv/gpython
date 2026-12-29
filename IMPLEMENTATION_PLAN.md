@@ -145,7 +145,7 @@ D must be done, and the language features its modules need must be present.
 | 17 | Opcode infrastructure | 0 | Done |
 | 18 | General unpacking (PEP 448) | 17 | Done |
 | 19 | Numeric underscores (PEP 515) | 0 | Done |
-| 20 | f-strings, basic (PEP 498) | 17, 18 | Not started |
+| 20 | f-strings, basic (PEP 498) | 17, 18 | Done |
 | 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Not started |
 | 22 | Walrus (PEP 572) | 17 | Not started |
 | 23 | Comprehension inlining (PEP 709) | 17 | Not started |
@@ -830,6 +830,26 @@ tests comes from CPython 3.15.2.
 - Exit: the basic f-string cases (conversions, format specs, nested braces
   that the basic form allows) match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 3.
+- State: done in 753d7aa (code) and 44f527a (tests). JoinedStr and
+  FormattedValue exist in the AST, the lexer scans the f-string forms and
+  nested spec fields with CPython's top-level SyntaxError texts, the grammar
+  concatenates f-strings with literals, the compiler emits CONVERT_VALUE,
+  FORMAT_SIMPLE, FORMAT_WITH_SPEC and BUILD_STRING, and the VM implements them
+  with py.Format. The 60-line probe over the basic case list is identical under
+  both interpreters; `make difftest` is 59 files with 52 passing on both and 0
+  disagreements; gpytest failures fall from 740 to 556 detail lines because the
+  f-string cases now run.
+- Recorded deviations: literal pieces are *ast.Str (no Constant node); an empty
+  f-string loads the '' constant where 3.15 uses LOAD_COMMON_CONSTANT; no
+  FORMAT_VALUE and gpython numbering keeps CONVERT_VALUE at 175; a malformed
+  field expression keeps the goyacc wording; a malformed nested spec omits the
+  format-spec alternative; \N{...} stays literal until DecodeEscape decodes it;
+  no SyntaxWarning for an invalid escape; str.format keeps the phase 5
+  NotImplementedError for a custom __format__.
+- Left for phase 29 (PEP 701): comments and backslashes inside expressions,
+  same-quote nested f-strings and the five-level nesting guarantee. Found for
+  phase 22: the field scanner treats the colon of a walrus at top level as the
+  start of a format spec.
 
 ### Phase 21 - Variable annotations and parameter kinds (PEP 526, PEP 570)
 
