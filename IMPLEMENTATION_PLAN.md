@@ -143,7 +143,7 @@ D must be done, and the language features its modules need must be present.
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 17 | Opcode infrastructure | 0 | Done |
-| 18 | General unpacking (PEP 448) | 17 | Not started |
+| 18 | General unpacking (PEP 448) | 17 | Done |
 | 19 | Numeric underscores (PEP 515) | 0 | Not started |
 | 20 | f-strings, basic (PEP 498) | 17, 18 | Not started |
 | 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Not started |
@@ -775,6 +775,30 @@ tests comes from CPython 3.15.2.
   `DICT_UPDATE`.
 - Exit: the PEP 448 cases match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 1; `01-language-gap.md` G2.
+- State: done in 4d0e7fc (code) and b45dde1 (tests). The Call and ClassDef AST
+  nodes follow the 3.15 shape, the grammar accepts the starred and ** forms in
+  every order and rejects the invalid ones (parser/y.go regenerated, 0
+  conflicts), the compiler emits CALL_KW, CALL_FUNCTION_EX, LIST_EXTEND,
+  LIST_TO_TUPLE, SET_UPDATE, DICT_UPDATE and DICT_MERGE next to the unchanged
+  BUILD_* and CALL_FUNCTION forms, and the VM implements the seven handlers with
+  CPython's error texts. `make difftest` is 57 files with 50 passing on both
+  and 0 disagreements; vm/opcodes_test.go drops the seven implemented stubs.
+- Recorded deviations: the 3.4 subscript AST keeps Index and ExtSlice;
+  StringDict is string-keyed so a non-string ** key raises; CALL_KW has its own
+  stack shape; LIST_TO_TUPLE stays a standalone opcode; the duplicate-keyword
+  message names the bare callable; the literal duplicate keyword error omits
+  the trailing name; a parser EOF error says unexpected EOF.
+- ORACLE DRIFT awaiting the person (hard requirement 3): the compile golden data
+  gains 12 disagreements (f(A=a), f(a, b, C=d, D=d), f(*args), f(*args,
+  **kwargs), f(**kwargs), f(a, b, *args), f(a, b, *args, d=e, **kwargs), f(a,
+  d=e, **kwargs), the two decorated class cases and the two starred-assignment
+  cases) and the parser grammar golden data gains 24 (the 3.4 starargs/kwargs
+  dumps and the a(*b,c) SyntaxError case). make generate-testdata cannot fix
+  them: make_compile_test.py dumps CPython's own co_code and gpython's opcode
+  numbering is its own, so a 3.15 regeneration would change every case. The
+  three options are: keep the drift recorded per phase; compare only the fields
+  that are stable across the two instruction sets; or retire the two golden
+  files in favour of the differential harness and the per-phase tests.
 
 ### Phase 19 - Numeric underscores (PEP 515)
 
