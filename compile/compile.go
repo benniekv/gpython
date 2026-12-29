@@ -662,7 +662,7 @@ func (c *compiler) class(Ast ast.Ast, class *ast.ClassDef) {
 	c.LoadConst(py.String(class.Name))
 
 	/* 5. generate the rest of the code for the call */
-	c.callHelper(2, class.Bases, class.Keywords, class.Starargs, class.Kwargs)
+	c.callHelper(2, class.Bases, class.Keywords)
 
 	/* 6. apply decorators */
 	for range class.DecoratorList {
@@ -1073,10 +1073,8 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 
 	case *ast.ClassDef:
 		// Name          Identifier
-		// Bases         []Expr
-		// Keywords      []*Keyword
-		// Starargs      Expr
-		// Kwargs        Expr
+		// Bases         []Expr (a *Starred entry is a *base unpacking)
+		// Keywords      []*Keyword (empty Arg is a **kw unpacking)
 		// Body          []Stmt
 		// DecoratorList []Expr
 		c.class(stmt, node)
@@ -1433,17 +1431,45 @@ func (c *compiler) NameOp(name string, ctx ast.ExprContext) {
 	c.OpArg(op, i)
 }
 
-// Call a function which is already on the stack with n arguments already on the stack
-func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword, Starargs ast.Expr, Kwargs ast.Expr) {
-	args := len(Args) + n
-	for i := range Args {
-		c.Expr(Args[i])
-	}
-	kwargs := len(Keywords)
+// callHelper compiles a call whose callable and n leading positional
+// arguments are already on the stack (class definitions use n=2 for the
+// class body function and class name). Args and Keywords follow CPython
+// 3.15's PEP 448 shape: a *Starred in Args is an iterable unpacking and a
+// *Keyword with an empty Arg in Keywords is a ** mapping unpacking.
+//
+// Emission, kept as close to CPython 3.15 as gpython's opcode set allows:
+//   - no unpacking and no keywords: CALL_FUNCTION with gpython's 3.4
+//     encoding (unchanged, so simple-call code does not churn);
+//   - no unpacking, named keywords: CALL_KW with the positional values, the
+//     keyword values and the tuple of keyword names on the stack and the
+//     total value count as the argument;
+//   - any * or ** unpacking: CALL_FUNCTION_EX (argless) with the positional
+//     arguments as a tuple and the keyword arguments as a StringDict built
+//     with DICT_MERGE so a duplicate key raises TypeError.
+//
+// Deviation from CPython 3.15: CPython emits CALL for simple calls and
+// CALL_KW for keyword calls (with a small-int argument); gpython keeps
+// CALL_FUNCTION for simple calls. CPython loads the empty positional tuple
+// and the keyword names as constants; gpython uses BUILD_TUPLE 0 for the
+// empty tuple and LOAD_CONST for the names.
+//
+// Golden data note (hard requirement 3): compile/compile_data_test.go records
+// CPython 3.4 bytecode, where unpacking calls used CALL_FUNCTION_VAR,
+// CALL_FUNCTION_KW and CALL_FUNCTION_VAR_KW and keyword calls used
+// CALL_FUNCTION key/value pairs. The six unpacking-call cases, the keyword
+// call cases (f(A=a), f(a, b, C=d, D=d)) and the class definition call cases
+// with keyword arguments or *args/**kwargs (@d1 class Dummy(a,b,c=d) and
+// @potato class A(...,*args,**kwargs)) now disagree with that golden data.
+// The data is the oracle generated from CPython and is not regenerated from
+// gpython; those failures are left recorded and need a test-only
+// regeneration from CPython 3.15.
+func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword) {
 	duplicateDetector := make(map[ast.Identifier]struct{}, len(Keywords))
 	var duplicate *ast.Keyword
-	for i := range Keywords {
-		kw := Keywords[i]
+	for _, kw := range Keywords {
+		if kw.Arg == "" {
+			continue
+		}
 		if _, found := duplicateDetector[kw.Arg]; found {
 			if duplicate == nil {
 				duplicate = kw
@@ -1451,26 +1477,122 @@ func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword, S
 		} else {
 			duplicateDetector[kw.Arg] = struct{}{}
 		}
-		c.LoadConst(py.String(kw.Arg))
-		c.Expr(kw.Value)
 	}
 	if duplicate != nil {
+		// Deviation from CPython 3.15: CPython's parse error is
+		// "keyword argument repeated: <name>"; gpython's 3.4 wording has no
+		// name suffix and is kept so the existing compile golden error case
+		// ("f(a=1,a=2)") stays valid.
 		c.panicSyntaxErrorf(duplicate, "keyword argument repeated")
 	}
-	op := vm.CALL_FUNCTION
-	if Starargs != nil {
-		c.Expr(Starargs)
-		if Kwargs != nil {
-			c.Expr(Kwargs)
-			op = vm.CALL_FUNCTION_VAR_KW
-		} else {
-			op = vm.CALL_FUNCTION_VAR
+
+	hasStar := false
+	for _, arg := range Args {
+		if _, ok := arg.(*ast.Starred); ok {
+			hasStar = true
+			break
 		}
-	} else if Kwargs != nil {
-		c.Expr(Kwargs)
-		op = vm.CALL_FUNCTION_KW
 	}
-	c.OpArg(op, uint32(args+kwargs<<8))
+	hasKwUnpack := false
+	for _, kw := range Keywords {
+		if kw.Arg == "" {
+			hasKwUnpack = true
+			break
+		}
+	}
+
+	if !hasStar && !hasKwUnpack {
+		if len(Keywords) == 0 {
+			c.Exprs(Args)
+			c.OpArg(vm.CALL_FUNCTION, uint32(n+len(Args)))
+			return
+		}
+		// CALL_KW: positional values, keyword values, then the names tuple.
+		c.Exprs(Args)
+		names := make(py.Tuple, len(Keywords))
+		for i, kw := range Keywords {
+			names[i] = py.String(kw.Arg)
+			c.Expr(kw.Value)
+		}
+		c.LoadConst(names)
+		c.OpArg(vm.CALL_KW, uint32(n+len(Args)+len(Keywords)))
+		return
+	}
+
+	// CALL_FUNCTION_EX: first the positional-argument tuple.
+	if hasStar {
+		if n > 0 {
+			// The n leading values are on the stack above the callable; gather
+			// them into the argument list and append the remaining arguments.
+			c.OpArg(vm.BUILD_LIST, uint32(n))
+			c.appendCallListItems(Args)
+		} else {
+			leading := 0
+			for leading < len(Args) {
+				if _, ok := Args[leading].(*ast.Starred); ok {
+					break
+				}
+				leading++
+			}
+			c.Exprs(Args[:leading])
+			c.OpArg(vm.BUILD_LIST, uint32(leading))
+			c.appendCallListItems(Args[leading:])
+		}
+		c.Op(vm.LIST_TO_TUPLE)
+	} else {
+		c.Exprs(Args)
+		c.OpArg(vm.BUILD_TUPLE, uint32(n+len(Args)))
+	}
+
+	// Then the keyword mapping.
+	if len(Keywords) == 0 {
+		c.OpArg(vm.BUILD_MAP, 0)
+	} else if !hasKwUnpack {
+		c.OpArg(vm.BUILD_MAP, 0)
+		for _, kw := range Keywords {
+			c.Expr(kw.Value)
+			c.LoadConst(py.String(kw.Arg))
+			c.Op(vm.STORE_MAP)
+		}
+	} else {
+		c.OpArg(vm.BUILD_MAP, 0)
+		for i := 0; i < len(Keywords); {
+			if Keywords[i].Arg == "" {
+				c.Expr(Keywords[i].Value)
+				c.OpArg(vm.DICT_MERGE, 1)
+				i++
+				continue
+			}
+			// A run of named keywords becomes a temporary map merged with
+			// DICT_MERGE, so it is duplicate-checked against any ** mapping
+			// already merged and against later ** mappings.
+			c.OpArg(vm.BUILD_MAP, 0)
+			for i < len(Keywords) && Keywords[i].Arg != "" {
+				c.Expr(Keywords[i].Value)
+				c.LoadConst(py.String(Keywords[i].Arg))
+				c.Op(vm.STORE_MAP)
+				i++
+			}
+			c.OpArg(vm.DICT_MERGE, 1)
+		}
+	}
+	c.Op(vm.CALL_FUNCTION_EX)
+}
+
+// appendCallListItems extends the list on top of the stack with args in
+// order, using LIST_EXTEND for a *Starred argument and LIST_APPEND for a
+// plain one. The list is at TOS before each argument is evaluated and is
+// left at TOS afterwards.
+func (c *compiler) appendCallListItems(args []ast.Expr) {
+	for _, arg := range args {
+		if star, ok := arg.(*ast.Starred); ok {
+			c.Expr(star.Value)
+			c.OpArg(vm.LIST_EXTEND, 1)
+		} else {
+			c.Expr(arg)
+			c.OpArg(vm.LIST_APPEND, 1)
+		}
+	}
 }
 
 /*
@@ -1558,7 +1680,11 @@ func (c *compiler) comprehension(expr ast.Expr, generators []ast.Comprehension) 
 	c.OpArg(vm.CALL_FUNCTION, 1)
 }
 
-// Compile a tuple or a list
+// Compile a tuple or a list. For a Load context with a *Starred element,
+// PEP 448 semantics build a list with LIST_EXTEND/LIST_APPEND and convert a
+// tuple with LIST_TO_TUPLE; without unpacking the cheaper BUILD_TUPLE or
+// BUILD_LIST form is kept unchanged. A Store context emits UNPACK_EX and
+// rewrites the single Starred target into its value, as in Python 3.4.
 func (c *compiler) tupleOrList(op vm.OpCode, ctx ast.ExprContext, elts []ast.Expr) {
 	const INT_MAX = 0x7FFFFFFF
 	n := len(elts)
@@ -1575,17 +1701,55 @@ func (c *compiler) tupleOrList(op vm.OpCode, ctx ast.ExprContext, elts []ast.Exp
 				// FIXME Overwrite the starred element
 				elts[i] = starred.Value
 			} else if isStarred {
-				c.panicSyntaxErrorf(elt, "two starred expressions in assignment")
+				// CPython 3.15's wording; the 3.4 golden case
+				// "a, *b, *c = t" recorded "two starred expressions in
+				// assignment" and now disagrees (oracle data is not
+				// regenerated from gpython).
+				c.panicSyntaxErrorf(elt, "multiple starred expressions in assignment")
 			}
 		}
 		if !seen_star {
 			c.OpArg(vm.UNPACK_SEQUENCE, uint32(n))
 		}
 	}
+	if ctx == ast.Load && hasStarredElement(elts) {
+		c.sequenceWithStar(elts)
+		if op == vm.BUILD_TUPLE {
+			c.Op(vm.LIST_TO_TUPLE)
+		}
+		return
+	}
 	c.Exprs(elts)
 	if ctx == ast.Load {
 		c.OpArg(op, uint32(n))
 	}
+}
+
+// hasStarredElement reports whether elts contains a *Starred expression.
+func hasStarredElement(elts []ast.Expr) bool {
+	for _, elt := range elts {
+		if _, ok := elt.(*ast.Starred); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// sequenceWithStar builds a list on the stack from elts using PEP 448
+// unpacking: the leading plain elements use BUILD_LIST, a *Starred element
+// uses LIST_EXTEND and a following plain element uses LIST_APPEND. The list
+// is left on top of the stack.
+func (c *compiler) sequenceWithStar(elts []ast.Expr) {
+	leading := 0
+	for leading < len(elts) {
+		if _, ok := elts[leading].(*ast.Starred); ok {
+			break
+		}
+		leading++
+	}
+	c.Exprs(elts[:leading])
+	c.OpArg(vm.BUILD_LIST, uint32(leading))
+	c.appendCallListItems(elts[leading:])
 }
 
 // compile a subscript
@@ -1646,14 +1810,26 @@ func (c *compiler) nestedSlice(s ast.Slicer, ctx ast.ExprContext) {
 	}
 }
 
-// Compile a slice
+// Compile a slice. Starred subscript dimensions (PEP 646 / CPython 3.11+,
+// accepted by the 3.15 oracle) build a tuple with LIST_EXTEND/LIST_APPEND
+// and LIST_TO_TUPLE; a slice without starred dimensions keeps the 3.4
+// BUILD_TUPLE bytecode.
 func (c *compiler) slice(s ast.Slicer, ctx ast.ExprContext) {
 	kindname := ""
 	switch node := s.(type) {
 	case *ast.Index:
 		kindname = "index"
 		if ctx != ast.AugStore {
-			c.Expr(node.Value)
+			if star, ok := node.Value.(*ast.Starred); ok {
+				// Defensive: the parser wraps a single starred dimension in a
+				// Tuple, but a hand-built Index(Starred) still means x[*a].
+				c.OpArg(vm.BUILD_LIST, 0)
+				c.Expr(star.Value)
+				c.OpArg(vm.LIST_EXTEND, 1)
+				c.Op(vm.LIST_TO_TUPLE)
+			} else {
+				c.Expr(node.Value)
+			}
 		}
 	case *ast.Slice:
 		kindname = "slice"
@@ -1663,10 +1839,35 @@ func (c *compiler) slice(s ast.Slicer, ctx ast.ExprContext) {
 	case *ast.ExtSlice:
 		kindname = "extended slice"
 		if ctx != ast.AugStore {
+			hasStar := false
 			for _, sub := range node.Dims {
-				c.nestedSlice(sub, ctx)
+				if idx, ok := sub.(*ast.Index); ok {
+					if _, ok := idx.Value.(*ast.Starred); ok {
+						hasStar = true
+						break
+					}
+				}
 			}
-			c.OpArg(vm.BUILD_TUPLE, uint32(len(node.Dims)))
+			if hasStar {
+				c.OpArg(vm.BUILD_LIST, 0)
+				for _, sub := range node.Dims {
+					if idx, ok := sub.(*ast.Index); ok {
+						if star, ok := idx.Value.(*ast.Starred); ok {
+							c.Expr(star.Value)
+							c.OpArg(vm.LIST_EXTEND, 1)
+							continue
+						}
+					}
+					c.nestedSlice(sub, ctx)
+					c.OpArg(vm.LIST_APPEND, 1)
+				}
+				c.Op(vm.LIST_TO_TUPLE)
+			} else {
+				for _, sub := range node.Dims {
+					c.nestedSlice(sub, ctx)
+				}
+				c.OpArg(vm.BUILD_TUPLE, uint32(len(node.Dims)))
+			}
 		}
 	default:
 		panic(fmt.Sprintf("invalid subscript kind %T", s))
@@ -1778,22 +1979,76 @@ func (c *compiler) Expr(expr ast.Expr) {
 		c.Expr(node.Orelse)
 		c.Label(endifBranch)
 	case *ast.Dict:
-		// Keys   []Expr
+		// Keys   []Expr (nil is a ** mapping unpacking)
 		// Values []Expr
 		n := len(node.Keys)
 		if n != len(node.Values) {
 			panic("compile: Dict keys and values differing sizes")
 		}
-		c.OpArg(vm.BUILD_MAP, uint32(n))
-		for i := range node.Keys {
+		hasUnpack := false
+		for _, key := range node.Keys {
+			if key == nil {
+				hasUnpack = true
+				break
+			}
+		}
+		if !hasUnpack {
+			c.OpArg(vm.BUILD_MAP, uint32(n))
+			for i := range node.Keys {
+				c.Expr(node.Values[i])
+				c.Expr(node.Keys[i])
+				c.Op(vm.STORE_MAP)
+			}
+			return
+		}
+		// PEP 448 dict display: build the leading explicit pairs into the map,
+		// then update with each ** mapping in source order using DICT_UPDATE
+		// (later keys overwrite earlier ones, as CPython 3.15 does).
+		leading := 0
+		for leading < n && node.Keys[leading] != nil {
+			leading++
+		}
+		c.OpArg(vm.BUILD_MAP, uint32(leading))
+		for i := 0; i < leading; i++ {
 			c.Expr(node.Values[i])
 			c.Expr(node.Keys[i])
 			c.Op(vm.STORE_MAP)
 		}
+		for i := leading; i < n; i++ {
+			if node.Keys[i] == nil {
+				c.Expr(node.Values[i])
+				c.OpArg(vm.DICT_UPDATE, 1)
+			} else {
+				c.Expr(node.Values[i])
+				c.Expr(node.Keys[i])
+				c.Op(vm.STORE_MAP)
+			}
+		}
 	case *ast.Set:
-		// Elts []Expr
-		c.Exprs(node.Elts)
-		c.OpArg(vm.BUILD_SET, uint32(len(node.Elts)))
+		// Elts []Expr; a *Starred element is a PEP 448 set unpacking.
+		if !hasStarredElement(node.Elts) {
+			c.Exprs(node.Elts)
+			c.OpArg(vm.BUILD_SET, uint32(len(node.Elts)))
+			return
+		}
+		leading := 0
+		for leading < len(node.Elts) {
+			if _, ok := node.Elts[leading].(*ast.Starred); ok {
+				break
+			}
+			leading++
+		}
+		c.Exprs(node.Elts[:leading])
+		c.OpArg(vm.BUILD_SET, uint32(leading))
+		for _, elt := range node.Elts[leading:] {
+			if star, ok := elt.(*ast.Starred); ok {
+				c.Expr(star.Value)
+				c.OpArg(vm.SET_UPDATE, 1)
+			} else {
+				c.Expr(elt)
+				c.OpArg(vm.SET_ADD, 1)
+			}
+		}
 	case *ast.ListComp:
 		// Elt        Expr
 		// Generators []Comprehension
@@ -1891,12 +2146,10 @@ func (c *compiler) Expr(expr ast.Expr) {
 		}
 	case *ast.Call:
 		// Func     Expr
-		// Args     []Expr
-		// Keywords []*Keyword
-		// Starargs Expr
-		// Kwargs   Expr
+		// Args     []Expr (*Starred entries are * unpackings)
+		// Keywords []*Keyword (empty Arg is a ** unpacking)
 		c.Expr(node.Func)
-		c.callHelper(0, node.Args, node.Keywords, node.Starargs, node.Kwargs)
+		c.callHelper(0, node.Args, node.Keywords)
 	case *ast.Num:
 		// N Object
 		c.LoadConst(node.N)
@@ -1969,7 +2222,12 @@ func (c *compiler) Expr(expr ast.Expr) {
 			// by tupleOrList: is that okay?
 			c.panicSyntaxErrorf(node, "starred assignment target must be in a list or tuple")
 		default:
-			c.panicSyntaxErrorf(node, "can use starred expression only as assignment target")
+			// CPython 3.15 wording for a starred expression in a Load
+			// context (for example `a = *b` or a bare `*a`). The old
+			// wording was "can use starred expression only as assignment
+			// target"; the compile golden case "a, b, *c" that expected it
+			// is now valid PEP 448 syntax and fails independently.
+			c.panicSyntaxErrorf(node, "can't use starred expression here")
 		}
 	case *ast.Name:
 		// Id  Identifier

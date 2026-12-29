@@ -202,6 +202,20 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 		return -nArgs(oparg) - 1
 	case vm.CALL_FUNCTION_VAR_KW:
 		return -nArgs(oparg) - 2
+	case vm.CALL_FUNCTION_EX:
+		// Pops the callable, the positional tuple and the keyword mapping,
+		// pushes the result.
+		return -2
+	case vm.CALL_KW:
+		// Pops the callable, oparg values and the keyword-names tuple, pushes
+		// the result.
+		return -int(oparg) - 1
+	case vm.LIST_EXTEND, vm.SET_UPDATE, vm.DICT_MERGE, vm.DICT_UPDATE:
+		// Pop TOS and update the container one position below it.
+		return -1
+	case vm.LIST_TO_TUPLE:
+		// Replaces a list on TOS with a tuple.
+		return 0
 	case vm.MAKE_FUNCTION:
 		return -1 - nArgs(oparg) - ((int(oparg) >> 16) & 0xffff)
 	case vm.MAKE_CLOSURE:

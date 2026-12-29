@@ -88,16 +88,12 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		// Name          Identifier
 		// Bases         []Expr
 		// Keywords      []*Keyword
-		// Starargs      Expr
-		// Kwargs        Expr
 		// Body          []Stmt
 		// DecoratorList []Expr
 		walkExprs(node.Bases)
 		for _, k := range node.Keywords {
 			walk(k)
 		}
-		walk(node.Starargs)
-		walk(node.Kwargs)
 		walkStmts(node.Body)
 		walkExprs(node.DecoratorList)
 
@@ -246,7 +242,7 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walk(node.Orelse)
 
 	case *Dict:
-		// Keys   []Expr
+		// Keys   []Expr (a nil entry is a ** unpacking and walks nothing)
 		// Values []Expr
 		walkExprs(node.Keys)
 		walkExprs(node.Values)
@@ -298,17 +294,13 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 
 	case *Call:
 		// Func     Expr
-		// Args     []Expr
-		// Keywords []*Keyword
-		// Starargs Expr
-		// Kwargs   Expr
+		// Args     []Expr (*Starred entries are walked as children)
+		// Keywords []*Keyword (empty Arg is a ** entry)
 		walk(node.Func)
 		walkExprs(node.Args)
 		for _, k := range node.Keywords {
 			walk(k)
 		}
-		walk(node.Starargs)
-		walk(node.Kwargs)
 
 	case *Num:
 		// N Object

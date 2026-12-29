@@ -283,13 +283,19 @@ type FunctionDef struct {
 	Returns       Expr
 }
 
+// ClassDef is a class definition. Bases and Keywords follow CPython 3.15's
+// PEP 448 shape: a `*expr` base is a *Starred in Bases and a `**expr`
+// keyword is a *Keyword with an empty Arg in Keywords.
+//
+// The 3.4 AST had separate Starargs and Kwargs fields; removing them makes
+// the grammar golden data in parser/grammar_data_test.go (generated from
+// CPython 3.4) disagree on its ClassDef cases. That data is oracle output and
+// is left failing for a test-only regeneration from CPython 3.15.
 type ClassDef struct {
 	StmtBase
 	Name          Identifier
 	Bases         []Expr
 	Keywords      []*Keyword
-	Starargs      Expr
-	Kwargs        Expr
 	Body          []Stmt
 	DecoratorList []Expr
 }
@@ -444,6 +450,9 @@ type IfExp struct {
 	Orelse Expr
 }
 
+// Dict is a dictionary display. Keys and Values are parallel slices; a nil
+// Keys[i] marks a `**Values[i]` unpacking entry (PEP 448), matching CPython
+// 3.15's Dict node where `**d` has key None.
 type Dict struct {
 	ExprBase
 	Keys   []Expr
@@ -498,13 +507,23 @@ type Compare struct {
 	Comparators []Expr
 }
 
+// Call is a function call. Args and Keywords follow CPython 3.15's PEP 448
+// shape: a `*expr` argument is a *Starred in Args, and a `**expr` keyword is
+// a *Keyword with an empty Arg in Keywords. Both slices preserve source
+// order within their kind; CPython's AST keeps the same split, so the parser
+// rejects the invalid `f(**d, *a)` / `f(**d, 1)` orderings before the AST is
+// built.
+//
+// The 3.4 AST had separate Starargs and Kwargs fields. The grammar golden
+// data in parser/grammar_data_test.go records CPython 3.4's ast.dump, which
+// includes those fields and rejects `a(*b,c)`; those golden cases now fail
+// and are left failing because the oracle data is not regenerated from
+// gpython (it needs a test-only regeneration from CPython 3.15).
 type Call struct {
 	ExprBase
 	Func     Expr
 	Args     []Expr
 	Keywords []*Keyword
-	Starargs Expr
-	Kwargs   Expr
 }
 
 type Num struct {
@@ -558,6 +577,11 @@ func (o *Subscript) SetCtx(Ctx ExprContext) { o.Ctx = Ctx }
 
 var _ = SetCtxer((*Subscript)(nil))
 
+// Starred is `*Value`. Since PEP 448 it appears in Load context in calls,
+// displays, subscripts and call/class arguments, and in Store context in
+// assignment and for targets. The parser gives a call/display/subscript
+// Starred Load context; tupleOrList in the compiler rewrites Store targets
+// into UNPACK_EX.
 type Starred struct {
 	ExprBase
 	Value Expr
@@ -673,6 +697,10 @@ type Arg struct {
 	Annotation Expr
 }
 
+// Keyword is one keyword argument of a call, class definition or function
+// signature. Arg is the keyword name, or the empty Identifier (rendered as
+// None by Dump) for a `**expr` mapping unpacking (PEP 448), matching CPython
+// 3.15's keyword(arg=None, value=...).
 type Keyword struct {
 	Pos
 	Arg   Identifier

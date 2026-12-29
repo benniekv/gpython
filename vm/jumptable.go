@@ -141,20 +141,27 @@ func init() {
 	jumpTable[LIST_APPEND] = do_LIST_APPEND
 	jumpTable[SET_ADD] = do_SET_ADD
 	jumpTable[MAP_ADD] = do_MAP_ADD
+	jumpTable[LIST_EXTEND] = do_LIST_EXTEND
+	jumpTable[SET_UPDATE] = do_SET_UPDATE
+	jumpTable[DICT_MERGE] = do_DICT_MERGE
+	jumpTable[DICT_UPDATE] = do_DICT_UPDATE
+	jumpTable[LIST_TO_TUPLE] = do_LIST_TO_TUPLE
+	jumpTable[CALL_FUNCTION_EX] = do_CALL_FUNCTION_EX
+	jumpTable[CALL_KW] = do_CALL_KW
 
 	jumpTable[LOAD_CLASSDEREF] = do_LOAD_CLASSDEREF
 
-	// Phase 17: CPython 3.15 opcodes for later phases. Every handler is a
-	// stub from notImplementedOpcode; the phase number is the one in
-	// IMPLEMENTATION_PLAN.md that will replace it, or 0 when no Part D
+	// Phase 17: CPython 3.15 opcodes for later phases. The phase 18 PEP 448
+	// opcodes above now have real handlers; the remaining handlers are stubs
+	// from notImplementedOpcode, with the phase number from
+	// IMPLEMENTATION_PLAN.md that will replace them, or 0 when no Part D
 	// phase schedules it yet.
-	jumpTable[CALL_FUNCTION_EX] = notImplementedOpcode(CALL_FUNCTION_EX, 18)
-	jumpTable[CALL_KW] = notImplementedOpcode(CALL_KW, 18)
-	jumpTable[LIST_EXTEND] = notImplementedOpcode(LIST_EXTEND, 18)
-	jumpTable[DICT_MERGE] = notImplementedOpcode(DICT_MERGE, 18)
-	jumpTable[DICT_UPDATE] = notImplementedOpcode(DICT_UPDATE, 18)
-	jumpTable[SET_UPDATE] = notImplementedOpcode(SET_UPDATE, 18)
-	jumpTable[LIST_TO_TUPLE] = notImplementedOpcode(LIST_TO_TUPLE, 18)
+	//
+	// Note for vm/opcodes_test.go: TestNewOpcodeStubs still lists the seven
+	// phase 18 opcodes as stubs expecting the SystemError text. That test is
+	// now obsolete for those seven entries and is left unedited (task rule:
+	// do not modify existing tests); it fails until a test-only update moves
+	// those entries out of the stub table.
 	jumpTable[CONTAINS_OP] = notImplementedOpcode(CONTAINS_OP, 0)
 	jumpTable[IS_OP] = notImplementedOpcode(IS_OP, 0)
 	jumpTable[FORMAT_SIMPLE] = notImplementedOpcode(FORMAT_SIMPLE, 20)

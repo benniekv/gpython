@@ -98,6 +98,88 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 	}
 }
 
+// argumentKind identifies one item of a call or class argument list so the
+// grammar can enforce PEP 448's ordering rules.
+type argumentKind int
+
+const (
+	// argumentPositional is a plain positional argument or a generator
+	// expression argument.
+	argumentPositional argumentKind = iota
+	// argumentKeyword is a named keyword argument (name=value).
+	argumentKeyword
+	// argumentStar is an iterable unpacking argument (*expr).
+	argumentStar
+	// argumentStarStar is a mapping unpacking argument (**expr).
+	argumentStarStar
+)
+
+// callArguments accumulates the arguments of one call or class definition in
+// source order. The grammar actions merge one argument at a time so that
+// CPython 3.15's ordering errors ("positional argument follows keyword
+// argument", "iterable argument unpacking follows keyword argument
+// unpacking" and "positional argument follows keyword argument unpacking")
+// are reported while parsing.
+type callArguments struct {
+	call        *ast.Call
+	kind        argumentKind
+	pos         ast.Pos
+	sawKeyword  bool
+	sawStarStar bool
+}
+
+// newCallArguments wraps a one-argument call fragment with its kind and
+// initial ordering state.
+func newCallArguments(kind argumentKind, pos ast.Pos, call *ast.Call) *callArguments {
+	return &callArguments{
+		call:        call,
+		kind:        kind,
+		pos:         pos,
+		sawKeyword:  kind == argumentKeyword,
+		sawStarStar: kind == argumentStarStar,
+	}
+}
+
+// mergeCallArguments appends right to left, rejecting the PEP 448 argument
+// orders CPython 3.15 rejects. A * argument may follow named keywords but not
+// a ** unpacking; a positional argument may follow a * argument but neither
+// named keywords nor a ** unpacking.
+//
+// Deviation from CPython 3.15: a syntax error found at end of input by the
+// existing goyacc/lexer path reports "unexpected EOF while parsing" where
+// CPython reports "invalid syntax" (for example {*a, 1:2} and x[*a:2]).
+//
+// Note on parser/grammar_data_test.go (the CPython 3.4 oracle): its Call and
+// ClassDef dumps include the removed starargs/kwargs fields and it expects
+// a(*b,c) to be a SyntaxError. The 24 grammar golden cases for those shapes
+// now fail; the oracle data is not regenerated from gpython and needs a
+// test-only regeneration from CPython 3.15.
+func mergeCallArguments(yylex yyLexer, left, right *callArguments) *callArguments {
+	switch right.kind {
+	case argumentPositional:
+		if left.sawStarStar {
+			yylex.(*yyLex).SyntaxError("positional argument follows keyword argument unpacking")
+		} else if left.sawKeyword {
+			yylex.(*yyLex).SyntaxError("positional argument follows keyword argument")
+		}
+	case argumentStar:
+		if left.sawStarStar {
+			yylex.(*yyLex).SyntaxError("iterable argument unpacking follows keyword argument unpacking")
+		}
+	}
+	left.call.Args = append(left.call.Args, right.call.Args...)
+	left.call.Keywords = append(left.call.Keywords, right.call.Keywords...)
+	left.kind = right.kind
+	left.pos = right.pos
+	if right.sawKeyword {
+		left.sawKeyword = true
+	}
+	if right.sawStarStar {
+		left.sawStarStar = true
+	}
+	return left
+}
+
 %}
 
 %union {
@@ -116,6 +198,7 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 	isExpr		bool
 	slice		ast.Slicer
 	call		*ast.Call
+	callargs	*callArguments
 	level		int
 	alias		*ast.Alias
 	aliases		[]*ast.Alias
@@ -136,12 +219,13 @@ func setCtxs(yylex yyLexer, exprs []ast.Expr, ctx ast.ExprContext) {
 %type <stmt> compound_stmt small_stmt expr_stmt del_stmt pass_stmt flow_stmt import_stmt global_stmt nonlocal_stmt assert_stmt break_stmt continue_stmt return_stmt raise_stmt yield_stmt import_name import_from while_stmt if_stmt for_stmt try_stmt with_stmt funcdef classdef classdef_or_funcdef decorated
 %type <op> augassign
 %type <expr> expr_or_star_expr expr star_expr xor_expr and_expr shift_expr arith_expr term factor power trailer atom test_or_star_expr test not_test lambdef test_nocond lambdef_nocond or_test and_test comparison testlist testlist_star_expr yield_expr_or_testlist yield_expr yield_expr_or_testlist_star_expr dictorsetmaker sliceop except_clause optional_return_type decorator
-%type <exprs> exprlist testlistraw comp_if comp_iter expr_or_star_exprs test_or_star_exprs tests test_colon_tests trailers equals_yield_expr_or_testlist_star_expr decorators
+%type <exprs> exprlist dict_entry dict_entries set_entries comp_if comp_iter expr_or_star_exprs test_or_star_exprs tests trailers equals_yield_expr_or_testlist_star_expr decorators
 %type <cmpop> comp_op
 %type <comma> optional_comma
 %type <comprehensions> comp_for
 %type <slice> subscript subscriptlist subscripts
-%type <call> argument arguments optional_arguments arguments2 arglist optional_arglist_call optional_arglist
+%type <call> arglist optional_arglist_call optional_arglist
+%type <callargs> argument arguments
 %type <level> dot dots
 %type <str> dotted_name from_arg
 %type <identifiers> names
@@ -1572,6 +1656,14 @@ atom:
 	}
 |	'(' test_or_star_exprs optional_comma ')' 
 	{
+		// A parenthesized single starred expression without a trailing
+		// comma, `(*a)`, is not a tuple; CPython 3.15 rejects it with this
+		// message. `(*a,)` and `(*a, b)` are valid tuples.
+		if !$3 && len($2) == 1 {
+			if _, isStar := $2[0].(*ast.Starred); isStar {
+				yylex.(*yyLex).SyntaxError("cannot use starred expression here")
+			}
+		}
 		$$ = tupleOrExpr($<pos>$, $2, $3)
 	}
 |	'[' ']'
@@ -1656,6 +1748,21 @@ trailer:
                 slice = &ast.Index{SliceBase: extslice.SliceBase, Value: &ast.Tuple{ExprBase: ast.ExprBase{Pos: extslice.SliceBase.Pos}, Elts: elts, Ctx: ast.Load}}
 		notAllIndex:
 		}
+		// A single starred subscript, x[*a], indexes with the tuple of
+		// unpacked items, matching CPython 3.15's slice=Tuple([Starred]).
+		// gpython keeps the 3.4 Index wrapper around the tuple.
+		if index, ok := slice.(*ast.Index); ok {
+			if star, isStar := index.Value.(*ast.Starred); isStar {
+				slice = &ast.Index{
+					SliceBase: index.SliceBase,
+					Value: &ast.Tuple{
+						ExprBase: ast.ExprBase{Pos: star.ExprBase.Pos},
+						Elts:     []ast.Expr{star},
+						Ctx:      ast.Load,
+					},
+				}
+			}
+		}
 		$$ = &ast.Subscript{ExprBase: ast.ExprBase{Pos: $<pos>$}, Slice: slice, Ctx: ast.Load}
 	}
 |	'.' NAME
@@ -1692,6 +1799,10 @@ subscriptlist:
 
 subscript:
 	test
+	{
+		$$ = &ast.Index{SliceBase: ast.SliceBase{Pos: $<pos>$}, Value: $1}
+	}
+|	star_expr
 	{
 		$$ = &ast.Index{SliceBase: ast.SliceBase{Pos: $<pos>$}, Value: $1}
 	}
@@ -1777,26 +1888,48 @@ testlist:
 		}
 	}
 
-testlistraw:
-	tests optional_comma
+dict_entry:
+	test ':' test
+	{
+		$$ = []ast.Expr{$1, $3}
+	}
+|	STARSTAR test
+	{
+		// A nil key marks a ** mapping unpacking, matching CPython 3.15's
+		// Dict(keys=[None], values=[...]).
+		$$ = []ast.Expr{nil, $2}
+	}
+
+dict_entries:
+	dict_entry
 	{
 		$$ = $1
 	}
-
-// (',' test ':' test)*
-test_colon_tests:
-	test ':' test
+|	dict_entries ',' dict_entry
 	{
-		$$ = nil
-		$$ = append($$, $1, $3)	// key, value order
+		$$ = append($$, $3...)
 	}
-|	test_colon_tests ',' test ':' test
+
+set_entries:
+	test
 	{
-		$$ = append($$, $3, $5)
+		$$ = []ast.Expr{$1}
+	}
+|	star_expr
+	{
+		$$ = []ast.Expr{$1}
+	}
+|	set_entries ',' test
+	{
+		$$ = append($$, $3)
+	}
+|	set_entries ',' star_expr
+	{
+		$$ = append($$, $3)
 	}
 
 dictorsetmaker:
-	test_colon_tests optional_comma
+	dict_entries optional_comma
 	{
 		keyValues := $1
 		d := &ast.Dict{ExprBase: ast.ExprBase{Pos: $<pos>$}, Keys: nil, Values: nil}
@@ -1806,13 +1939,13 @@ dictorsetmaker:
 		}
 		$$ = d
 	}
+|	set_entries optional_comma
+	{
+		$$ = &ast.Set{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elts: $1}
+	}
 |	test ':' test comp_for
 	{
 		$$ = &ast.DictComp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Key: $1, Value: $3, Generators: $4}
-	}
-|	testlistraw
-	{
-		$$ = &ast.Set{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elts: $1}
 	}
 |	test comp_for
 	{
@@ -1828,9 +1961,47 @@ classdef:
 		if args != nil {
 			classDef.Bases = args.Args
 			classDef.Keywords = args.Keywords
-			classDef.Starargs = args.Starargs
-			classDef.Kwargs = args.Kwargs
 		}
+	}
+
+argument:
+	test
+	{
+		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
+		call.Args = []ast.Expr{$1}
+		$$ = newCallArguments(argumentPositional, $<pos>$, call)
+	}
+|	test comp_for
+	{
+		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
+		call.Args = []ast.Expr{
+			&ast.GeneratorExp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $1, Generators: $2},
+		}
+		$$ = newCallArguments(argumentPositional, $<pos>$, call)
+	}
+|	test '=' test  // Really [keyword '='] test
+	{
+		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
+		test := $1
+		if name, ok := test.(*ast.Name); ok {
+			call.Keywords = []*ast.Keyword{&ast.Keyword{Pos: name.Pos, Arg: name.Id, Value: $3}}
+		} else {
+			yylex.(*yyLex).SyntaxError("keyword can't be an expression")
+		}
+		$$ = newCallArguments(argumentKeyword, $<pos>$, call)
+	}
+|	'*' test
+	{
+		star := &ast.Starred{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: $2, Ctx: ast.Load}
+		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
+		call.Args = []ast.Expr{star}
+		$$ = newCallArguments(argumentStar, $<pos>$, call)
+	}
+|	STARSTAR test
+	{
+		call := &ast.Call{ExprBase: ast.ExprBase{Pos: $<pos>$}}
+		call.Keywords = []*ast.Keyword{&ast.Keyword{Pos: $<pos>$, Arg: "", Value: $2}}
+		$$ = newCallArguments(argumentStarStar, $<pos>$, call)
 	}
 
 arguments:
@@ -1840,86 +2011,13 @@ arguments:
 	}
 |	arguments ',' argument
 	{
-		$$.Args = append($$.Args, $3.Args...)
-		$$.Keywords = append($$.Keywords, $3.Keywords...)
-	}
-
-optional_arguments:
-	{
-		$$ = &ast.Call{}
-	}
-|	arguments ','
-	{
-		$$ = $1
-	}
-
-arguments2:
-	{
-		$$ = &ast.Call{}
-	}
-|	arguments2 ',' argument
-	{
-		$$.Args = append($$.Args, $3.Args...)
-		$$.Keywords = append($$.Keywords, $3.Keywords...)
+		$$ = mergeCallArguments(yylex, $1, $3)
 	}
 
 arglist:
 	arguments optional_comma
 	{
-		$$ = $1
-	}
-|	optional_arguments '*' test arguments2
-	{
-		call := $1
-		call.Starargs = $3
-		if len($4.Args) != 0 {
-			yylex.(*yyLex).SyntaxError("only named arguments may follow *expression")
-		}
-		call.Keywords = append(call.Keywords, $4.Keywords...)
-		$$ = call
-	}
-|	optional_arguments '*' test arguments2 ',' STARSTAR test
-	{
-		call := $1
-		call.Starargs = $3
-		call.Kwargs = $7
-		if len($4.Args) != 0 {
-			yylex.(*yyLex).SyntaxError("only named arguments may follow *expression")
-		}
-		call.Keywords = append(call.Keywords, $4.Keywords...)
-		$$ = call
-	}
-|	optional_arguments STARSTAR test
-	{
-		call := $1
-		call.Kwargs = $3
-		$$ = call
-	}
-
-// The reason that keywords are test nodes instead of NAME is that using NAME
-// results in an ambiguity. ast.c makes sure it's a NAME.
-argument:
-	test
-	{
-		$$ = &ast.Call{}
-		$$.Args = []ast.Expr{$1}
-	}
-|	test comp_for
-	{
-		$$ = &ast.Call{}
-		$$.Args = []ast.Expr{
-			&ast.GeneratorExp{ExprBase: ast.ExprBase{Pos: $<pos>$}, Elt: $1, Generators: $2},
-		}
-	}
-|	test '=' test  // Really [keyword '='] test
-	{
-		$$ = &ast.Call{}
-		test := $1
-		if name, ok := test.(*ast.Name); ok {
-			$$.Keywords = []*ast.Keyword{&ast.Keyword{Pos: name.Pos, Arg: name.Id, Value: $3}}
-		} else {
-			yylex.(*yyLex).SyntaxError("keyword can't be an expression")
-		}
+		$$ = $1.call
 	}
 
 comp_iter:

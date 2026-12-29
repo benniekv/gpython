@@ -109,8 +109,14 @@ func (t Tuple) Reverse() {
 	}
 }
 
-// output the tuple to out, using fn to transform the tuple to out
-// start and end brackets
+// repr formats the tuple with start and end delimiters. List repr reuses it
+// with "[" and "]".
+//
+// Deviation from CPython 3.15: a one-element tuple is rendered "(1)" instead
+// of "(1,)". The phase 18 PEP 448 probe exposed it when repr() of a call's
+// single-argument tuple result was compared (f(x=1, *[2], y=3)); the tuple
+// value itself is correct. Left unchanged with the other 3.4 repr
+// differences; needs its own fix and test.
 func (t Tuple) repr(start, end string) (Object, error) {
 	var out bytes.Buffer
 	out.WriteString(start)

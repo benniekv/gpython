@@ -1696,6 +1696,314 @@ func do_CALL_FUNCTION(vm *Vm, argc int32) error {
 	return vm.Call(argc, nil, py.StringDict{})
 }
 
+// multipleKeywordValuesError formats the TypeError CPython raises when a
+// keyword is supplied twice to one call.
+//
+// Deviation from CPython 3.15: CPython prefixes the message with the
+// callable's qualname (for example "__main__.f()"); gpython's
+// EvalGetFuncName returns the bare name (or the type name for other
+// callables), matching the existing vm/tests/functions.py expectation.
+func multipleKeywordValuesError(fn py.Object, key string) error {
+	return py.ExceptionNewf(py.TypeError,
+		"%s%s got multiple values for keyword argument '%s'",
+		EvalGetFuncName(fn), EvalGetFuncDesc(fn), key)
+}
+
+// callFunctionAndPush calls fn with args and kwargs and pushes the result on
+// the stack, leaving the exception unwinding to the VM loop.
+func callFunctionAndPush(vm *Vm, fn py.Object, args py.Tuple, kwargs py.StringDict) error {
+	obj, err := callInternal(fn, args, kwargs, vm.frame)
+	if err != nil {
+		return err
+	}
+	vm.PUSH(obj)
+	return nil
+}
+
+// callStackHas reports whether vm has a frame with at least n values on its
+// stack. It lets an opcode called by a malformed bytecode or a unit test
+// return a Python SystemError instead of panicking on a nil frame.
+func callStackHas(vm *Vm, n int) bool {
+	return vm != nil && vm.frame != nil && len(vm.frame.Stack) >= n
+}
+
+// do_CALL_FUNCTION_EX implements PEP 448's general call opcode. It is
+// argless: the stack holds the callable, the positional-argument tuple and
+// the keyword-argument mapping (a StringDict built by the compiler with
+// DICT_MERGE), in that order. It pops all three and pushes the result.
+//
+// The positional tuple is accepted as a tuple or a list; the compiler always
+// pushes a tuple (LIST_TO_TUPLE converts the list built for * unpacking).
+// Since **d was already checked by DICT_MERGE, the mapping is a StringDict;
+// a non-dict here is an internal SystemError.
+func do_CALL_FUNCTION_EX(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 3) {
+		return py.ExceptionNewf(py.SystemError, "CALL_FUNCTION_EX stack underflow")
+	}
+	kwargsObj := vm.POP()
+	argsObj := vm.POP()
+	fn := vm.POP()
+	var args py.Tuple
+	switch a := argsObj.(type) {
+	case py.Tuple:
+		args = a
+	case *py.List:
+		args = py.Tuple(append([]py.Object(nil), a.Items...))
+	default:
+		return py.ExceptionNewf(py.SystemError, "CALL_FUNCTION_EX positional arguments must be a tuple")
+	}
+	var kwargs py.StringDict
+	switch k := kwargsObj.(type) {
+	case py.StringDict:
+		kwargs = k
+	case py.NoneType:
+		kwargs = py.StringDict{}
+	default:
+		return py.ExceptionNewf(py.SystemError, "CALL_FUNCTION_EX keyword arguments must be a dict")
+	}
+	return callFunctionAndPush(vm, fn, args, kwargs)
+}
+
+// do_CALL_KW implements CPython 3.15's keyword-call opcode. Its argument is
+// the total number of values on the stack (positional followed by keyword).
+// TOS is the tuple of keyword names, below it are the keyword values (in
+// name order) and below them the positional values, with the callable below
+// all the values. It pops all of them and pushes the result.
+//
+// Deviation from CPython 3.15: CPython's CALL_KW shares CALL's machinery and
+// computes the positional count as argc minus the names-tuple length in the
+// same way; gpython has no PUSH_NULL slot, so the callable sits immediately
+// below the values.
+func do_CALL_KW(vm *Vm, argc int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "CALL_KW stack underflow")
+	}
+	namesObj := vm.POP()
+	names, ok := namesObj.(py.Tuple)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "CALL_KW keyword names must be a tuple")
+	}
+	nkw := len(names)
+	npos := int(argc) - nkw
+	if npos < 0 {
+		return py.ExceptionNewf(py.SystemError, "CALL_KW argument count is smaller than the keyword count")
+	}
+	total := npos + nkw
+	if len(vm.frame.Stack) < total+1 {
+		return py.ExceptionNewf(py.SystemError, "CALL_KW stack underflow")
+	}
+	start := len(vm.frame.Stack) - total - 1
+	fn := vm.frame.Stack[start]
+	args := py.Tuple(append([]py.Object(nil), vm.frame.Stack[start+1:start+1+npos]...))
+	kwargs := py.NewStringDict()
+	for i, nameObj := range names {
+		name, ok := nameObj.(py.String)
+		if !ok {
+			return py.ExceptionNewf(py.SystemError, "CALL_KW keyword name is not a string")
+		}
+		key := string(name)
+		if _, found := kwargs.Get(key); found {
+			return multipleKeywordValuesError(fn, key)
+		}
+		kwargs.Set(key, vm.frame.Stack[start+1+npos+i])
+	}
+	vm.frame.Stack = vm.frame.Stack[:start]
+	return callFunctionAndPush(vm, fn, args, kwargs)
+}
+
+// do_LIST_EXTEND extends the list at stack position i with the iterable on
+// TOS (PEP 448). The iterable is popped and the list remains on the stack.
+//
+// CPython 3.15's error for a non-iterable value after * is "Value after *
+// must be an iterable, not <type>"; an error raised while iterating an
+// otherwise valid iterable (for example by a generator) is propagated.
+func do_LIST_EXTEND(vm *Vm, i int32) error {
+	if i < 1 || !callStackHas(vm, int(i)+1) {
+		return py.ExceptionNewf(py.SystemError, "LIST_EXTEND stack underflow")
+	}
+	source := vm.POP()
+	target, ok := vm.PEEK(int(i)).(*py.List)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "LIST_EXTEND target is not a list")
+	}
+	iterator, err := py.Iter(source)
+	if err != nil {
+		if py.IsException(py.TypeError, err) {
+			return py.ExceptionNewf(py.TypeError, "Value after * must be an iterable, not %s", source.Type().Name)
+		}
+		return err
+	}
+	for {
+		item, err := py.Next(iterator)
+		if err == py.StopIteration || py.IsException(py.StopIteration, err) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		target.Append(item)
+	}
+	return nil
+}
+
+// do_LIST_TO_TUPLE converts the list on TOS into a tuple in place. CPython
+// 3.15 folds this into CALL_INTRINSIC_1(INTRINSIC_LIST_TO_TUPLE); gpython
+// keeps the standalone opcode (see vm/opcodes.go) and uses it for a PEP 448
+// tuple or * app positional argument.
+func do_LIST_TO_TUPLE(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "LIST_TO_TUPLE stack underflow")
+	}
+	list, ok := vm.TOP().(*py.List)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "LIST_TO_TUPLE expects a list")
+	}
+	tuple := make(py.Tuple, len(list.Items))
+	copy(tuple, list.Items)
+	vm.SET_TOP(tuple)
+	return nil
+}
+
+// do_SET_UPDATE adds every item of the iterable on TOS to the set at stack
+// position i (PEP 448 set display). The iterable is popped and the set
+// remains on the stack. A non-iterable reports CPython 3.15's "'<type>'
+// object is not iterable" from py.Iter without the "Value after *" wording
+// that LIST_EXTEND uses.
+func do_SET_UPDATE(vm *Vm, i int32) error {
+	if i < 1 || !callStackHas(vm, int(i)+1) {
+		return py.ExceptionNewf(py.SystemError, "SET_UPDATE stack underflow")
+	}
+	source := vm.POP()
+	target, ok := vm.PEEK(int(i)).(*py.Set)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "SET_UPDATE target is not a set")
+	}
+	return py.Iterate(source, func(item py.Object) bool {
+		target.Add(item)
+		return false
+	})
+}
+
+// mergeKeywordItem sets one key in target. In call mode (display false) an
+// existing key raises TypeError "got multiple values for keyword argument";
+// in display mode (DICT_UPDATE) it overwrites the earlier value as CPython
+// 3.15 does.
+func (vm *Vm) mergeKeywordItem(target py.StringDict, key string, value py.Object, display bool, callable py.Object) error {
+	if !display {
+		if _, found := target.Get(key); found {
+			return multipleKeywordValuesError(callable, key)
+		}
+	}
+	target.Set(key, value)
+	return nil
+}
+
+// mergeMappingInto merges src into target following CPython 3.15's mapping
+// protocol for ** unpacking. A StringDict is copied directly; any other
+// object must have a keys() method whose result is iterable, and each value
+// is fetched with __getitem__. display selects DICT_UPDATE (dict display,
+// overwrite duplicates, "'<type>' object is not a mapping") rather than
+// DICT_MERGE (call keywords, duplicate keys raise TypeError, "Value after **
+// must be a mapping, not <type>").
+//
+// Deviation from CPython 3.15: Python dict keys may be any hashable object,
+// but gpython's StringDict stores string keys only. In call mode a non-string
+// keyword raises "keywords must be strings" as CPython does; in display mode
+// CPython would store the non-string key, and gpython raises
+// "cannot convert dictionary key of type '<type>' to a string key" (the same
+// limitation recorded at dictStringKey in py/dict.go).
+func (vm *Vm) mergeMappingInto(target py.StringDict, src py.Object, display bool, callable py.Object) error {
+	if other, ok := src.(py.StringDict); ok {
+		for _, item := range other.Items() {
+			if err := vm.mergeKeywordItem(target, item.Key, item.Value, display, callable); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	keysFn, err := py.GetAttrString(src, "keys")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			if display {
+				return py.ExceptionNewf(py.TypeError, "'%s' object is not a mapping", src.Type().Name)
+			}
+			return py.ExceptionNewf(py.TypeError, "Value after ** must be a mapping, not %s", src.Type().Name)
+		}
+		return err
+	}
+	keysObj, err := callInternal(keysFn, py.Tuple{}, py.StringDict{}, vm.frame)
+	if err != nil {
+		return err
+	}
+	iterator, err := py.Iter(keysObj)
+	if err != nil {
+		if py.IsException(py.TypeError, err) {
+			return py.ExceptionNewf(py.TypeError, "%s.keys() must return an iterable, not %s", src.Type().Name, keysObj.Type().Name)
+		}
+		return err
+	}
+	for {
+		key, err := py.Next(iterator)
+		if err == py.StopIteration || py.IsException(py.StopIteration, err) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		strKey, ok := key.(py.String)
+		if !ok {
+			if display {
+				return py.ExceptionNewf(py.TypeError, "cannot convert dictionary key of type '%s' to a string key", key.Type().Name)
+			}
+			return py.ExceptionNewf(py.TypeError, "keywords must be strings")
+		}
+		value, err := py.GetItem(src, key)
+		if err != nil {
+			return err
+		}
+		if err := vm.mergeKeywordItem(target, string(strKey), value, display, callable); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// do_DICT_UPDATE implements the dict display's ** unpacking (PEP 448): TOS
+// is a mapping merged into the dict at stack position i. TOS is popped and
+// the target dict remains on the stack; later keys overwrite earlier ones.
+func do_DICT_UPDATE(vm *Vm, i int32) error {
+	if i < 1 || !callStackHas(vm, int(i)+1) {
+		return py.ExceptionNewf(py.SystemError, "DICT_UPDATE stack underflow")
+	}
+	source := vm.POP()
+	targetObj := vm.PEEK(int(i))
+	target, ok := targetObj.(py.StringDict)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "DICT_UPDATE target is not a dict")
+	}
+	return vm.mergeMappingInto(target, source, true, nil)
+}
+
+// do_DICT_MERGE implements the call keyword's ** unpacking (PEP 448): TOS is
+// a mapping merged into the keyword dict at stack position i, and a key
+// already present raises TypeError "got multiple values for keyword
+// argument". The stack layout is [callable, positional-args-tuple, target,
+// source], so the callable used in that error is at PEEK(i+3) before the
+// source is popped. TOS is popped and the target dict remains on the stack.
+func do_DICT_MERGE(vm *Vm, i int32) error {
+	if i < 1 || !callStackHas(vm, int(i)+3) {
+		return py.ExceptionNewf(py.SystemError, "DICT_MERGE stack underflow")
+	}
+	callable := vm.PEEK(int(i) + 3)
+	source := vm.POP()
+	targetObj := vm.PEEK(int(i))
+	target, ok := targetObj.(py.StringDict)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "DICT_MERGE target is not a dict")
+	}
+	return vm.mergeMappingInto(target, source, false, callable)
+}
+
 // Implementation for MAKE_FUNCTION and MAKE_CLOSURE
 func _make_function(vm *Vm, argc int32, opcode OpCode) {
 	posdefaults := argc & 0xff
