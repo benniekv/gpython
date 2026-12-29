@@ -80,7 +80,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | `import importlib` | fails: `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-29 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
-| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; set 16, list 8, dict 7, tuple 2 remain (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
+| Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; set 16 remains (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
 | Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
@@ -123,7 +123,7 @@ D must be done, and the language features its modules need must be present.
 | 5 | str methods (Gap 3) | 2 | Done |
 | 6 | bytes methods (Gap 3) | 2 | Done |
 | 7 | int and float methods (Gap 3) | 2 | Done |
-| 8 | list, tuple and dict methods (Gap 3) | 2 | Not started |
+| 8 | list, tuple and dict methods (Gap 3) | 2 | Done |
 | 9 | set methods (Gap 3) | 2 | Not started |
 
 ### Part C - Module system (workstream A)
@@ -477,6 +477,22 @@ generated from CPython 3.15.2.
 - Touches: `py/list.go`, `py/tuple.go`, `py/dict.go`.
 - Exit: `dir(list)`, `dir(tuple)`, `dir(dict)` match CPython 3.15.2.
 - Spec: `05-code-gap-analysis.md` Gap 3; `01-language-gap.md` runtime table.
+- State: done in 8f744c2 (code) and 30b63f4 (tests). All 17 members exist
+  (list 8, tuple 2, dict 6 plus the `|`, `|=` and reflected `|`
+  operators); the 95-line probe is byte-identical under both interpreters;
+  `make difftest` is 49 files with 42 passing on both and 0 disagreements.
+- Recorded deviations: StringDict keys are strings only, so fromkeys and
+  setdefault reject a non-string key and pop treats one as absent; fromkeys
+  returns a plain dict; `|` accepts only StringDict because gpython has no
+  dict subclasses.
+- OPEN QUESTION for the person: the dict-key attribute shadowing is now
+  confirmed for the phase 8 methods too (`{'copy': 1}.copy()` raises
+  TypeError). Excluding StringDictType from the instance-dictionary read in
+  GetAttrString fixes it, but it changes what the phase 5 test
+  `TestStringFormatFields/attr-on-dict` asserts (`"{0.x}".format({'x': 7})
+  == "7"`, where CPython 3.15 raises AttributeError). The sub-agent reverted
+  the fix and recorded it in py/internal.go. By hard requirement 3 the stale
+  phase 5 test is not edited without the person.
 
 ### Phase 9 - set methods (Gap 3)
 
