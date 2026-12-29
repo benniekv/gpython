@@ -142,7 +142,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 17 | Opcode infrastructure | 0 | Not started |
+| 17 | Opcode infrastructure | 0 | Done |
 | 18 | General unpacking (PEP 448) | 17 | Not started |
 | 19 | Numeric underscores (PEP 515) | 0 | Not started |
 | 20 | f-strings, basic (PEP 498) | 17, 18 | Not started |
@@ -750,6 +750,22 @@ tests comes from CPython 3.15.2.
   `_opcode.opname`-style table reflects them.
 - Spec: `02-gpython-work-plan.md`, Layer 6, "The recommended implementation
   order" step 0.
+- State: done in a9bf1e3 (code) and 444a8da (tests). 26 opcodes were added at
+  gpython-owned numbers 149 to 174, each with a documented implementing phase
+  and a stub dispatch that raises SystemError naming the opcode and the phase;
+  vm/stringer.go was regenerated with make generate-stringer. HAS_ARG
+  special-cases the ten argless opcodes above HAVE_ARGUMENT. `make difftest` is
+  unchanged at 56 files with 49 passing on both and 0 disagreements.
+- Recorded deviations: gpython bytecode is not CPython bytecode so the original
+  opcodes keep the 3.4 numbers and the new ones sit above them; the expanded
+  BINARY_*/INPLACE_* set stays and BINARY_OP stays absent; LIST_TO_TUPLE stays;
+  SET_UPDATE was added beyond the layer 6 table for PEP 448 set displays;
+  FORMAT_VALUE is absent because 3.15 has the argless FORMAT_SIMPLE and
+  FORMAT_WITH_SPEC; no MATCH_* opcodes were added because layer 6 names none;
+  CONTAINS_OP and IS_OP have no scheduled phase yet.
+- Found for a later phase: phase 20 needs CONVERT_VALUE or its equivalent for
+  f-string conversions; phase 25 must add the MATCH_* opcodes its code shape
+  needs.
 
 ### Phase 18 - General unpacking (PEP 448)
 
