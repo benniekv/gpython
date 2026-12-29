@@ -23,7 +23,11 @@ GO          ?= go
 GOFLAGS     ?=
 TAGS        ?= -tags=ci
 COVERPKG    ?= -coverpkg=$(MODULE)/...
-PYTHON      ?= python3
+# The CPython interpreter of the target version. It is the oracle for the
+# differential harness and for generate-testdata. python3.15 is preferred
+# when it is installed; otherwise fall back to python3 so that `make help`
+# and the build targets still work on a host without it.
+PYTHON      ?= $(shell if command -v python3.15 >/dev/null 2>&1; then echo python3.15; else echo python3; fi)
 
 # The tools the code generators need. Pinned so a regeneration is
 # reproducible rather than depending on whatever is newest.
@@ -123,8 +127,8 @@ bench: ## Run the benchmarks
 	$(GO) test $(TAGS) -bench=. -benchmem $(GOPKGS)
 
 .PHONY: difftest
-difftest: ## Run the differential test suite (needs python3.4 or python3.15)
-	$(PYTHON) py3test.py
+difftest: $(BIN)/gpython ## Run the differential test suite (needs CPython 3.15)
+	GPYTHON=$(BIN)/gpython $(PYTHON) py3test.py
 
 # ------------------------------------------------------------------- check
 
