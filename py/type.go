@@ -1794,3 +1794,97 @@ var _ I__call__ = (*Type)(nil)
 var _ IGetDict = (*Type)(nil)
 var _ I__repr__ = (*Type)(nil)
 var _ I__str__ = (*Type)(nil)
+
+// typeAttrError returns CPython 3.15's TypeError for assigning to a builtin
+// type's __name__, __qualname__ or __doc__.
+func typeAttrError(name string, self Object) error {
+	t, ok := self.(*Type)
+	if !ok {
+		return ExceptionNewf(TypeError, "cannot set '%s' attribute of '%s' object", name, self.Type().Name)
+	}
+	return ExceptionNewf(TypeError, "cannot set '%s' attribute of immutable type '%s'", name, t.Name)
+}
+
+// typeAttrSetter returns the Property setter for a type attribute. Builtin
+// types are immutable and raise CPython 3.15's TypeError. A heap type (a class
+// statement) is mutable as in CPython: a string __name__ or __qualname__ is
+// also copied to the Type field that repr and the fallback getter read, and
+// any value for __doc__ is stored in the type dictionary.
+func typeAttrSetter(name string, requiresString bool) func(self, value Object) error {
+	return func(self, value Object) error {
+		t, ok := self.(*Type)
+		if !ok || t.Flags&TPFLAGS_HEAPTYPE == 0 {
+			return typeAttrError(name, self)
+		}
+		if requiresString {
+			text, isString := value.(String)
+			if !isString {
+				return ExceptionNewf(TypeError, "can only assign string to %s.%s, not '%s'", t.Name, name, value.Type().Name)
+			}
+			if name == "__name__" {
+				t.Name = string(text)
+			} else {
+				t.Qualname = string(text)
+			}
+		}
+		if t.Dict.data == nil {
+			return ExceptionNewf(SystemError, "nil Dict in %s", t.Type().Name)
+		}
+		t.Dict.Set(name, value)
+		return nil
+	}
+}
+
+// init installs the read-only __name__, __qualname__ and __doc__ properties
+// on TypeType.
+//
+// Before them, a type object had no __name__, so `int.__name__` and
+// `type(e).__name__` raised `AttributeError: 'type' has no attribute
+// '__name__'`. That masked the real error while diagnosing the phase 7 smoke
+// test, where the missing name hid the exception class being reported.
+//
+// __doc__ is a property here because GetAttrString skips the raw
+// instance-dictionary read for TypeType: without that skip the Property would
+// be returned uninvoked for `type.__name__` and `type.__doc__`. Every other
+// type already reads its own __doc__ entry, which Ready() sets from Type.Doc,
+// so int.__doc__ keeps returning the type's doc.
+func init() {
+	TypeType.Dict.Set("__name__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__name__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			return String(t.Name), nil
+		},
+		Fset: typeAttrSetter("__name__", true),
+	})
+	TypeType.Dict.Set("__qualname__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__qualname__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			// Only heap types set Qualname; a builtin type's qualname is its
+			// name, as in CPython.
+			if t.Qualname != "" {
+				return String(t.Qualname), nil
+			}
+			return String(t.Name), nil
+		},
+		Fset: typeAttrSetter("__qualname__", true),
+	})
+	TypeType.Dict.Set("__doc__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__doc__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			if t.Doc == "" {
+				return None, nil
+			}
+			return String(t.Doc), nil
+		},
+		Fset: typeAttrSetter("__doc__", false),
+	})
+}

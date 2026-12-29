@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"math/bits"
 	"strconv"
 	"strings"
 )
@@ -719,3 +720,549 @@ var _ I__index__ = Int(0)
 var _ richComparison = Int(0)
 var _ IGoInt = Int(0)
 var _ IGoInt64 = Int(0)
+
+// The int surface added in phase 7. CPython 3.15's dir(int) has 11 members
+// gpython did not: as_integer_ratio, bit_count, bit_length, conjugate,
+// denominator, from_bytes, imag, is_integer, numerator, real and to_bytes.
+//
+// The members are registered on IntType, BigIntType and BoolType. gpython
+// keeps integers in two Go types (Int and *BigInt) and its BoolType derives
+// from object rather than from IntType, unlike CPython's bool; registering
+// the surface on all three makes True.bit_count() and a value beyond int64
+// behave like CPython's int.
+//
+// Deviation from CPython 3.15: because gpython binds a method through its
+// BoundMethod object without a descriptor's type check, unbound calls through
+// the type such as int.bit_count(5) and int.to_bytes(5) do not work: self is
+// the type (or nil), so the argument checks report a wrong receiver where
+// CPython returns 2 and b"\x05". Calling through an int instance, which is the
+// documented interface, is complete.
+
+// intReceiver returns the receiver self of an int member as one of gpython's
+// two integer objects (Int or *BigInt). A Bool receiver is converted to an Int
+// so that True.real and True.conjugate() are int values, as in CPython where
+// bool inherits from int. name is used in the descriptor TypeError CPython
+// raises when the member is called on a non-integer receiver.
+func intReceiver(name string, self Object) (Object, error) {
+	switch v := self.(type) {
+	case Int:
+		return v, nil
+	case *BigInt:
+		return v, nil
+	case Bool:
+		if v {
+			return Int(1), nil
+		}
+		return Int(0), nil
+	}
+	return nil, ExceptionNewf(TypeError, "descriptor '%s' for 'int' objects doesn't apply to a '%s' object", name, self.Type().Name)
+}
+
+// intBig returns a copy of an integer receiver as a *big.Int. The copy keeps
+// the arithmetic of the callers from modifying an Int, a *BigInt or a Bool.
+func intBig(name string, self Object) (*big.Int, error) {
+	switch v := self.(type) {
+	case Int:
+		return big.NewInt(int64(v)), nil
+	case *BigInt:
+		return new(big.Int).Set((*big.Int)(v)), nil
+	case Bool:
+		if v {
+			return big.NewInt(1), nil
+		}
+		return big.NewInt(0), nil
+	}
+	return nil, ExceptionNewf(TypeError, "descriptor '%s' for 'int' objects doesn't apply to a '%s' object", name, self.Type().Name)
+}
+
+// intNoArgs rejects positional and keyword arguments for an int member that
+// takes none, with CPython 3.15's "int.<name>() takes ..." wording. The
+// keyword check comes first, as it does in CPython's argument parsing.
+func intNoArgs(name string, args Tuple, kwargs StringDict) error {
+	if kwargs.Len() != 0 {
+		return ExceptionNewf(TypeError, "int.%s() takes no keyword arguments", name)
+	}
+	if len(args) != 0 {
+		return ExceptionNewf(TypeError, "int.%s() takes no arguments (%d given)", name, len(args))
+	}
+	return nil
+}
+
+// bindIntArgs assigns positional and keyword arguments of to_bytes() and
+// from_bytes() to named slots: params are positional-or-keyword in order and
+// kwonly are keyword-only. An unsupplied slot is nil. The error messages
+// reproduce CPython 3.15's wording, including the odd "at most 3 arguments"
+// report when a call passes even more positional arguments than the
+// positional-or-keyword slots plus one.
+func bindIntArgs(fn string, params, kwonly []string, args Tuple, kwargs StringDict) ([]Object, error) {
+	nparams := len(params)
+	slots := make([]Object, nparams+len(kwonly))
+	if len(args) > nparams {
+		if len(args) == nparams+1 {
+			return nil, ExceptionNewf(TypeError, "%s() takes at most %d positional arguments (%d given)", fn, nparams, len(args))
+		}
+		return nil, ExceptionNewf(TypeError, "%s() takes at most %d arguments (%d given)", fn, nparams+len(kwonly), len(args))
+	}
+	copy(slots, args)
+	for _, item := range kwargs.Items() {
+		idx := -1
+		for i, name := range params {
+			if name == item.Key {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			for i, name := range kwonly {
+				if name == item.Key {
+					idx = nparams + i
+					break
+				}
+			}
+		}
+		if idx < 0 {
+			return nil, ExceptionNewf(TypeError, "%s() got an unexpected keyword argument '%s'", fn, item.Key)
+		}
+		if idx < nparams && slots[idx] != nil {
+			return nil, ExceptionNewf(TypeError, "argument for %s() given by name ('%s') and position (%d)", fn, item.Key, idx+1)
+		}
+		slots[idx] = item.Value
+	}
+	return slots, nil
+}
+
+// intAsIntegerRatio implements int.as_integer_ratio(). CPython returns the
+// int itself and 1, a tuple of two ints; a bool receiver yields ints too.
+func intAsIntegerRatio(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	if err := intNoArgs("as_integer_ratio", args, kwargs); err != nil {
+		return nil, err
+	}
+	value, err := intReceiver("as_integer_ratio", self)
+	if err != nil {
+		return nil, err
+	}
+	return Tuple{value, Int(1)}, nil
+}
+
+// intBitCount implements int.bit_count(): the number of ones in the binary
+// representation of the absolute value, so -7 has a count of 3. CPython 3.10
+// added it; the receiver is converted through *big.Int so Int, *BigInt and
+// Bool share one implementation.
+func intBitCount(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	if err := intNoArgs("bit_count", args, kwargs); err != nil {
+		return nil, err
+	}
+	value, err := intBig("bit_count", self)
+	if err != nil {
+		return nil, err
+	}
+	// (*big.Int).Bits returns the absolute value as little-endian words.
+	count := 0
+	for _, word := range value.Bits() {
+		count += bits.OnesCount(uint(word))
+	}
+	return Int(count), nil
+}
+
+// intBitLength implements int.bit_length(): the number of bits necessary to
+// represent the absolute value in binary, so 0 has a length of 0 and -1 a
+// length of 1.
+func intBitLength(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	if err := intNoArgs("bit_length", args, kwargs); err != nil {
+		return nil, err
+	}
+	value, err := intBig("bit_length", self)
+	if err != nil {
+		return nil, err
+	}
+	return Int(value.BitLen()), nil
+}
+
+// intConjugate implements int.conjugate(), which returns self. It exists for
+// compatibility with the complex and float interfaces.
+func intConjugate(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	if err := intNoArgs("conjugate", args, kwargs); err != nil {
+		return nil, err
+	}
+	return intReceiver("conjugate", self)
+}
+
+// intIsInteger implements int.is_integer(), which always returns True. It
+// exists for duck-type compatibility with float.is_integer().
+func intIsInteger(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	if err := intNoArgs("is_integer", args, kwargs); err != nil {
+		return nil, err
+	}
+	if _, err := intReceiver("is_integer", self); err != nil {
+		return nil, err
+	}
+	return True, nil
+}
+
+// intAttrOwnerName returns the type name CPython 3.15 puts in its read-only
+// AttributeError for an int member: "int" for an Int, a big int and a bool,
+// because CPython's bool and big ints use int's descriptors.
+func intAttrOwnerName(self Object) string {
+	switch self.(type) {
+	case Bool, *BigInt:
+		return "int"
+	}
+	return self.Type().Name
+}
+
+// readOnlyAttrSetter returns the Property setter that raises CPython 3.15's
+// "attribute '<name>' of '<type>' objects is not writable" AttributeError.
+// owner maps the receiver to the type name CPython reports.
+func readOnlyAttrSetter(name string, owner func(Object) string) func(self, value Object) error {
+	return func(self, value Object) error {
+		return ExceptionNewf(AttributeError, "attribute '%s' of '%s' objects is not writable", name, owner(self))
+	}
+}
+
+// sameTypeName reports the receiver's own type name, which is what float
+// properties and the type attributes use in the same AttributeError.
+func sameTypeName(self Object) string {
+	return self.Type().Name
+}
+
+// intSelfProperty returns a read-only property that yields the receiver as an
+// int object. real and numerator both have this behaviour in CPython 3.15.
+func intSelfProperty(name string) *Property {
+	return &Property{
+		Fget: func(self Object) (Object, error) {
+			return intReceiver(name, self)
+		},
+		Fset: readOnlyAttrSetter(name, intAttrOwnerName),
+	}
+}
+
+// intConstantProperty returns a read-only property that yields a fixed int:
+// denominator is 1 and imag is 0.
+func intConstantProperty(name string, value Int) *Property {
+	return &Property{
+		Fget: func(self Object) (Object, error) {
+			if _, err := intReceiver(name, self); err != nil {
+				return nil, err
+			}
+			return value, nil
+		},
+		Fset: readOnlyAttrSetter(name, intAttrOwnerName),
+	}
+}
+
+// intToBytesLength converts the length argument of int.to_bytes() to a Go
+// int. CPython 3.15 reports a non-index argument as "'<type>' object cannot
+// be interpreted as an integer" and a value outside a C ssize_t as
+// "Python int too large to convert to C ssize_t"; gpython's ssize_t is a Go
+// int.
+func intToBytesLength(obj Object) (int, error) {
+	index, err := Index(obj)
+	if err != nil {
+		if IsException(OverflowError, err) {
+			return 0, ExceptionNewf(OverflowError, "Python int too large to convert to C ssize_t")
+		}
+		if IsException(TypeError, err) {
+			return 0, ExceptionNewf(TypeError, "'%s' object cannot be interpreted as an integer", obj.Type().Name)
+		}
+		return 0, err
+	}
+	length, err := index.GoInt()
+	if err != nil {
+		return 0, ExceptionNewf(OverflowError, "Python int too large to convert to C ssize_t")
+	}
+	return length, nil
+}
+
+// intBytesFromObject converts the first argument of int.from_bytes() to a
+// byte slice. CPython accepts a bytes-like object or an iterable of integers
+// in 0..255. gpython has no bytearray or memoryview type, so "bytes-like"
+// means Bytes only, and a dict is rejected because gpython's dict is not
+// iterable: int.from_bytes({}) raises TypeError here where CPython returns 0
+// (recorded deviation until the dict phase).
+func intBytesFromObject(obj Object) ([]byte, error) {
+	if b, ok := obj.(Bytes); ok {
+		return []byte(b), nil
+	}
+	// CPython rejects str explicitly with this message instead of iterating
+	// its characters.
+	if _, ok := obj.(String); ok {
+		return nil, ExceptionNewf(TypeError, "cannot convert 'str' object to bytes")
+	}
+	iterable, err := Iter(obj)
+	if err != nil {
+		return nil, ExceptionNewf(TypeError, "cannot convert '%s' object to bytes", obj.Type().Name)
+	}
+	var out []byte
+	for {
+		item, err := Next(iterable)
+		if err == StopIteration {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		index, err := Index(item)
+		if err != nil {
+			return nil, ExceptionNewf(TypeError, "'%s' object cannot be interpreted as an integer", item.Type().Name)
+		}
+		if index < 0 || index > 255 {
+			return nil, ExceptionNewf(ValueError, "bytes must be in range(0, 256)")
+		}
+		out = append(out, byte(index))
+	}
+	return out, nil
+}
+
+// intFromBytesValue builds the int from already-collected bytes. big-endian
+// "big" puts the most significant byte first; "little" reverses it. When
+// signed is true the most significant bit is the sign bit, so an empty array
+// is 0 and b"\xff" is -1 in both orders.
+func intFromBytesValue(data []byte, byteorder string, signed bool) Object {
+	bigEndian := data
+	if byteorder == "little" {
+		bigEndian = make([]byte, len(data))
+		for i := range data {
+			bigEndian[i] = data[len(data)-1-i]
+		}
+	}
+	value := new(big.Int).SetBytes(bigEndian)
+	if signed && len(bigEndian) > 0 && bigEndian[0]&0x80 != 0 {
+		// Two's complement: subtract 2**(8*len).
+		mod := new(big.Int).Lsh(big.NewInt(1), uint(8*len(bigEndian)))
+		value.Sub(value, mod)
+	}
+	return (*BigInt)(value).MaybeInt()
+}
+
+// intFromBytes implements int.from_bytes(bytes, byteorder='big', *,
+// signed=False). It ignores its receiver, like CPython's classmethod, so both
+// int.from_bytes(...) and (5).from_bytes(...) work in gpython. CPython returns
+// an instance of the subclass when called on one; gpython does not model
+// builtin subclasses, so the result is always an int (recorded deviation).
+func intFromBytes(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	slots, err := bindIntArgs("from_bytes", []string{"bytes", "byteorder"}, []string{"signed"}, args, kwargs)
+	if err != nil {
+		return nil, err
+	}
+	if slots[0] == nil {
+		return nil, ExceptionNewf(TypeError, "from_bytes() missing required argument 'bytes' (pos 1)")
+	}
+	// byteorder is validated before the bytes argument is converted, as in
+	// CPython 3.15.
+	byteorder := "big"
+	if slots[1] != nil {
+		order, ok := slots[1].(String)
+		if !ok {
+			return nil, ExceptionNewf(TypeError, "from_bytes() argument 'byteorder' must be str, not %s", slots[1].Type().Name)
+		}
+		byteorder = string(order)
+		if byteorder != "big" && byteorder != "little" {
+			return nil, ExceptionNewf(ValueError, "byteorder must be either 'little' or 'big'")
+		}
+	}
+	data, err := intBytesFromObject(slots[0])
+	if err != nil {
+		return nil, err
+	}
+	signed := false
+	if slots[2] != nil {
+		truth, err := MakeBool(slots[2])
+		if err != nil {
+			return nil, err
+		}
+		signed = truth == True
+	}
+	return intFromBytesValue(data, byteorder, signed), nil
+}
+
+// intToBytesValue encodes value into length bytes. signed uses two's
+// complement and rejects a positive value whose sign bit would be set;
+// unsigned rejects a negative value. The OverflowError texts are CPython
+// 3.15's: "can't convert negative int to unsigned" and "int too big to
+// convert".
+func intToBytesValue(value *big.Int, length int, byteorder string, signed bool) (Object, error) {
+	if !signed && value.Sign() < 0 {
+		return nil, ExceptionNewf(OverflowError, "can't convert negative int to unsigned")
+	}
+	if length == 0 {
+		if value.Sign() != 0 {
+			return nil, ExceptionNewf(OverflowError, "int too big to convert")
+		}
+		return Bytes{}, nil
+	}
+	// Deviation: CPython attempts the allocation and leaves a MemoryError to
+	// the allocator; gpython refuses a length over 64 MiB up front with the
+	// same exception class instead of allocating gigabytes.
+	if length > 1<<26 {
+		return nil, ExceptionNewf(MemoryError, "out of memory")
+	}
+	width := uint(8 * length)
+	if signed {
+		// The representable range is [-2**(width-1), 2**(width-1)-1].
+		bound := new(big.Int).Lsh(big.NewInt(1), width-1)
+		if value.Sign() < 0 {
+			low := new(big.Int).Neg(bound)
+			if value.Cmp(low) < 0 {
+				return nil, ExceptionNewf(OverflowError, "int too big to convert")
+			}
+		} else {
+			high := new(big.Int).Sub(bound, big.NewInt(1))
+			if value.Cmp(high) > 0 {
+				return nil, ExceptionNewf(OverflowError, "int too big to convert")
+			}
+		}
+	} else if value.BitLen() > int(width) {
+		return nil, ExceptionNewf(OverflowError, "int too big to convert")
+	}
+	magnitude := new(big.Int).Set(value)
+	if signed && magnitude.Sign() < 0 {
+		// Two's complement: 2**width + value is the unsigned bit pattern.
+		mod := new(big.Int).Lsh(big.NewInt(1), width)
+		magnitude.Add(mod, magnitude)
+	}
+	// (*big.Int).Bytes is big-endian and minimal; right-align it.
+	raw := magnitude.Bytes()
+	if len(raw) > length {
+		return nil, ExceptionNewf(OverflowError, "int too big to convert")
+	}
+	buf := make([]byte, length)
+	copy(buf[length-len(raw):], raw)
+	if byteorder == "little" {
+		for i, j := 0, len(buf)-1; i < j; i, j = i+1, j-1 {
+			buf[i], buf[j] = buf[j], buf[i]
+		}
+	}
+	return Bytes(buf), nil
+}
+
+// intToBytes implements int.to_bytes(length=1, byteorder='big', *,
+// signed=False), the 3.15 signature with the length default of 1. Validation
+// order follows CPython 3.15: the length is converted and checked negative,
+// then byteorder is checked and validated, then signed is tested for truth,
+// and only then is the value's range checked.
+func intToBytes(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	slots, err := bindIntArgs("to_bytes", []string{"length", "byteorder"}, []string{"signed"}, args, kwargs)
+	if err != nil {
+		return nil, err
+	}
+	length := 1
+	if slots[0] != nil {
+		n, err := intToBytesLength(slots[0])
+		if err != nil {
+			return nil, err
+		}
+		length = n
+	}
+	if length < 0 {
+		return nil, ExceptionNewf(ValueError, "length cannot be negative")
+	}
+	byteorder := "big"
+	if slots[1] != nil {
+		order, ok := slots[1].(String)
+		if !ok {
+			return nil, ExceptionNewf(TypeError, "to_bytes() argument 'byteorder' must be str, not %s", slots[1].Type().Name)
+		}
+		byteorder = string(order)
+		if byteorder != "big" && byteorder != "little" {
+			return nil, ExceptionNewf(ValueError, "byteorder must be either 'little' or 'big'")
+		}
+	}
+	signed := false
+	if slots[2] != nil {
+		truth, err := MakeBool(slots[2])
+		if err != nil {
+			return nil, err
+		}
+		signed = truth == True
+	}
+	value, err := intBig("to_bytes", self)
+	if err != nil {
+		return nil, err
+	}
+	return intToBytesValue(value, length, byteorder, signed)
+}
+
+// registerIntMembers installs the 11 phase 7 int members on one integer type.
+// It is called for IntType, BigIntType and BoolType; see the comment above
+// intReceiver for why all three carry the surface.
+func registerIntMembers(t *Type) {
+	t.Dict.Set("as_integer_ratio", MustNewMethod("as_integer_ratio", intAsIntegerRatio, 0,
+		`Return a pair of integers, whose ratio is equal to the original int.
+
+The ratio is in lowest terms and has a positive denominator.
+
+>>> (10).as_integer_ratio()
+(10, 1)
+>>> (-10).as_integer_ratio()
+(-10, 1)
+>>> (0).as_integer_ratio()
+(0, 1)`))
+	t.Dict.Set("bit_count", MustNewMethod("bit_count", intBitCount, 0,
+		`Number of ones in the binary representation of the absolute value of self.
+
+Also known as the population count.
+
+>>> bin(13)
+'0b1101'
+>>> (13).bit_count()
+3`))
+	t.Dict.Set("bit_length", MustNewMethod("bit_length", intBitLength, 0,
+		`Number of bits necessary to represent self in binary.
+
+>>> bin(37)
+'0b100101'
+>>> (37).bit_length()
+6`))
+	t.Dict.Set("conjugate", MustNewMethod("conjugate", intConjugate, 0,
+		`Returns self, the complex conjugate of any int.`))
+	t.Dict.Set("denominator", intConstantProperty("denominator", 1))
+	t.Dict.Set("from_bytes", MustNewMethod("from_bytes", intFromBytes, 0,
+		`Return the integer represented by the given array of bytes.
+
+  bytes
+    Holds the array of bytes to convert.  The argument must either
+    support the buffer protocol or be an iterable object producing
+    bytes.  Bytes and bytearray are examples of built-in objects that
+    support the buffer protocol.
+  byteorder
+    The byte order used to represent the integer.  If byteorder is
+    'big', the most significant byte is at the beginning of the byte
+    array.  If byteorder is 'little', the most significant byte is at
+    the end of the byte array.  To request the native byte order of
+    the host system, use sys.byteorder as the byte order value.
+    Default is to use 'big'.
+  signed
+    Indicates whether two's complement is used to represent the
+    integer.`))
+	t.Dict.Set("imag", intConstantProperty("imag", 0))
+	t.Dict.Set("is_integer", MustNewMethod("is_integer", intIsInteger, 0,
+		`Returns True. Exists for duck type compatibility with float.is_integer.`))
+	t.Dict.Set("numerator", intSelfProperty("numerator"))
+	t.Dict.Set("real", intSelfProperty("real"))
+	t.Dict.Set("to_bytes", MustNewMethod("to_bytes", intToBytes, 0,
+		`Return an array of bytes representing an integer.
+
+  length
+    Length of bytes object to use.  An OverflowError is raised if
+    the integer is not representable with the given number of bytes.
+    Default is length 1.
+  byteorder
+    The byte order used to represent the integer.  If byteorder is
+    'big', the most significant byte is at the beginning of the byte
+    array.  If byteorder is 'little', the most significant byte is at
+    the end of the byte array.  To request the native byte order of
+    the host system, use sys.byteorder as the byte order value.
+    Default is to use 'big'.
+  signed
+    Determines whether two's complement is used to represent the
+    integer.  If signed is False and a negative integer is given,
+    an OverflowError is raised.`))
+}
+
+// init installs the int surface on IntType, BigIntType and BoolType. The type
+// dictionaries exist before Ready, so Dict.Set is safe here.
+func init() {
+	registerIntMembers(IntType)
+	registerIntMembers(BigIntType)
+	registerIntMembers(BoolType)
+}

@@ -242,7 +242,15 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 	// `globals().keys()` raise `TypeError: 'list' object is not callable`.
 	// Found while writing the phase 2 test py/tests/dict_order.py; the dict
 	// attribute model is a later phase item.
-	if I, ok := self.(IGetDict); ok {
+	//
+	// The type object itself (TypeType) is skipped. Its instance dictionary is
+	// also its type dictionary, so the raw read below returned the Property
+	// objects registered for __name__ and __qualname__ instead of invoking
+	// them: `type(int).__name__` printed "<property instance at ...>".
+	// Falling through to the type-dictionary lookup invokes the properties as
+	// it does for every other type object, and type.__doc__ still resolves to
+	// the doc string stored in TypeType.Dict.
+	if I, ok := self.(IGetDict); ok && self != Object(TypeType) {
 		dict := I.GetDict()
 		res, ok = dict.Get(key)
 		if ok {
