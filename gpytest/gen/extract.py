@@ -356,7 +356,7 @@ def route_for(group, case):
 
 
 def process_module(test_dir, name, group, cpython_root, python, workdir,
-                   phases):
+                   phases, recreated=None):
     files = module_files(test_dir, name)
     file_info = []
     all_classes = []
@@ -405,7 +405,8 @@ def process_module(test_dir, name, group, cpython_root, python, workdir,
             case["oracle_outcome"] = hit.get("outcome", "unknown")
             case["oracle_text"] = hit.get("text", "")
         case["route"] = route_for(group, case)
-        case["state"] = "Not started"
+        case["state"] = "Done" if recreated and case.get("id") in recreated \
+            else "Not started"
 
     phase = find_phase(phases, name)
     summary = {"classes": len(all_classes), "cases": len(all_cases)}
@@ -608,11 +609,16 @@ def main():
         selection = [item for item in selection if item[0] in wanted]
 
     index = []
-    with tempfile.TemporaryDirectory(prefix="cpyt-oracle-") as workdir:
+    recreated_path = out_dir / "data" / "recreated.json"
+    recreated = set()
+    if recreated_path.exists():
+        with open(recreated_path, encoding="utf-8") as fh:
+            recreated = set(json.load(fh))
+    with tempfile.TemporaryDirectory(prefix="gpytest-oracle-") as workdir:
         for name, group in selection:
             manifest = process_module(
                 test_dir, name, group, cpython_root, args.python, workdir,
-                phases)
+                phases, recreated)
             with open(out_dir / "data" / (name + ".json"), "w",
                       encoding="utf-8") as fh:
                 json.dump(manifest, fh, indent=1, sort_keys=True)
