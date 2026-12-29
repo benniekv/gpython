@@ -130,7 +130,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 10 | Module object model and ModuleSpec | 1-4 | Not started |
+| 10 | Module object model and ModuleSpec | 1-4 | Done |
 | 11 | Module-level `__getattr__` and `__dir__` (PEP 562) | 10 | Not started |
 | 12 | The import pipeline | 10 | Not started |
 | 13 | Meta path, path finders, loaders and `sys.path` | 12 | Not started |
@@ -536,8 +536,29 @@ the specs' Verification sections.
   3.15.2; a context preserves per-context module state.
 - Spec: `02-module-object-model.md`, sections "The module object" through
   "The frozen module table" and "The module creation sequence".
+- State: done in 099934e (code) and d655a74 (tests). py/spec.go holds the
+  ModuleSpec type with the spec's fields, the derived parent, a CPython-shaped
+  repr and a type named ModuleSpec; py/loader.go the minimal BuiltinImporter,
+  FrozenImporter and SourceFileLoader with the oracle's type names and GetDoc;
+  py/module.go the _init_module_attrs rules, the builtin inittab over the
+  registered ModuleImpl values and the frozen table
+  (RegisterFrozenModule), with importlib registering through the frozen table.
+  The exit probe matches python3.15 for a builtin (sys) and a file module; for
+  importlib it differs because CPython 3.15 ships importlib as a source
+  package and gpython still holds the frozen 3.4 blob - phase 16 replaces it.
+  `make difftest` is 51 files with 44 passing on both and 0 disagreements;
+  two contexts get distinct Module objects and specs.
+- Recorded deviations: the spec table marks __name__/__loader__ always-set
+  and sets __builtins__/__doc__ where CPython 3.15's shipped
+  _init_module_attrs does not (the spec wins, the difference is noted);
+  `cached` stays None until phase 13/51 computes it; `_initializing` exists
+  per the spec table but not in CPython 3.15.3; frozen modules do not get
+  __file__.
+- Found for a later phase: `__main__` from a script now has a source-file
+  spec where CPython sets __main__.__spec__ to None; phase 12 should read the
+  frozen table and inittab directly instead of the ModuleImpl path.
 
-### Phase 11 - Module-level __getattr__ and __dir__ (PEP 562)
+### Phase 11 - Module-level `__getattr__` and `__dir__` (PEP 562)
 
 - Goal: a module attribute miss calls the module's `__getattr__`, and
   `dir(module)` consults `__dir__`.
