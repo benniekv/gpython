@@ -70,104 +70,21 @@ func init() {
 		py.MustNewMethod("sum", builtin_sum, 0, sum_doc),
 		py.MustNewMethod("vars", py.InternalMethodVars, 0, vars_doc),
 	}
-	globals := py.StringDict{
-		"None":     py.None,
-		"Ellipsis": py.Ellipsis,
-		"False":    py.False,
-		"True":     py.True,
-		"bool":     py.BoolType,
+	globals := py.NewStringDictFromItems(py.DictItem{Key: "None", Value: py.None}, py.DictItem{Key: "Ellipsis", Value: py.Ellipsis}, py.DictItem{Key: "False", Value: py.False}, py.DictItem{Key: "True", Value: py.True}, py.DictItem{Key: "bool", Value: py.BoolType}, py.DictItem{
 		// "memoryview":     py.MemoryViewType,
 		// "bytearray":      py.ByteArrayType,
-		"bytes":       py.BytesType,
-		"classmethod": py.ClassMethodType,
-		"complex":     py.ComplexType,
-		"dict":        py.StringDictType, // FIXME
-		"enumerate":   py.EnumerateType,
-		"filter":      py.FilterType,
-		"float":       py.FloatType,
-		"frozenset":   py.FrozenSetType,
+		Key: "bytes", Value: py.BytesType}, py.DictItem{Key: "classmethod", Value: py.ClassMethodType}, py.DictItem{Key: "complex", Value: py.ComplexType}, py.DictItem{Key: "dict", Value: py.StringDictType}, py.DictItem{ // FIXME
+		Key: "enumerate", Value: py.EnumerateType}, py.DictItem{Key: "filter", Value: py.FilterType}, py.DictItem{Key: "float", Value: py.FloatType}, py.DictItem{Key: "frozenset", Value: py.FrozenSetType}, py.DictItem{
 		// "property":       py.PropertyType,
-		"int":    py.IntType, // FIXME LongType?
-		"list":   py.ListType,
-		"map":    py.MapType,
-		"object": py.ObjectType,
-		"range":  py.RangeType,
+		Key: "int", Value: py.IntType}, py.DictItem{ // FIXME LongType?
+		Key: "list", Value: py.ListType}, py.DictItem{Key: "map", Value: py.MapType}, py.DictItem{Key: "object", Value: py.ObjectType}, py.DictItem{Key: "range", Value: py.RangeType}, py.DictItem{
 		// "reversed":       py.ReversedType,
-		"set":          py.SetType,
-		"slice":        py.SliceType,
-		"staticmethod": py.StaticMethodType,
-		"str":          py.StringType,
+		Key: "set", Value: py.SetType}, py.DictItem{Key: "slice", Value: py.SliceType}, py.DictItem{Key: "staticmethod", Value: py.StaticMethodType}, py.DictItem{Key: "str", Value: py.StringType}, py.DictItem{
 		// "super":          py.SuperType,
-		"tuple": py.TupleType,
-		"type":  py.TypeType,
-		"zip":   py.ZipType,
+		Key: "tuple", Value: py.TupleType}, py.DictItem{Key: "type", Value: py.TypeType}, py.DictItem{Key: "zip", Value: py.ZipType}, py.DictItem{
 
 		// Exceptions
-		"ArithmeticError":           py.ArithmeticError,
-		"AssertionError":            py.AssertionError,
-		"AttributeError":            py.AttributeError,
-		"BaseException":             py.BaseException,
-		"BlockingIOError":           py.BlockingIOError,
-		"BrokenPipeError":           py.BrokenPipeError,
-		"BufferError":               py.BufferError,
-		"BytesWarning":              py.BytesWarning,
-		"ChildProcessError":         py.ChildProcessError,
-		"ConnectionAbortedError":    py.ConnectionAbortedError,
-		"ConnectionError":           py.ConnectionError,
-		"ConnectionRefusedError":    py.ConnectionRefusedError,
-		"ConnectionResetError":      py.ConnectionResetError,
-		"DeprecationWarning":        py.DeprecationWarning,
-		"EOFError":                  py.EOFError,
-		"EnvironmentError":          py.OSError,
-		"Exception":                 py.ExceptionType,
-		"FileExistsError":           py.FileExistsError,
-		"FileNotFoundError":         py.FileNotFoundError,
-		"FloatingPointError":        py.FloatingPointError,
-		"FutureWarning":             py.FutureWarning,
-		"GeneratorExit":             py.GeneratorExit,
-		"IOError":                   py.OSError,
-		"ImportError":               py.ImportError,
-		"ImportWarning":             py.ImportWarning,
-		"IndentationError":          py.IndentationError,
-		"IndexError":                py.IndexError,
-		"InterruptedError":          py.InterruptedError,
-		"IsADirectoryError":         py.IsADirectoryError,
-		"KeyError":                  py.KeyError,
-		"KeyboardInterrupt":         py.KeyboardInterrupt,
-		"LookupError":               py.LookupError,
-		"MemoryError":               py.MemoryError,
-		"NameError":                 py.NameError,
-		"NotADirectoryError":        py.NotADirectoryError,
-		"NotImplemented":            py.NotImplemented,
-		"NotImplementedError":       py.NotImplementedError,
-		"OSError":                   py.OSError,
-		"OverflowError":             py.OverflowError,
-		"PendingDeprecationWarning": py.PendingDeprecationWarning,
-		"PermissionError":           py.PermissionError,
-		"ProcessLookupError":        py.ProcessLookupError,
-		"ReferenceError":            py.ReferenceError,
-		"ResourceWarning":           py.ResourceWarning,
-		"RuntimeError":              py.RuntimeError,
-		"RuntimeWarning":            py.RuntimeWarning,
-		"StopIteration":             py.StopIteration,
-		"SyntaxError":               py.SyntaxError,
-		"SyntaxWarning":             py.SyntaxWarning,
-		"SystemError":               py.SystemError,
-		"SystemExit":                py.SystemExit,
-		"TabError":                  py.TabError,
-		"TimeoutError":              py.TimeoutError,
-		"TypeError":                 py.TypeError,
-		"UnboundLocalError":         py.UnboundLocalError,
-		"UnicodeDecodeError":        py.UnicodeDecodeError,
-		"UnicodeEncodeError":        py.UnicodeEncodeError,
-		"UnicodeError":              py.UnicodeError,
-		"UnicodeTranslateError":     py.UnicodeTranslateError,
-		"UnicodeWarning":            py.UnicodeWarning,
-		"UserWarning":               py.UserWarning,
-		"ValueError":                py.ValueError,
-		"Warning":                   py.Warning,
-		"ZeroDivisionError":         py.ZeroDivisionError,
-	}
+		Key: "ArithmeticError", Value: py.ArithmeticError}, py.DictItem{Key: "AssertionError", Value: py.AssertionError}, py.DictItem{Key: "AttributeError", Value: py.AttributeError}, py.DictItem{Key: "BaseException", Value: py.BaseException}, py.DictItem{Key: "BlockingIOError", Value: py.BlockingIOError}, py.DictItem{Key: "BrokenPipeError", Value: py.BrokenPipeError}, py.DictItem{Key: "BufferError", Value: py.BufferError}, py.DictItem{Key: "BytesWarning", Value: py.BytesWarning}, py.DictItem{Key: "ChildProcessError", Value: py.ChildProcessError}, py.DictItem{Key: "ConnectionAbortedError", Value: py.ConnectionAbortedError}, py.DictItem{Key: "ConnectionError", Value: py.ConnectionError}, py.DictItem{Key: "ConnectionRefusedError", Value: py.ConnectionRefusedError}, py.DictItem{Key: "ConnectionResetError", Value: py.ConnectionResetError}, py.DictItem{Key: "DeprecationWarning", Value: py.DeprecationWarning}, py.DictItem{Key: "EOFError", Value: py.EOFError}, py.DictItem{Key: "EnvironmentError", Value: py.OSError}, py.DictItem{Key: "Exception", Value: py.ExceptionType}, py.DictItem{Key: "FileExistsError", Value: py.FileExistsError}, py.DictItem{Key: "FileNotFoundError", Value: py.FileNotFoundError}, py.DictItem{Key: "FloatingPointError", Value: py.FloatingPointError}, py.DictItem{Key: "FutureWarning", Value: py.FutureWarning}, py.DictItem{Key: "GeneratorExit", Value: py.GeneratorExit}, py.DictItem{Key: "IOError", Value: py.OSError}, py.DictItem{Key: "ImportError", Value: py.ImportError}, py.DictItem{Key: "ImportWarning", Value: py.ImportWarning}, py.DictItem{Key: "IndentationError", Value: py.IndentationError}, py.DictItem{Key: "IndexError", Value: py.IndexError}, py.DictItem{Key: "InterruptedError", Value: py.InterruptedError}, py.DictItem{Key: "IsADirectoryError", Value: py.IsADirectoryError}, py.DictItem{Key: "KeyError", Value: py.KeyError}, py.DictItem{Key: "KeyboardInterrupt", Value: py.KeyboardInterrupt}, py.DictItem{Key: "LookupError", Value: py.LookupError}, py.DictItem{Key: "MemoryError", Value: py.MemoryError}, py.DictItem{Key: "NameError", Value: py.NameError}, py.DictItem{Key: "NotADirectoryError", Value: py.NotADirectoryError}, py.DictItem{Key: "NotImplemented", Value: py.NotImplemented}, py.DictItem{Key: "NotImplementedError", Value: py.NotImplementedError}, py.DictItem{Key: "OSError", Value: py.OSError}, py.DictItem{Key: "OverflowError", Value: py.OverflowError}, py.DictItem{Key: "PendingDeprecationWarning", Value: py.PendingDeprecationWarning}, py.DictItem{Key: "PermissionError", Value: py.PermissionError}, py.DictItem{Key: "ProcessLookupError", Value: py.ProcessLookupError}, py.DictItem{Key: "ReferenceError", Value: py.ReferenceError}, py.DictItem{Key: "ResourceWarning", Value: py.ResourceWarning}, py.DictItem{Key: "RuntimeError", Value: py.RuntimeError}, py.DictItem{Key: "RuntimeWarning", Value: py.RuntimeWarning}, py.DictItem{Key: "StopIteration", Value: py.StopIteration}, py.DictItem{Key: "SyntaxError", Value: py.SyntaxError}, py.DictItem{Key: "SyntaxWarning", Value: py.SyntaxWarning}, py.DictItem{Key: "SystemError", Value: py.SystemError}, py.DictItem{Key: "SystemExit", Value: py.SystemExit}, py.DictItem{Key: "TabError", Value: py.TabError}, py.DictItem{Key: "TimeoutError", Value: py.TimeoutError}, py.DictItem{Key: "TypeError", Value: py.TypeError}, py.DictItem{Key: "UnboundLocalError", Value: py.UnboundLocalError}, py.DictItem{Key: "UnicodeDecodeError", Value: py.UnicodeDecodeError}, py.DictItem{Key: "UnicodeEncodeError", Value: py.UnicodeEncodeError}, py.DictItem{Key: "UnicodeError", Value: py.UnicodeError}, py.DictItem{Key: "UnicodeTranslateError", Value: py.UnicodeTranslateError}, py.DictItem{Key: "UnicodeWarning", Value: py.UnicodeWarning}, py.DictItem{Key: "UserWarning", Value: py.UserWarning}, py.DictItem{Key: "ValueError", Value: py.ValueError}, py.DictItem{Key: "Warning", Value: py.Warning}, py.DictItem{Key: "ZeroDivisionError", Value: py.ZeroDivisionError})
 
 	py.RegisterModule(&py.ModuleImpl{
 		Info: py.ModuleInfo{
@@ -199,7 +116,7 @@ func builtin_print(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obje
 	if err != nil {
 		return nil, err
 	}
-	stdout := sysModule.Globals["stdout"]
+	stdout, _ := sysModule.Globals.Get("stdout")
 	kwlist := []string{"sep", "end", "file", "flush"}
 	err = py.ParseTupleAndKeywords(nil, kwargs, "|ssOO:print", kwlist, &sepObj, &endObj, &stdout, &flush)
 	if err != nil {
@@ -219,20 +136,20 @@ func builtin_print(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obje
 			return nil, err
 		}
 
-		_, err = py.Call(write, py.Tuple{v}, nil)
+		_, err = py.Call(write, py.Tuple{v}, py.StringDict{})
 		if err != nil {
 			return nil, err
 		}
 
 		if i != len(args)-1 {
-			_, err = py.Call(write, py.Tuple{sep}, nil)
+			_, err = py.Call(write, py.Tuple{sep}, py.StringDict{})
 			if err != nil {
 				return nil, err
 			}
 		}
 	}
 
-	_, err = py.Call(write, py.Tuple{end}, nil)
+	_, err = py.Call(write, py.Tuple{end}, py.StringDict{})
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +157,7 @@ func builtin_print(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obje
 	if shouldFlush, _ := py.MakeBool(flush); shouldFlush == py.True {
 		fflush, err := py.GetAttrString(stdout, "flush")
 		if err == nil {
-			return py.Call(fflush, nil, nil)
+			return py.Call(fflush, nil, py.StringDict{})
 		}
 	}
 
@@ -264,7 +181,7 @@ equivalent to (x**y) % z, but may be more efficient (e.g. for ints).`
 func builtin_pow(self py.Object, args py.Tuple) (py.Object, error) {
 	var v, w, z py.Object
 	z = py.None
-	err := py.UnpackTuple(args, nil, "pow", 2, 3, &v, &w, &z)
+	err := py.UnpackTuple(args, py.StringDict{}, "pow", 2, 3, &v, &w, &z)
 	if err != nil {
 		return nil, err
 	}
@@ -390,7 +307,7 @@ func builtin_round(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obje
 	ndigits = py.Int(0)
 	// var kwlist = []string{"number", "ndigits"}
 	// FIXME py.ParseTupleAndKeywords(args, kwargs, "O|O:round", kwlist, &number, &ndigits)
-	err := py.UnpackTuple(args, nil, "round", 1, 2, &number, &ndigits)
+	err := py.UnpackTuple(args, py.StringDict{}, "round", 1, 2, &number, &ndigits)
 	if err != nil {
 		return nil, err
 	}
@@ -431,11 +348,11 @@ func builtin___build_class__(self py.Object, args py.Tuple, kwargs py.StringDict
 	}
 	bases := args[2:]
 
-	if kwargs != nil {
-		mkw = kwargs.Copy()      // Don't modify kwds passed in!
-		meta := mkw["metaclass"] // _PyDict_GetItemId(mkw, &PyId_metaclass)
+	if !kwargs.IsZero() {
+		mkw = kwargs.Copy()             // Don't modify kwds passed in!
+		meta, _ := mkw.Get("metaclass") // _PyDict_GetItemId(mkw, &PyId_metaclass)
 		if meta != nil {
-			delete(mkw, "metaclass")
+			mkw.Delete("metaclass")
 			// metaclass is explicitly given, check if it's indeed a class
 			_, isclass = meta.(*py.Type)
 		}
@@ -464,7 +381,7 @@ func builtin___build_class__(self py.Object, args py.Tuple, kwargs py.StringDict
 	}
 	// else: meta is not a class, so we cannot do the metaclass
 	// calculation, so we will use the explicitly given object as it is
-	prep = meta.Type().Dict["___prepare__"] // FIXME should be using _PyObject_GetAttr
+	prep, _ = meta.Type().Dict.Get("___prepare__") // FIXME should be using _PyObject_GetAttr
 	if prep == nil {
 		ns = py.NewStringDict()
 	} else {
@@ -487,7 +404,7 @@ func builtin___build_class__(self py.Object, args py.Tuple, kwargs py.StringDict
 	// called through CallInLocals with the namespace as both the frame
 	// locals and the single argument.
 	if fn.Code.Argcount == 1 && len(fn.Code.Varnames) > 0 && fn.Code.Varnames[0] == "__locals__" {
-		cell, err = fn.CallInLocals(ns, py.Tuple{py.Object(ns)}, nil)
+		cell, err = fn.CallInLocals(ns, py.Tuple{py.Object(ns)}, py.StringDict{})
 	} else {
 		cell, err = fn.Context.RunCode(fn.Code, fn.Globals, ns, fn.Closure)
 	}
@@ -520,7 +437,7 @@ is exhausted, it is returned instead of raising StopIteration.`
 func builtin_next(self py.Object, args py.Tuple) (res py.Object, err error) {
 	var it, def py.Object
 
-	err = py.UnpackTuple(args, nil, "next", 1, 2, &it, &def)
+	err = py.UnpackTuple(args, py.StringDict{}, "next", 1, 2, &it, &def)
 	if err != nil {
 		return nil, err
 	}
@@ -705,7 +622,7 @@ func builtin_getattr(self py.Object, args py.Tuple) (py.Object, error) {
 	var v, result, dflt py.Object
 	var name py.Object
 
-	err := py.UnpackTuple(args, nil, "getattr", 2, 3, &v, &name, &dflt)
+	err := py.UnpackTuple(args, py.StringDict{}, "getattr", 2, 3, &v, &name, &dflt)
 	if err != nil {
 		return nil, err
 	}
@@ -728,7 +645,7 @@ Return whether the object has an attribute with the given name.
 func builtin_hasattr(self py.Object, args py.Tuple) (py.Object, error) {
 	var v py.Object
 	var name py.Object
-	err := py.UnpackTuple(args, nil, "hasattr", 2, 2, &v, &name)
+	err := py.UnpackTuple(args, py.StringDict{}, "hasattr", 2, 2, &v, &name)
 	if err != nil {
 		return nil, err
 	}
@@ -746,7 +663,7 @@ func builtin_setattr(self py.Object, args py.Tuple) (py.Object, error) {
 	var name py.Object
 	var value py.Object
 
-	err := py.UnpackTuple(args, nil, "setattr", 3, 3, &v, &name, &value)
+	err := py.UnpackTuple(args, py.StringDict{}, "setattr", 3, 3, &v, &name, &value)
 	if err != nil {
 		return nil, err
 	}
@@ -776,7 +693,7 @@ func builtin_delattr(self py.Object, args py.Tuple) (py.Object, error) {
 	var v py.Object
 	var name py.Object
 
-	err := py.UnpackTuple(args, nil, "delattr", 2, 2, &v, &name)
+	err := py.UnpackTuple(args, py.StringDict{}, "delattr", 2, 2, &v, &name)
 	if err != nil {
 		return nil, err
 	}
@@ -888,7 +805,7 @@ Return the tuple ((x-x%y)/y, x%y).  Invariant: div*y + mod == x.`
 
 func builtin_divmod(self py.Object, args py.Tuple) (py.Object, error) {
 	var x, y py.Object
-	err := py.UnpackTuple(args, nil, "divmod", 2, 2, &x, &y)
+	err := py.UnpackTuple(args, py.StringDict{}, "divmod", 2, 2, &x, &y)
 	if err != nil {
 		return nil, err
 	}
@@ -1010,7 +927,7 @@ func isinstance(obj py.Object, classOrTuple py.Object) (py.Bool, error) {
 func builtin_isinstance(self py.Object, args py.Tuple) (py.Object, error) {
 	var obj py.Object
 	var classOrTuple py.Object
-	err := py.UnpackTuple(args, nil, "isinstance", 2, 2, &obj, &classOrTuple)
+	err := py.UnpackTuple(args, py.StringDict{}, "isinstance", 2, 2, &obj, &classOrTuple)
 	if err != nil {
 		return nil, err
 	}
@@ -1108,7 +1025,7 @@ func min_max(args py.Tuple, kwargs py.StringDict, name string) (py.Object, error
 	if positional > 1 {
 		values = args
 	} else {
-		err := py.UnpackTuple(args, nil, name, 1, 1, &values)
+		err := py.UnpackTuple(args, py.StringDict{}, name, 1, 1, &values)
 		if err != nil {
 			return nil, err
 		}
@@ -1130,7 +1047,7 @@ func min_max(args py.Tuple, kwargs py.StringDict, name string) (py.Object, error
 	if defaultValue != nil {
 		maxItem = defaultValue
 		if keyFunc != nil {
-			maxVal, err = py.Call(kf, py.Tuple{defaultValue}, nil)
+			maxVal, err = py.Call(kf, py.Tuple{defaultValue}, py.StringDict{})
 			if err != nil {
 				return nil, err
 			}
@@ -1153,7 +1070,7 @@ func min_max(args py.Tuple, kwargs py.StringDict, name string) (py.Object, error
 		}
 		if maxVal == nil {
 			if keyFunc != nil {
-				maxVal, err = py.Call(kf, py.Tuple{item}, nil)
+				maxVal, err = py.Call(kf, py.Tuple{item}, py.StringDict{})
 				if err != nil {
 					return nil, err
 				}
@@ -1164,7 +1081,7 @@ func min_max(args py.Tuple, kwargs py.StringDict, name string) (py.Object, error
 		} else {
 			var compareVal py.Object
 			if keyFunc != nil {
-				compareVal, err = py.Call(kf, py.Tuple{item}, nil)
+				compareVal, err = py.Call(kf, py.Tuple{item}, py.StringDict{})
 				if err != nil {
 					return nil, err
 				}
@@ -1221,7 +1138,7 @@ If the user hits EOF (*nix: Ctrl-D, Windows: Ctrl-Z+Return), raise EOFError.`
 func builtin_input(self py.Object, args py.Tuple) (py.Object, error) {
 	var prompt py.Object = py.None
 
-	err := py.UnpackTuple(args, nil, "input", 0, 1, &prompt)
+	err := py.UnpackTuple(args, py.StringDict{}, "input", 0, 1, &prompt)
 	if err != nil {
 		return nil, err
 	}
@@ -1251,22 +1168,22 @@ func builtin_input(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, err
 	}
 
-	stdin := sysModule.Globals["stdin"]
-	stdout := sysModule.Globals["stdout"]
+	stdin, _ := sysModule.Globals.Get("stdin")
+	stdout, _ := sysModule.Globals.Get("stdout")
 
 	if prompt != py.None {
 		write, err := py.GetAttrString(stdout, "write")
 		if err != nil {
 			return nil, err
 		}
-		_, err = py.Call(write, py.Tuple{prompt}, nil)
+		_, err = py.Call(write, py.Tuple{prompt}, py.StringDict{})
 		if err != nil {
 			return nil, err
 		}
 
 		flush, err := py.GetAttrString(stdout, "flush")
 		if err == nil {
-			py.Call(flush, nil, nil)
+			py.Call(flush, nil, py.StringDict{})
 		}
 	}
 
@@ -1274,7 +1191,7 @@ func builtin_input(self py.Object, args py.Tuple) (py.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := py.Call(readline, nil, nil)
+	result, err := py.Call(readline, nil, py.StringDict{})
 	if err != nil {
 		return nil, err
 	}
@@ -1307,11 +1224,11 @@ func builtin_quit(self py.Object, args py.Tuple) (py.Object, error) {
 
 func builtinExit(name string, args py.Tuple) (py.Object, error) {
 	var exitCode py.Object
-	err := py.UnpackTuple(args, nil, name, 0, 1, &exitCode)
+	err := py.UnpackTuple(args, py.StringDict{}, name, 0, 1, &exitCode)
 	if err != nil {
 		return nil, err
 	}
-	exc, err := py.ExceptionNew(py.SystemExit, args, nil)
+	exc, err := py.ExceptionNew(py.SystemExit, args, py.StringDict{})
 	if err != nil {
 		return nil, err
 	}
@@ -1343,7 +1260,7 @@ reject non-numeric types.
 func builtin_sum(self py.Object, args py.Tuple) (py.Object, error) {
 	var seq py.Object
 	var start py.Object
-	err := py.UnpackTuple(args, nil, "sum", 1, 2, &seq, &start)
+	err := py.UnpackTuple(args, py.StringDict{}, "sum", 1, 2, &seq, &start)
 	if err != nil {
 		return nil, err
 	}
@@ -1389,7 +1306,7 @@ reverse flag can be set to request the result in descending order.`
 func builtin_sorted(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
 	const funcName = "sorted"
 	var iterable py.Object
-	err := py.UnpackTuple(args, nil, funcName, 1, 1, &iterable)
+	err := py.UnpackTuple(args, py.StringDict{}, funcName, 1, 1, &iterable)
 	if err != nil {
 		return nil, err
 	}

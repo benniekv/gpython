@@ -286,7 +286,7 @@ var (
 )
 
 func init() {
-	BytesType.Dict["replace"] = MustNewMethod("replace", func(self Object, args Tuple) (Object, error) {
+	BytesType.Dict.Set("replace", MustNewMethod("replace", func(self Object, args Tuple) (Object, error) {
 		return self.(Bytes).Replace(args)
 	}, 0, `replace(self, old, new, count=-1) -> return a copy with all occurrences of substring old replaced by new.
 
@@ -295,6 +295,6 @@ func init() {
     -1 (the default value) means replace all occurrences.
 
 If the optional argument count is given, only the first count occurrences are
-replaced.`)
+replaced.`))
 
 }

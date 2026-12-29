@@ -63,20 +63,7 @@ func init() {
 		py.MustNewMethod("system", system, 0, "Run shell commands, prints stdout directly to default"),
 		py.MustNewMethod("unsetenv", unsetenv, 0, "Unset (delete) the environment variable named key."),
 	}
-	globals := py.StringDict{
-		"error":   py.OSError,
-		"environ": getEnvVariables(),
-		"sep":     osSep,
-		"name":    osName,
-		"curdir":  py.String("."),
-		"pardir":  py.String(".."),
-		"extsep":  py.String("."),
-		"altsep":  osAltsep,
-		"pathsep": osPathsep,
-		"linesep": osLinesep,
-		"defpath": osDefpath,
-		"devnull": osDevnull,
-	}
+	globals := py.NewStringDictFromItems(py.DictItem{Key: "error", Value: py.OSError}, py.DictItem{Key: "environ", Value: getEnvVariables()}, py.DictItem{Key: "sep", Value: osSep}, py.DictItem{Key: "name", Value: osName}, py.DictItem{Key: "curdir", Value: py.String(".")}, py.DictItem{Key: "pardir", Value: py.String("..")}, py.DictItem{Key: "extsep", Value: py.String(".")}, py.DictItem{Key: "altsep", Value: osAltsep}, py.DictItem{Key: "pathsep", Value: osPathsep}, py.DictItem{Key: "linesep", Value: osLinesep}, py.DictItem{Key: "defpath", Value: osDefpath}, py.DictItem{Key: "devnull", Value: osDevnull})
 
 	py.RegisterModule(&py.ModuleImpl{
 		Info: py.ModuleInfo{

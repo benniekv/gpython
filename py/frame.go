@@ -110,13 +110,13 @@ func NewFrame(ctx Context, globals, locals StringDict, code *Code, closure Tuple
 func (f *Frame) LookupGlobal(name string) (obj Object, ok bool) {
 	// Lookup in globals
 	// fmt.Printf("globals = %v\n", f.Globals)
-	if obj, ok = f.Globals[name]; ok {
+	if obj, ok = f.Globals.Get(name); ok {
 		return
 	}
 
 	// Lookup in builtins
 	// fmt.Printf("builtins = %v\n", Builtins.Globals)
-	if obj, ok = f.Builtins[name]; ok {
+	if obj, ok = f.Builtins.Get(name); ok {
 		return
 	}
 
@@ -131,7 +131,7 @@ func (f *Frame) LookupGlobal(name string) (obj Object, ok bool) {
 func (f *Frame) Lookup(name string) (obj Object, ok bool) {
 	// Lookup in locals
 	// fmt.Printf("locals = %v\n", f.Locals)
-	if obj, ok = f.Locals[name]; ok {
+	if obj, ok = f.Locals.Get(name); ok {
 		return
 	}
 
@@ -183,9 +183,9 @@ func map_to_dict(mapping []string, nmap int, dict StringDict, values []Object, d
 			value = cell.Get()
 		}
 		if value == nil {
-			delete(dict, key)
+			dict.Delete(key)
 		} else {
-			dict[key] = value
+			dict.Set(key, value)
 		}
 	}
 }
@@ -214,7 +214,7 @@ Copy values from the "locals" dict into the fast locals.
 func dict_to_map(mapping []string, nmap int, dict StringDict, values []Object, deref bool, clear bool) {
 	for j := nmap - 1; j >= 0; j-- {
 		key := mapping[j]
-		value := dict[key]
+		value, _ := dict.Get(key)
 		/* We only care about nils if clear is true. */
 		if value == nil {
 			if !clear {
@@ -238,7 +238,7 @@ func dict_to_map(mapping []string, nmap int, dict StringDict, values []Object, d
 // Merge fast locals into frame Locals
 func (f *Frame) FastToLocals() {
 	locals := f.Locals
-	if locals == nil {
+	if locals.data == nil {
 		locals = NewStringDict()
 		f.Locals = locals
 	}
@@ -276,7 +276,7 @@ func (f *Frame) LocalsToFast(clear bool) {
 	locals := f.Locals
 	co := f.Code
 	mapping := co.Varnames
-	if locals == nil {
+	if locals.data == nil {
 		return
 	}
 	fast := f.Localsplus

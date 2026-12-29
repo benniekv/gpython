@@ -19,16 +19,16 @@ type List struct {
 
 func init() {
 	// FIXME: all methods should be callable using list.method([], *args, **kwargs) or [].method(*args, **kwargs)
-	ListType.Dict["append"] = MustNewMethod("append", func(self Object, args Tuple) (Object, error) {
+	ListType.Dict.Set("append", MustNewMethod("append", func(self Object, args Tuple) (Object, error) {
 		listSelf := self.(*List)
 		if len(args) != 1 {
 			return nil, ExceptionNewf(TypeError, "append() takes exactly one argument (%d given)", len(args))
 		}
 		listSelf.Items = append(listSelf.Items, args[0])
 		return NoneType{}, nil
-	}, 0, "append(item)")
+	}, 0, "append(item)"))
 
-	ListType.Dict["extend"] = MustNewMethod("extend", func(self Object, args Tuple) (Object, error) {
+	ListType.Dict.Set("extend", MustNewMethod("extend", func(self Object, args Tuple) (Object, error) {
 		listSelf := self.(*List)
 		if len(args) != 1 {
 			return nil, ExceptionNewf(TypeError, "append() takes exactly one argument (%d given)", len(args))
@@ -37,15 +37,15 @@ func init() {
 			listSelf.Items = append(listSelf.Items, oList.Items...)
 		}
 		return NoneType{}, nil
-	}, 0, "extend([item])")
+	}, 0, "extend([item])"))
 
-	ListType.Dict["sort"] = MustNewMethod("sort", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	ListType.Dict.Set("sort", MustNewMethod("sort", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
 		const funcName = "sort"
 		l, isList := self.(*List)
 		if !isList {
 			// method called using `list.sort([], **kwargs)`
 			var o Object
-			err := UnpackTuple(args, nil, funcName, 1, 1, &o)
+			err := UnpackTuple(args, StringDict{}, funcName, 1, 1, &o)
 			if err != nil {
 				return nil, err
 			}
@@ -56,7 +56,7 @@ func init() {
 			}
 		} else {
 			// method called using `[].sort(**kargs)`
-			err := UnpackTuple(args, nil, funcName, 0, 0)
+			err := UnpackTuple(args, StringDict{}, funcName, 0, 0)
 			if err != nil {
 				return nil, err
 			}
@@ -66,7 +66,7 @@ func init() {
 			return nil, err
 		}
 		return NoneType{}, nil
-	}, 0, "sort(key=None, reverse=False)")
+	}, 0, "sort(key=None, reverse=False)"))
 
 }
 
@@ -443,14 +443,14 @@ func (s ptrSortable) Less(i, j int) bool {
 	}
 
 	if s.s.keyFunc != None {
-		itemI, err = Call(s.s.keyFunc, Tuple{itemI}, nil)
+		itemI, err = Call(s.s.keyFunc, Tuple{itemI}, StringDict{})
 		if err != nil {
 			if s.s.firstErr == nil {
 				s.s.firstErr = err
 			}
 			return false
 		}
-		itemJ, err = Call(s.s.keyFunc, Tuple{itemJ}, nil)
+		itemJ, err = Call(s.s.keyFunc, Tuple{itemJ}, StringDict{})
 		if err != nil {
 			if s.s.firstErr == nil {
 				s.s.firstErr = err

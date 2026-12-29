@@ -128,12 +128,12 @@ exit status will be one (i.e., failure).`
 
 func sys_exit(self py.Object, args py.Tuple) (py.Object, error) {
 	var exit_code py.Object
-	err := py.UnpackTuple(args, nil, "exit", 0, 1, &exit_code)
+	err := py.UnpackTuple(args, py.StringDict{}, "exit", 0, 1, &exit_code)
 	if err != nil {
 		return nil, err
 	}
 	// Raise SystemExit so callers may catch it or clean up.
-	exc, err := py.ExceptionNew(py.SystemExit, args, nil)
+	exc, err := py.ExceptionNew(py.SystemExit, args, py.StringDict{})
 	if err != nil {
 		return nil, err
 	}
@@ -674,140 +674,130 @@ func init() {
 		}
 	}
 
-	globals := py.StringDict{
-		"path":       py.NewList(),
-		"argv":       py.NewListFromStrings(os.Args[1:]),
-		"stdin":      stdin,
-		"stdout":     stdout,
-		"stderr":     stderr,
-		"__stdin__":  stdin,
-		"__stdout__": stdout,
-		"__stderr__": stderr,
-		"executable": py.String(executable),
+	globals := py.NewStringDictFromItems(py.DictItem{Key: "path", Value: py.NewList()}, py.DictItem{Key: "argv", Value: py.NewListFromStrings(os.Args[1:])}, py.DictItem{Key: "stdin", Value: stdin}, py.DictItem{Key: "stdout", Value: stdout}, py.DictItem{Key: "stderr", Value: stderr}, py.DictItem{Key: "__stdin__", Value: stdin}, py.DictItem{Key: "__stdout__", Value: stdout}, py.DictItem{Key: "__stderr__", Value: stderr}, py.DictItem{Key: "executable", Value: py.String(executable)})
 
-		//"version": py.Int(MARSHAL_VERSION),
-		//     /* stdin/stdout/stderr are now set by pythonrun.c */
+	//"version": py.Int(MARSHAL_VERSION),
+	//     /* stdin/stdout/stderr are now set by pythonrun.c */
 
-		//     PyDict_SetItemString(sysdict, "__displayhook__",
-		//                          PyDict_GetItemString(sysdict, "displayhook"));
-		//     PyDict_SetItemString(sysdict, "__excepthook__",
-		//                          PyDict_GetItemString(sysdict, "excepthook"));
-		//     SET_SYS_FROM_STRING("version",
-		//                         PyUnicode_FromString(Py_GetVersion()));
-		//     SET_SYS_FROM_STRING("hexversion",
-		//                         PyLong_FromLong(PY_VERSION_HEX));
-		//     SET_SYS_FROM_STRING("_mercurial",
-		//                         Py_BuildValue("(szz)", "CPython", _Py_hgidentifier(),
-		//                                       _Py_hgversion()));
-		//     SET_SYS_FROM_STRING("dont_write_bytecode",
-		//                         PyBool_FromLong(Py_DontWriteBytecodeFlag));
-		//     SET_SYS_FROM_STRING("api_version",
-		//                         PyLong_FromLong(PYTHON_API_VERSION));
-		//     SET_SYS_FROM_STRING("copyright",
-		//                         PyUnicode_FromString(Py_GetCopyright()));
-		//     SET_SYS_FROM_STRING("platform",
-		//                         PyUnicode_FromString(Py_GetPlatform()));
-		//     SET_SYS_FROM_STRING("executable",
-		//                         PyUnicode_FromWideChar(
-		//                             Py_GetProgramFullPath(), -1));
-		//     SET_SYS_FROM_STRING("prefix",
-		//                         PyUnicode_FromWideChar(Py_GetPrefix(), -1));
-		//     SET_SYS_FROM_STRING("exec_prefix",
-		//                         PyUnicode_FromWideChar(Py_GetExecPrefix(), -1));
-		//     SET_SYS_FROM_STRING("base_prefix",
-		//                         PyUnicode_FromWideChar(Py_GetPrefix(), -1));
-		//     SET_SYS_FROM_STRING("base_exec_prefix",
-		//                         PyUnicode_FromWideChar(Py_GetExecPrefix(), -1));
-		//     SET_SYS_FROM_STRING("maxsize",
-		//                         PyLong_FromSsize_t(PY_SSIZE_T_MAX));
-		//     SET_SYS_FROM_STRING("float_info",
-		//                         PyFloat_GetInfo());
-		//     SET_SYS_FROM_STRING("int_info",
-		//                         PyLong_GetInfo());
-		//     /* initialize hash_info */
-		//     if (Hash_InfoType.tp_name == 0) {
-		//         PyStructSequence_InitType(&Hash_InfoType, &hash_info_desc);
-		//     }
-		//     SET_SYS_FROM_STRING("hash_info",
-		//                         get_hash_info());
-		//     SET_SYS_FROM_STRING("maxunicode",
-		//                         PyLong_FromLong(0x10FFFF));
-		//     SET_SYS_FROM_STRING("builtin_module_names",
-		//                         list_builtin_module_names());
-		//     {
-		//         /* Assumes that longs are at least 2 bytes long.
-		//            Should be safe! */
-		//         unsigned long number = 1;
-		//         char *value;
+	//     PyDict_SetItemString(sysdict, "__displayhook__",
+	//                          PyDict_GetItemString(sysdict, "displayhook"));
+	//     PyDict_SetItemString(sysdict, "__excepthook__",
+	//                          PyDict_GetItemString(sysdict, "excepthook"));
+	//     SET_SYS_FROM_STRING("version",
+	//                         PyUnicode_FromString(Py_GetVersion()));
+	//     SET_SYS_FROM_STRING("hexversion",
+	//                         PyLong_FromLong(PY_VERSION_HEX));
+	//     SET_SYS_FROM_STRING("_mercurial",
+	//                         Py_BuildValue("(szz)", "CPython", _Py_hgidentifier(),
+	//                                       _Py_hgversion()));
+	//     SET_SYS_FROM_STRING("dont_write_bytecode",
+	//                         PyBool_FromLong(Py_DontWriteBytecodeFlag));
+	//     SET_SYS_FROM_STRING("api_version",
+	//                         PyLong_FromLong(PYTHON_API_VERSION));
+	//     SET_SYS_FROM_STRING("copyright",
+	//                         PyUnicode_FromString(Py_GetCopyright()));
+	//     SET_SYS_FROM_STRING("platform",
+	//                         PyUnicode_FromString(Py_GetPlatform()));
+	//     SET_SYS_FROM_STRING("executable",
+	//                         PyUnicode_FromWideChar(
+	//                             Py_GetProgramFullPath(), -1));
+	//     SET_SYS_FROM_STRING("prefix",
+	//                         PyUnicode_FromWideChar(Py_GetPrefix(), -1));
+	//     SET_SYS_FROM_STRING("exec_prefix",
+	//                         PyUnicode_FromWideChar(Py_GetExecPrefix(), -1));
+	//     SET_SYS_FROM_STRING("base_prefix",
+	//                         PyUnicode_FromWideChar(Py_GetPrefix(), -1));
+	//     SET_SYS_FROM_STRING("base_exec_prefix",
+	//                         PyUnicode_FromWideChar(Py_GetExecPrefix(), -1));
+	//     SET_SYS_FROM_STRING("maxsize",
+	//                         PyLong_FromSsize_t(PY_SSIZE_T_MAX));
+	//     SET_SYS_FROM_STRING("float_info",
+	//                         PyFloat_GetInfo());
+	//     SET_SYS_FROM_STRING("int_info",
+	//                         PyLong_GetInfo());
+	//     /* initialize hash_info */
+	//     if (Hash_InfoType.tp_name == 0) {
+	//         PyStructSequence_InitType(&Hash_InfoType, &hash_info_desc);
+	//     }
+	//     SET_SYS_FROM_STRING("hash_info",
+	//                         get_hash_info());
+	//     SET_SYS_FROM_STRING("maxunicode",
+	//                         PyLong_FromLong(0x10FFFF));
+	//     SET_SYS_FROM_STRING("builtin_module_names",
+	//                         list_builtin_module_names());
+	//     {
+	//         /* Assumes that longs are at least 2 bytes long.
+	//            Should be safe! */
+	//         unsigned long number = 1;
+	//         char *value;
 
-		//         s = (char *) &number;
-		//         if (s[0] == 0) {
-		//             value = "big";
-		//         } else {
-		//             value = "little";
-		//         }
-		//         SET_SYS_FROM_STRING("byteorder",
-		//                             PyUnicode_FromString(value));
-		//     }
-		// #ifdef MS_COREDLL
-		//     SET_SYS_FROM_STRING("dllhandle",
-		//                         PyLong_FromVoidPtr(PyWin_DLLhModule));
-		//     SET_SYS_FROM_STRING("winver",
-		//                         PyUnicode_FromString(PyWin_DLLVersionString));
-		// #endif
-		// #ifdef ABIFLAGS
-		//     SET_SYS_FROM_STRING("abiflags",
-		//                         PyUnicode_FromString(ABIFLAGS));
-		// #endif
-		//     if (warnoptions == nil) {
-		//         warnoptions = PyList_New(0);
-		//     } else {
-		//         Py_INCREF(warnoptions);
-		//     }
-		//     if (warnoptions != nil) {
-		//         PyDict_SetItemString(sysdict, "warnoptions", warnoptions);
-		//     }
+	//         s = (char *) &number;
+	//         if (s[0] == 0) {
+	//             value = "big";
+	//         } else {
+	//             value = "little";
+	//         }
+	//         SET_SYS_FROM_STRING("byteorder",
+	//                             PyUnicode_FromString(value));
+	//     }
+	// #ifdef MS_COREDLL
+	//     SET_SYS_FROM_STRING("dllhandle",
+	//                         PyLong_FromVoidPtr(PyWin_DLLhModule));
+	//     SET_SYS_FROM_STRING("winver",
+	//                         PyUnicode_FromString(PyWin_DLLVersionString));
+	// #endif
+	// #ifdef ABIFLAGS
+	//     SET_SYS_FROM_STRING("abiflags",
+	//                         PyUnicode_FromString(ABIFLAGS));
+	// #endif
+	//     if (warnoptions == nil) {
+	//         warnoptions = PyList_New(0);
+	//     } else {
+	//         Py_INCREF(warnoptions);
+	//     }
+	//     if (warnoptions != nil) {
+	//         PyDict_SetItemString(sysdict, "warnoptions", warnoptions);
+	//     }
 
-		//     v = get_xoptions();
-		//     if (v != nil) {
-		//         PyDict_SetItemString(sysdict, "_xoptions", v);
-		//     }
+	//     v = get_xoptions();
+	//     if (v != nil) {
+	//         PyDict_SetItemString(sysdict, "_xoptions", v);
+	//     }
 
-		//     /* version_info */
-		//     if (VersionInfoType.tp_name == 0) {
-		//         PyStructSequence_InitType(&VersionInfoType, &version_info_desc);
-		//     }
-		//     version_info = make_version_info();
-		//     SET_SYS_FROM_STRING("version_info", version_info);
-		//     /* prevent user from creating new instances */
-		//     VersionInfoType.tp_init = nil;
-		//     VersionInfoType.tp_new = nil;
+	//     /* version_info */
+	//     if (VersionInfoType.tp_name == 0) {
+	//         PyStructSequence_InitType(&VersionInfoType, &version_info_desc);
+	//     }
+	//     version_info = make_version_info();
+	//     SET_SYS_FROM_STRING("version_info", version_info);
+	//     /* prevent user from creating new instances */
+	//     VersionInfoType.tp_init = nil;
+	//     VersionInfoType.tp_new = nil;
 
-		//     /* implementation */
-		//     SET_SYS_FROM_STRING("implementation", make_impl_info(version_info));
+	//     /* implementation */
+	//     SET_SYS_FROM_STRING("implementation", make_impl_info(version_info));
 
-		//     /* flags */
-		//     if (FlagsType.tp_name == 0) {
-		//         PyStructSequence_InitType(&FlagsType, &flags_desc);
-		//     }
-		//     SET_SYS_FROM_STRING("flags", make_flags());
-		//     /* prevent user from creating new instances */
-		//     FlagsType.tp_init = nil;
-		//     FlagsType.tp_new = nil;
+	//     /* flags */
+	//     if (FlagsType.tp_name == 0) {
+	//         PyStructSequence_InitType(&FlagsType, &flags_desc);
+	//     }
+	//     SET_SYS_FROM_STRING("flags", make_flags());
+	//     /* prevent user from creating new instances */
+	//     FlagsType.tp_init = nil;
+	//     FlagsType.tp_new = nil;
 
-		//     /* float repr style: 0.03 (short) vs 0.029999999999999999 (legacy) */
-		// #ifndef PY_NO_SHORT_FLOAT_REPR
-		//     SET_SYS_FROM_STRING("float_repr_style",
-		//                         PyUnicode_FromString("short"));
-		// #else
-		//     SET_SYS_FROM_STRING("float_repr_style",
-		//                         PyUnicode_FromString("legacy"));
-		// #endif
+	//     /* float repr style: 0.03 (short) vs 0.029999999999999999 (legacy) */
+	// #ifndef PY_NO_SHORT_FLOAT_REPR
+	//     SET_SYS_FROM_STRING("float_repr_style",
+	//                         PyUnicode_FromString("short"));
+	// #else
+	//     SET_SYS_FROM_STRING("float_repr_style",
+	//                         PyUnicode_FromString("legacy"));
+	// #endif
 
-		// #ifdef WITH_THREAD
-		//     SET_SYS_FROM_STRING("thread_info", PyThread_GetInfo());
-		// #endif
-	}
+	// #ifdef WITH_THREAD
+	//     SET_SYS_FROM_STRING("thread_info", PyThread_GetInfo());
+	// #endif
 
 	py.RegisterModule(&py.ModuleImpl{
 		Info: py.ModuleInfo{

@@ -52,9 +52,7 @@ func init() {
 			py.MustNewMethod("mkdtemp", mkdtemp, 0, mkdtemp_doc),
 			py.MustNewMethod("mkstemp", mkstemp, 0, mkstemp_doc),
 		},
-		Globals: py.StringDict{
-			"tempdir": gblTempDir,
-		},
+		Globals: py.NewStringDictFromItems(py.DictItem{Key: "tempdir", Value: gblTempDir}),
 	})
 }
 

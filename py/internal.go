@@ -235,9 +235,16 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 	}
 
 	// Look in the instance dictionary if it exists
+	//
+	// FIXME: for a StringDict (a plain Python dict) this looks up a key by
+	// the attribute name before the dict's own methods, so a dict key named
+	// "keys" shadows dict.keys(): a module global `keys = [...]` makes
+	// `globals().keys()` raise `TypeError: 'list' object is not callable`.
+	// Found while writing the phase 2 test py/tests/dict_order.py; the dict
+	// attribute model is a later phase item.
 	if I, ok := self.(IGetDict); ok {
 		dict := I.GetDict()
-		res, ok = dict[key]
+		res, ok = dict.Get(key)
 		if ok {
 			return res, err
 		}
@@ -299,10 +306,10 @@ func SetAttrString(self Object, key string, value Object) (Object, error) {
 	// possible
 	if I, ok := self.(IGetDict); ok {
 		dict := I.GetDict()
-		if dict == nil {
+		if dict.data == nil {
 			return nil, ExceptionNewf(SystemError, "nil Dict in %s", self.Type().Name)
 		}
-		dict[key] = value
+		dict.Set(key, value)
 		return None, nil
 	}
 
@@ -344,11 +351,11 @@ func DeleteAttrString(self Object, key string) error {
 	// if possible
 	if I, ok := self.(IGetDict); ok {
 		dict := I.GetDict()
-		if dict == nil {
+		if dict.data == nil {
 			return ExceptionNewf(SystemError, "nil Dict in %s", self.Type().Name)
 		}
-		if _, ok := dict[key]; ok {
-			delete(dict, key)
+		if _, ok := dict.Get(key); ok {
+			dict.Delete(key)
 			return nil
 		}
 	}

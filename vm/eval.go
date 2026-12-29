@@ -477,7 +477,7 @@ func do_PRINT_EXPR(vm *Vm, arg int32) error {
 	// After printing, also assign to '_'
 	// Before, set '_' to None to avoid recursion
 	value := vm.POP()
-	vm.frame.Globals["_"] = py.None
+	vm.frame.Globals.Set("_", py.None)
 	if value != py.None {
 		repr, err := py.Repr(value)
 		if err != nil {
@@ -485,7 +485,7 @@ func do_PRINT_EXPR(vm *Vm, arg int32) error {
 		}
 		PrintExpr(fmt.Sprint(repr))
 	}
-	vm.frame.Globals["_"] = value
+	vm.frame.Globals.Set("_", value)
 	return nil
 }
 
@@ -663,7 +663,7 @@ func do_IMPORT_STAR(vm *Vm, arg int32) error {
 	vm.frame.FastToLocals()
 	from := vm.POP()
 	module := from.(*py.Module)
-	if all, ok := module.Globals["__all__"]; ok {
+	if all, ok := module.Globals.Get("__all__"); ok {
 		var loopErr error
 		iterErr := py.Iterate(all, func(item py.Object) bool {
 			name, err := py.AttributeName(item)
@@ -671,11 +671,12 @@ func do_IMPORT_STAR(vm *Vm, arg int32) error {
 				loopErr = err
 				return true
 			}
-			vm.frame.Locals[name], err = py.GetAttrString(module, name)
+			value, err := py.GetAttrString(module, name)
 			if err != nil {
 				loopErr = err
 				return true
 			}
+			vm.frame.Locals.Set(name, value)
 			return false
 		})
 		if iterErr != nil {
@@ -685,9 +686,9 @@ func do_IMPORT_STAR(vm *Vm, arg int32) error {
 			return loopErr
 		}
 	} else {
-		for name, value := range module.Globals {
-			if !strings.HasPrefix(name, "_") {
-				vm.frame.Locals[name] = value
+		for _, item := range module.Globals.Items() {
+			if !strings.HasPrefix(item.Key, "_") {
+				vm.frame.Locals.Set(item.Key, item.Value)
 			}
 		}
 	}
@@ -781,7 +782,8 @@ func do_END_FINALLY(vm *Vm, arg int32) error {
 // Loads the __build_class__ helper function to the stack which
 // creates a new class object.
 func do_LOAD_BUILD_CLASS(vm *Vm, arg int32) error {
-	vm.PUSH(vm.context.Store().Builtins.Globals["__build_class__"])
+	buildClass, _ := vm.context.Store().Builtins.Globals.Get("__build_class__")
+	vm.PUSH(buildClass)
 	return nil
 }
 
@@ -806,7 +808,7 @@ func do_SETUP_WITH(vm *Vm, delta int32) error {
 	if err != nil {
 		return err
 	}
-	res, err := py.Call(enter, nil, nil) // FIXME method for this?
+	res, err := py.Call(enter, nil, py.StringDict{}) // FIXME method for this?
 	if err != nil {
 		return err
 	}
@@ -879,7 +881,7 @@ func do_WITH_CLEANUP(vm *Vm, arg int32) error {
 		block.Level--
 	}
 	/* XXX Not the fastest way to call it... */
-	res, err := py.Call(exit_func, []py.Object{exc, val, tb}, nil)
+	res, err := py.Call(exit_func, []py.Object{exc, val, tb}, py.StringDict{})
 	if err != nil {
 		return err
 	}
@@ -904,7 +906,7 @@ func do_STORE_NAME(vm *Vm, namei int32) error {
 	if debugging {
 		debugf("STORE_NAME %v\n", vm.frame.Code.Names[namei])
 	}
-	vm.frame.Locals[vm.frame.Code.Names[namei]] = vm.POP()
+	vm.frame.Locals.Set(vm.frame.Code.Names[namei], vm.POP())
 	return nil
 }
 
@@ -912,10 +914,10 @@ func do_STORE_NAME(vm *Vm, namei int32) error {
 // attribute of the code object.
 func do_DELETE_NAME(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
-	if _, ok := vm.frame.Locals[name]; !ok {
+	if _, ok := vm.frame.Locals.Get(name); !ok {
 		return py.ExceptionNewf(py.NameError, nameErrorMsg, name)
 	} else {
-		delete(vm.frame.Locals, name)
+		vm.frame.Locals.Delete(name)
 	}
 	return nil
 }
@@ -958,17 +960,17 @@ func do_DELETE_ATTR(vm *Vm, namei int32) error {
 
 // Works as STORE_NAME, but stores the name as a global.
 func do_STORE_GLOBAL(vm *Vm, namei int32) error {
-	vm.frame.Globals[vm.frame.Code.Names[namei]] = vm.POP()
+	vm.frame.Globals.Set(vm.frame.Code.Names[namei], vm.POP())
 	return nil
 }
 
 // Works as DELETE_NAME, but deletes a global name.
 func do_DELETE_GLOBAL(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
-	if _, ok := vm.frame.Globals[name]; !ok {
+	if _, ok := vm.frame.Globals.Get(name); !ok {
 		return py.ExceptionNewf(py.NameError, nameErrorMsg, name)
 	} else {
-		delete(vm.frame.Globals, name)
+		vm.frame.Globals.Delete(name)
 	}
 	return nil
 }
@@ -1095,14 +1097,14 @@ func do_COMPARE_OP(vm *Vm, opname int32) error {
 // STORE_FAST instruction modifies the namespace.
 func do_IMPORT_NAME(vm *Vm, namei int32) error {
 	name := py.String(vm.frame.Code.Names[namei])
-	__import__, ok := vm.frame.Builtins["__import__"]
+	__import__, ok := vm.frame.Builtins.Get("__import__")
 	if !ok {
 		return py.ExceptionNewf(py.ImportError, "__import__ not found")
 	}
 	v := vm.POP()
 	u := vm.TOP()
 	var locals py.Object = py.None
-	if vm.frame.Locals != nil {
+	if !vm.frame.Locals.IsZero() {
 		locals = vm.frame.Locals
 	}
 	var args py.Tuple
@@ -1111,7 +1113,7 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 	} else {
 		args = py.Tuple{name, vm.frame.Globals, locals, v}
 	}
-	x, err := callInternal(__import__, args, nil, vm.frame)
+	x, err := callInternal(__import__, args, py.StringDict{}, vm.frame)
 	if err != nil {
 		return err
 	}
@@ -1351,7 +1353,7 @@ func do_LOAD_CLASSDEREF(vm *Vm, i int32) error {
 	name, _ := _var_name(vm, i)
 
 	// Lookup in locals
-	if obj, ok := vm.frame.Locals[name]; ok {
+	if obj, ok := vm.frame.Locals.Get(name); ok {
 		vm.PUSH(obj)
 	}
 	// If that failed look at the cell
@@ -1439,7 +1441,7 @@ func do_RAISE_VARARGS(vm *Vm, argc int32) error {
 // function arguments, and the function itself off the stack, and
 // pushes the return value.
 func do_CALL_FUNCTION(vm *Vm, argc int32) error {
-	return vm.Call(argc, nil, nil)
+	return vm.Call(argc, nil, py.StringDict{})
 }
 
 // Implementation for MAKE_FUNCTION and MAKE_CLOSURE
@@ -1466,7 +1468,7 @@ func _make_function(vm *Vm, argc int32, opcode OpCode) {
 			name_ix--
 			name := names[name_ix]
 			value := vm.POP()
-			anns[string(name.(py.String))] = value
+			anns.Set(string(name.(py.String)), value)
 		}
 		function.Annotations = anns
 	}
@@ -1476,7 +1478,7 @@ func _make_function(vm *Vm, argc int32, opcode OpCode) {
 		for kwdefaults--; kwdefaults >= 0; kwdefaults-- {
 			v := vm.POP()   // default value
 			key := vm.POP() // kw only arg name
-			defs[string(key.(py.String))] = v
+			defs.Set(string(key.(py.String)), v)
 		}
 		function.KwDefaults = defs
 	}
@@ -1547,7 +1549,7 @@ func do_EXTENDED_ARG(vm *Vm, ext int32) error {
 // by keyword and positional arguments.
 func do_CALL_FUNCTION_VAR(vm *Vm, argc int32) error {
 	args := vm.POP()
-	return vm.Call(argc, args, nil)
+	return vm.Call(argc, args, py.StringDict{})
 }
 
 // Calls a function. argc is interpreted as in CALL_FUNCTION. The top
@@ -1614,7 +1616,7 @@ func callInternal(fn py.Object, args py.Tuple, kwargs py.StringDict, f *py.Frame
 			f.FastToLocals()
 			return builtinExec(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
 		case py.InternalMethodVars:
-			if len(kwargs) > 0 {
+			if kwargs.Len() > 0 {
 				return nil, py.ExceptionNewf(py.TypeError, "vars() takes no keyword arguments")
 			}
 			switch len(args) {
@@ -1677,16 +1679,16 @@ func (vm *Vm) Call(argc int32, starArgs py.Object, starKwargs py.Object) error {
 			}
 			k := string(kPy)
 			v := kwargsTuple[i+1]
-			if _, ok := kwargs[k]; ok {
+			if _, ok := kwargs.Get(k); ok {
 				return py.ExceptionNewf(py.TypeError, multipleValues, EvalGetFuncName(fn), EvalGetFuncDesc(fn), k)
 			}
-			kwargs[k] = v
+			kwargs.Set(k, v)
 		}
 	}
 
 	// Update with starKwargs if any
 	if starKwargs != nil {
-		if kwargs == nil {
+		if kwargs.IsZero() {
 			kwargs = py.NewStringDict()
 		}
 		// FIXME should be some sort of dictionary iterator...
@@ -1694,11 +1696,12 @@ func (vm *Vm) Call(argc int32, starArgs py.Object, starKwargs py.Object) error {
 		if !ok {
 			return py.ExceptionNewf(py.SystemError, "FIXME can't use %T as **kwargs", starKwargs)
 		}
-		for k, v := range starKwargsDict {
-			if _, ok := kwargs[k]; ok {
+		for _, kwItem := range starKwargsDict.Items() {
+			k, v := kwItem.Key, kwItem.Value
+			if _, ok := kwargs.Get(k); ok {
 				return py.ExceptionNewf(py.TypeError, multipleValues, EvalGetFuncName(fn), EvalGetFuncDesc(fn), k)
 			}
-			kwargs[k] = v
+			kwargs.Set(k, v)
 		}
 	}
 
@@ -2077,7 +2080,7 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 	n := len(args)
 	var kwdict py.StringDict
 
-	if globals == nil {
+	if globals.IsZero() {
 		return nil, py.ExceptionNewf(py.SystemError, "PyEval_EvalCodeEx: nil globals")
 	}
 
@@ -2111,17 +2114,18 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 			u[i-n] = args[i]
 		}
 	}
-	for keyword, value := range kws {
+	for _, kwItem := range kws.Items() {
+		keyword, value := kwItem.Key, kwItem.Value
 		j := 0
 		for ; j < total_args; j++ {
 			if co.Varnames[j] == keyword {
 				goto kw_found
 			}
 		}
-		if j >= total_args && kwdict == nil {
+		if j >= total_args && kwdict.IsZero() {
 			return nil, py.ExceptionNewf(py.TypeError, "%s() got an unexpected keyword argument '%s'", co.Name, keyword)
 		}
-		kwdict[keyword] = value
+		kwdict.Set(keyword, value)
 		continue
 	kw_found:
 		if fastlocals[j] != nil {
@@ -2160,8 +2164,8 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 				continue
 			}
 			name := co.Varnames[i]
-			if kwdefs != nil {
-				if def, ok := kwdefs[name]; ok {
+			if !kwdefs.IsZero() {
+				if def, ok := kwdefs.Get(name); ok {
 					fastlocals[i] = def
 					continue
 				}

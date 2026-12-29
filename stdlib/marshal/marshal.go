@@ -311,7 +311,7 @@ func (rfile *rFile) ReadObject() (obj py.Object, err error) {
 			}
 			if value != nil {
 				// FIXME should be objects as key
-				dict[string(key.(py.String))] = value
+				dict.Set(string(key.(py.String)), value)
 			}
 		}
 		return updateRef(iref, dict), nil
@@ -612,9 +612,7 @@ func init() {
 		py.MustNewMethod("dumps", marshal_dumps, 0, dumps_doc),
 		py.MustNewMethod("loads", marshal_loads, 0, loads_doc),
 	}
-	globals := py.StringDict{
-		"version": py.Int(MARSHAL_VERSION),
-	}
+	globals := py.NewStringDictFromItems(py.DictItem{Key: "version", Value: py.Int(MARSHAL_VERSION)})
 
 	py.RegisterModule(&py.ModuleImpl{
 		Info: py.ModuleInfo{

@@ -101,7 +101,7 @@ var (
 
 func init() {
 	var err error
-	NotImplemented, err = ExceptionNew(NotImplementedError, nil, nil)
+	NotImplemented, err = ExceptionNew(NotImplementedError, nil, StringDict{})
 	if err != nil {
 		log.Fatalf("Failed to make NotImplemented")
 	}
@@ -133,8 +133,11 @@ func (e *Exception) Error() string {
 		}
 	}
 	// FIXME Print out special stuff for things which look like SyntaxErrors
-	if e.Dict["lineno"] != nil {
-		message = fmt.Sprintf("\n  File \"%v\", line %v, offset %v\n    %s\n\n", e.Dict["filename"], e.Dict["lineno"], e.Dict["offset"], e.Dict["line"]) + message
+	if lineno, ok := e.Dict.Get("lineno"); ok && lineno != nil {
+		filename, _ := e.Dict.Get("filename")
+		offset, _ := e.Dict.Get("offset")
+		line, _ := e.Dict.Get("line")
+		message = fmt.Sprintf("\n  File \"%v\", line %v, offset %v\n    %s\n\n", filename, lineno, offset, line) + message
 	}
 	return message
 }
@@ -171,13 +174,13 @@ func exceptionNew(metatype *Type, args Tuple) *Exception {
 	return &Exception{
 		Base: metatype,
 		Args: args.Copy(),
-		Dict: make(StringDict),
+		Dict: NewStringDict(),
 	}
 }
 
 // ExceptionNew
 func ExceptionNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	if len(kwargs) != 0 {
+	if kwargs.Len() != 0 {
 		// FIXME this causes an initialization loop
 		// return nil, ExceptionNewf(TypeError, "%s does not take keyword arguments", metatype.Name)
 		return nil, fmt.Errorf("TypeError: %s does not take keyword arguments", metatype.Name)
@@ -191,14 +194,14 @@ func ExceptionNewf(metatype *Type, format string, a ...interface{}) *Exception {
 	return &Exception{
 		Base: metatype,
 		Args: Tuple{String(message)},
-		Dict: make(StringDict),
+		Dict: NewStringDict(),
 	}
 }
 
 /*
 	if py.ExceptionClassCheck(exc) {
 		t = exc.(*py.Type)
-		value = py.Call(exc, nil, nil)
+		value = py.Call(exc, nil, py.StringDict{})
 		if value == nil {
 			return exitException
 		}
@@ -241,10 +244,10 @@ func MakeSyntaxError(r interface{}, filename string, lineno int, offset int, lin
 	// FIXME add more stuff to make it a SyntaxError!
 	// see Python/errors.c PyErr_SyntaxLocationObject
 	e := MakeException(r)
-	e.Dict["filename"] = String(filename)
-	e.Dict["lineno"] = Int(lineno)
-	e.Dict["offset"] = Int(offset)
-	e.Dict["line"] = String(line)
+	e.Dict.Set("filename", String(filename))
+	e.Dict.Set("lineno", Int(lineno))
+	e.Dict.Set("offset", Int(offset))
+	e.Dict.Set("line", String(line))
 	return e
 }
 

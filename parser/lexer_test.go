@@ -422,8 +422,10 @@ func TestLex(t *testing.T) {
 			lineno := -1
 			offset := -1
 			if exc, ok := err.(*py.Exception); ok {
-				lineno = int(exc.Dict["lineno"].(py.Int))
-				offset = int(exc.Dict["offset"].(py.Int))
+				linenoObj, _ := exc.Dict.Get("lineno")
+				lineno = int(linenoObj.(py.Int))
+				offsetObj, _ := exc.Dict.Get("offset")
+				offset = int(offsetObj.(py.Int))
 				errString = fmt.Sprintf("%s %d:%d", exc.Args.(py.Tuple)[0], lineno, offset)
 			} else {
 				panic("bad exception")

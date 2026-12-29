@@ -140,7 +140,7 @@ func RunCase(c Case) error {
 	if _, err := ctx.RunCode(code, module.Globals, module.Globals, nil); err != nil {
 		return fmt.Errorf("run: %v", err)
 	}
-	okObj, found := module.Globals["__gpytest_ok__"]
+	okObj, found := module.Globals.Get("__gpytest_ok__")
 	if !found {
 		return fmt.Errorf("the case script set no outcome")
 	}

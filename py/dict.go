@@ -11,6 +11,7 @@ package py
 
 import (
 	"bytes"
+	"sort"
 )
 
 const dictDoc = `dict() -> new empty dictionary
@@ -30,46 +31,49 @@ var (
 )
 
 func init() {
-	StringDictType.Dict["items"] = MustNewMethod("items", func(self Object, args Tuple) (Object, error) {
-		err := UnpackTuple(args, nil, "items", 0, 0)
+	StringDictType.Dict.Set("items", MustNewMethod("items", func(self Object, args Tuple) (Object, error) {
+		err := UnpackTuple(args, StringDict{}, "items", 0, 0)
 		if err != nil {
 			return nil, err
 		}
 		sMap := self.(StringDict)
-		o := make(Tuple, 0, len(sMap))
-		for k, v := range sMap {
-			o = append(o, Tuple{String(k), v})
+		items := sMap.Items()
+		o := make(Tuple, 0, len(items))
+		for _, item := range items {
+			o = append(o, Tuple{String(item.Key), item.Value})
 		}
 		return NewIterator(o), nil
-	}, 0, "items() -> list of D's (key, value) pairs, as 2-tuples")
+	}, 0, "items() -> list of D's (key, value) pairs, as 2-tuples"))
 
-	StringDictType.Dict["keys"] = MustNewMethod("keys", func(self Object, args Tuple) (Object, error) {
-		err := UnpackTuple(args, nil, "keys", 0, 0)
+	StringDictType.Dict.Set("keys", MustNewMethod("keys", func(self Object, args Tuple) (Object, error) {
+		err := UnpackTuple(args, StringDict{}, "keys", 0, 0)
 		if err != nil {
 			return nil, err
 		}
 		sMap := self.(StringDict)
-		o := make(Tuple, 0, len(sMap))
-		for k := range sMap {
+		keys := sMap.Keys()
+		o := make(Tuple, 0, len(keys))
+		for _, k := range keys {
 			o = append(o, String(k))
 		}
 		return NewIterator(o), nil
-	}, 0, "keys() -> list of D's keys, as a list")
+	}, 0, "keys() -> list of D's keys, as a list"))
 
-	StringDictType.Dict["values"] = MustNewMethod("values", func(self Object, args Tuple) (Object, error) {
-		err := UnpackTuple(args, nil, "values", 0, 0)
+	StringDictType.Dict.Set("values", MustNewMethod("values", func(self Object, args Tuple) (Object, error) {
+		err := UnpackTuple(args, StringDict{}, "values", 0, 0)
 		if err != nil {
 			return nil, err
 		}
 		sMap := self.(StringDict)
-		o := make(Tuple, 0, len(sMap))
-		for _, v := range sMap {
-			o = append(o, v)
+		items := sMap.Items()
+		o := make(Tuple, 0, len(items))
+		for _, item := range items {
+			o = append(o, item.Value)
 		}
 		return NewIterator(o), nil
-	}, 0, "values() -> list of D's values, as a list")
+	}, 0, "values() -> list of D's values, as a list"))
 
-	StringDictType.Dict["get"] = MustNewMethod("get", func(self Object, args Tuple) (Object, error) {
+	StringDictType.Dict.Set("get", MustNewMethod("get", func(self Object, args Tuple) (Object, error) {
 		var length = len(args)
 		switch {
 		case length == 0:
@@ -79,7 +83,7 @@ func init() {
 		}
 		sMap := self.(StringDict)
 		if str, ok := args[0].(String); ok {
-			if res, ok := sMap[string(str)]; ok {
+			if res, ok := sMap.Get(string(str)); ok {
 				return res, nil
 			}
 
@@ -91,7 +95,7 @@ func init() {
 			}
 		}
 		return nil, ExceptionNewf(KeyError, "%v", args[0])
-	}, 0, "gets(key, default) -> If there is a val corresponding to key, return val, otherwise default")
+	}, 0, "gets(key, default) -> If there is a val corresponding to key, return val, otherwise default"))
 
 	// update takes a mapping, an iterable of key/value pairs, or keywords.
 	//
@@ -101,7 +105,7 @@ func init() {
 	// attribute 'update'". dict.update is a phase 8 item; only the forms
 	// that bootstrap needs (a mapping and keywords) are implemented here
 	// and phase 8 completes the dict surface.
-	StringDictType.Dict["update"] = MustNewMethod("update", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	StringDictType.Dict.Set("update", MustNewMethod("update", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
 		if len(args) > 1 {
 			return nil, ExceptionNewf(TypeError, "update expected at most 1 argument, got %d", len(args))
 		}
@@ -109,8 +113,8 @@ func init() {
 		if len(args) == 1 {
 			switch other := args[0].(type) {
 			case StringDict:
-				for k, v := range other {
-					sMap[k] = v
+				for _, item := range other.Items() {
+					sMap.Set(item.Key, item.Value)
 				}
 			default:
 				seq, err := SequenceList(args[0])
@@ -126,15 +130,15 @@ func init() {
 					if !ok {
 						return nil, ExceptionNewf(TypeError, "cannot convert dictionary update sequence element #%d to a string key", i)
 					}
-					sMap[string(key)] = pair[1]
+					sMap.Set(string(key), pair[1])
 				}
 			}
 		}
-		for k, v := range kwargs {
-			sMap[k] = v
+		for _, item := range kwargs.Items() {
+			sMap.Set(item.Key, item.Value)
 		}
 		return None, nil
-	}, 0, "D.update([E, ]**F) -> None.  Update D from dict/iterable E and F.")
+	}, 0, "D.update([E, ]**F) -> None.  Update D from dict/iterable E and F."))
 }
 
 // pairLength reports the length of a key/value pair for the dict.update error
@@ -147,10 +151,116 @@ func pairLength(item Object) int {
 	return 0
 }
 
-// String to object dictionary
+// DictItem is one key/value pair of a StringDict. It carries a string key so
+// that an ordered StringDict can be constructed from a list of pairs.
+type DictItem struct {
+	Key   string
+	Value Object
+}
+
+// stringDictData is the backing storage of a StringDict. The keys slice
+// records insertion order and the values map gives constant-time lookup. Both
+// are replaced together so the two never disagree.
+type stringDictData struct {
+	keys   []string
+	values map[string]Object
+}
+
+// StringDict is a Python dict whose keys are Go strings, used for variables,
+// keyword arguments and module globals. It remembers insertion order like a
+// CPython 3.7+ dict: updating an existing key keeps its position, and
+// deleting a key and inserting it again moves it to the end.
 //
-// Used for variables etc where the keys can only be strings
-type StringDict map[string]Object
+// StringDict is a value type that shares its backing storage, so copying a
+// StringDict and mutating the copy changes the original, as a Go map would.
+// The zero StringDict{} is an empty dictionary and is safe to read; Set
+// allocates the storage on first use. Set takes a pointer receiver, so a
+// zero StringDict that was passed BY VALUE to a callee cannot be filled by
+// that callee: the callee allocates into its own copy. Use NewStringDict
+// when a dictionary is created to be filled by another function.
+type StringDict struct {
+	data *stringDictData
+}
+
+// Get returns the value stored for key and whether the key is present. It
+// tolerates a zero StringDict.
+func (d StringDict) Get(key string) (Object, bool) {
+	if d.data == nil {
+		return nil, false
+	}
+	v, ok := d.data.values[key]
+	return v, ok
+}
+
+// Set stores v under key. An existing key keeps its position in the
+// dictionary; a new key is appended at the end. It allocates the backing
+// storage when d is the zero StringDict.
+func (d *StringDict) Set(key string, v Object) {
+	if d.data == nil {
+		d.data = &stringDictData{values: make(map[string]Object)}
+	}
+	if _, ok := d.data.values[key]; !ok {
+		d.data.keys = append(d.data.keys, key)
+	}
+	d.data.values[key] = v
+}
+
+// Delete removes key from the dictionary and reports whether it was present.
+// The remaining keys keep their relative order.
+func (d *StringDict) Delete(key string) bool {
+	if d.data == nil {
+		return false
+	}
+	if _, ok := d.data.values[key]; !ok {
+		return false
+	}
+	delete(d.data.values, key)
+	for i, k := range d.data.keys {
+		if k == key {
+			copy(d.data.keys[i:], d.data.keys[i+1:])
+			d.data.keys = d.data.keys[:len(d.data.keys)-1]
+			break
+		}
+	}
+	return true
+}
+
+// Len returns the number of keys in the dictionary.
+func (d StringDict) Len() int {
+	if d.data == nil {
+		return 0
+	}
+	return len(d.data.keys)
+}
+
+// IsZero reports whether d is the zero StringDict{} with no backing storage.
+func (d StringDict) IsZero() bool {
+	return d.data == nil
+}
+
+// Keys returns a fresh slice of the dictionary keys in insertion order. The
+// caller may modify the returned slice without affecting the dictionary.
+func (d StringDict) Keys() []string {
+	if d.data == nil {
+		return nil
+	}
+	keys := make([]string, len(d.data.keys))
+	copy(keys, d.data.keys)
+	return keys
+}
+
+// Items returns the dictionary's key/value pairs in insertion order as a
+// fresh slice. The order always agrees with Keys.
+func (d StringDict) Items() []DictItem {
+	if d.data == nil {
+		return nil
+	}
+	items := make([]DictItem, len(d.data.keys))
+	for i, k := range d.data.keys {
+		items[i] = DictItem{Key: k, Value: d.data.values[k]}
+	}
+	return items
+}
 
 // DictNew
 func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
@@ -165,8 +275,8 @@ func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 		// documents `dict(mapping)`; found by the phase 1 test
 		// py/tests/dict_update.py (`dict(d)`).
 		if mapping, ok := args[0].(StringDict); ok {
-			for k, v := range mapping {
-				out[k] = v
+			for _, item := range mapping.Items() {
+				out.Set(item.Key, item.Value)
 			}
 		} else {
 			arg := args[0]
@@ -178,7 +288,7 @@ func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 				switch z := i.(type) {
 				case Tuple:
 					if zStr, ok := z[0].(String); ok {
-						out[string(zStr)] = z[1]
+						out.Set(string(zStr), z[1])
 					}
 				default:
 					return nil, ExceptionNewf(TypeError, "non-tuple sequence")
@@ -186,10 +296,8 @@ func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 			}
 		}
 	}
-	if len(kwargs) > 0 {
-		for k, v := range kwargs {
-			out[k] = v
-		}
+	for _, item := range kwargs.Items() {
+		out.Set(item.Key, item.Value)
 	}
 	return out, nil
 }
@@ -199,21 +307,50 @@ func (o StringDict) Type() *Type {
 	return StringDictType
 }
 
-// Make a new dictionary
+// NewStringDict makes a new empty dictionary with allocated storage
 func NewStringDict() StringDict {
-	return make(StringDict)
+	return StringDict{data: &stringDictData{values: make(map[string]Object)}}
 }
 
-// Make a new dictionary with reservation for n entries
+// NewStringDictSized makes a new dictionary with room for n entries
 func NewStringDictSized(n int) StringDict {
-	return make(StringDict, n)
+	return StringDict{data: &stringDictData{
+		keys:   make([]string, 0, n),
+		values: make(map[string]Object, n),
+	}}
+}
+
+// NewStringDictFromItems builds a dictionary from the pairs in the given
+// order, so a composite literal has a defined insertion order.
+func NewStringDictFromItems(items ...DictItem) StringDict {
+	d := NewStringDictSized(len(items))
+	for _, item := range items {
+		d.Set(item.Key, item.Value)
+	}
+	return d
+}
+
+// NewStringDictFromMap builds a dictionary from a Go map. Go map iteration is
+// randomised, so the keys are inserted in sorted order to keep the result
+// deterministic.
+func NewStringDictFromMap(m map[string]Object) StringDict {
+	d := NewStringDictSized(len(m))
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		d.Set(k, m[k])
+	}
+	return d
 }
 
 // Checks that obj is exactly a dictionary and returns an error if not
 func DictCheckExact(obj Object) (StringDict, error) {
 	dict, ok := obj.(StringDict)
 	if !ok {
-		return nil, expectingDict
+		return StringDict{}, expectingDict
 	}
 	return dict, nil
 }
@@ -224,11 +361,17 @@ func DictCheck(obj Object) (StringDict, error) {
 	return DictCheckExact(obj)
 }
 
-// Copy a dictionary
+// Copy a dictionary, keeping the key order. The copy shares the values and is
+// independent of the original: setting or deleting a key on one does not
+// affect the other. The copy always has its own backing storage, even when d
+// is the zero StringDict.
 func (d StringDict) Copy() StringDict {
-	e := make(StringDict, len(d))
-	for k, v := range d {
-		e[k] = v
+	if d.data == nil {
+		return NewStringDict()
+	}
+	e := NewStringDictSized(len(d.data.keys))
+	for _, item := range d.Items() {
+		e.Set(item.Key, item.Value)
 	}
 	return e
 }
@@ -238,22 +381,22 @@ func (a StringDict) M__str__() (Object, error) {
 }
 
 func (a StringDict) M__len__() (Object, error) {
-	return Int(len(a)), nil
+	return Int(a.Len()), nil
 }
 
 func (a StringDict) M__repr__() (Object, error) {
 	var out bytes.Buffer
 	out.WriteRune('{')
 	spacer := false
-	for key, value := range a {
+	for _, item := range a.Items() {
 		if spacer {
 			out.WriteString(", ")
 		}
-		keyStr, err := ReprAsString(String(key))
+		keyStr, err := ReprAsString(String(item.Key))
 		if err != nil {
 			return nil, err
 		}
-		valueStr, err := ReprAsString(value)
+		valueStr, err := ReprAsString(item.Value)
 		if err != nil {
 			return nil, err
 		}
@@ -268,8 +411,9 @@ func (a StringDict) M__repr__() (Object, error) {
 
 // Returns a list of keys from the dict
 func (d StringDict) M__iter__() (Object, error) {
-	o := make(Tuple, 0, len(d))
-	for k := range d {
+	keys := d.Keys()
+	o := make(Tuple, 0, len(keys))
+	for _, k := range keys {
 		o = append(o, String(k))
 	}
 	return NewIterator(o), nil
@@ -278,7 +422,7 @@ func (d StringDict) M__iter__() (Object, error) {
 func (d StringDict) M__getitem__(key Object) (Object, error) {
 	str, ok := key.(String)
 	if ok {
-		res, ok := d[string(str)]
+		res, ok := d.Get(string(str))
 		if ok {
 			return res, nil
 		}
@@ -291,11 +435,9 @@ func (d StringDict) M__delitem__(key Object) (Object, error) {
 	if !ok {
 		return nil, ExceptionNewf(KeyError, "%v", key)
 	}
-	_, ok = d[string(str)]
-	if !ok {
+	if !d.Delete(string(str)) {
 		return nil, ExceptionNewf(KeyError, "%v", key)
 	}
-	delete(d, string(str))
 	return None, nil
 }
 
@@ -304,7 +446,7 @@ func (d StringDict) M__setitem__(key, value Object) (Object, error) {
 	if !ok {
 		return nil, ExceptionNewf(KeyError, "FIXME can only have string keys!: %v", key)
 	}
-	d[string(str)] = value
+	d.Set(string(str), value)
 	return None, nil
 }
 
@@ -313,15 +455,15 @@ func (a StringDict) M__eq__(other Object) (Object, error) {
 	if !ok {
 		return NotImplemented, nil
 	}
-	if len(a) != len(b) {
+	if a.Len() != b.Len() {
 		return False, nil
 	}
-	for k, av := range a {
-		bv, ok := b[k]
+	for _, item := range a.Items() {
+		bv, ok := b.Get(item.Key)
 		if !ok {
 			return False, nil
 		}
-		res, err := Eq(av, bv)
+		res, err := Eq(item.Value, bv)
 		if err != nil {
 			return nil, err
 		}
@@ -352,7 +494,7 @@ func (a StringDict) M__contains__(other Object) (Object, error) {
 		return nil, ExceptionNewf(KeyError, "FIXME can only have string keys!: %v", key)
 	}
 
-	if _, ok := a[string(key)]; ok {
+	if _, ok := a.Get(string(key)); ok {
 		return True, nil
 	}
 	return False, nil
