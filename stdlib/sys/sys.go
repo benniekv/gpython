@@ -73,9 +73,11 @@ __stdout__ -- the original stdout; don't touch!
 __stderr__ -- the original stderr; don't touch!
 __displayhook__ -- the original displayhook; don't touch!
 __excepthook__ -- the original excepthook; don't touch!
+__breakpointhook__ -- the original breakpointhook; don't touch!
 
 Functions:
 
+breakpointhook() -- hook called by builtins.breakpoint()
 displayhook() -- print an object to the screen, and save it in builtins._
 excepthook() -- print an exception and its traceback to sys.stderr
 exc_info() -- return thread-safe information about the current exception
@@ -138,6 +140,48 @@ func sys_exit(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, err
 	}
 	return nil, exc.(*py.Exception)
+}
+
+// const breakpointhook_doc = `This hook function is called by built-in breakpoint().`
+const breakpointhook_doc = `This hook function is called by built-in breakpoint().`
+
+// breakpointEnv returns the value of PYTHONBREAKPOINT. CPython reads the C
+// environment in __breakpointhook__; gpython's os.environ is a separate dict
+// snapshot, so that dict is consulted when the os module is loaded and the
+// process environment is used otherwise.
+func breakpointEnv(self py.Object) string {
+	if module, ok := self.(*py.Module); ok && module != nil && module.Context != nil {
+		if osModule, err := module.Context.GetModule("os"); err == nil {
+			if environ, ok := osModule.Globals.Get("environ"); ok {
+				if dict, ok := environ.(py.StringDict); ok {
+					if v, ok := dict.Get("PYTHONBREAKPOINT"); ok {
+						if s, ok := v.(py.String); ok {
+							return string(s)
+						}
+					}
+				}
+			}
+		}
+	}
+	return os.Getenv("PYTHONBREAKPOINT")
+}
+
+// sys_breakpointhook is sys.breakpointhook, the default hook called by
+// builtins.breakpoint().
+//
+// PYTHONBREAKPOINT='0' disables the hook and returns None, matching CPython
+// 3.15. gpython has no pdb, so every other value raises RuntimeError
+// explaining that pdb is unavailable.
+//
+// Deviation from CPython 3.15: CPython imports the module named by
+// PYTHONBREAKPOINT (or pdb.set_trace when it is unset). gpython neither
+// imports a named hook nor provides pdb; only the disabling value '0' is
+// honoured.
+func sys_breakpointhook(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	if breakpointEnv(self) == "0" {
+		return py.None, nil
+	}
+	return nil, py.ExceptionNewf(py.RuntimeError, "gpython has no pdb; set PYTHONBREAKPOINT=0 to disable breakpoint()")
 }
 
 const getdefaultencoding_doc = `getdefaultencoding() -> string
@@ -632,6 +676,7 @@ func sys_clear_type_cache(self py.Object, args py.Tuple) (py.Object, error) {
 func init() {
 	methods := []*py.Method{
 		py.MustNewMethod("callstats", sys_callstats, 0, callstats_doc),
+		py.MustNewMethod("breakpointhook", sys_breakpointhook, 0, breakpointhook_doc),
 		py.MustNewMethod("_clear_type_cache", sys_clear_type_cache, 0, sys_clear_type_cache__doc__),
 		py.MustNewMethod("_current_frames", sys_current_frames, 0, current_frames_doc),
 		py.MustNewMethod("displayhook", sys_displayhook, 0, displayhook_doc),
@@ -806,6 +851,12 @@ func init() {
 		},
 		Methods: methods,
 		Globals: globals,
+		// CPython sets sys.__breakpointhook__ to the same object as
+		// sys.breakpointhook. The method table creates a fresh bound
+		// method per context, so the alias is assigned after the table is
+		// installed; this keeps `sys.breakpointhook is
+		// sys.__breakpointhook__` true in every context.
+		CodeSrc: "__breakpointhook__ = breakpointhook\n",
 	})
 
 }

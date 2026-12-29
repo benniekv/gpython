@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"os"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -28,13 +29,18 @@ func init() {
 		py.MustNewMethod("__build_class__", builtin___build_class__, 0, build_class_doc),
 		py.MustNewMethod("__import__", py.InternalMethodImport, 0, import_doc),
 		py.MustNewMethod("abs", builtin_abs, 0, abs_doc),
+		py.MustNewMethod("aiter", builtin_aiter, 0, aiter_doc),
 		py.MustNewMethod("all", builtin_all, 0, all_doc),
+		py.MustNewMethod("anext", builtin_anext, 0, anext_doc),
 		py.MustNewMethod("any", builtin_any, 0, any_doc),
 		py.MustNewMethod("ascii", builtin_ascii, 0, ascii_doc),
 		py.MustNewMethod("bin", builtin_bin, 0, bin_doc),
+		py.MustNewMethod("breakpoint", builtin_breakpoint, 0, breakpoint_doc),
 		// py.MustNewMethod("callable", builtin_callable, 0, callable_doc),
 		py.MustNewMethod("chr", builtin_chr, 0, chr_doc),
 		py.MustNewMethod("compile", builtin_compile, 0, compile_doc),
+		py.MustNewMethod("copyright", builtin_copyright, 0, copyright_doc),
+		py.MustNewMethod("credits", builtin_credits, 0, credits_doc),
 		py.MustNewMethod("delattr", builtin_delattr, 0, delattr_doc),
 		// py.MustNewMethod("dir", builtin_dir, 0, dir_doc),
 		py.MustNewMethod("divmod", builtin_divmod, 0, divmod_doc),
@@ -46,6 +52,7 @@ func init() {
 		py.MustNewMethod("globals", py.InternalMethodGlobals, 0, globals_doc),
 		py.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
 		// py.MustNewMethod("hash", builtin_hash, 0, hash_doc),
+		py.MustNewMethod("help", builtin_help, 0, help_doc),
 		py.MustNewMethod("hex", builtin_hex, 0, hex_doc),
 		// py.MustNewMethod("id", builtin_id, 0, id_doc),
 		py.MustNewMethod("input", builtin_input, 0, input_doc),
@@ -53,6 +60,7 @@ func init() {
 		// py.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
 		py.MustNewMethod("iter", builtin_iter, 0, iter_doc),
 		py.MustNewMethod("len", builtin_len, 0, len_doc),
+		py.MustNewMethod("license", builtin_license, 0, license_doc),
 		py.MustNewMethod("locals", py.InternalMethodLocals, 0, locals_doc),
 		py.MustNewMethod("max", builtin_max, 0, max_doc),
 		py.MustNewMethod("min", builtin_min, 0, min_doc),
@@ -1319,4 +1327,388 @@ func builtin_sorted(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Obj
 		return nil, err
 	}
 	return l, nil
+}
+
+// builtinOut is the destination for the text printed by help, copyright,
+// credits and license. A Go test replaces it with a buffer to capture that
+// text; while it is still os.Stdout the text is written through the
+// interpreter's sys.stdout so Python code can redirect it the way CPython's
+// pydoc does.
+var builtinOut io.Writer = os.Stdout
+
+// writeBuiltin sends text to the output used by help, copyright, credits and
+// license. The package-level builtinOut seam takes precedence when a caller
+// replaced it; otherwise the module context's sys.stdout is used, falling back
+// to builtinOut when no context or sys.stdout is available.
+func writeBuiltin(self py.Object, text string) error {
+	if builtinOut != os.Stdout {
+		if _, err := io.WriteString(builtinOut, text); err != nil {
+			return py.ExceptionNewf(py.OSError, "failed to write builtin output: %v", err)
+		}
+		return nil
+	}
+	if module, ok := self.(*py.Module); ok && module != nil && module.Context != nil {
+		sysModule, err := module.Context.GetModule("sys")
+		if err == nil {
+			if stdout, ok := sysModule.Globals.Get("stdout"); ok {
+				write, err := py.GetAttrString(stdout, "write")
+				if err != nil {
+					return err
+				}
+				if _, err := py.Call(write, py.Tuple{py.String(text)}, py.StringDict{}); err != nil {
+					return err
+				}
+				return nil
+			}
+		}
+	}
+	if _, err := io.WriteString(builtinOut, text); err != nil {
+		return py.ExceptionNewf(py.OSError, "failed to write builtin output: %v", err)
+	}
+	return nil
+}
+
+const aiter_doc = `Return an AsyncIterator for an AsyncIterable object.`
+
+// builtin_aiter implements aiter(async_iterable). gpython has no async
+// machinery, so it looks up __aiter__, calls it and returns the result.
+//
+// Deviation from CPython 3.15: CPython checks that the result of __aiter__()
+// is an async iterator and raises TypeError "X.__aiter__() must return an
+// async iterator, not Y" when it is not. gpython cannot await or represent an
+// async iterator of its own, so it returns the result unvalidated.
+// FIXME async (phase 24): once async def/await exist, validate __anext__ on
+// the result and report CPython's TypeError.
+func builtin_aiter(self py.Object, args py.Tuple) (py.Object, error) {
+	if len(args) != 1 {
+		return nil, py.ExceptionNewf(py.TypeError, "aiter() takes exactly one argument (%d given)", len(args))
+	}
+	obj := args[0]
+	iterObj, err := py.GetAttrString(obj, "__aiter__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return nil, py.ExceptionNewf(py.TypeError, "'%s' object is not an async iterable", obj.Type().Name)
+		}
+		return nil, err
+	}
+	return py.Call(iterObj, nil, py.StringDict{})
+}
+
+const anext_doc = `Return the next item from the async iterator.
+
+If default is given and the async iterator is exhausted,
+it is returned instead of raising StopAsyncIteration.`
+
+// builtin_anext implements anext(async_iterator[, default]). It looks up
+// __anext__, calls it and returns the result.
+//
+// FIXME async (phase 24): CPython 3.15's anext returns an awaitable that the
+// caller awaits and does not catch a synchronous StopAsyncIteration from
+// __anext__. gpython has no await, so anext calls __anext__() directly and
+// applies default only when that synchronous call raises StopAsyncIteration.
+// A CPython awaitable has no gpython counterpart, so this deviation cannot be
+// exercised by a differential test.
+func builtin_anext(self py.Object, args py.Tuple) (py.Object, error) {
+	if len(args) < 1 {
+		return nil, py.ExceptionNewf(py.TypeError, "anext expected at least 1 argument, got %d", len(args))
+	}
+	if len(args) > 2 {
+		return nil, py.ExceptionNewf(py.TypeError, "anext expected at most 2 arguments, got %d", len(args))
+	}
+	it := args[0]
+	anextObj, err := py.GetAttrString(it, "__anext__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return nil, py.ExceptionNewf(py.TypeError, "'%s' object is not an async iterator", it.Type().Name)
+		}
+		return nil, err
+	}
+	res, err := py.Call(anextObj, nil, py.StringDict{})
+	if err != nil && len(args) == 2 && py.IsException(py.StopAsyncIteration, err) {
+		return args[1], nil
+	}
+	return res, err
+}
+
+const breakpoint_doc = `Call sys.breakpointhook(*args, **kws).  sys.breakpointhook() must accept
+whatever arguments are passed.
+
+By default, this drops you into the pdb debugger. gpython has no pdb, so its
+default hook raises RuntimeError unless PYTHONBREAKPOINT is '0'.`
+
+// builtin_breakpoint implements breakpoint(*args, **kws). It looks up
+// sys.breakpointhook at call time (never cached) and calls it with the
+// arguments, returning whatever the hook returns. A missing hook raises
+// RuntimeError("lost sys.breakpointhook") like CPython 3.15.
+func builtin_breakpoint(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	const lostHook = "lost sys.breakpointhook"
+	module, ok := self.(*py.Module)
+	if !ok || module == nil || module.Context == nil {
+		return nil, py.ExceptionNewf(py.RuntimeError, lostHook)
+	}
+	sysModule, err := module.Context.GetModule("sys")
+	if err != nil {
+		return nil, py.ExceptionNewf(py.RuntimeError, lostHook)
+	}
+	hook, err := py.GetAttrString(sysModule, "breakpointhook")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return nil, py.ExceptionNewf(py.RuntimeError, lostHook)
+		}
+		return nil, err
+	}
+	return py.Call(hook, args, kwargs)
+}
+
+const help_doc = `Define the builtin 'help'.
+
+This is a wrapper around pydoc.help that provides a helpful message
+when 'help' is typed at the Python interactive prompt.
+
+Calling help() at the Python prompt starts an interactive help session.
+Calling help(thing) prints help for the python object 'thing'.
+`
+
+// helpModuleName returns the __name__ global of a module, or fallback when it
+// is missing or not a string.
+func helpModuleName(module *py.Module, fallback string) string {
+	if module == nil {
+		return fallback
+	}
+	if v, ok := module.Globals.Get("__name__"); ok {
+		if s, ok := v.(py.String); ok {
+			return string(s)
+		}
+	}
+	return fallback
+}
+
+// functionSignature formats a Python function's name and parameters the way
+// pydoc displays a simple function definition.
+func functionSignature(f *py.Function) string {
+	var params []string
+	argcount := int(f.Code.Argcount)
+	if argcount > len(f.Code.Varnames) {
+		argcount = len(f.Code.Varnames)
+	}
+	params = append(params, f.Code.Varnames[:argcount]...)
+	next := argcount
+	if f.Code.Flags&py.CO_VARARGS != 0 && next < len(f.Code.Varnames) {
+		params = append(params, "*"+f.Code.Varnames[next])
+		next++
+	}
+	if f.Code.Flags&py.CO_VARKEYWORDS != 0 && next < len(f.Code.Varnames) {
+		params = append(params, "**"+f.Code.Varnames[next])
+	}
+	return fmt.Sprintf("%s(%s)", f.Name, strings.Join(params, ", "))
+}
+
+// formatFunctionHelp renders help(f) in the same layout pydoc uses for a
+// plain Python function: a Help on line, the signature and an indented doc.
+func formatFunctionHelp(f *py.Function, module, doc string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Help on function %s in module %s:\n\n%s\n", f.Name, module, functionSignature(f))
+	if doc != "" {
+		for _, line := range strings.Split(strings.TrimRight(doc, "\n"), "\n") {
+			if line == "" {
+				b.WriteByte('\n')
+			} else {
+				fmt.Fprintf(&b, "    %s\n", line)
+			}
+		}
+	}
+	b.WriteByte('\n')
+	return b.String()
+}
+
+// formatGenericHelp renders help(obj) for objects whose documentation gpython
+// keeps outside a pydoc-visible class or function structure.
+func formatGenericHelp(kind, name, module, doc string) string {
+	var b strings.Builder
+	switch {
+	case module != "":
+		fmt.Fprintf(&b, "Help on %s %s in module %s:\n\n", kind, name, module)
+	case name != "":
+		fmt.Fprintf(&b, "Help on %s %s:\n\n", kind, name)
+	default:
+		fmt.Fprintf(&b, "Help on %s:\n\n", kind)
+	}
+	if doc != "" {
+		b.WriteString(doc)
+		if !strings.HasSuffix(doc, "\n") {
+			b.WriteByte('\n')
+		}
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+// objectDocInfo extracts the kind, name, module and doc string of obj from
+// the Go fields where gpython stores them. Most objects do not expose a
+// correct __doc__ attribute, so help reads the fields directly.
+func objectDocInfo(obj py.Object) (kind, name, module, doc string) {
+	switch o := obj.(type) {
+	case *py.Method:
+		kind = "built-in function"
+		name = o.Name
+		module = helpModuleName(o.Module, "builtins")
+		if o.Doc != "" {
+			return kind, name, module, o.Doc
+		}
+		return kind, name, module, ""
+	case *py.Type:
+		kind = "class"
+		name = o.Name
+		module = "builtins"
+		if v := o.NativeGetAttrOrNil("__module__"); v != nil {
+			if s, ok := v.(py.String); ok {
+				module = string(s)
+			}
+		}
+		return kind, name, module, o.Doc
+	case *py.Function:
+		kind = "function"
+		name = o.Name
+		module = "__main__"
+		if v, ok := o.Globals.Get("__name__"); ok {
+			if s, ok := v.(py.String); ok {
+				module = string(s)
+			}
+		}
+		if s, ok := o.Doc.(py.String); ok {
+			return kind, name, module, string(s)
+		}
+		return kind, name, module, ""
+	case *py.Module:
+		kind = "module"
+		name = helpModuleName(o, "???")
+		if v, ok := o.Globals.Get("__doc__"); ok {
+			if s, ok := v.(py.String); ok {
+				return kind, name, "", string(s)
+			}
+		}
+		return kind, name, "", ""
+	default:
+		// Ask for __doc__ as a last resort. A failed lookup or a non-string
+		// value means the object has no usable documentation.
+		if v, err := py.GetAttrString(obj, "__doc__"); err == nil {
+			if s, ok := v.(py.String); ok && s != "" {
+				return "object", "", "", string(s)
+			}
+		}
+		return "object", "", "", ""
+	}
+}
+
+// builtin_help implements help([object]).
+//
+// Deviations from CPython 3.15: with no argument CPython starts pydoc's
+// interactive "help>" prompt reading from stdin; gpython prints the welcome
+// banner and returns None without reading stdin. With an object, gpython
+// prints the stored doc string (with pydoc's layout for a plain Python
+// function) rather than pydoc's full class, module and method introspection.
+func builtin_help(self py.Object, args py.Tuple) (py.Object, error) {
+	if len(args) > 1 {
+		return nil, py.ExceptionNewf(py.TypeError, "help() takes at most 1 argument (%d given)", len(args))
+	}
+	if len(args) == 0 {
+		const banner = `Welcome to Python 3.15's help utility!
+
+If this is your first time using Python, you should definitely check out
+the tutorial at https://docs.python.org/3.15/tutorial/.
+
+This is gpython: the interactive 'help>' prompt is not available. Call
+help(object) for help on an object.
+`
+		if err := writeBuiltin(self, banner); err != nil {
+			return nil, err
+		}
+		return py.None, nil
+	}
+	obj := args[0]
+	kind, name, module, doc := objectDocInfo(obj)
+	if kind == "function" {
+		if f, ok := obj.(*py.Function); ok && doc != "" {
+			if err := writeBuiltin(self, formatFunctionHelp(f, module, doc)); err != nil {
+				return nil, err
+			}
+			return py.None, nil
+		}
+	}
+	if doc == "" {
+		text := fmt.Sprintf("No documentation found for %s.\n", obj.Type().Name)
+		if err := writeBuiltin(self, text); err != nil {
+			return nil, err
+		}
+		return py.None, nil
+	}
+	if err := writeBuiltin(self, formatGenericHelp(kind, name, module, doc)); err != nil {
+		return nil, err
+	}
+	return py.None, nil
+}
+
+const copyright_doc = `interactive prompt objects for printing the license text, a list of
+contributors and the copyright notice.`
+
+// copyright_text is the copyright notice CPython 3.15 prints from
+// copyright(), so the differential tests can compare the output.
+const copyright_text = `Copyright (c) 2001 Python Software Foundation.
+All Rights Reserved.
+
+Copyright (c) 2000 BeOpen.com.
+All Rights Reserved.
+
+Copyright (c) 1995-2001 Corporation for National Research Initiatives.
+All Rights Reserved.
+
+Copyright (c) 1991-1995 Stichting Mathematisch Centrum, Amsterdam.
+All Rights Reserved.`
+
+// builtin_copyright prints the Python Software Foundation copyright notice
+// and returns None.
+func builtin_copyright(self py.Object, args py.Tuple) (py.Object, error) {
+	if err := writeBuiltin(self, copyright_text); err != nil {
+		return nil, err
+	}
+	return py.None, nil
+}
+
+const credits_doc = `interactive prompt objects for printing the license text, a list of
+contributors and the copyright notice.`
+
+// credits_text is the credits text CPython 3.15 prints from credits().
+const credits_text = `Thanks to CWI, CNRI, BeOpen, Zope Corporation, the Python Software
+Foundation, and a cast of thousands for supporting Python
+development.  See www.python.org for more information.`
+
+// builtin_credits prints the Python contributors credits and returns None.
+func builtin_credits(self py.Object, args py.Tuple) (py.Object, error) {
+	if err := writeBuiltin(self, credits_text); err != nil {
+		return nil, err
+	}
+	return py.None, nil
+}
+
+const license_doc = `interactive prompt objects for printing the license text, a list of
+contributors and the copyright notice.`
+
+// license_text is a short accurate notice for gpython. CPython 3.15 prints
+// the full PSF licence history here; gpython prints this summary instead.
+const license_text = `Python is distributed under the Python Software Foundation License Version 2
+and other licenses. gpython is distributed under the BSD-style license in
+the LICENSE file. See https://www.python.org/psf/license/ for the Python
+license.
+`
+
+// builtin_license prints the licence summary and returns None.
+//
+// Deviation from CPython 3.15: CPython prints the complete PSF licence
+// history; gpython prints a short summary naming the Python Software
+// Foundation license.
+func builtin_license(self py.Object, args py.Tuple) (py.Object, error) {
+	if err := writeBuiltin(self, license_text); err != nil {
+		return nil, err
+	}
+	return py.None, nil
 }

@@ -265,6 +265,33 @@ func (m *Method) M__ne__(other Object) (Object, error) {
 	return True, nil
 }
 
+// init exposes a built-in method's own doc string and name as attributes.
+// Before this, MethodType's dictionary supplied the type's doc ("method
+// object") for every method's __doc__ and had no __name__, so
+// help.__doc__ could not report the method's documentation like CPython's
+// builtin_function_or_method does.
+func init() {
+	MethodType.Dict.Set("__doc__", &Property{
+		Fget: func(self Object) (Object, error) {
+			doc := self.(*Method).Doc
+			if doc == "" {
+				return None, nil
+			}
+			return String(doc), nil
+		},
+	})
+	MethodType.Dict.Set("__name__", &Property{
+		Fget: func(self Object) (Object, error) {
+			return String(self.(*Method).Name), nil
+		},
+	})
+	MethodType.Dict.Set("__qualname__", &Property{
+		Fget: func(self Object) (Object, error) {
+			return String(self.(*Method).Name), nil
+		},
+	})
+}
+
 // Make sure it satisfies the interface
 var _ Object = (*Method)(nil)
 var _ I__call__ = (*Method)(nil)
