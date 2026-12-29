@@ -158,6 +158,7 @@ var definedOpcodes = []opcodeName{
 	{SWAP, "SWAP"},
 	{RESUME, "RESUME"},
 	{SET_FUNCTION_ATTRIBUTE, "SET_FUNCTION_ATTRIBUTE"},
+	{CONVERT_VALUE, "CONVERT_VALUE"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -297,9 +298,6 @@ func TestNewOpcodeStubs(t *testing.T) {
 	}{
 		{CONTAINS_OP, "CONTAINS_OP", 0},
 		{IS_OP, "IS_OP", 0},
-		{FORMAT_SIMPLE, "FORMAT_SIMPLE", 20},
-		{FORMAT_WITH_SPEC, "FORMAT_WITH_SPEC", 20},
-		{BUILD_STRING, "BUILD_STRING", 20},
 		{MAKE_CELL, "MAKE_CELL", 22},
 		{COPY_FREE_VARS, "COPY_FREE_VARS", 23},
 		{LOAD_FAST_AND_CLEAR, "LOAD_FAST_AND_CLEAR", 23},
@@ -315,8 +313,8 @@ func TestNewOpcodeStubs(t *testing.T) {
 		{RESUME, "RESUME", 24},
 		{SET_FUNCTION_ATTRIBUTE, "SET_FUNCTION_ATTRIBUTE", 30},
 	}
-	if len(stubs) != 19 {
-		t.Fatalf("stub table has %d entries, want 19", len(stubs))
+	if len(stubs) != 16 {
+		t.Fatalf("stub table has %d entries, want 16", len(stubs))
 	}
 	for _, test := range stubs {
 		if test.op.String() != test.name {
