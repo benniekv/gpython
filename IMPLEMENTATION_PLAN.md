@@ -132,7 +132,7 @@ D must be done, and the language features its modules need must be present.
 |---|---|---|---|
 | 10 | Module object model and ModuleSpec | 1-4 | Done |
 | 11 | Module-level `__getattr__` and `__dir__` (PEP 562) | 10 | Done |
-| 12 | The import pipeline | 10 | Not started |
+| 12 | The import pipeline | 10 | Done |
 | 13 | Meta path, path finders, loaders and `sys.path` | 12 | Not started |
 | 14 | Import bytecodes | 12 | Not started |
 | 15 | Lazy import runtime (PEP 810) | 12, 14 | Not started |
@@ -601,6 +601,25 @@ the specs' Verification sections.
   import Y` and the fromlist" and "Behaviours a naive re-implementation gets
   wrong"; `03-import-bytecodes.md`, "The `IMPORT_FROM` fallback" and "The
   `IMPORT_FROM` error messages".
+- State: done in 9dc1672 (code) and b5279a2 (tests). A missing module is now a
+  ModuleNotFoundError with CPython's text instead of an uncatchable Go
+  FileNotFoundError; ModuleNotFoundError carries .name and ImportError .name
+  and .path. The pipeline implements the sanity check, the __import__ argument
+  rules, gcd import, relative resolution, the __package__ calculation,
+  _find_and_load, _load_unlocked, _handle_fromlist and ImportFrom with the
+  sys.modules fallback. The 27-line probe over every error text and rule is
+  identical under both interpreters; `make difftest` is 53 files with 46
+  passing on both and 0 disagreements; gpytest gained 3 cases (743 fail of
+  751).
+- Recorded deviations: findSpec uses the frozen table, the inittab and file
+  resolution (meta path and finders are phase 13); a frozen module has no
+  __file__ so its IMPORT_FROM error says (unknown location); the
+  __package__ mismatch DeprecationWarning and the ImportWarning are not
+  emitted; no per-module locking; importlib.import_module is a temporary Go
+  method on the frozen 3.4 bootstrap that phase 16 replaces; the module repr
+  is `<module sys>` where CPython says `<module 'sys' (built-in)>`.
+- Found for a later phase: the module repr difference above; the frozen
+  importlib has no __file__.
 
 ### Phase 13 - Meta path, path finders, loaders and sys.path
 
