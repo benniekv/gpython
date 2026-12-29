@@ -48,8 +48,8 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | BufferTestCase | `test_memoryview` | test_marshal.py:243-247 | - | - | self.assertEqual(type(new), bytes) | pass | unmodified | Not started |
 | BufferTestCase | `test_array` | test_marshal.py:249-252 | - | - | self.assertEqual(new, b'abc') | pass | unmodified | Not started |
 | BugsTestCase | `test_bug_5888452` | test_marshal.py:256-258 | - | - | - | pass | unmodified | Not started |
-| BugsTestCase | `test_patch_873224` | test_marshal.py:260-264 | - | - | self.assertRaises(Exception, marshal.loads, b'0'); self.assertRaises(Exception, marshal.loads, b'f'); self.assertRaises(Exception, marshal.loads, omit_last_byte(marshal.dumps(2 ** 65))) | pass | unmodified | Not started |
-| BugsTestCase | `test_version_argument` | test_marshal.py:266-269 | - | - | self.assertEqual(marshal.loads(marshal.dumps(5, 0)), 5); self.assertEqual(marshal.loads(marshal.dumps(5, 1)), 5) | pass | unmodified | Not started |
+| BugsTestCase | `test_patch_873224` | test_marshal.py:260-264 | - | - | self.assertRaises(Exception, marshal.loads, b'0'); self.assertRaises(Exception, marshal.loads, b'f'); self.assertRaises(Exception, marshal.loads, omit_last_byte(marshal.dumps(2 ** 65))) | pass | unmodified | Done |
+| BugsTestCase | `test_version_argument` | test_marshal.py:266-269 | - | - | self.assertEqual(marshal.loads(marshal.dumps(5, 0)), 5); self.assertEqual(marshal.loads(marshal.dumps(5, 1)), 5) | pass | unmodified | Done |
 | BugsTestCase | `test_fuzz` | test_marshal.py:271-279 | - | - | - | pass | unmodified | Not started |
 | BugsTestCase | `test_loads_recursion` | test_marshal.py:281-298 | - | - | self.assertRaises(ValueError, marshal.loads, s) | pass | unmodified | Not started |
 | BugsTestCase | `test_recursion_limit` | test_marshal.py:300-326 | - | - | self.assertEqual(len(new_head), len(head)); self.assertEqual(len(new_head[0]), len(head[0])); self.assertEqual(len(new_head[-1]), len(head[-1])); self.assertRaises(ValueError, marshal.dumps, head) | pass | unmodified | Not started |

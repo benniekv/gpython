@@ -26,7 +26,7 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | Class | Method | File:lines | Guards and skip conditions | Resources | Inputs and expected | Oracle | Route | State |
 |---|---|---|---|---|---|---|---|---|
 | GlobTests | `test_glob_literal` | test_glob.py:116-131 | - | - | self.assertEqual({type(r) for r in res}, {str}); self.assertEqual({type(r) for r in res}, {str}); self.assertEqual({type(r) for r in res}, {bytes}); self.assertEqual({type(r) for r in res}, {bytes}) | pass | unmodified | Not started |
-| GlobTests | `test_glob_empty_pattern` | test_glob.py:133-139 | - | - | self.assertEqual(glob.glob(''), []); self.assertEqual(glob.glob(b''), []); self.assertEqual(glob.glob('', root_dir=self.tempdir), []); self.assertEqual(glob.glob(b'', root_dir=os.fsencode(self.tempdir)), []); self.assertEqual(glob.glob('', dir_fd=self.dir_f... | pass | unmodified | Not started |
+| GlobTests | `test_glob_empty_pattern` | test_glob.py:133-139 | - | - | self.assertEqual(glob.glob(''), []); self.assertEqual(glob.glob(b''), []); self.assertEqual(glob.glob('', root_dir=self.tempdir), []); self.assertEqual(glob.glob(b'', root_dir=os.fsencode(self.tempdir)), []); self.assertEqual(glob.glob('', dir_fd=self.dir_f... | pass | unmodified | Done |
 | GlobTests | `test_glob_one_directory` | test_glob.py:141-149 | - | - | - | pass | unmodified | Not started |
 | GlobTests | `test_glob_nested_directory` | test_glob.py:151-160 | - | - | - | pass | unmodified | Not started |
 | GlobTests | `test_glob_directory_names` | test_glob.py:162-169 | - | - | - | pass | unmodified | Not started |

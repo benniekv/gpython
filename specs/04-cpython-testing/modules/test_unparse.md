@@ -29,8 +29,8 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | UnparseTestCase | `test_fstrings_complicated` | test_unparse.py:191-199 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_fstrings_pep701` | test_unparse.py:201-203 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_tstrings` | test_unparse.py:205-227 | - | - | - | pass | go-internals | Not started |
-| UnparseTestCase | `test_tstring_with_nonsensical_str_field` | test_unparse.py:229-242 | - | - | self.assertEqual(ast.unparse(ast.TemplateStr(values=[ast.Interpolation(value=ast.Name(id='test1', ctx=ast.Load()), str='test2', conversion=-1)])), "t'{test2}'") | pass | go-internals | Not started |
-| UnparseTestCase | `test_tstring_with_none_str_field` | test_unparse.py:244-308 | - | - | self.assertEqual(ast.unparse(ast.TemplateStr([ast.Interpolation(value=ast.Name(id='test1'), str=None, conversion=-1)])), "t'{test1}'"); self.assertEqual(ast.unparse(ast.TemplateStr([ast.Interpolation(value=ast.Lambda(args=ast.arguments(args=[ast.arg(arg='x'... | pass | go-internals | Not started |
+| UnparseTestCase | `test_tstring_with_nonsensical_str_field` | test_unparse.py:229-242 | - | - | self.assertEqual(ast.unparse(ast.TemplateStr(values=[ast.Interpolation(value=ast.Name(id='test1', ctx=ast.Load()), str='test2', conversion=-1)])), "t'{test2}'") | pass | go-internals | Done |
+| UnparseTestCase | `test_tstring_with_none_str_field` | test_unparse.py:244-308 | - | - | self.assertEqual(ast.unparse(ast.TemplateStr([ast.Interpolation(value=ast.Name(id='test1'), str=None, conversion=-1)])), "t'{test1}'"); self.assertEqual(ast.unparse(ast.TemplateStr([ast.Interpolation(value=ast.Lambda(args=ast.arguments(args=[ast.arg(arg='x'... | pass | go-internals | Done |
 | UnparseTestCase | `test_strings` | test_unparse.py:310-313 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_del_statement` | test_unparse.py:315-316 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_shifts` | test_unparse.py:318-320 | - | - | - | pass | go-internals | Not started |
@@ -68,7 +68,7 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | UnparseTestCase | `test_slices` | test_unparse.py:456-481 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_invalid_raise` | test_unparse.py:483-484 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_invalid_fstring_value` | test_unparse.py:486-494 | - | - | - | pass | go-internals | Not started |
-| UnparseTestCase | `test_fstring_backslash` | test_unparse.py:496-504 | - | - | self.assertEqual(ast.unparse(ast.FormattedValue(value=ast.Constant(value='\\\\'), conversion=-1, format_spec=None)), "{'\\\\\\\\'}") | pass | go-internals | Not started |
+| UnparseTestCase | `test_fstring_backslash` | test_unparse.py:496-504 | - | - | self.assertEqual(ast.unparse(ast.FormattedValue(value=ast.Constant(value='\\\\'), conversion=-1, format_spec=None)), "{'\\\\\\\\'}") | pass | go-internals | Done |
 | UnparseTestCase | `test_invalid_yield_from` | test_unparse.py:506-507 | - | - | - | pass | go-internals | Not started |
 | UnparseTestCase | `test_import_from_level_none` | test_unparse.py:509-513 | - | - | self.assertEqual(ast.unparse(tree), 'from mod import x'); self.assertEqual(ast.unparse(tree), 'from mod import x') | pass | go-internals | Not started |
 | UnparseTestCase | `test_docstrings` | test_unparse.py:515-533 | - | - | - | pass | go-internals | Not started |

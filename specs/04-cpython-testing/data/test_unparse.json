@@ -114,7 +114,7 @@
    "oracle_text": "",
    "resources": [],
    "route": "go-internals",
-   "state": "Not started",
+   "state": "Done",
    "subtests": 0
   },
   {
@@ -139,7 +139,7 @@
    "oracle_text": "",
    "resources": [],
    "route": "go-internals",
-   "state": "Not started",
+   "state": "Done",
    "subtests": 0
   },
   {
@@ -867,7 +867,7 @@
    "oracle_text": "",
    "resources": [],
    "route": "go-internals",
-   "state": "Not started",
+   "state": "Done",
    "subtests": 0
   },
   {

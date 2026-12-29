@@ -115,7 +115,7 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | TestDetectEncoding | `test_false_encoding` | test_tokenize.py:1702-1707 | - | - | self.assertEqual(encoding, 'utf-8'); self.assertEqual(consumed_lines, [b'print("#coding=fake")']) | pass | go-internals | Not started |
 | TestDetectEncoding | `test_open` | test_tokenize.py:1709-1728 | support.thread_unsafe | - | self.assertEqual(fp.encoding, encoding); self.assertEqual(fp.mode, 'r'); self.assertEqual(fp.encoding, 'utf-8-sig'); self.assertEqual(fp.mode, 'r') | pass | go-internals | Not started |
 | TestDetectEncoding | `test_filename_in_exception` | test_tokenize.py:1730-1756 | - | - | self.assertRaises(SyntaxError); self.assertRaisesRegex(SyntaxError, '.*{}'.format(path)) | pass | go-internals | Not started |
-| TestDetectEncoding | `test_open_error` | test_tokenize.py:1758-1763 | - | - | self.assertRaises(SyntaxError, tokenize.open, 'foobar'); self.assertTrue(m.closed) | pass | go-internals | Not started |
+| TestDetectEncoding | `test_open_error` | test_tokenize.py:1758-1763 | - | - | self.assertRaises(SyntaxError, tokenize.open, 'foobar'); self.assertTrue(m.closed) | pass | go-internals | Done |
 | TestTokenize | `test_tokenize` | test_tokenize.py:1768-1809 | - | - | self.assertEqual(list(results)[1:], [b'first', b'second', b'1', b'2', b'3', b'4']); self.assertEqual(encoding_used, encoding) | pass | go-internals | Not started |
 | TestTokenize | `test_oneline_defs` | test_tokenize.py:1811-1820 | - | - | self.assertEqual(toks[-3].string, 'OK') | pass | go-internals | Not started |
 | TestTokenize | `test_exact_type` | test_tokenize.py:1837-1900 | - | - | self.assertExactTypeEqual('()', token.LPAR, token.RPAR); self.assertExactTypeEqual('[]', token.LSQB, token.RSQB); self.assertExactTypeEqual(':', token.COLON); self.assertExactTypeEqual(',', token.COMMA); self.assertExactTypeEqual(';', token.SEMI); self.asse... | pass | go-internals | Not started |
@@ -155,5 +155,5 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | CommandLineTest | `test_invocation` | test_tokenize.py:3375-3392 | - | - | self.assertRaises(SystemExit) (1 subTest) | pass | go-internals | Not started |
 | CommandLineTest | `test_without_flag` | test_tokenize.py:3394-3405 | - | - | - | pass | go-internals | Not started |
 | CommandLineTest | `test_exact_flag` | test_tokenize.py:3407-3419 | - | - | - | pass | go-internals | Not started |
-| StringPrefixTest | `test_prefixes` | test_tokenize.py:3475-3491 | - | - | self.assertEqual(tokenize.StringPrefix[0], '('); self.assertEqual(tokenize.StringPrefix[-1], ')'); self.assertEqual(defined_prefixes, self.determine_valid_prefixes()) | pass | go-internals | Not started |
+| StringPrefixTest | `test_prefixes` | test_tokenize.py:3475-3491 | - | - | self.assertEqual(tokenize.StringPrefix[0], '('); self.assertEqual(tokenize.StringPrefix[-1], ')'); self.assertEqual(defined_prefixes, self.determine_valid_prefixes()) | pass | go-internals | Done |
 

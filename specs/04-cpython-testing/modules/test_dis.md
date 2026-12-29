@@ -24,9 +24,9 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 
 | Class | Method | File:lines | Guards and skip conditions | Resources | Inputs and expected | Oracle | Route | State |
 |---|---|---|---|---|---|---|---|---|
-| DisTests | `test_opmap` | test_dis.py:1024-1027 | - | - | self.assertEqual(dis.opmap['CACHE'], 0); self.assertIn(dis.opmap['LOAD_CONST'], dis.hasconst); self.assertIn(dis.opmap['STORE_NAME'], dis.hasname) | pass | go-internals | Not started |
-| DisTests | `test_opname` | test_dis.py:1029-1030 | - | - | self.assertEqual(dis.opname[dis.opmap['LOAD_FAST']], 'LOAD_FAST') | pass | go-internals | Not started |
-| DisTests | `test_boundaries` | test_dis.py:1032-1033 | - | - | self.assertEqual(dis.opmap['EXTENDED_ARG'], dis.EXTENDED_ARG) | pass | go-internals | Not started |
+| DisTests | `test_opmap` | test_dis.py:1024-1027 | - | - | self.assertEqual(dis.opmap['CACHE'], 0); self.assertIn(dis.opmap['LOAD_CONST'], dis.hasconst); self.assertIn(dis.opmap['STORE_NAME'], dis.hasname) | pass | go-internals | Done |
+| DisTests | `test_opname` | test_dis.py:1029-1030 | - | - | self.assertEqual(dis.opname[dis.opmap['LOAD_FAST']], 'LOAD_FAST') | pass | go-internals | Done |
+| DisTests | `test_boundaries` | test_dis.py:1032-1033 | - | - | self.assertEqual(dis.opmap['EXTENDED_ARG'], dis.EXTENDED_ARG) | pass | go-internals | Done |
 | DisTests | `test_widths` | test_dis.py:1035-1050 | - | - | self.assertLessEqual(len(opname), width) (1 subTest) | pass | go-internals | Not started |
 | DisTests | `test_dis` | test_dis.py:1052-1053 | - | - | - | pass | go-internals | Not started |
 | DisTests | `test_dis_with_offsets` | test_dis.py:1055-1056 | - | - | - | pass | go-internals | Not started |
@@ -57,9 +57,9 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | DisTests | `test_disassemble_with` | test_dis.py:1240-1241 | - | - | - | pass | go-internals | Not started |
 | DisTests | `test_disassemble_asyncwith` | test_dis.py:1243-1244 | - | - | - | pass | go-internals | Not started |
 | DisTests | `test_disassemble_try_finally` | test_dis.py:1246-1248 | - | - | - | pass | go-internals | Not started |
-| DisTests | `test_dis_none` | test_dis.py:1250-1259 | - | - | self.assertRaises(RuntimeError, dis.dis, None) | pass | go-internals | Not started |
+| DisTests | `test_dis_none` | test_dis.py:1250-1259 | - | - | self.assertRaises(RuntimeError, dis.dis, None) | pass | go-internals | Done |
 | DisTests | `test_dis_traceback` | test_dis.py:1261-1275 | - | - | - | pass | go-internals | Not started |
-| DisTests | `test_dis_object` | test_dis.py:1277-1278 | - | - | self.assertRaises(TypeError, dis.dis, object()) | pass | go-internals | Not started |
+| DisTests | `test_dis_object` | test_dis.py:1277-1278 | - | - | self.assertRaises(TypeError, dis.dis, object()) | pass | go-internals | Done |
 | DisTests | `test_disassemble_recursive` | test_dis.py:1280-1291 | - | - | self.assertEqual(dis, expected) | pass | go-internals | Not started |
 | DisTests | `test__try_compile_no_context_exc_on_error` | test_dis.py:1293-1298 | - | - | self.assertIsNone(e.__context__) | pass | go-internals | Not started |
 | DisTests | `test_async_for_presentation` | test_dis.py:1300-1314 | - | - | self.fail('No END_ASYNC_FOR in disassembly of async for'); self.assertNotIn('to', line); self.assertIn('from', line) | pass | go-internals | Not started |
@@ -71,9 +71,9 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | DisTests | `test_extended_arg_quick` | test_dis.py:1411-1414 | cpython_only | - | - | pass | go-internals | Not started |
 | DisTests | `test_show_caches` | test_dis.py:1432-1447 | cpython_only | - | self.assertRegex(cache, pattern); self.assertEqual(caches.count(''), empty_caches); self.assertEqual(len(caches), total_caches) (1 subTest) | pass | go-internals | Not started |
 | DisTests | `test_show_currinstr_with_cache` | test_dis.py:1449-1478 | cpython_only | - | self.fail("Can't find a CACHE entry in the function provided to do the test"); self.assertRegex(assem_op, f'--> {opname}'); self.assertEqual(assem_op, assem_cache) | pass | go-internals | Not started |
-| DisWithFileTests | `test_opmap` | test_dis.py:1024-1027 | - | - | self.assertEqual(dis.opmap['CACHE'], 0); self.assertIn(dis.opmap['LOAD_CONST'], dis.hasconst); self.assertIn(dis.opmap['STORE_NAME'], dis.hasname) | pass | go-internals | Not started |
-| DisWithFileTests | `test_opname` | test_dis.py:1029-1030 | - | - | self.assertEqual(dis.opname[dis.opmap['LOAD_FAST']], 'LOAD_FAST') | pass | go-internals | Not started |
-| DisWithFileTests | `test_boundaries` | test_dis.py:1032-1033 | - | - | self.assertEqual(dis.opmap['EXTENDED_ARG'], dis.EXTENDED_ARG) | pass | go-internals | Not started |
+| DisWithFileTests | `test_opmap` | test_dis.py:1024-1027 | - | - | self.assertEqual(dis.opmap['CACHE'], 0); self.assertIn(dis.opmap['LOAD_CONST'], dis.hasconst); self.assertIn(dis.opmap['STORE_NAME'], dis.hasname) | pass | go-internals | Done |
+| DisWithFileTests | `test_opname` | test_dis.py:1029-1030 | - | - | self.assertEqual(dis.opname[dis.opmap['LOAD_FAST']], 'LOAD_FAST') | pass | go-internals | Done |
+| DisWithFileTests | `test_boundaries` | test_dis.py:1032-1033 | - | - | self.assertEqual(dis.opmap['EXTENDED_ARG'], dis.EXTENDED_ARG) | pass | go-internals | Done |
 | DisWithFileTests | `test_widths` | test_dis.py:1035-1050 | - | - | self.assertLessEqual(len(opname), width) (1 subTest) | pass | go-internals | Not started |
 | DisWithFileTests | `test_dis` | test_dis.py:1052-1053 | - | - | - | pass | go-internals | Not started |
 | DisWithFileTests | `test_dis_with_offsets` | test_dis.py:1055-1056 | - | - | - | pass | go-internals | Not started |
@@ -104,9 +104,9 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | DisWithFileTests | `test_disassemble_with` | test_dis.py:1240-1241 | - | - | - | pass | go-internals | Not started |
 | DisWithFileTests | `test_disassemble_asyncwith` | test_dis.py:1243-1244 | - | - | - | pass | go-internals | Not started |
 | DisWithFileTests | `test_disassemble_try_finally` | test_dis.py:1246-1248 | - | - | - | pass | go-internals | Not started |
-| DisWithFileTests | `test_dis_none` | test_dis.py:1250-1259 | - | - | self.assertRaises(RuntimeError, dis.dis, None) | pass | go-internals | Not started |
+| DisWithFileTests | `test_dis_none` | test_dis.py:1250-1259 | - | - | self.assertRaises(RuntimeError, dis.dis, None) | pass | go-internals | Done |
 | DisWithFileTests | `test_dis_traceback` | test_dis.py:1261-1275 | - | - | - | pass | go-internals | Not started |
-| DisWithFileTests | `test_dis_object` | test_dis.py:1277-1278 | - | - | self.assertRaises(TypeError, dis.dis, object()) | pass | go-internals | Not started |
+| DisWithFileTests | `test_dis_object` | test_dis.py:1277-1278 | - | - | self.assertRaises(TypeError, dis.dis, object()) | pass | go-internals | Done |
 | DisWithFileTests | `test_disassemble_recursive` | test_dis.py:1280-1291 | - | - | self.assertEqual(dis, expected) | pass | go-internals | Not started |
 | DisWithFileTests | `test__try_compile_no_context_exc_on_error` | test_dis.py:1293-1298 | - | - | self.assertIsNone(e.__context__) | pass | go-internals | Not started |
 | DisWithFileTests | `test_async_for_presentation` | test_dis.py:1300-1314 | - | - | self.fail('No END_ASYNC_FOR in disassembly of async for'); self.assertNotIn('to', line); self.assertIn('from', line) | pass | go-internals | Not started |
@@ -120,8 +120,8 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | DisWithFileTests | `test_show_currinstr_with_cache` | test_dis.py:1449-1478 | cpython_only | - | self.fail("Can't find a CACHE entry in the function provided to do the test"); self.assertRegex(assem_op, f'--> {opname}'); self.assertEqual(assem_op, assem_cache) | pass | go-internals | Not started |
 | CodeInfoTests | `test_code_info` | test_dis.py:1656-1659 | - | - | self.assertRegex(dis.code_info(x), expected) | pass | go-internals | Not started |
 | CodeInfoTests | `test_show_code` | test_dis.py:1661-1669 | - | - | self.assertRegex(output.getvalue(), expected + '\n'); self.assertRegex(output.getvalue(), expected) | pass | go-internals | Not started |
-| CodeInfoTests | `test_code_info_object` | test_dis.py:1671-1672 | - | - | self.assertRaises(TypeError, dis.code_info, object()) | pass | go-internals | Not started |
-| CodeInfoTests | `test_pretty_flags_no_flags` | test_dis.py:1674-1675 | - | - | self.assertEqual(dis.pretty_flags(0), '0x0') | pass | go-internals | Not started |
+| CodeInfoTests | `test_code_info_object` | test_dis.py:1671-1672 | - | - | self.assertRaises(TypeError, dis.code_info, object()) | pass | go-internals | Done |
+| CodeInfoTests | `test_pretty_flags_no_flags` | test_dis.py:1674-1675 | - | - | self.assertEqual(dis.pretty_flags(0), '0x0') | pass | go-internals | Done |
 | InstructionTests | `test_instruction_str` | test_dis.py:2006-2010 | - | - | - | pass | go-internals | Not started |
 | InstructionTests | `test_default_first_line` | test_dis.py:2012-2014 | - | - | self.assertInstructionsEqual(list(actual), expected_opinfo_simple) | pass | go-internals | Not started |
 | InstructionTests | `test_first_line_set_to_None` | test_dis.py:2016-2018 | - | - | self.assertInstructionsEqual(list(actual), expected_opinfo_simple) | pass | go-internals | Not started |
@@ -142,7 +142,7 @@ Route values: `unmodified` means the case runs unchanged under the ported unitte
 | InstructionTests | `test_custom_arg_resolver` | test_dis.py:2220-2233 | - | - | self.assertEqual(f(opcode.opmap['JUMP_BACKWARD'], 1, offset), (2, 'to L4')); self.assertEqual(f(opcode.opmap['SETUP_FINALLY'], 2, offset), (3, 'to L6')) | pass | go-internals | Not started |
 | InstructionTests | `test_start_offset` | test_dis.py:2239-2289 | - | - | self.assertEqual(instruction.offset, instruction.start_offset); self.assertEqual(4, jump.offset); self.assertEqual(2, jump.start_offset); self.assertEqual(8, jump.offset); self.assertEqual(2, jump.start_offset); self.assertEqual(4, instructions[2].offset); ... | pass | go-internals | Not started |
 | InstructionTests | `test_cache_offset_and_end_offset` | test_dis.py:2291-2316 | - | - | self.assertEqual(2, instructions[0].cache_offset); self.assertEqual(10, instructions[0].end_offset); self.assertEqual(12, instructions[1].cache_offset); self.assertEqual(12, instructions[1].end_offset); self.assertEqual(14, instructions[2].cache_offset); se... | pass | go-internals | Not started |
-| BytecodeTests | `test_instantiation` | test_dis.py:2323-2330 | - | - | self.assertIsInstance(b.codeobj, types.CodeType); self.assertRaises(TypeError, dis.Bytecode, object()) (1 subTest) | pass | go-internals | Not started |
+| BytecodeTests | `test_instantiation` | test_dis.py:2323-2330 | - | - | self.assertIsInstance(b.codeobj, types.CodeType); self.assertRaises(TypeError, dis.Bytecode, object()) (1 subTest) | pass | go-internals | Done |
 | BytecodeTests | `test_iteration` | test_dis.py:2332-2337 | - | - | self.assertInstructionsEqual(via_object, via_generator) (1 subTest) | pass | go-internals | Not started |
 | BytecodeTests | `test_explicit_first_line` | test_dis.py:2339-2341 | - | - | self.assertInstructionsEqual(list(actual), expected_opinfo_outer) | pass | go-internals | Not started |
 | BytecodeTests | `test_source_line_in_disassembly` | test_dis.py:2343-2352 | - | - | self.assertEqual(actual, expected); self.assertEqual(actual, '350') | pass | go-internals | Not started |
