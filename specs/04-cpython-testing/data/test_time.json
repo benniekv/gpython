@@ -1,0 +1,1742 @@
+{
+ "blocked_by": "phase 62",
+ "cases": [
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_data_attributes",
+   "is_async": false,
+   "line_end": 68,
+   "line_start": 64,
+   "method": "test_data_attributes",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(info.monotonic)",
+    "self.assertTrue(info.adjustable)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_time",
+   "is_async": false,
+   "line_end": 74,
+   "line_start": 70,
+   "method": "test_time",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(ns, int)",
+    "self.assertLess(sec_ns - ns, 50 ** 6, (sec, ns))",
+    "check_ns(time.time(), time.time_ns())",
+    "check_ns(time.monotonic(), time.monotonic_ns())",
+    "check_ns(time.perf_counter(), time.perf_counter_ns())",
+    "check_ns(time.process_time(), time.process_time_ns())",
+    "check_ns(time.thread_time(), time.thread_time_ns())",
+    "check_ns(time.clock_gettime(time.CLOCK_REALTIME), time.clock_gettime_ns(time.CLOCK_REALTIME))"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_time_ns_type",
+   "is_async": false,
+   "line_end": 99,
+   "line_start": 76,
+   "method": "test_time_ns_type",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(t, float)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_clock_realtime",
+   "is_async": false,
+   "line_end": 105,
+   "line_start": 101,
+   "method": "test_clock_realtime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertLessEqual(a, b)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipUnless(hasattr(time, 'CLOCK_MONOTONIC'), 'need time.CLOCK_MONOTONIC')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipUnless(hasattr(time, 'CLOCK_MONOTONIC'), 'need time.CLOCK_MONOTONIC')",
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipUnless(hasattr(time, 'CLOCK_MONOTONIC'), 'need time.CLOCK_MONOTONIC')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_clock_monotonic",
+   "is_async": false,
+   "line_end": 114,
+   "line_start": 107,
+   "method": "test_clock_monotonic",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(type(clk_id) is int)",
+    "self.assertEqual(clk_id, time.CLOCK_THREAD_CPUTIME_ID)",
+    "self.assertEqual(clk_id, time.CLOCK_THREAD_CPUTIME_ID)",
+    "self.assertNotEqual(clk_id, time.CLOCK_THREAD_CPUTIME_ID)",
+    "self.assertLessEqual(t1, t2)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'pthread_getcpuclockid'), 'need time.pthread_getcpuclockid()')",
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipIf(support.is_emscripten, 'Fails to find clock')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'pthread_getcpuclockid'), 'need time.pthread_getcpuclockid()')",
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipIf(support.is_emscripten, 'Fails to find clock')",
+    "unittest.skipUnless(hasattr(time, 'pthread_getcpuclockid'), 'need time.pthread_getcpuclockid()')",
+    "unittest.skipUnless(hasattr(time, 'clock_gettime'), 'need time.clock_gettime()')",
+    "unittest.skipIf(support.is_emscripten, 'Fails to find clock')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_pthread_getcpuclockid",
+   "is_async": false,
+   "line_end": 134,
+   "line_start": 116,
+   "method": "test_pthread_getcpuclockid",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertGreater(res, 0.0)",
+    "self.assertLessEqual(res, 1.0)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'clock_getres'), 'need time.clock_getres()')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'clock_getres'), 'need time.clock_getres()')",
+    "unittest.skipUnless(hasattr(time, 'clock_getres'), 'need time.clock_getres()')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_clock_getres",
+   "is_async": false,
+   "line_end": 141,
+   "line_start": 136,
+   "method": "test_clock_getres",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(OSError, time.clock_settime, time.CLOCK_MONOTONIC, 0)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'clock_settime'), 'need time.clock_settime()')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'clock_settime'), 'need time.clock_settime()')",
+    "unittest.skipUnless(hasattr(time, 'clock_settime'), 'need time.clock_settime()')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_clock_settime",
+   "is_async": false,
+   "line_end": 154,
+   "line_start": 143,
+   "method": "test_clock_settime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(time.ctime(self.t), time.asctime(time.localtime(self.t)))",
+    "self.assertEqual(int(time.mktime(time.localtime(self.t))), int(self.t))"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_conversions",
+   "is_async": false,
+   "line_end": 160,
+   "line_start": 156,
+   "method": "test_conversions",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(TypeError, time.sleep, [])",
+    "self.assertRaises(TypeError, time.sleep, 'a')",
+    "self.assertRaises(TypeError, time.sleep, complex(0, 0))",
+    "self.assertRaises(ValueError, time.sleep, -2)",
+    "self.assertRaises(ValueError, time.sleep, -1)",
+    "self.assertRaises(ValueError, time.sleep, -0.1)",
+    "self.assertRaises(TypeError)",
+    "self.assertIn('real number', str(errmsg.exception))"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_sleep_exceptions",
+   "is_async": false,
+   "line_end": 174,
+   "line_start": 162,
+   "method": "test_sleep_exceptions",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_sleep",
+   "is_async": false,
+   "line_end": 181,
+   "line_start": 176,
+   "method": "test_sleep",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [
+    "self.assertEqual(tuple(epoch)[:6], (1970, 1, 1, 0, 0, 0), epoch)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_epoch",
+   "is_async": false,
+   "line_end": 188,
+   "line_start": 183,
+   "method": "test_epoch",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(tuple(res)[:8], expected, res)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_gmtime",
+   "is_async": false,
+   "line_end": 220,
+   "line_start": 190,
+   "method": "test_gmtime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [
+    "self.fail('conversion specifier: %r failed.' % format)",
+    "self.assertRaises(TypeError, time.strftime, b'%S', tt)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strftime",
+   "is_async": false,
+   "line_end": 233,
+   "line_start": 222,
+   "method": "test_strftime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(str(exc), 'Invalid format string')"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strftime_invalid_format",
+   "is_async": false,
+   "line_end": 244,
+   "line_start": 235,
+   "method": "test_strftime_invalid_format",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [
+    "self.assertEqual(time.strftime('\ud83d\udc0d', tt), '\ud83d\udc0d')",
+    "self.assertEqual(time.strftime('\ud83d\udcbb%c\ud83d\udc0d%B', tt), f'\ud83d\udcbb{s1}\ud83d\udc0d{s2}')",
+    "self.assertEqual(time.strftime('%c\ud83d\udcbb%B\ud83d\udc0d', tt), f'{s1}\ud83d\udcbb{s2}\ud83d\udc0d')",
+    "self.assertEqual(time.strftime('\\ud83d', tt), '\\ud83d')",
+    "self.assertEqual(time.strftime('\\udc0d', tt), '\\udc0d')",
+    "self.assertEqual(time.strftime('\\ud83d%c\\udc0d%B', tt), f'\\ud83d{s1}\\udc0d{s2}')",
+    "self.assertEqual(time.strftime('%c\\ud83d%B\\udc0d', tt), f'{s1}\\ud83d{s2}\\udc0d')",
+    "self.assertEqual(time.strftime('%c\\udc0d%B\\ud83d', tt), f'{s1}\\udc0d{s2}\\ud83d')",
+    "self.assertEqual(time.strftime('\\ud83d\\udc0d', tt), '\\ud83d\\udc0d')",
+    "self.assertEqual(time.strftime('%c\\ud83d\\udc0d%B', tt), f'{s1}\\ud83d\\udc0d{s2}')",
+    "self.assertEqual(time.strftime('\\udcf0\\udc9f\\udc90\\udc8d', tt), '\\udcf0\\udc9f\\udc90\\udc8d')",
+    "self.assertEqual(time.strftime('%c\\udcf0\\udc9f\\udc90\\udc8d%B', tt), f'{s1}\\udcf0\\udc9f\\udc90\\udc8d{s2}')",
+    "self.assertEqual(time.strftime('\\x00', tt), '\\x00')",
+    "self.assertEqual(time.strftime('\\x00' * 1000, tt), '\\x00' * 1000)",
+    "self.assertEqual(time.strftime('\\x00%c\\x00%B', tt), f'\\x00{s1}\\x00{s2}')",
+    "self.assertEqual(time.strftime('%c\\x00%B\\x00', tt), f'{s1}\\x00{s2}\\x00')"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strftime_special",
+   "is_async": false,
+   "line_end": 271,
+   "line_start": 246,
+   "method": "test_strftime_special",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strftime_bounding_check",
+   "is_async": false,
+   "line_end": 331,
+   "line_start": 330,
+   "method": "test_strftime_bounding_check",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strftime_format_check",
+   "is_async": false,
+   "line_end": 344,
+   "line_start": 333,
+   "method": "test_strftime_format_check",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(expected, result)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_default_values_for_zero",
+   "is_async": false,
+   "line_end": 354,
+   "line_start": 346,
+   "method": "test_default_values_for_zero",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.fail(\"conversion specifier %r failed with '%s' input.\" % (format, strf_output))"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "skip_if_buggy_ucrt_strfptime"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "skip_if_buggy_ucrt_strfptime"
+   ],
+   "id": "test.test_time.TimeTestCase.test_strptime",
+   "is_async": false,
+   "line_end": 372,
+   "line_start": 356,
+   "method": "test_strptime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(TypeError, time.strptime, b'2009', '%Y')",
+    "self.assertRaises(TypeError, time.strptime, '2009', b'%Y')"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strptime_bytes",
+   "is_async": false,
+   "line_end": 377,
+   "line_start": 374,
+   "method": "test_strptime_bytes",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(ValueError)",
+    "self.assertTrue(e.exception.__suppress_context__)",
+    "self.assertRaises(ValueError)",
+    "self.assertTrue(e.exception.__suppress_context__)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strptime_exception_context",
+   "is_async": false,
+   "line_end": 387,
+   "line_start": 379,
+   "method": "test_strptime_exception_context",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(ValueError)",
+    "self.assertWarnsRegex(DeprecationWarning, '.*day of month without a year.*')"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_strptime_leap_year",
+   "is_async": false,
+   "line_end": 396,
+   "line_start": 389,
+   "method": "test_strptime_leap_year",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(asc[-len(str(bigyear)):], str(bigyear))",
+    "self.assertRaises(OverflowError, time.asctime, (TIME_MAXYEAR + 1,) + (0,) * 8)",
+    "self.assertRaises(OverflowError, time.asctime, (TIME_MINYEAR - 1,) + (0,) * 8)",
+    "self.assertRaises(TypeError, time.asctime, 0)",
+    "self.assertRaises(TypeError, time.asctime, ())",
+    "self.assertRaises(TypeError, time.asctime, (0,) * 10)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_asctime",
+   "is_async": false,
+   "line_end": 411,
+   "line_start": 398,
+   "method": "test_asctime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_asctime_bounding_check",
+   "is_async": false,
+   "line_end": 414,
+   "line_start": 413,
+   "method": "test_asctime_bounding_check",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(time.ctime(t), 'Sun Sep 16 01:03:52 1973')",
+    "self.assertEqual(time.ctime(t), 'Sat Jan 1 00:00:00 2000')",
+    "self.assertEqual(time.ctime(testval)[20:], str(year))"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_ctime",
+   "is_async": false,
+   "line_end": 429,
+   "line_start": 416,
+   "method": "test_ctime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(time.gmtime(xmas2002), time.localtime(xmas2002))",
+    "self.assertEqual(time.daylight, 0)",
+    "self.assertEqual(time.timezone, 0)",
+    "self.assertEqual(time.localtime(xmas2002).tm_isdst, 0)",
+    "self.assertNotEqual(time.gmtime(xmas2002), time.localtime(xmas2002))",
+    "self.assertEqual(time.tzname, ('EST', 'EDT'))",
+    "self.assertEqual(len(time.tzname), 2)",
+    "self.assertEqual(time.daylight, 1)",
+    "self.assertEqual(time.timezone, 18000)",
+    "self.assertEqual(time.altzone, 14400)",
+    "self.assertEqual(time.localtime(xmas2002).tm_isdst, 0)",
+    "self.assertEqual(len(time.tzname), 2)",
+    "self.assertNotEqual(time.gmtime(xmas2002), time.localtime(xmas2002))",
+    "self.assertIn(time.tzname[0], 'AESTEST', time.tzname[0])",
+    "self.assertTrue(time.tzname[1] in ('AEDT', 'EDT'), str(time.tzname[1]))",
+    "self.assertEqual(len(time.tzname), 2)",
+    "self.assertEqual(time.daylight, 1)",
+    "self.assertEqual(time.timezone, -36000)",
+    "self.assertEqual(time.altzone, -39600)",
+    "self.assertEqual(time.localtime(xmas2002).tm_isdst, 1)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'tzset'), 'time module has no attribute tzset')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'tzset'), 'time module has no attribute tzset')",
+    "unittest.skipUnless(hasattr(time, 'tzset'), 'time module has no attribute tzset')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_tzset",
+   "is_async": false,
+   "line_end": 504,
+   "line_start": 431,
+   "method": "test_tzset",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(OverflowError, func, unreasonable)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_insane_timestamps",
+   "is_async": false,
+   "line_end": 513,
+   "line_start": 506,
+   "method": "test_insane_timestamps",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_ctime_without_arg",
+   "is_async": false,
+   "line_end": 520,
+   "line_start": 515,
+   "method": "test_ctime_without_arg",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertAlmostEqual(t1, t0, delta=0.2)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_gmtime_without_arg",
+   "is_async": false,
+   "line_end": 527,
+   "line_start": 522,
+   "method": "test_gmtime_without_arg",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertAlmostEqual(t1, t0, delta=0.2)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_localtime_without_arg",
+   "is_async": false,
+   "line_end": 534,
+   "line_start": 529,
+   "method": "test_localtime_without_arg",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(t1, t)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_mktime",
+   "is_async": false,
+   "line_end": 545,
+   "line_start": 536,
+   "method": "test_mktime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertNotEqual(tzname, 'LMT')",
+    "self.assertEqual(time.strftime('%Z', tt), tzname)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(platform.libc_ver()[0] != 'glibc', 'disabled because of a bug in glibc. Issue #13309')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(platform.libc_ver()[0] != 'glibc', 'disabled because of a bug in glibc. Issue #13309')",
+    "unittest.skipUnless(platform.libc_ver()[0] != 'glibc', 'disabled because of a bug in glibc. Issue #13309')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_mktime_error",
+   "is_async": false,
+   "line_end": 562,
+   "line_start": 549,
+   "method": "test_mktime_error",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "disabled because of a bug in glibc. Issue #13309",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertGreaterEqual(t2, t1, 'times=%s' % times)",
+    "self.assertGreater(t2, t1)",
+    "self.assertTrue(0.45 <= dt)",
+    "self.assertTrue(info.monotonic)",
+    "self.assertFalse(info.adjustable)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_monotonic",
+   "is_async": false,
+   "line_end": 585,
+   "line_start": 564,
+   "method": "test_monotonic",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_perf_counter",
+   "is_async": false,
+   "line_end": 588,
+   "line_start": 587,
+   "method": "test_perf_counter",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertLess(stop - start, 0.02)",
+    "self.assertTrue(info.monotonic)",
+    "self.assertFalse(info.adjustable)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipIf(support.is_wasi, 'process_time not available on WASI')",
+    "unittest.skipIf(support.is_emscripten, \"process_time present but doesn't exclude sleep\")"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipIf(support.is_wasi, 'process_time not available on WASI')",
+    "unittest.skipIf(support.is_emscripten, \"process_time present but doesn't exclude sleep\")",
+    "unittest.skipIf(support.is_wasi, 'process_time not available on WASI')",
+    "unittest.skipIf(support.is_emscripten, \"process_time present but doesn't exclude sleep\")"
+   ],
+   "id": "test.test_time.TimeTestCase.test_process_time",
+   "is_async": false,
+   "line_end": 607,
+   "line_start": 590,
+   "method": "test_process_time",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.fail('time.thread_time() should be available on %r' % (sys.platform,))",
+    "self.assertLess(stop - start, 0.1)",
+    "self.assertTrue(info.monotonic)",
+    "self.assertFalse(info.adjustable)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "self.skipTest('need time.thread_time')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_thread_time",
+   "is_async": false,
+   "line_end": 626,
+   "line_start": 609,
+   "method": "test_thread_time",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertGreaterEqual(t2, t1)"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [
+    "unittest.skipUnless(hasattr(time, 'clock_settime'), 'need time.clock_settime')"
+   ],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "unittest.skipUnless(hasattr(time, 'clock_settime'), 'need time.clock_settime')",
+    "unittest.skipUnless(hasattr(time, 'clock_settime'), 'need time.clock_settime')",
+    "self.skipTest(err)"
+   ],
+   "id": "test.test_time.TimeTestCase.test_monotonic_settime",
+   "is_async": false,
+   "line_end": 641,
+   "line_start": 628,
+   "method": "test_monotonic_settime",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "[Errno 1] Operation not permitted",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(OSError, time.localtime, invalid_time_t)",
+    "self.assertRaises(OSError, time.ctime, invalid_time_t)",
+    "self.assertRaises(ValueError, time.localtime, float('nan'))",
+    "self.assertRaises(ValueError, time.ctime, float('nan'))"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [
+    "self.skipTest('unable to find an invalid time_t value')",
+    "self.skipTest('need 64-bit time_t')"
+   ],
+   "id": "test.test_time.TimeTestCase.test_localtime_failure",
+   "is_async": false,
+   "line_end": 662,
+   "line_start": 643,
+   "method": "test_localtime_failure",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(info.implementation, str)",
+    "self.assertNotEqual(info.implementation, '')",
+    "self.assertIsInstance(info.monotonic, bool)",
+    "self.assertIsInstance(info.resolution, float)",
+    "self.assertGreater(info.resolution, 0.0)",
+    "self.assertLessEqual(info.resolution, 1.0)",
+    "self.assertIsInstance(info.adjustable, bool)",
+    "self.assertRaises(ValueError, time.get_clock_info, 'xxx')"
+   ],
+   "class": "TimeTestCase",
+   "decorators": [],
+   "defined_in": "TimeTestCase",
+   "guards": [],
+   "id": "test.test_time.TimeTestCase.test_get_clock_info",
+   "is_async": false,
+   "line_end": 687,
+   "line_start": 664,
+   "method": "test_get_clock_info",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [],
+   "class": "TestLocale",
+   "decorators": [
+    "support.run_with_locale('LC_ALL', 'fr_FR', '')"
+   ],
+   "defined_in": "TestLocale",
+   "guards": [
+    "support.run_with_locale('LC_ALL', 'fr_FR', '')"
+   ],
+   "id": "test.test_time.TestLocale.test_bug_3061",
+   "is_async": false,
+   "line_end": 694,
+   "line_start": 691,
+   "method": "test_bug_3061",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(self.yearstr(12345), '12345')",
+    "self.assertEqual(self.yearstr(123456789), '123456789')"
+   ],
+   "class": "TestAsctime4dyear",
+   "decorators": [],
+   "defined_in": "_TestAsctimeYear",
+   "guards": [],
+   "id": "test.test_time.TestAsctime4dyear.test_large_year",
+   "is_async": false,
+   "line_end": 706,
+   "line_start": 703,
+   "method": "test_large_year",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(func(1), fmt % 1)",
+    "self.assertEqual(func(68), fmt % 68)",
+    "self.assertEqual(func(69), fmt % 69)",
+    "self.assertEqual(func(99), fmt % 99)",
+    "self.assertEqual(func(999), fmt % 999)",
+    "self.assertEqual(func(9999), fmt % 9999)"
+   ],
+   "class": "TestAsctime4dyear",
+   "decorators": [],
+   "defined_in": "_Test4dYear",
+   "guards": [],
+   "id": "test.test_time.TestAsctime4dyear.test_year",
+   "is_async": false,
+   "line_end": 767,
+   "line_start": 759,
+   "method": "test_year",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(self.yearstr(-1), self._format % -1)",
+    "self.assertEqual(self.yearstr(-1234), '-1234')",
+    "self.assertEqual(self.yearstr(-123456), '-123456')",
+    "self.assertEqual(self.yearstr(-123456789), str(-123456789))",
+    "self.assertEqual(self.yearstr(-1234567890), str(-1234567890))",
+    "self.assertEqual(self.yearstr(TIME_MINYEAR), str(TIME_MINYEAR))",
+    "self.assertRaises(OverflowError, self.yearstr, TIME_MINYEAR - 1)",
+    "self.assertRaises(OverflowError)"
+   ],
+   "class": "TestAsctime4dyear",
+   "decorators": [],
+   "defined_in": "_Test4dYear",
+   "guards": [],
+   "id": "test.test_time.TestAsctime4dyear.test_negative",
+   "is_async": false,
+   "line_end": 785,
+   "line_start": 775,
+   "method": "test_negative",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestStrftime4dyear",
+   "decorators": [
+    "unittest.skipUnless(support.has_strftime_extensions, 'requires strftime extension')"
+   ],
+   "defined_in": "_TestStrftimeYear",
+   "guards": [
+    "unittest.skipUnless(support.has_strftime_extensions, 'requires strftime extension')",
+    "unittest.skipUnless(support.has_strftime_extensions, 'requires strftime extension')"
+   ],
+   "id": "test.test_time.TestStrftime4dyear.test_4dyear",
+   "is_async": false,
+   "line_end": 733,
+   "line_start": 723,
+   "method": "test_4dyear",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestStrftime4dyear",
+   "decorators": [
+    "skip_if_not_supported(10000)"
+   ],
+   "defined_in": "_TestStrftimeYear",
+   "guards": [
+    "skip_if_not_supported(10000)"
+   ],
+   "id": "test.test_time.TestStrftime4dyear.test_large_year",
+   "is_async": false,
+   "line_end": 747,
+   "line_start": 745,
+   "method": "test_large_year",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestStrftime4dyear",
+   "decorators": [
+    "skip_if_not_supported(0)"
+   ],
+   "defined_in": "_TestStrftimeYear",
+   "guards": [
+    "skip_if_not_supported(0)"
+   ],
+   "id": "test.test_time.TestStrftime4dyear.test_negative",
+   "is_async": false,
+   "line_end": 751,
+   "line_start": 749,
+   "method": "test_negative",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(func(1), fmt % 1)",
+    "self.assertEqual(func(68), fmt % 68)",
+    "self.assertEqual(func(69), fmt % 69)",
+    "self.assertEqual(func(99), fmt % 99)",
+    "self.assertEqual(func(999), fmt % 999)",
+    "self.assertEqual(func(9999), fmt % 9999)"
+   ],
+   "class": "TestStrftime4dyear",
+   "decorators": [],
+   "defined_in": "_Test4dYear",
+   "guards": [],
+   "id": "test.test_time.TestStrftime4dyear.test_year",
+   "is_async": false,
+   "line_end": 767,
+   "line_start": 759,
+   "method": "test_year",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertHasAttr(lt, 'tm_gmtoff')",
+    "self.assertHasAttr(lt, 'tm_zone')",
+    "self.assertNotHasAttr(time, 'timezone')",
+    "self.assertEqual(lt.tm_gmtoff, -[time.timezone, time.altzone][lt.tm_isdst])",
+    "self.assertNotHasAttr(time, 'tzname')",
+    "self.assertEqual(lt.tm_zone, time.tzname[lt.tm_isdst])",
+    "self.assertEqual(t, t9)",
+    "self.assertEqual(new_lt, lt)",
+    "self.assertEqual(new_lt.tm_gmtoff, lt.tm_gmtoff)",
+    "self.assertEqual(new_lt.tm_zone, lt.tm_zone)",
+    "self.assertEqual(new_lt9, lt)",
+    "self.assertEqual(new_lt.tm_gmtoff, lt.tm_gmtoff)",
+    "self.assertEqual(new_lt9.tm_zone, lt.tm_zone)"
+   ],
+   "class": "TestPytime",
+   "decorators": [
+    "skip_if_buggy_ucrt_strfptime"
+   ],
+   "defined_in": "TestPytime",
+   "guards": [
+    "skip_if_buggy_ucrt_strfptime"
+   ],
+   "id": "test.test_time.TestPytime.test_localtime_timezone",
+   "is_async": false,
+   "line_end": 829,
+   "line_start": 796,
+   "method": "test_localtime_timezone",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(t.tm_zone, 'UTC')",
+    "self.assertEqual(t.tm_gmtoff, 5 * 3600)"
+   ],
+   "class": "TestPytime",
+   "decorators": [],
+   "defined_in": "TestPytime",
+   "guards": [],
+   "id": "test.test_time.TestPytime.test_strptime_timezone",
+   "is_async": false,
+   "line_end": 835,
+   "line_start": 831,
+   "method": "test_strptime_timezone",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIs(lt.tm_gmtoff, None)",
+    "self.assertIs(lt.tm_zone, None)"
+   ],
+   "class": "TestPytime",
+   "decorators": [],
+   "defined_in": "TestPytime",
+   "guards": [],
+   "id": "test.test_time.TestPytime.test_short_times",
+   "is_async": false,
+   "line_end": 845,
+   "line_start": 837,
+   "method": "test_short_times",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_FromSeconds",
+   "is_async": false,
+   "line_end": 998,
+   "line_start": 984,
+   "method": "test_FromSeconds",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(ValueError)"
+   ],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_FromSecondsObject",
+   "is_async": false,
+   "line_end": 1014,
+   "line_start": 1000,
+   "method": "test_FromSecondsObject",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaisesRegex(OverflowError, 'timestamp out of range for C PyTime_t')"
+   ],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_FromSecondsObject_float_overflow_message",
+   "is_async": false,
+   "line_end": 1025,
+   "line_start": 1016,
+   "method": "test_FromSecondsObject_float_overflow_message",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_AsSecondsDouble",
+   "is_async": false,
+   "line_end": 1038,
+   "line_start": 1027,
+   "method": "test_AsSecondsDouble",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_AsTimeval",
+   "is_async": false,
+   "line_end": 1070,
+   "line_start": 1049,
+   "method": "test_AsTimeval",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestCPyTime",
+   "decorators": [
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimespec'), 'need _testinternalcapi._PyTime_AsTimespec')"
+   ],
+   "defined_in": "TestCPyTime",
+   "guards": [
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimespec'), 'need _testinternalcapi._PyTime_AsTimespec')",
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimespec'), 'need _testinternalcapi._PyTime_AsTimespec')"
+   ],
+   "id": "test.test_time.TestCPyTime.test_AsTimespec",
+   "is_async": false,
+   "line_end": 1083,
+   "line_start": 1072,
+   "method": "test_AsTimespec",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(ts, (tv_sec, tv_usec))"
+   ],
+   "class": "TestCPyTime",
+   "decorators": [
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimeval_clamp'), 'need _testinternalcapi._PyTime_AsTimeval_clamp')"
+   ],
+   "defined_in": "TestCPyTime",
+   "guards": [
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimeval_clamp'), 'need _testinternalcapi._PyTime_AsTimeval_clamp')",
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimeval_clamp'), 'need _testinternalcapi._PyTime_AsTimeval_clamp')"
+   ],
+   "id": "test.test_time.TestCPyTime.test_AsTimeval_clamp",
+   "is_async": false,
+   "line_end": 1110,
+   "line_start": 1085,
+   "method": "test_AsTimeval_clamp",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(ts, (tv_sec, tv_nsec))"
+   ],
+   "class": "TestCPyTime",
+   "decorators": [
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimespec_clamp'), 'need _testinternalcapi._PyTime_AsTimespec_clamp')"
+   ],
+   "defined_in": "TestCPyTime",
+   "guards": [
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimespec_clamp'), 'need _testinternalcapi._PyTime_AsTimespec_clamp')",
+    "unittest.skipUnless(hasattr(_testinternalcapi, '_PyTime_AsTimespec_clamp'), 'need _testinternalcapi._PyTime_AsTimespec_clamp')"
+   ],
+   "id": "test.test_time.TestCPyTime.test_AsTimespec_clamp",
+   "is_async": false,
+   "line_end": 1126,
+   "line_start": 1112,
+   "method": "test_AsTimespec_clamp",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_AsMilliseconds",
+   "is_async": false,
+   "line_end": 1133,
+   "line_start": 1128,
+   "method": "test_AsMilliseconds",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestCPyTime",
+   "decorators": [],
+   "defined_in": "TestCPyTime",
+   "guards": [],
+   "id": "test.test_time.TestCPyTime.test_AsMicroseconds",
+   "is_async": false,
+   "line_end": 1140,
+   "line_start": 1135,
+   "method": "test_AsMicroseconds",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestOldPyTime",
+   "decorators": [],
+   "defined_in": "TestOldPyTime",
+   "guards": [],
+   "id": "test.test_time.TestOldPyTime.test_object_to_time_t",
+   "is_async": false,
+   "line_end": 1160,
+   "line_start": 1151,
+   "method": "test_object_to_time_t",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(ValueError)"
+   ],
+   "class": "TestOldPyTime",
+   "decorators": [],
+   "defined_in": "TestOldPyTime",
+   "guards": [],
+   "id": "test.test_time.TestOldPyTime.test_object_to_timeval",
+   "is_async": false,
+   "line_end": 1191,
+   "line_start": 1177,
+   "method": "test_object_to_timeval",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(ValueError)"
+   ],
+   "class": "TestOldPyTime",
+   "decorators": [],
+   "defined_in": "TestOldPyTime",
+   "guards": [],
+   "id": "test.test_time.TestOldPyTime.test_object_to_timespec",
+   "is_async": false,
+   "line_end": 1207,
+   "line_start": 1193,
+   "method": "test_object_to_timespec",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertHasAttr(time, name)",
+    "self.assertNotHasAttr(time, name)"
+   ],
+   "class": "TestTimeWeaklinking",
+   "decorators": [],
+   "defined_in": "TestTimeWeaklinking",
+   "guards": [
+    "unittest.SkipTest(f'{var_name} is not available')"
+   ],
+   "id": "test.test_time.TestTimeWeaklinking.test_clock_functions",
+   "is_async": false,
+   "line_end": 1237,
+   "line_start": 1216,
+   "method": "test_clock_functions",
+   "module_file": "Lib/test/test_time.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "test weak linking on macOS",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  }
+ ],
+ "classes": [
+  {
+   "bases": [
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_data_attributes",
+    "test_time",
+    "test_time_ns_type",
+    "test_clock_realtime",
+    "test_clock_monotonic",
+    "test_pthread_getcpuclockid",
+    "test_clock_getres",
+    "test_clock_settime",
+    "test_conversions",
+    "test_sleep_exceptions",
+    "test_sleep",
+    "test_epoch",
+    "test_gmtime",
+    "test_strftime",
+    "test_strftime_invalid_format",
+    "test_strftime_special",
+    "test_strftime_bounding_check",
+    "test_strftime_format_check",
+    "test_default_values_for_zero",
+    "test_strptime",
+    "test_strptime_bytes",
+    "test_strptime_exception_context",
+    "test_strptime_leap_year",
+    "test_asctime",
+    "test_asctime_bounding_check",
+    "test_ctime",
+    "test_tzset",
+    "test_insane_timestamps",
+    "test_ctime_without_arg",
+    "test_gmtime_without_arg",
+    "test_localtime_without_arg",
+    "test_mktime",
+    "test_mktime_error",
+    "test_monotonic",
+    "test_perf_counter",
+    "test_process_time",
+    "test_thread_time",
+    "test_monotonic_settime",
+    "test_localtime_failure",
+    "test_get_clock_info"
+   ],
+   "line_end": 687,
+   "line_start": 59,
+   "name": "TimeTestCase"
+  },
+  {
+   "bases": [
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_bug_3061"
+   ],
+   "line_end": 694,
+   "line_start": 690,
+   "name": "TestLocale"
+  },
+  {
+   "bases": [
+    "_TestAsctimeYear",
+    "_Test4dYear",
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_large_year",
+    "test_year",
+    "test_negative"
+   ],
+   "line_end": 789,
+   "line_start": 788,
+   "name": "TestAsctime4dyear"
+  },
+  {
+   "bases": [
+    "_TestStrftimeYear",
+    "_Test4dYear",
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_4dyear",
+    "test_large_year",
+    "test_negative",
+    "test_year"
+   ],
+   "line_end": 792,
+   "line_start": 791,
+   "name": "TestStrftime4dyear"
+  },
+  {
+   "bases": [
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_localtime_timezone",
+    "test_strptime_timezone",
+    "test_short_times"
+   ],
+   "line_end": 845,
+   "line_start": 795,
+   "name": "TestPytime"
+  },
+  {
+   "bases": [
+    "CPyTimeTestCase",
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_FromSeconds",
+    "test_FromSecondsObject",
+    "test_FromSecondsObject_float_overflow_message",
+    "test_AsSecondsDouble",
+    "test_AsTimeval",
+    "test_AsTimespec",
+    "test_AsTimeval_clamp",
+    "test_AsTimespec_clamp",
+    "test_AsMilliseconds",
+    "test_AsMicroseconds"
+   ],
+   "line_end": 1140,
+   "line_start": 977,
+   "name": "TestCPyTime"
+  },
+  {
+   "bases": [
+    "CPyTimeTestCase",
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_object_to_time_t",
+    "test_object_to_timeval",
+    "test_object_to_timespec"
+   ],
+   "line_end": 1207,
+   "line_start": 1143,
+   "name": "TestOldPyTime"
+  },
+  {
+   "bases": [
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_clock_functions"
+   ],
+   "line_end": 1237,
+   "line_start": 1210,
+   "name": "TestTimeWeaklinking"
+  }
+ ],
+ "group": "stdlib",
+ "import_errors": [],
+ "module": "test_time",
+ "module_skips": {},
+ "oracle": "cpython-v3.15.2",
+ "resources": [],
+ "source": {
+  "dotted_modules": [
+   "test.test_time"
+  ],
+  "files": [
+   {
+    "lines": 1241,
+    "path": "Lib/test/test_time.py",
+    "sha256": "f5b029ec5ba82f0d1faf3620036888056834d4ec8cd2bbd7ad878940986b1a81"
+   }
+  ],
+  "lines": 1241
+ },
+ "summary": {
+  "cases": 65,
+  "classes": 8,
+  "outcomes": {
+   "pass": 62,
+   "skip": 3
+  }
+ }
+}

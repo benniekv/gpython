@@ -1,0 +1,2932 @@
+{
+ "blocked_by": "now",
+ "cases": [
+  {
+   "asserts": [
+    "self.assertIs(str, tempfile._infer_return_type(''))",
+    "self.assertIs(bytes, tempfile._infer_return_type(b''))",
+    "self.assertIs(str, tempfile._infer_return_type(None))"
+   ],
+   "class": "TestLowLevelInternals",
+   "decorators": [],
+   "defined_in": "TestLowLevelInternals",
+   "guards": [],
+   "id": "test.test_tempfile.TestLowLevelInternals.test_infer_return_type_singles",
+   "is_async": false,
+   "line_end": 45,
+   "line_start": 42,
+   "method": "test_infer_return_type_singles",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIs(str, tempfile._infer_return_type('', ''))",
+    "self.assertIs(bytes, tempfile._infer_return_type(b'', b''))",
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestLowLevelInternals",
+   "decorators": [],
+   "defined_in": "TestLowLevelInternals",
+   "guards": [],
+   "id": "test.test_tempfile.TestLowLevelInternals.test_infer_return_type_multiples",
+   "is_async": false,
+   "line_end": 53,
+   "line_start": 47,
+   "method": "test_infer_return_type_multiples",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIs(str, tempfile._infer_return_type(None, ''))",
+    "self.assertIs(str, tempfile._infer_return_type('', None))",
+    "self.assertIs(str, tempfile._infer_return_type(None, None))",
+    "self.assertIs(bytes, tempfile._infer_return_type(b'', None))",
+    "self.assertIs(bytes, tempfile._infer_return_type(None, b''))",
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestLowLevelInternals",
+   "decorators": [],
+   "defined_in": "TestLowLevelInternals",
+   "guards": [],
+   "id": "test.test_tempfile.TestLowLevelInternals.test_infer_return_type_multiples_and_none",
+   "is_async": false,
+   "line_end": 64,
+   "line_start": 55,
+   "method": "test_infer_return_type_multiples_and_none",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIs(str, tempfile._infer_return_type(os_helper.FakePath('/')))"
+   ],
+   "class": "TestLowLevelInternals",
+   "decorators": [],
+   "defined_in": "TestLowLevelInternals",
+   "guards": [],
+   "id": "test.test_tempfile.TestLowLevelInternals.test_infer_return_type_pathlib",
+   "is_async": false,
+   "line_end": 67,
+   "line_start": 66,
+   "method": "test_infer_return_type_pathlib",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIs(str, tempfile._infer_return_type(Path('/')))",
+    "self.assertIs(bytes, tempfile._infer_return_type(Path(b'/')))",
+    "self.assertIs(str, tempfile._infer_return_type('', Path('')))",
+    "self.assertIs(bytes, tempfile._infer_return_type(b'', Path(b'')))",
+    "self.assertIs(bytes, tempfile._infer_return_type(None, Path(b'')))",
+    "self.assertIs(str, tempfile._infer_return_type(None, Path('')))",
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestLowLevelInternals",
+   "decorators": [],
+   "defined_in": "TestLowLevelInternals",
+   "guards": [],
+   "id": "test.test_tempfile.TestLowLevelInternals.test_infer_return_type_pathlike",
+   "is_async": false,
+   "line_end": 81,
+   "line_start": 69,
+   "method": "test_infer_return_type_pathlike",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(len(unexp) == 0, 'unexpected keys: %s' % unexp)"
+   ],
+   "class": "TestExports",
+   "decorators": [],
+   "defined_in": "TestExports",
+   "guards": [],
+   "id": "test.test_tempfile.TestExports.test_exports",
+   "is_async": false,
+   "line_end": 159,
+   "line_start": 133,
+   "method": "test_exports",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestRandomNameSequence",
+   "decorators": [],
+   "defined_in": "TestRandomNameSequence",
+   "guards": [],
+   "id": "test.test_tempfile.TestRandomNameSequence.test_get_eight_char_str",
+   "is_async": false,
+   "line_end": 172,
+   "line_start": 169,
+   "method": "test_get_eight_char_str",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertNotIn(s, dict)"
+   ],
+   "class": "TestRandomNameSequence",
+   "decorators": [],
+   "defined_in": "TestRandomNameSequence",
+   "guards": [],
+   "id": "test.test_tempfile.TestRandomNameSequence.test_many",
+   "is_async": false,
+   "line_end": 183,
+   "line_start": 174,
+   "method": "test_many",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertNotEqual(child_value, parent_value)"
+   ],
+   "class": "TestRandomNameSequence",
+   "decorators": [
+    "support.requires_fork()"
+   ],
+   "defined_in": "TestRandomNameSequence",
+   "guards": [
+    "support.requires_fork()"
+   ],
+   "id": "test.test_tempfile.TestRandomNameSequence.test_process_awareness",
+   "is_async": false,
+   "line_end": 221,
+   "line_start": 195,
+   "method": "test_process_awareness",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(len(cand) == 0)",
+    "self.assertIsInstance(c, str)"
+   ],
+   "class": "TestCandidateTempdirList",
+   "decorators": [],
+   "defined_in": "TestCandidateTempdirList",
+   "guards": [],
+   "id": "test.test_tempfile.TestCandidateTempdirList.test_nonempty_list",
+   "is_async": false,
+   "line_end": 235,
+   "line_start": 228,
+   "method": "test_nonempty_list",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIn(dirname, cand)",
+    "self.assertIn(dirname, cand)"
+   ],
+   "class": "TestCandidateTempdirList",
+   "decorators": [],
+   "defined_in": "TestCandidateTempdirList",
+   "guards": [],
+   "id": "test.test_tempfile.TestCandidateTempdirList.test_wanted_dirs",
+   "is_async": false,
+   "line_end": 259,
+   "line_start": 237,
+   "method": "test_wanted_dirs",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(os.listdir(our_temp_directory), [])",
+    "self.assertRaises(FileNotFoundError)",
+    "self.assertEqual(os.listdir(our_temp_directory), [])",
+    "self.assertRaises(FileNotFoundError)",
+    "self.assertEqual(os.listdir(our_temp_directory), [])"
+   ],
+   "class": "TestGetDefaultTempdir",
+   "decorators": [],
+   "defined_in": "TestGetDefaultTempdir",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetDefaultTempdir.test_no_files_left_behind",
+   "is_async": false,
+   "line_end": 296,
+   "line_start": 270,
+   "method": "test_no_files_left_behind",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(obj, tempfile._RandomNameSequence)"
+   ],
+   "class": "TestGetCandidateNames",
+   "decorators": [],
+   "defined_in": "TestGetCandidateNames",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetCandidateNames.test_retval",
+   "is_async": false,
+   "line_end": 305,
+   "line_start": 302,
+   "method": "test_retval",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(a is b)"
+   ],
+   "class": "TestGetCandidateNames",
+   "decorators": [],
+   "defined_in": "TestGetCandidateNames",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetCandidateNames.test_same_thing",
+   "is_async": false,
+   "line_end": 312,
+   "line_start": 307,
+   "method": "test_same_thing",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(PermissionError)",
+    "self.assertEqual(os.listdir(tempfile.tempdir), [])"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestBadTempdir",
+   "guards": [
+    "self.skipTest(\"can't set the directory read-only\")"
+   ],
+   "id": "test.test_tempfile.TestMkstempInner.test_read_only_directory",
+   "is_async": false,
+   "line_end": 367,
+   "line_start": 332,
+   "method": "test_read_only_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(FileNotFoundError)"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestBadTempdir",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_nonexisting_directory",
+   "is_async": false,
+   "line_end": 374,
+   "line_start": 369,
+   "method": "test_nonexisting_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises((NotADirectoryError, FileNotFoundError))"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestBadTempdir",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_non_directory",
+   "is_async": false,
+   "line_end": 382,
+   "line_start": 376,
+   "method": "test_non_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestMkstempInner",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_basic",
+   "is_async": false,
+   "line_end": 430,
+   "line_start": 424,
+   "method": "test_basic",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestMkstempInner",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_basic_with_bytes_names",
+   "is_async": false,
+   "line_end": 447,
+   "line_start": 432,
+   "method": "test_basic_with_bytes_names",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestMkstempInner",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_basic_many",
+   "is_async": false,
+   "line_end": 453,
+   "line_start": 449,
+   "method": "test_basic_many",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestMkstempInner",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_choose_directory",
+   "is_async": false,
+   "line_end": 463,
+   "line_start": 455,
+   "method": "test_choose_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(mode, expected)"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [
+    "os_helper.skip_unless_working_chmod"
+   ],
+   "defined_in": "TestMkstempInner",
+   "guards": [
+    "os_helper.skip_unless_working_chmod"
+   ],
+   "id": "test.test_tempfile.TestMkstempInner.test_file_mode",
+   "is_async": false,
+   "line_end": 477,
+   "line_start": 465,
+   "method": "test_file_mode",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(os.get_inheritable(file.fd), False)",
+    "self.assertFalse(retval < 0, 'child process caught fatal signal %d' % -retval)",
+    "self.assertFalse(retval > 0, 'child process reports failure %d' % retval)"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [
+    "unittest.skipUnless(has_spawnl, 'os.spawnl not available')",
+    "support.requires_subprocess()"
+   ],
+   "defined_in": "TestMkstempInner",
+   "guards": [
+    "unittest.skipUnless(has_spawnl, 'os.spawnl not available')",
+    "support.requires_subprocess()",
+    "unittest.skipUnless(has_spawnl, 'os.spawnl not available')"
+   ],
+   "id": "test.test_tempfile.TestMkstempInner.test_noinherit",
+   "is_async": false,
+   "line_end": 516,
+   "line_start": 479,
+   "method": "test_noinherit",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(os.read(f.fd, 20), b'blat')"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [
+    "unittest.skipUnless(has_textmode, 'text mode not available')"
+   ],
+   "defined_in": "TestMkstempInner",
+   "guards": [
+    "unittest.skipUnless(has_textmode, 'text mode not available')",
+    "unittest.skipUnless(has_textmode, 'text mode not available')"
+   ],
+   "id": "test.test_tempfile.TestMkstempInner.test_textmode",
+   "is_async": false,
+   "line_end": 527,
+   "line_start": 518,
+   "method": "test_textmode",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "text mode not available",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEndsWith(name1, 'aaa')",
+    "self.assertEndsWith(name2, 'bbb')"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestMkstempInner",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_collision_with_existing_file",
+   "is_async": false,
+   "line_end": 547,
+   "line_start": 536,
+   "method": "test_collision_with_existing_file",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEndsWith(dir, 'aaa')",
+    "self.assertEndsWith(name, 'bbb')"
+   ],
+   "class": "TestMkstempInner",
+   "decorators": [],
+   "defined_in": "TestMkstempInner",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstempInner.test_collision_with_existing_directory",
+   "is_async": false,
+   "line_end": 559,
+   "line_start": 549,
+   "method": "test_collision_with_existing_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(p, str)",
+    "self.assertGreater(len(p), 0)",
+    "self.assertIsInstance(pb, bytes)",
+    "self.assertGreater(len(pb), 0)"
+   ],
+   "class": "TestGetTempPrefix",
+   "decorators": [],
+   "defined_in": "TestGetTempPrefix",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetTempPrefix.test_sane_template",
+   "is_async": false,
+   "line_end": 575,
+   "line_start": 565,
+   "method": "test_sane_template",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestGetTempPrefix",
+   "decorators": [],
+   "defined_in": "TestGetTempPrefix",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetTempPrefix.test_usable_template",
+   "is_async": false,
+   "line_end": 591,
+   "line_start": 577,
+   "method": "test_usable_template",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.isabs(d) or d == os.curdir, '%r is not an absolute path' % d)",
+    "self.assertTrue(os.path.isdir(d), '%r is not a directory' % d)"
+   ],
+   "class": "TestGetTempDir",
+   "decorators": [],
+   "defined_in": "TestGetTempDir",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetTempDir.test_directory_exists",
+   "is_async": false,
+   "line_end": 604,
+   "line_start": 597,
+   "method": "test_directory_exists",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestGetTempDir",
+   "decorators": [],
+   "defined_in": "TestGetTempDir",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetTempDir.test_directory_writable",
+   "is_async": false,
+   "line_end": 613,
+   "line_start": 606,
+   "method": "test_directory_writable",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(a is b)",
+    "self.assertNotEqual(type(a), type(c))",
+    "self.assertEqual(a, os.fsdecode(c))"
+   ],
+   "class": "TestGetTempDir",
+   "decorators": [],
+   "defined_in": "TestGetTempDir",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetTempDir.test_same_thing",
+   "is_async": false,
+   "line_end": 623,
+   "line_start": 615,
+   "method": "test_same_thing",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(tempfile.gettempdir(), case_sensitive_tempdir)"
+   ],
+   "class": "TestGetTempDir",
+   "decorators": [],
+   "defined_in": "TestGetTempDir",
+   "guards": [],
+   "id": "test.test_tempfile.TestGetTempDir.test_case_sensitive",
+   "is_async": false,
+   "line_end": 637,
+   "line_start": 625,
+   "method": "test_case_sensitive",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkstemp",
+   "decorators": [],
+   "defined_in": "TestMkstemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstemp.test_basic",
+   "is_async": false,
+   "line_end": 673,
+   "line_start": 666,
+   "method": "test_basic",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestMkstemp",
+   "decorators": [],
+   "defined_in": "TestMkstemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstemp.test_basic_with_bytes_names",
+   "is_async": false,
+   "line_end": 690,
+   "line_start": 675,
+   "method": "test_basic_with_bytes_names",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkstemp",
+   "decorators": [],
+   "defined_in": "TestMkstemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstemp.test_choose_directory",
+   "is_async": false,
+   "line_end": 700,
+   "line_start": 693,
+   "method": "test_choose_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(tempfile.tempdir, (str, type(None)))",
+    "self.assertIsInstance(path, str)",
+    "self.assertIsInstance(tempfile.tempdir, bytes)",
+    "self.assertIsInstance(tempfile.gettempdir(), str)",
+    "self.assertIsInstance(tempfile.gettempdirb(), bytes)",
+    "self.assertIsInstance(path, bytes)",
+    "self.assertIsInstance(path, str)",
+    "self.assertIsInstance(path, str)",
+    "self.assertIsInstance(path, str)"
+   ],
+   "class": "TestMkstemp",
+   "decorators": [],
+   "defined_in": "TestMkstemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkstemp.test_for_tempdir_is_bytes_issue40701_api_warts",
+   "is_async": false,
+   "line_end": 731,
+   "line_start": 702,
+   "method": "test_for_tempdir_is_bytes_issue40701_api_warts",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(PermissionError)",
+    "self.assertEqual(os.listdir(tempfile.tempdir), [])"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestBadTempdir",
+   "guards": [
+    "self.skipTest(\"can't set the directory read-only\")"
+   ],
+   "id": "test.test_tempfile.TestMkdtemp.test_read_only_directory",
+   "is_async": false,
+   "line_end": 367,
+   "line_start": 332,
+   "method": "test_read_only_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(FileNotFoundError)"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestBadTempdir",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_nonexisting_directory",
+   "is_async": false,
+   "line_end": 374,
+   "line_start": 369,
+   "method": "test_nonexisting_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises((NotADirectoryError, FileNotFoundError))"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestBadTempdir",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_non_directory",
+   "is_async": false,
+   "line_end": 382,
+   "line_start": 376,
+   "method": "test_non_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_basic",
+   "is_async": false,
+   "line_end": 766,
+   "line_start": 760,
+   "method": "test_basic",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)",
+    "self.assertRaises(TypeError)"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_basic_with_bytes_names",
+   "is_async": false,
+   "line_end": 781,
+   "line_start": 768,
+   "method": "test_basic_with_bytes_names",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_basic_many",
+   "is_async": false,
+   "line_end": 792,
+   "line_start": 783,
+   "method": "test_basic_many",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_choose_directory",
+   "is_async": false,
+   "line_end": 801,
+   "line_start": 794,
+   "method": "test_choose_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(mode, expected)"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [
+    "os_helper.skip_unless_working_chmod"
+   ],
+   "defined_in": "TestMkdtemp",
+   "guards": [
+    "os_helper.skip_unless_working_chmod"
+   ],
+   "id": "test.test_tempfile.TestMkdtemp.test_mode",
+   "is_async": false,
+   "line_end": 819,
+   "line_start": 803,
+   "method": "test_mode",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertNotIn('BUILTIN\\\\Users'.casefold(), users)"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')"
+   ],
+   "defined_in": "TestMkdtemp",
+   "guards": [
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')",
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')"
+   ],
+   "id": "test.test_tempfile.TestMkdtemp.test_mode_win32",
+   "is_async": false,
+   "line_end": 846,
+   "line_start": 821,
+   "method": "test_mode_win32",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "Only on Windows.",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEndsWith(file.name, 'aaa')",
+    "self.assertEndsWith(dir, 'bbb')"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_collision_with_existing_file",
+   "is_async": false,
+   "line_end": 857,
+   "line_start": 848,
+   "method": "test_collision_with_existing_file",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEndsWith(dir1, 'aaa')",
+    "self.assertEndsWith(dir2, 'bbb')"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_collision_with_existing_directory",
+   "is_async": false,
+   "line_end": 867,
+   "line_start": 859,
+   "method": "test_collision_with_existing_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(tempfile.tempdir, (str, type(None)))",
+    "self.assertIsInstance(path, str)",
+    "self.assertIsInstance(tempfile.tempdir, bytes)",
+    "self.assertIsInstance(tempfile.gettempdir(), str)",
+    "self.assertIsInstance(tempfile.gettempdirb(), bytes)",
+    "self.assertIsInstance(path, bytes)",
+    "self.assertIsInstance(path, str)",
+    "self.assertIsInstance(path, str)",
+    "self.assertIsInstance(path, str)"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_for_tempdir_is_bytes_issue40701_api_warts",
+   "is_async": false,
+   "line_end": 893,
+   "line_start": 869,
+   "method": "test_for_tempdir_is_bytes_issue40701_api_warts",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.isabs(path))"
+   ],
+   "class": "TestMkdtemp",
+   "decorators": [],
+   "defined_in": "TestMkdtemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMkdtemp.test_path_is_absolute",
+   "is_async": false,
+   "line_end": 902,
+   "line_start": 895,
+   "method": "test_path_is_absolute",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMktemp",
+   "decorators": [],
+   "defined_in": "TestMktemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMktemp.test_basic",
+   "is_async": false,
+   "line_end": 945,
+   "line_start": 939,
+   "method": "test_basic",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestMktemp",
+   "decorators": [],
+   "defined_in": "TestMktemp",
+   "guards": [],
+   "id": "test.test_tempfile.TestMktemp.test_many",
+   "is_async": false,
+   "line_end": 953,
+   "line_start": 947,
+   "method": "test_many",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_basic",
+   "is_async": false,
+   "line_end": 986,
+   "line_start": 980,
+   "method": "test_basic",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsNone(wr())"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_method_lookup",
+   "is_async": false,
+   "line_end": 1002,
+   "line_start": 988,
+   "method": "test_method_lookup",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(l, lines[i])",
+    "self.assertEqual(i, len(lines) - 1)"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_iter",
+   "is_async": false,
+   "line_end": 1015,
+   "line_start": 1004,
+   "method": "test_iter",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(f.name), 'NamedTemporaryFile %s does not exist' % f.name)"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_creates_named",
+   "is_async": false,
+   "line_end": 1021,
+   "line_start": 1017,
+   "method": "test_creates_named",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(os.listdir(dir), [])",
+    "self.assertFalse(os.path.exists(f.name), 'NamedTemporaryFile %s exists after close' % f.name)"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_del_on_close",
+   "is_async": false,
+   "line_end": 1033,
+   "line_start": 1023,
+   "method": "test_del_on_close",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(f.name), 'NamedTemporaryFile %s missing after close' % f.name)"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_dis_del_on_close",
+   "is_async": false,
+   "line_end": 1049,
+   "line_start": 1035,
+   "method": "test_dis_del_on_close",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_multiple_close",
+   "is_async": false,
+   "line_end": 1057,
+   "line_start": 1051,
+   "method": "test_multiple_close",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(f.name))",
+    "self.assertFalse(os.path.exists(f.name))",
+    "self.assertRaises(ValueError, use_closed)"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_context_manager",
+   "is_async": false,
+   "line_end": 1067,
+   "line_start": 1059,
+   "method": "test_context_manager",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(f.name), f'NamedTemporaryFile {f.name!r} is incorrectly deleted on closure when delete_on_close=False')",
+    "self.assertFalse(os.path.exists(f.name), f'NamedTemporaryFile {f.name!r} exists after context manager exit')"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_context_man_not_del_on_close_if_delete_on_close_false",
+   "is_async": false,
+   "line_end": 1095,
+   "line_start": 1069,
+   "method": "test_context_man_not_del_on_close_if_delete_on_close_false",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 2
+  },
+  {
+   "asserts": [],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_context_man_ok_to_delete_manually",
+   "is_async": false,
+   "line_end": 1110,
+   "line_start": 1097,
+   "method": "test_context_man_ok_to_delete_manually",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(f.name), f'NamedTemporaryFile {f.name!r} exists after close')"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_context_man_not_del_if_delete_false",
+   "is_async": false,
+   "line_end": 1126,
+   "line_start": 1112,
+   "method": "test_context_man_not_del_if_delete_false",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertWarnsRegex(expected_warning=ResourceWarning, expected_regex='Implicitly cleaning up <_TemporaryFileWrapper file=.*>')",
+    "self.assertFalse(os.path.exists(tmp_name), f'NamedTemporaryFile {tmp_name!r} exists after finalizer ')"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_del_by_finalizer",
+   "is_async": false,
+   "line_end": 1151,
+   "line_start": 1128,
+   "method": "test_del_by_finalizer",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_correct_finalizer_work_if_already_deleted",
+   "is_async": false,
+   "line_end": 1166,
+   "line_start": 1153,
+   "method": "test_correct_finalizer_work_if_already_deleted",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(ValueError)",
+    "self.assertRaises(TypeError)",
+    "self.assertEqual(os.listdir(dir), [])"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_bad_mode",
+   "is_async": false,
+   "line_end": 1175,
+   "line_start": 1168,
+   "method": "test_bad_mode",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(LookupError)",
+    "self.assertEqual(os.listdir(dir), [])"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_bad_encoding",
+   "is_async": false,
+   "line_end": 1182,
+   "line_start": 1177,
+   "method": "test_bad_encoding",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(KeyboardInterrupt)",
+    "mock_open().close.assert_called()",
+    "self.assertEqual(os.listdir(dir), [])"
+   ],
+   "class": "TestNamedTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestNamedTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestNamedTemporaryFile.test_unexpected_error",
+   "is_async": false,
+   "line_end": 1193,
+   "line_start": 1184,
+   "method": "test_unexpected_error",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertFalse(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_basic",
+   "is_async": false,
+   "line_end": 1213,
+   "line_start": 1208,
+   "method": "test_basic",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(self.do_create(), io.IOBase)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_is_iobase",
+   "is_async": false,
+   "line_end": 1217,
+   "line_start": 1215,
+   "method": "test_is_iobase",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(missing_attrs, 'SpooledTemporaryFile missing attributes from IOBase/BufferedIOBase/TextIOBase')"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_iobase_interface",
+   "is_async": false,
+   "line_end": 1238,
+   "line_start": 1219,
+   "method": "test_iobase_interface",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(os.listdir(dir), [])",
+    "self.assertFalse(os.path.exists(filename), 'SpooledTemporaryFile %s exists after close' % filename)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_del_on_close",
+   "is_async": false,
+   "line_end": 1255,
+   "line_start": 1240,
+   "method": "test_del_on_close",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(f.name, None)",
+    "self.assertWarns(ResourceWarning)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_del_unrolled_file",
+   "is_async": false,
+   "line_end": 1264,
+   "line_start": 1257,
+   "method": "test_del_unrolled_file",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(name))",
+    "self.assertWarns(ResourceWarning)",
+    "self.assertFalse(os.path.exists(name), 'Rolled SpooledTemporaryFile (name=%s) exists after delete' % name)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_del_rolled_file",
+   "is_async": false,
+   "line_end": 1279,
+   "line_start": 1266,
+   "method": "test_del_rolled_file",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertFalse(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_rewrite_small",
+   "is_async": false,
+   "line_end": 1288,
+   "line_start": 1281,
+   "method": "test_rewrite_small",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertFalse(f._rolled)",
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_write_sequential",
+   "is_async": false,
+   "line_end": 1300,
+   "line_start": 1290,
+   "method": "test_write_sequential",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(pos, 0)",
+    "self.assertEqual(buf, b'xyz')"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_writelines",
+   "is_async": false,
+   "line_end": 1309,
+   "line_start": 1302,
+   "method": "test_writelines",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(pos, 0)",
+    "self.assertEqual(buf, b'xyz')"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_writelines_rollover",
+   "is_async": false,
+   "line_end": 1325,
+   "line_start": 1311,
+   "method": "test_writelines_rollover",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(pos, 0)",
+    "self.assertEqual(buf, b'abcdef')"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_writelines_fast_path",
+   "is_async": false,
+   "line_end": 1336,
+   "line_start": 1327,
+   "method": "test_writelines_fast_path",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_writelines_sequential",
+   "is_async": false,
+   "line_end": 1346,
+   "line_start": 1339,
+   "method": "test_writelines_sequential",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertEqual(pos, 100)",
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_sparse",
+   "is_async": false,
+   "line_end": 1357,
+   "line_start": 1348,
+   "method": "test_sparse",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f.fileno() > 0)",
+    "self.assertTrue(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_fileno",
+   "is_async": false,
+   "line_end": 1364,
+   "line_start": 1359,
+   "method": "test_fileno",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_multiple_close_before_rollover",
+   "is_async": false,
+   "line_end": 1373,
+   "line_start": 1366,
+   "method": "test_multiple_close_before_rollover",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(f._rolled)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_multiple_close_after_rollover",
+   "is_async": false,
+   "line_end": 1382,
+   "line_start": 1375,
+   "method": "test_multiple_close_after_rollover",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(read(70), b'a' * 35 + b'b' * 35)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_bound_methods",
+   "is_async": false,
+   "line_end": 1396,
+   "line_start": 1384,
+   "method": "test_bound_methods",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertEqual(f.mode, 'w+b')",
+    "self.assertIsNone(f.name)",
+    "self.assertRaises(AttributeError)",
+    "self.assertRaises(AttributeError)",
+    "self.assertRaises(AttributeError)",
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(f.mode, 'wb+')",
+    "self.assertIsNotNone(f.name)",
+    "self.assertRaises(AttributeError)",
+    "self.assertRaises(AttributeError)",
+    "self.assertRaises(AttributeError)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_properties",
+   "is_async": false,
+   "line_end": 1420,
+   "line_start": 1398,
+   "method": "test_properties",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(f.read(), 'abc\\n')",
+    "self.assertEqual(f.read(), 'abc\\ndef\\n')",
+    "self.assertFalse(f._rolled)",
+    "self.assertEqual(f.mode, 'w+')",
+    "self.assertIsNone(f.name)",
+    "self.assertEqual(f.newlines, os.linesep)",
+    "self.assertEqual(f.encoding, 'utf-8')",
+    "self.assertEqual(f.errors, 'strict')",
+    "self.assertEqual(f.read(), 'abc\\ndef\\nxyzzy\\n')",
+    "self.assertEqual(f.read(), 'abc\\ndef\\nxyzzy\\nfoo\\x1abar\\n')",
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(f.mode, 'w+')",
+    "self.assertIsNotNone(f.name)",
+    "self.assertEqual(f.newlines, os.linesep)",
+    "self.assertEqual(f.encoding, 'utf-8')",
+    "self.assertEqual(f.errors, 'strict')"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_text_mode",
+   "is_async": false,
+   "line_end": 1452,
+   "line_start": 1422,
+   "method": "test_text_mode",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertEqual(f.read(), '\u039b\\r\\n')",
+    "self.assertFalse(f._rolled)",
+    "self.assertEqual(f.mode, 'w+')",
+    "self.assertIsNone(f.name)",
+    "self.assertIsNotNone(f.newlines)",
+    "self.assertEqual(f.encoding, 'utf-8')",
+    "self.assertEqual(f.errors, 'ignore')",
+    "self.assertEqual(f.read(), '\u039b\\r\\n' + '\u039c' * 10 + '\\r\\n' + '\u039d' * 20)",
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(f.mode, 'w+')",
+    "self.assertIsNotNone(f.name)",
+    "self.assertIsNotNone(f.newlines)",
+    "self.assertEqual(f.encoding, 'utf-8')",
+    "self.assertEqual(f.errors, 'ignore')"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_text_newline_and_encoding",
+   "is_async": false,
+   "line_end": 1478,
+   "line_start": 1454,
+   "method": "test_text_newline_and_encoding",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertFalse(f.closed)",
+    "self.assertTrue(f.closed)",
+    "self.assertRaises(ValueError, use_closed)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_context_manager_before_rollover",
+   "is_async": false,
+   "line_end": 1489,
+   "line_start": 1480,
+   "method": "test_context_manager_before_rollover",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertTrue(f._rolled)",
+    "self.assertFalse(f.closed)",
+    "self.assertTrue(f.closed)",
+    "self.assertRaises(ValueError, use_closed)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_context_manager_during_rollover",
+   "is_async": false,
+   "line_end": 1503,
+   "line_start": 1491,
+   "method": "test_context_manager_during_rollover",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(f._rolled)",
+    "self.assertFalse(f.closed)",
+    "self.assertTrue(f.closed)",
+    "self.assertRaises(ValueError, use_closed)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_context_manager_after_rollover",
+   "is_async": false,
+   "line_end": 1517,
+   "line_start": 1505,
+   "method": "test_context_manager_after_rollover",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(f._rolled)",
+    "self.assertEqual(f._file.getvalue(), b'')",
+    "self.assertFalse(f._rolled)",
+    "self.assertEqual(f._file.getvalue(), b'abcd')",
+    "self.assertTrue(f._rolled)",
+    "self.assertEqual(os.fstat(f.fileno()).st_size, 20)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_truncate_with_size_parameter",
+   "is_async": false,
+   "line_end": 1538,
+   "line_start": 1519,
+   "method": "test_truncate_with_size_parameter",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertIsInstance(tempfile.SpooledTemporaryFile[bytes], types.GenericAlias)"
+   ],
+   "class": "TestSpooledTemporaryFile",
+   "decorators": [],
+   "defined_in": "TestSpooledTemporaryFile",
+   "guards": [],
+   "id": "test.test_tempfile.TestSpooledTemporaryFile.test_class_getitem",
+   "is_async": false,
+   "line_end": 1542,
+   "line_start": 1540,
+   "method": "test_class_getitem",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(FileNotFoundError)",
+    "self.assertEqual(cm.exception.errno, errno.ENOENT)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_mkdtemp_failure",
+   "is_async": false,
+   "line_end": 1672,
+   "line_start": 1664,
+   "method": "test_mkdtemp_failure",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(d.name), 'TemporaryDirectory %s does not exist' % d.name)",
+    "self.assertFalse(os.path.exists(d.name), 'TemporaryDirectory %s exists after cleanup' % d.name)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_explicit_cleanup",
+   "is_async": false,
+   "line_end": 1685,
+   "line_start": 1674,
+   "method": "test_explicit_cleanup",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(temp_path.exists(), f'TemporaryDirectory {temp_path!s} does not exist')",
+    "self.assertEqual(len(list(temp_path.glob('*'))), int(sys.platform.startswith('win')), f'Unexpected number of files in TemporaryDirectory {temp_path!s}')",
+    "self.assertEqual(temp_path.exists(), sys.platform.startswith('win'), f'TemporaryDirectory {temp_path!s} existence state unexpected')",
+    "self.assertFalse(temp_path.exists(), f'TemporaryDirectory {temp_path!s} exists after cleanup')"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_explicit_cleanup_ignore_errors",
+   "is_async": false,
+   "line_end": 1709,
+   "line_start": 1687,
+   "method": "test_explicit_cleanup_ignore_errors",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(PermissionError)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')",
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_explicit_cleanup_correct_error",
+   "is_async": false,
+   "line_end": 1719,
+   "line_start": 1711,
+   "method": "test_explicit_cleanup_correct_error",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "Only on Windows.",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertRaises(PermissionError)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')",
+    "unittest.skipUnless(os.name == 'nt', 'Only on Windows.')"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_cleanup_with_used_directory",
+   "is_async": false,
+   "line_end": 1731,
+   "line_start": 1721,
+   "method": "test_cleanup_with_used_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "Only on Windows.",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(d1.name), 'TemporaryDirectory %s exists after cleanup' % d1.name)",
+    "self.assertTrue(os.path.exists(d2.name), 'Directory pointed to by a symlink was deleted')",
+    "self.assertEqual(os.listdir(d2.name), ['test0.txt'], 'Contents of the directory pointed to by a symlink were deleted')"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "os_helper.skip_unless_symlink"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "os_helper.skip_unless_symlink"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_cleanup_with_symlink_to_a_directory",
+   "is_async": false,
+   "line_end": 1752,
+   "line_start": 1733,
+   "method": "test_cleanup_with_symlink_to_a_directory",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(d1.name))",
+    "self.assertEqual(new_mode, old_mode, '%03o != %03o' % (new_mode, old_mode))",
+    "self.assertEqual(new_mode, old_mode, '%03o != %03o' % (new_mode, old_mode))"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "os_helper.skip_unless_symlink"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "os_helper.skip_unless_symlink"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_cleanup_with_symlink_modes",
+   "is_async": false,
+   "line_end": 1801,
+   "line_start": 1754,
+   "method": "test_cleanup_with_symlink_modes",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 5
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(d1.name))",
+    "self.assertEqual(new_flags, old_flags)",
+    "self.assertEqual(new_flags, old_flags)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "unittest.skipUnless(hasattr(os, 'chflags'), 'requires os.chflags')",
+    "os_helper.skip_unless_symlink"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "unittest.skipUnless(hasattr(os, 'chflags'), 'requires os.chflags')",
+    "os_helper.skip_unless_symlink",
+    "unittest.skipUnless(hasattr(os, 'chflags'), 'requires os.chflags')"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_cleanup_with_symlink_flags",
+   "is_async": false,
+   "line_end": 1849,
+   "line_start": 1803,
+   "method": "test_cleanup_with_symlink_flags",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "requires os.chflags",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 4
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(target_file))",
+    "self.assertEqual(os.stat(target_file).st_mode, target_mode)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "os_helper.skip_unless_symlink",
+    "os_helper.skip_unless_working_chmod",
+    "support.requires_non_root_user",
+    "unittest.skipIf(support.is_emscripten, 'Fails due to Emscripten bug:emscripten-core/emscripten#27761')",
+    "unittest.skipUnless(shutil.rmtree.avoids_symlink_attacks, 'requires the fd based implementation of rmtree()')"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "os_helper.skip_unless_symlink",
+    "os_helper.skip_unless_working_chmod",
+    "support.requires_non_root_user",
+    "unittest.skipIf(support.is_emscripten, 'Fails due to Emscripten bug:emscripten-core/emscripten#27761')",
+    "unittest.skipUnless(shutil.rmtree.avoids_symlink_attacks, 'requires the fd based implementation of rmtree()')",
+    "unittest.skipIf(support.is_emscripten, 'Fails due to Emscripten bug:emscripten-core/emscripten#27761')",
+    "unittest.skipUnless(shutil.rmtree.avoids_symlink_attacks, 'requires the fd based implementation of rmtree()')"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_cleanup_with_symlink_race",
+   "is_async": false,
+   "line_end": 1897,
+   "line_start": 1851,
+   "method": "test_cleanup_with_symlink_race",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(name), 'TemporaryDirectory %s exists after __del__' % name)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "support.cpython_only"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "support.cpython_only"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_del_on_collection",
+   "is_async": false,
+   "line_end": 1910,
+   "line_start": 1899,
+   "method": "test_del_on_collection",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "go-internals",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(temp_path.exists(), f'TemporaryDirectory {temp_path!s} does not exist')",
+    "self.assertEqual(len(list(temp_path.glob('*'))), int(sys.platform.startswith('win')), f'Unexpected number of files in TemporaryDirectory {temp_path!s}')",
+    "self.assertEqual(temp_path.exists(), sys.platform.startswith('win'), f'TemporaryDirectory {temp_path!s} existence state unexpected')"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "support.cpython_only"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "support.cpython_only"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_del_on_collection_ignore_errors",
+   "is_async": false,
+   "line_end": 1931,
+   "line_start": 1912,
+   "method": "test_del_on_collection_ignore_errors",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "go-internals",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "script_helper.assert_python_ok('-c', code)",
+    "self.assertFalse(os.path.exists(tmp_name), 'TemporaryDirectory %s exists after cleanup' % tmp_name)",
+    "self.assertNotIn('Exception ', err)",
+    "self.assertIn('ResourceWarning: Implicitly cleaning up', err)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_del_on_shutdown",
+   "is_async": false,
+   "line_end": 1963,
+   "line_start": 1933,
+   "method": "test_del_on_shutdown",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "script_helper.assert_python_ok('-c', code)",
+    "self.assertEqual(len(list(temp_path.glob('*'))), int(sys.platform.startswith('win')), f'Unexpected number of files in TemporaryDirectory {temp_path!s}')",
+    "self.assertEqual(temp_path.exists(), sys.platform.startswith('win'), f'TemporaryDirectory {temp_path!s} existence state unexpected')",
+    "self.assertNotIn('Exception', err)",
+    "self.assertNotIn('Error', err)",
+    "self.assertIn('ResourceWarning: Implicitly cleaning up', err)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_del_on_shutdown_ignore_errors",
+   "is_async": false,
+   "line_end": 2000,
+   "line_start": 1965,
+   "method": "test_del_on_shutdown_ignore_errors",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "script_helper.assert_python_ok('-c', code)",
+    "self.assertFalse(os.path.exists(tmp_name), 'TemporaryDirectory %s exists after cleanup' % tmp_name)",
+    "self.assertNotIn('Exception ', err)",
+    "self.assertIn('ResourceWarning: Implicitly cleaning up', err)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_exit_on_shutdown",
+   "is_async": false,
+   "line_end": 2024,
+   "line_start": 2002,
+   "method": "test_exit_on_shutdown",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(name), 'TemporaryDirectory %s exists after __del__' % name)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_warnings_on_cleanup",
+   "is_async": false,
+   "line_end": 2040,
+   "line_start": 2026,
+   "method": "test_warnings_on_cleanup",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_multiple_close",
+   "is_async": false,
+   "line_end": 2047,
+   "line_start": 2042,
+   "method": "test_multiple_close",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(name))",
+    "self.assertEqual(name, d.name)",
+    "self.assertFalse(os.path.exists(name))"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_context_manager",
+   "is_async": false,
+   "line_end": 2055,
+   "line_start": 2049,
+   "method": "test_context_manager",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(d.name))"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_modes",
+   "is_async": false,
+   "line_end": 2069,
+   "line_start": 2057,
+   "method": "test_modes",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [
+    "self.assertEqual(os.stat(outer.name).st_mode, orig_mode)",
+    "self.assertFalse(os.path.exists(outer.name))"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "support.subTests('ignore_errors', (True, False))"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_parent_mode_preserved",
+   "is_async": false,
+   "line_end": 2092,
+   "line_start": 2071,
+   "method": "test_parent_mode_preserved",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 1
+  },
+  {
+   "asserts": [
+    "self.assertFalse(os.path.exists(d.name))"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "unittest.skipUnless(hasattr(os, 'chflags'), 'requires os.chflags')"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "unittest.skipUnless(hasattr(os, 'chflags'), 'requires os.chflags')",
+    "unittest.skipUnless(hasattr(os, 'chflags'), 'requires os.chflags')"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_flags",
+   "is_async": false,
+   "line_end": 2123,
+   "line_start": 2110,
+   "method": "test_flags",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "skip",
+   "oracle_text": "requires os.chflags",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(os.path.exists(working_dir))"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_delete_false",
+   "is_async": false,
+   "line_end": 2129,
+   "line_start": 2125,
+   "method": "test_delete_false",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  },
+  {
+   "asserts": [
+    "self.assertTrue(tempfile._rmtree_use_dir_fd)"
+   ],
+   "class": "TestTemporaryDirectory",
+   "decorators": [
+    "unittest.skipUnless(sysconfig.get_config_var('PY_SUPPORT_TIER') and sysconfig.get_config_var('PY_SUPPORT_TIER') <= 3, 'regression test for supported platforms')",
+    "unittest.skipIf(support.MS_WINDOWS, 'dirfd not used on Windows')",
+    "unittest.skipIf(support.is_wasi, 'WASI has no chmod')"
+   ],
+   "defined_in": "TestTemporaryDirectory",
+   "guards": [
+    "unittest.skipUnless(sysconfig.get_config_var('PY_SUPPORT_TIER') and sysconfig.get_config_var('PY_SUPPORT_TIER') <= 3, 'regression test for supported platforms')",
+    "unittest.skipIf(support.MS_WINDOWS, 'dirfd not used on Windows')",
+    "unittest.skipIf(support.is_wasi, 'WASI has no chmod')",
+    "unittest.skipUnless(sysconfig.get_config_var('PY_SUPPORT_TIER') and sysconfig.get_config_var('PY_SUPPORT_TIER') <= 3, 'regression test for supported platforms')",
+    "unittest.skipIf(support.MS_WINDOWS, 'dirfd not used on Windows')",
+    "unittest.skipIf(support.is_wasi, 'WASI has no chmod')"
+   ],
+   "id": "test.test_tempfile.TestTemporaryDirectory.test_cleanup_safe",
+   "is_async": false,
+   "line_end": 2141,
+   "line_start": 2131,
+   "method": "test_cleanup_safe",
+   "module_file": "Lib/test/test_tempfile.py",
+   "oracle_outcome": "pass",
+   "oracle_text": "",
+   "resources": [],
+   "route": "unmodified",
+   "state": "Not started",
+   "subtests": 0
+  }
+ ],
+ "classes": [
+  {
+   "bases": [
+    "unittest.TestCase"
+   ],
+   "cases": [
+    "test_infer_return_type_singles",
+    "test_infer_return_type_multiples",
+    "test_infer_return_type_multiples_and_none",
+    "test_infer_return_type_pathlib",
+    "test_infer_return_type_pathlike"
+   ],
+   "line_end": 81,
+   "line_start": 41,
+   "name": "TestLowLevelInternals"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_exports"
+   ],
+   "line_end": 159,
+   "line_start": 132,
+   "name": "TestExports"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_get_eight_char_str",
+    "test_many",
+    "test_process_awareness"
+   ],
+   "line_end": 221,
+   "line_start": 162,
+   "name": "TestRandomNameSequence"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_nonempty_list",
+    "test_wanted_dirs"
+   ],
+   "line_end": 259,
+   "line_start": 225,
+   "name": "TestCandidateTempdirList"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_no_files_left_behind"
+   ],
+   "line_end": 296,
+   "line_start": 267,
+   "name": "TestGetDefaultTempdir"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_retval",
+    "test_same_thing"
+   ],
+   "line_end": 312,
+   "line_start": 299,
+   "name": "TestGetCandidateNames"
+  },
+  {
+   "bases": [
+    "TestBadTempdir",
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_read_only_directory",
+    "test_nonexisting_directory",
+    "test_non_directory",
+    "test_basic",
+    "test_basic_with_bytes_names",
+    "test_basic_many",
+    "test_choose_directory",
+    "test_file_mode",
+    "test_noinherit",
+    "test_textmode",
+    "test_collision_with_existing_file",
+    "test_collision_with_existing_directory"
+   ],
+   "line_end": 559,
+   "line_start": 385,
+   "name": "TestMkstempInner"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_sane_template",
+    "test_usable_template"
+   ],
+   "line_end": 591,
+   "line_start": 562,
+   "name": "TestGetTempPrefix"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_directory_exists",
+    "test_directory_writable",
+    "test_same_thing",
+    "test_case_sensitive"
+   ],
+   "line_end": 637,
+   "line_start": 594,
+   "name": "TestGetTempDir"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_basic",
+    "test_basic_with_bytes_names",
+    "test_choose_directory",
+    "test_for_tempdir_is_bytes_issue40701_api_warts"
+   ],
+   "line_end": 731,
+   "line_start": 640,
+   "name": "TestMkstemp"
+  },
+  {
+   "bases": [
+    "TestBadTempdir",
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_read_only_directory",
+    "test_nonexisting_directory",
+    "test_non_directory",
+    "test_basic",
+    "test_basic_with_bytes_names",
+    "test_basic_many",
+    "test_choose_directory",
+    "test_mode",
+    "test_mode_win32",
+    "test_collision_with_existing_file",
+    "test_collision_with_existing_directory",
+    "test_for_tempdir_is_bytes_issue40701_api_warts",
+    "test_path_is_absolute"
+   ],
+   "line_end": 902,
+   "line_start": 734,
+   "name": "TestMkdtemp"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_basic",
+    "test_many"
+   ],
+   "line_end": 953,
+   "line_start": 905,
+   "name": "TestMktemp"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_basic",
+    "test_method_lookup",
+    "test_iter",
+    "test_creates_named",
+    "test_del_on_close",
+    "test_dis_del_on_close",
+    "test_multiple_close",
+    "test_context_manager",
+    "test_context_man_not_del_on_close_if_delete_on_close_false",
+    "test_context_man_ok_to_delete_manually",
+    "test_context_man_not_del_if_delete_false",
+    "test_del_by_finalizer",
+    "test_correct_finalizer_work_if_already_deleted",
+    "test_bad_mode",
+    "test_bad_encoding",
+    "test_unexpected_error"
+   ],
+   "line_end": 1193,
+   "line_start": 967,
+   "name": "TestNamedTemporaryFile"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_basic",
+    "test_is_iobase",
+    "test_iobase_interface",
+    "test_del_on_close",
+    "test_del_unrolled_file",
+    "test_del_rolled_file",
+    "test_rewrite_small",
+    "test_write_sequential",
+    "test_writelines",
+    "test_writelines_rollover",
+    "test_writelines_fast_path",
+    "test_writelines_sequential",
+    "test_sparse",
+    "test_fileno",
+    "test_multiple_close_before_rollover",
+    "test_multiple_close_after_rollover",
+    "test_bound_methods",
+    "test_properties",
+    "test_text_mode",
+    "test_text_newline_and_encoding",
+    "test_context_manager_before_rollover",
+    "test_context_manager_during_rollover",
+    "test_context_manager_after_rollover",
+    "test_truncate_with_size_parameter",
+    "test_class_getitem"
+   ],
+   "line_end": 1542,
+   "line_start": 1197,
+   "name": "TestSpooledTemporaryFile"
+  },
+  {
+   "bases": [
+    "BaseTestCase"
+   ],
+   "cases": [
+    "test_mkdtemp_failure",
+    "test_explicit_cleanup",
+    "test_explicit_cleanup_ignore_errors",
+    "test_explicit_cleanup_correct_error",
+    "test_cleanup_with_used_directory",
+    "test_cleanup_with_symlink_to_a_directory",
+    "test_cleanup_with_symlink_modes",
+    "test_cleanup_with_symlink_flags",
+    "test_cleanup_with_symlink_race",
+    "test_del_on_collection",
+    "test_del_on_collection_ignore_errors",
+    "test_del_on_shutdown",
+    "test_del_on_shutdown_ignore_errors",
+    "test_exit_on_shutdown",
+    "test_warnings_on_cleanup",
+    "test_multiple_close",
+    "test_context_manager",
+    "test_modes",
+    "test_parent_mode_preserved",
+    "test_flags",
+    "test_delete_false",
+    "test_cleanup_safe"
+   ],
+   "line_end": 2141,
+   "line_start": 1639,
+   "name": "TestTemporaryDirectory"
+  }
+ ],
+ "group": "stdlib",
+ "import_errors": [],
+ "module": "test_tempfile",
+ "module_skips": {},
+ "oracle": "cpython-v3.15.2",
+ "resources": [],
+ "source": {
+  "dotted_modules": [
+   "test.test_tempfile"
+  ],
+  "files": [
+   {
+    "lines": 2144,
+    "path": "Lib/test/test_tempfile.py",
+    "sha256": "b28819de2b456d7d5335355a5cf3b179c81c1b3a87a757c17f0bb5ff9f2eb7a8"
+   }
+  ],
+  "lines": 2144
+ },
+ "summary": {
+  "cases": 114,
+  "classes": 15,
+  "outcomes": {
+   "pass": 108,
+   "skip": 6
+  }
+ }
+}

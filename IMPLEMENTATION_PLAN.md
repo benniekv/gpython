@@ -6,7 +6,7 @@ spec tree under `specs/`; the reading order and the measured baseline are in
 `specs/README.md`. Where this file and a spec disagree, the spec wins and this
 file is corrected.
 
-The plan has 80 phases, numbered 0 to 79. Each phase is one small, coherent
+The plan has 87 phases, numbered 0 to 86. Each phase is one small, coherent
 change with an exit gate, so a phase can land in one sitting. The state of
 every phase is recorded in the phase table. The table is kept current as
 phases land.
@@ -87,6 +87,7 @@ in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
 | gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) | `ls stdlib/` |
 | Hand-written parser | token layer, scanner and comparison tool exist (`parser/tokens.go`, `parser/scanner.go`, `parser/scanner_api.go`, `parser/tokcmp/`, added in d9fc5df); `make test` fails in `TestScannerTokens` (4 cases) | measured 2026-12-29 |
+| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); `gpytest` harness with 1,298 recreated assertions of 287 cases (547 pass, 751 fail in 10.6s) | measured 2026-12-29 |
 
 `make test` is not green today: `parser`'s `TestScannerTokens` fails in four
 cases (`empty`, `comment_is_skipped`, `indent`, `two_indents`), all expecting a
@@ -210,6 +211,18 @@ D must be done, and the language features its modules need must be present.
 | 77 | The long tail | 69, 72 | Not started |
 | 78 | Modules with no Go equivalent | 77 | Not started |
 | 79 | Port `repl/web` to `syscall/js` and drop GopherJS | 0 | Not started |
+
+### Part H - The CPython test suite and the gpytest framework
+
+| # | Phase | Depends on | State |
+|---|---|---|---|
+| 80 | gpytest framework: spec manifests, case generator, Go runner | 0 | In progress |
+| 81 | `unittest` and `test.support` for the recreated harness | 80 | Not started |
+| 82 | Recreate the stdlib test modules in Go (the 11 current modules) | 80 | In progress |
+| 83 | Recreate the language-core test modules in Go | 80 | In progress |
+| 84 | The unmodified-module path: run the vendored CPython test modules | 81, 82, 83 | Not started |
+| 85 | Adopt the release-testing checks gpython needs | 0 | Not started |
+| 86 | Test modules for each Part F stdlib phase | each F phase | Not started |
 
 ## Part A - Foundations and measured baseline
 
@@ -945,6 +958,100 @@ that engine is written for this phase.
   standard `wasm_exec.js` and evaluates one expression; the wasm build is a
   target in the build files.
 - Spec: `06-porting-and-build-system.md`, Part 3, option A.
+
+## Part H - The CPython test suite and the gpytest framework
+
+The contract is `specs/04-cpython-testing/`: the reverse engineering of the
+CPython v3.15.2 test framework, the runner, the release testing, the
+433-module inventory, and one spec file per test module with a table of every
+case. The oracle is CPython v3.15.2 source and a v3.15.2 interpreter.
+
+### Phase 80 - gpytest framework: spec manifests, case generator, Go runner
+
+- State: in progress. The spec tree `specs/04-cpython-testing/` (3,832
+  cases across 23 modules with the complete per-case tables), the generator
+  `gpytest/gen/extract.py` and `gpytest/gen/make_go_cases.py`, the generator
+  input `gpytest/gen/oracle_runner.py`, and the Go runner `gpytest/gpytest.go`
+  have landed. The 1,298 recreated assertions of 287 cases run in 10.6
+  seconds: 547 pass and 751 fail on the port as it is today; two of the
+  failures time out because `zip()` with no arguments loops in the VM.
+- Goal: the harness that runs the recreated cases and the generators that
+  produce the manifest and the Go tables from the spec tree.
+- Touches: `gpytest/`.
+- Exit: the generator reproduces the manifests and the Go tables from the
+  pinned v3.15.2 sources; the runner self-tests pass; `make test` shows the
+  recreated cases' outcome against the oracle.
+- Spec: `04-cpython-testing/00-overview.md`.
+
+### Phase 81 - unittest and test.support for the recreated harness
+
+- Goal: implement, in our own code, the `unittest` (`TestCase`, the 41
+  assertion methods, skip decorators, `expectedFailure`, `subTest`, result and
+  loader) and `test.support` (guards, resources, the helpers the selected
+  modules import) that the unmodified-module path needs.
+- Touches: `gpytest/` (the shim modules) and the Part F stdlib phases for the
+  helpers that depend on a stdlib module.
+- Exit: a recreated case module that uses the framework runs under gpython
+  and its outcomes match the oracle.
+- Spec: `04-cpython-testing/01-unittest-framework.md` and
+  `02-test-support.md`.
+
+### Phase 82 - Recreate the stdlib test modules in Go (the 11 current modules)
+
+- State: in progress. 1,298 assertions across 287 cases are recreated; the
+  rest of the 2,537 cases of the 11 modules stay `Not started` in the module
+  spec tables.
+- Goal: every case of `test_array`, `test_binascii`, `test_builtin`,
+  `test_glob`, `test_marshal`, `test_math`, `test_os`, `test_string`,
+  `test_sys`, `test_tempfile` and `test_time` recreated or routed to the
+  unmodified path, driven by the spec manifests.
+- Touches: `gpytest/gen/`, `gpytest/cases_*_test.go`.
+- Exit: every case of the 11 module tables has a state other than
+  `Not started`, each with a Go case or a recorded oracle mismatch.
+- Spec: `04-cpython-testing/modules/test_*.md`.
+
+### Phase 83 - Recreate the language-core test modules in Go
+
+- Goal: the 1,295 cases of `test_compile`, `test_syntax`, `test_grammar`,
+  `test_ast`, `test_code`, `test_tokenize`, `test_dis`, `test_peepholer`,
+  `test_exception_variations`, `test_symtable`, `test_unparse` and
+  `test_fstring` recreated as Go tests of the compiler, parser and VM.
+- Touches: `gpytest/cases_*_test.go` and the Go tests of the layers each
+  case probes.
+- Exit: same as phase 82, for the 12 language-core modules.
+- Spec: the 12 module specs under `04-cpython-testing/modules/`.
+
+### Phase 84 - The unmodified-module path
+
+- Goal: run the vendored CPython v3.15.2 test modules under the ported
+  `unittest` and `test.support`, per module, with per-case outcomes compared
+  to the oracle, and retire the Go-recreated duplicate of a case only when the
+  unmodified run gives the same outcome.
+- Touches: `gpytest/`, `gpytest/testdata/cpython/v3.15.2`.
+- Exit: a module whose dependencies are implemented runs unmodified and its
+  per-case outcomes match the oracle.
+- Spec: `04-cpython-testing/00-overview.md` step 3.
+
+### Phase 85 - Adopt the release-testing checks gpython needs
+
+- Goal: the checks in `04-cpython-testing/04-release-testing.md` that map to
+  gpython: the generated-files check (`make generate-check`), `make
+  test-race`, and the CI matrix (Linux, macOS, Windows, Go 1.27 and 1.26).
+- Touches: `Makefile`, `.github/workflows/ci.yml`.
+- Exit: each adopted check runs in `make check` or in CI; each check that is
+  not adopted has its reason in the spec.
+- Spec: `04-cpython-testing/04-release-testing.md`.
+
+### Phase 86 - Test modules for each Part F stdlib phase
+
+- Goal: when a Part F stdlib phase lands its modules, the test modules of
+  those modules (from the 433-module inventory) get their case spec and their
+  recreation in the same phase, or in the immediately following phase.
+- Touches: `specs/04-cpython-testing/data/` and `modules/` for the new test
+  modules, and `gpytest/cases_*_test.go`.
+- Exit: every stdlib module that lands has its test module in
+  `specs/04-cpython-testing/` with a state for every case.
+- Spec: `04-cpython-testing/05-test-suite-inventory.md`.
 
 ## Not in this plan
 

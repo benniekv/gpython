@@ -1,0 +1,219 @@
+[
+ {
+  "blocked_by": "now",
+  "cases": 1098,
+  "group": "stdlib",
+  "module": "test_array",
+  "outcomes": {
+   "pass": 1098
+  }
+ },
+ {
+  "blocked_by": "phase 58",
+  "cases": 237,
+  "group": "stdlib",
+  "module": "test_binascii",
+  "outcomes": {
+   "pass": 220,
+   "skip": 17
+  }
+ },
+ {
+  "blocked_by": "now",
+  "cases": 143,
+  "group": "stdlib",
+  "module": "test_builtin",
+  "outcomes": {
+   "pass": 136,
+   "skip": 7
+  }
+ },
+ {
+  "blocked_by": "now",
+  "cases": 22,
+  "group": "stdlib",
+  "module": "test_glob",
+  "outcomes": {
+   "pass": 20,
+   "skip": 2
+  }
+ },
+ {
+  "blocked_by": "phase 66",
+  "cases": 82,
+  "group": "stdlib",
+  "module": "test_marshal",
+  "outcomes": {
+   "pass": 75,
+   "skip": 7
+  }
+ },
+ {
+  "blocked_by": "phase 61",
+  "cases": 88,
+  "group": "stdlib",
+  "module": "test_math",
+  "outcomes": {
+   "pass": 88
+  }
+ },
+ {
+  "blocked_by": "now",
+  "cases": 528,
+  "group": "stdlib",
+  "module": "test_os",
+  "outcomes": {
+   "module_skip": 28,
+   "pass": 435,
+   "skip": 65
+  }
+ },
+ {
+  "blocked_by": "now",
+  "cases": 55,
+  "group": "stdlib",
+  "module": "test_string",
+  "outcomes": {
+   "pass": 55
+  }
+ },
+ {
+  "blocked_by": "phase 74",
+  "cases": 105,
+  "group": "stdlib",
+  "module": "test_sys",
+  "outcomes": {
+   "pass": 97,
+   "skip": 8
+  }
+ },
+ {
+  "blocked_by": "now",
+  "cases": 114,
+  "group": "stdlib",
+  "module": "test_tempfile",
+  "outcomes": {
+   "pass": 108,
+   "skip": 6
+  }
+ },
+ {
+  "blocked_by": "phase 62",
+  "cases": 65,
+  "group": "stdlib",
+  "module": "test_time",
+  "outcomes": {
+   "pass": 62,
+   "skip": 3
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 187,
+  "group": "core",
+  "module": "test_compile",
+  "outcomes": {
+   "pass": 187
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 108,
+  "group": "core",
+  "module": "test_syntax",
+  "outcomes": {
+   "pass": 108
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 75,
+  "group": "core",
+  "module": "test_grammar",
+  "outcomes": {
+   "pass": 75
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 220,
+  "group": "core",
+  "module": "test_ast",
+  "outcomes": {
+   "pass": 220
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 36,
+  "group": "core",
+  "module": "test_code",
+  "outcomes": {
+   "pass": 35,
+   "skip": 1
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 132,
+  "group": "core",
+  "module": "test_tokenize",
+  "outcomes": {
+   "pass": 132
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 145,
+  "group": "core",
+  "module": "test_dis",
+  "outcomes": {
+   "pass": 145
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 143,
+  "group": "core",
+  "module": "test_peepholer",
+  "outcomes": {
+   "pass": 143
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 30,
+  "group": "core",
+  "module": "test_exception_variations",
+  "outcomes": {
+   "pass": 30
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 42,
+  "group": "core",
+  "module": "test_symtable",
+  "outcomes": {
+   "pass": 42
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 81,
+  "group": "core",
+  "module": "test_unparse",
+  "outcomes": {
+   "pass": 81
+  }
+ },
+ {
+  "blocked_by": "Part D",
+  "cases": 96,
+  "group": "core",
+  "module": "test_fstring",
+  "outcomes": {
+   "pass": 96
+  }
+ }
+]
