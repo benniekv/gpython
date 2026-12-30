@@ -405,7 +405,7 @@ listed by hand), copy or compile the modules into a generated Go package with
 `//go:embed`, emit a small `main` that creates a context and runs the entry
 script, and build the result with `go build` (the Go toolchain is the
 replacement for the C compiler + libpython that freeze needed). It depends on
-phase 94; no such phase is in the plan yet.
+phase 94; it is recorded as phase 96 in `IMPLEMENTATION_PLAN.md` (Part K).
 
 Full Go equivalent (asked 2026-12-30, including embedded Python modules and
 the engine in one executable): **yes, and the shape is close to CPython's.**
@@ -533,8 +533,10 @@ instruction set (`internal/vm`), not reuse CPython's stencils:
   speed-up in the 3.13/3.14 releases has been modest outside a few workloads;
   the same tiering is worth designing for gpython (a fast threaded or
   superinstruction interpreter first, a copy-and-patch prototype for one
-  GOARCH behind a build tag second). Recorded as a possible separate research
-  phase, not proposed as a port.
+  GOARCH behind a build tag second). **Decision 2026-12-30: gpython does not
+  plan a JIT; this analysis is reference only.** Only `cmd/freeze` is
+  proposed (see the Tools/freeze note and phase 96 in
+  `IMPLEMENTATION_PLAN.md`).
 
 **`Tools/msi/` (130 files)** - Python helpers
 `Tools/msi/csv_to_wxs.py`, `Tools/msi/generate_md5.py`,
@@ -1372,6 +1374,70 @@ in check/test. (6) Whether the two carried Python benchmarks are run in
 CI or only manually, and how blockers are tracked. (7) CLI naming and flag
 conventions for the Go commands (including preserving
 `freezemodule NAME IN OUT` with exit 2 usage/1 error/0 success).
+
+### Implementation results (phase 95, 2026-12-30)
+
+Implemented in the working tree (uncommitted). All nine `cmd/<name>/`
+targets exist; no file under `Lib/`, `Grammar/`, `Tools/`, `Programs/` or
+`Modules/` changed.
+
+**Targets and files.**
+
+| `cmd/` target | Files | Result |
+|---|---|---|
+| `cmd/freezemodule/` | `main.go`, `freeze.go`, `freeze_test.go`, `main_test.go`, `testdata/simple.py` | Compiles with `internal/parser`/`internal/compile`, marshals with `internal/stdlib/marshal.WriteObject`, emits a `.go` frozen table with `py.RegisterFrozenModule`; keeps `NAME IN OUT`, exit 2 usage / 1 error / 0 success, plus `-pkg`, `-is-package`, `-check`. Round-trip test registers, imports and executes `frozenprobe` (VALUE 41, TEXT `'frozen'`, RESULT 42); generated file also builds with `go build`. |
+| `cmd/generate-token/` | `main.go`, `tokens.go`, `emit.go`, `tokens_test.go`, `main_test.go` | Reproduces carried `Lib/token.py` byte-for-byte; emits `internal/parser/token_table_gen.go` (69 names, `ERRORTOKEN` 67, 48 spellings, `N_TOKENS` 69, `NT_OFFSET` 256). `-check` verifies both. |
+| `cmd/generate-sre-constants/` | `main.go`, `constants.go`, `emit.go`, `constants_test.go` | Parses `Lib/re/_constants.py` literals without Python; emits `internal/stdlib/sre/constants_gen.go`: `MAGIC 20230612`, 43 contiguous opcodes 0..42, 12 positions, 18 categories, 8 flags, 3 info flags, opcode target order. `-check`. |
+| `cmd/generate-re-casefix/` | `main.go`, `casefix.go`, `format.go`, `casefix_test.go`, `testdata/ucd/{UnicodeData,SpecialCasing}.txt` + `README.md` | Reproduces carried `Lib/re/_casefix.py` byte-for-byte (50 entries) from vendored Unicode 17.0.0 data; rejects >0xFFFF cases with CPython's message; emits `internal/stdlib/sre/casefix_gen.go`; `-check` both. |
+| `cmd/generate-stdlib-module-names/` | `main.go`, `scan.go`, `emit.go`, `names_test.go` | Builds 195 sorted names from `Lib/` plus `py.Inittab()` and the carried `importlib` source module; applies CPython's `IGNORE`, `ALLOW_TEST_MODULES` and dot/test/xx sanity checks; emits `internal/stdlib/sys/stdlib_module_names_gen.go` (`StdlibModuleNames`, `StdlibModuleCount`). `-check`. |
+| `cmd/parse-html5-entities/` | `main.go`, `entities.go`, `format.go`, `entities_test.go`, `testdata/entities.json` + `README.md` | Pinned WHATWG snapshot (145897 bytes, sha256 `d741d877…`, 2231 entities); verifies the carried `Lib/html/entities.py` section byte-for-byte, supports `-create`, `-patch` on explicit request, and `-check` default (exit 0 current, 1 stale). No network. |
+| `cmd/makeunicodedata/` | `main.go`, `ucd.go`, `merge.go`, `properties.go`, `dawg.go`, `names.go`, `emit.go`, `download.go`, tests, synthetic fixture `testdata/ucd/` | Full Go port of `makeunicodedata.py` and `dawg.py`: UCD loader with 3.2.0 change records, property/decomposition/NFC splitbins tables, type/numeric/case tables and the packed name DAWG with forward/inverse lookup verification. Emits `internal/stdlib/unicodedata/{unicodedata,unicodetype,unicodename}_gen.go`; `-data DIR`, `-out DIR`, `-download` (explicit network), `-check`, `-trace`. |
+| `cmd/importbench/` | `importbench.py`, `README` (byte-identical), `README.md`, `sha_test.go` | Carried CPython benchmark; sha256 verified (`0f8472aa…`, README `06b810ec…`). Blocked under `bin/gpython` at `Lib/test/support/__init__.py:1102` (`async def`, phase 26). |
+| `cmd/var-access-benchmark/` | `var_access_benchmark.py` (byte-identical), `README.md`, `sha_test.go` | Carried CPython benchmark; sha256 verified (`ff0fd735…`). Blocked under `bin/gpython` at `Lib/collections/__init__.py:35` (`lazy from`, phase 32). |
+
+**Measured tables.** Token table file 2364 bytes; SRE constants file 5160
+bytes; casefix Go table 1612 bytes (50 entries); stdlib names file 3093 bytes
+(195 names, CPython's 296 includes C extension modules gpython lacks); HTML5
+entities 2231. The full Unicode 17.0.0 generation (from pinned UCD data
+fetched to scratch, not vendored) produced 395 unique database records, 12272
+decomposition entries (24542 bytes), 391 NFC first / 72 last entries, 961 NFC
+pairs, 511 unique type records, 151 numeric values, 1236 extended-case
+entries, 29 whitespace and 10 linebreak code points, a 168706-byte packed
+DAWG over 35536 names, 481 aliases, 461 named sequences and 21 derived ranges;
+every count matches CPython 3.15.2's generated C headers. The generated Go
+files are 622027 (`unicodedata_gen.go`), 1688919 (`unicodename_gen.go`) and
+240734 (`unicodetype_gen.go`) bytes (2,551,680 total). The vendored synthetic
+fixture deterministically yields 17 database records, 11 decomposition
+entries, 238 DAWG bytes and 19 names and exercises all generator paths,
+including the 3.2.0 change records.
+
+**Decisions settled.** (1) Frozen modules remain one-at-a-time through
+`cmd/freezemodule`; no manifest is introduced, and the existing embedded
+`importlib` source mechanism is unchanged. (2) The full Unicode data is not
+vendored: a synthetic fixture is committed under
+`cmd/makeunicodedata/testdata/ucd/`, real 17.0.0 files are fetched only by
+explicit `-download` (or supplied with `-data`), and `-check`/tests use no
+network; generated tables live in `internal/stdlib/unicodedata/`. (3)
+Generated-table ownership: `internal/parser` (tokens), `internal/stdlib/sre`
+(constants and casefix, phase 54 `_sre`), `internal/stdlib/sys` (module
+names), `internal/stdlib/unicodedata` (Unicode tables, phase 59). (4)
+`make generate` is Python-free: the new five Go generator targets are added
+to it; `generate-importlib` (needs CPython 3.15) stays a standalone target;
+`generate-unicodedata` needs an explicit `UCD_DATA` and is not in the
+aggregate. CI is unchanged; unit tests cover stale exit 1 for every `-check`.
+(5) The WHATWG `entities.json` is vendored with its sha256 in
+`cmd/parse-html5-entities/testdata/README.md`; no test uses the network. (6)
+The two Python benchmarks stay manual and are byte-identical; their blockers
+are recorded above with owning phases 26 and 32. (7) CLI conventions follow
+Part 5: `freezemodule NAME IN OUT` (exit 2/1/0) and Go flag parsing elsewhere,
+with `run(args, stdout, stderr) int` in every Go command.
+
+**Deviations recorded.** `generate-importlib` was removed from the
+`make generate` aggregate to meet the Python-free requirement (the target
+itself remains). `makeunicodedata` does not run `mkstringprep.py` or rewrite
+`Lib/stringprep.py` (already recorded in Part 5.7). `marshal.WriteObject`
+writes `py.Bytes` as `TYPE_STRING`, which the existing reader decodes as
+`py.String`.
 
 ## Verification
 

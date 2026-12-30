@@ -35,12 +35,21 @@ Every claim was measured against the gpython checkout:
 | `internal/symtable/` | Symbol table construction and scope analysis. |
 | `internal/compile/` | AST to bytecode compiler, instruction set (`instructions.go`). |
 | `internal/vm/` | The virtual machine, opcodes, evaluator. `tests/` and `benchmarks/` live here. |
-| `internal/stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`. |
+| `internal/stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`; generated data packages `sre` (phase 54 `_sre` constants/casefix) and `unicodedata` (phase 59 Unicode 17.0.0 tables). |
 | `internal/repl/` | Interactive mode: `internal/repl/cli` for the terminal REPL. |
 | `internal/gpytest/` | The one Go test harness: the recreated CPython test-suite cases (`gen/` generators, `testdata/`) plus the `RunTests`/`RunScript` harness in `runtests.go` that runs Python test files against golden output (merged from the former pytest package). |
 | `internal/importlib/` | Import machinery as carried CPython 3.15 source (`sources.go` is generated). |
 | `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. Its `init` mounts the root embedded `LibFS` at `/lib/python3.15`. |
 | `cmd/genlibembed/` | Go generator for the root `embed.go` `//go:embed` pattern list (phase 94; no Python). |
+| `cmd/freezemodule/` | Compile one Python module with gpython's compiler and marshal it into a Go frozen-module table (`NAME IN OUT`, `-pkg`, `-is-package`, `-check`). |
+| `cmd/generate-token/` | Regenerate/check `Lib/token.py` from `Grammar/Tokens` and emit `internal/parser/token_table_gen.go` (`-check`). |
+| `cmd/generate-sre-constants/` | Parse `Lib/re/_constants.py` and emit `internal/stdlib/sre/constants_gen.go` (`-check`). |
+| `cmd/generate-re-casefix/` | Generate/check `Lib/re/_casefix.py` and `internal/stdlib/sre/casefix_gen.go` from the vendored Unicode 17.0.0 UCD (`-check`). |
+| `cmd/generate-stdlib-module-names/` | Build `sys.stdlib_module_names` from `Lib/` plus the Go module table and emit `internal/stdlib/sys/stdlib_module_names_gen.go` (`-check`). |
+| `cmd/parse-html5-entities/` | Compare/create/patch the HTML5 table in `Lib/html/entities.py` from the pinned `entities.json` snapshot (`-check` default). |
+| `cmd/makeunicodedata/` | Build the Unicode 17.0.0 property/name/type tables and packed name DAWG as Go data for `internal/stdlib/unicodedata/` (`-data`, `-out`, `-download`, `-check`, `-trace`); synthetic fixture under `testdata/ucd/`. |
+| `cmd/importbench/` | Carried CPython `Tools/importbench/importbench.py` and its `README` (byte-identical) with provenance `README.md` and sha256 test. |
+| `cmd/var-access-benchmark/` | Carried CPython `Tools/scripts/var_access_benchmark.py` (byte-identical) with provenance `README.md` and sha256 test. |
 | `cmd/pegen/` | The pegen CLI. |
 | `cmd/testparser/` | Parser tester command, shell driver and Python compile helper. |
 | `cmd/tokcmp/` | Scanner comparison tool. |
@@ -99,7 +108,18 @@ tempting.
 | pegen metagrammar | `internal/pegen/meta.go:12` | `Grammar/metagrammar.gram` | `internal/pegen/metagrammar_gen.go` | `go run ../../cmd/pegen` |
 | pegen Python parser | `internal/parser/parser.go:16` | `Grammar/python.gram`, `Grammar/Tokens` | `internal/parser/parser_gen.go` | `go run ../../cmd/pegen` |
 | Lib embed | `doc.go` `go run ./cmd/genlibembed -o embed.go` | `Lib/` top-level entries minus `test` and `MANIFEST.md` | `embed.go` | `go run ./cmd/genlibembed` (Go only) |
+| Token table | none; `make generate-token` | `Grammar/Tokens` | `internal/parser/token_table_gen.go` | `go run ./cmd/generate-token` (Go only) |
+| SRE constants | none; `make generate-sre-constants` | `Lib/re/_constants.py` | `internal/stdlib/sre/constants_gen.go` | `go run ./cmd/generate-sre-constants` (Go only) |
+| re casefix | none; `make generate-re-casefix` | `Lib/re/_casefix.py`, vendored Unicode 17.0.0 UCD | `Lib/re/_casefix.py`, `internal/stdlib/sre/casefix_gen.go` | `go run ./cmd/generate-re-casefix` (Go only) |
+| stdlib module names | none; `make generate-stdlib-module-names` | `Lib/`, Go module table | `internal/stdlib/sys/stdlib_module_names_gen.go` | `go run ./cmd/generate-stdlib-module-names` (Go only) |
+| HTML5 entities | none; `make generate-html5-entities` | pinned `cmd/parse-html5-entities/testdata/entities.json` | `Lib/html/entities.py` | `go run ./cmd/parse-html5-entities` (Go only) |
+| Unicode tables | none; `make generate-unicodedata UCD_DATA=DIR` | Unicode 17.0.0 UCD and 3.2.0 compatibility data | `internal/stdlib/unicodedata/{unicodedata,unicodetype,unicodename}_gen.go` | `go run ./cmd/makeunicodedata` (Go only) |
 | ASDL | none | `ast/Python.asdl` | `ast/Python-ast.go` | `ast/asdl_go.py` |
+
+`make generate` is Python-free: it runs the five new Go generators above
+plus arithmetic, grammar, stringer and Lib embed. `generate-importlib` (needs
+CPython 3.15) stays a standalone target, and `generate-unicodedata` is
+explicit because it needs a local `UCD_DATA` directory.
 
 The two pegen directives run through `make generate-pegen-parser`;
 `internal/parser/parser_gen.go` is generated with the action layer and held

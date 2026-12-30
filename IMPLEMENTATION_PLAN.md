@@ -301,7 +301,7 @@ tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
 |---|---|---|---|
 | 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Done (working tree, uncommitted; 2026-12-30) |
 | 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Done (working tree, uncommitted; 2026-12-30) |
-| 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Not started |
+| 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Done (working tree, uncommitted; 2026-12-30) |
 
 ### Part J - Go concurrency (no GIL)
 
@@ -2445,10 +2445,97 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 - Verify: the Benchmark/Verification section of `13-cpython-tools.md`
   (regenerate twice, byte-identical; `-check` exit codes 0 current, 1 stale).
 - Spec: `02-language-upgrade/13-cpython-tools.md` Parts 4 to 7.
-- State: not started. `Tools/peg_generator` is closed (phases 87-92) and is
-  not re-proposed; `Tools/i18n` is not needed for multilingual support
-  (`Lib/gettext.py`, `Lib/locale.py` and the phase 62 `_locale` accelerator
-  are; recorded 2026-12-30).
+- State: implemented (working tree, uncommitted; 2026-12-30). All nine
+  `cmd/<name>/` targets exist. The seven Go commands are
+  `cmd/freezemodule`, `cmd/generate-token`, `cmd/generate-sre-constants`,
+  `cmd/generate-re-casefix`, `cmd/generate-stdlib-module-names`,
+  `cmd/parse-html5-entities`, `cmd/makeunicodedata`; the two carried Python
+  benchmarks are `cmd/importbench` (`importbench.py` + original `README`,
+  sha256 `0f8472aa…` / `06b810ec…`) and `cmd/var-access-benchmark`
+  (`var_access_benchmark.py`, sha256 `ff0fd735…`), each with a provenance
+  `README.md` and a Go sha256 test. `internal/stdlib/marshal` gains
+  `WriteObject` (with tests); it is the marshal writer `freezemodule` uses.
+  Every Go command follows `run(args, stdout, stderr) int` with a thin
+  `os.Exit(run(...))` `main`, is gofmt/staticcheck clean, writes only on
+  change, and has `-check` (exit 0 current, 1 stale) where it owns a file.
+- Generated tables and chosen owners:
+  `internal/parser/token_table_gen.go` (package `parser`, from
+  `Grammar/Tokens`); `internal/stdlib/sre/constants_gen.go` and
+  `internal/stdlib/sre/casefix_gen.go` (package `sre`, the phase 54 `_sre`
+  package, from `Lib/re/_constants.py` and the vendored Unicode 17.0.0
+  `UnicodeData.txt`/`SpecialCasing.txt`); `internal/stdlib/sys/stdlib_module_names_gen.go`
+  (package `sys`, exported `StdlibModuleNames`/`StdlibModuleCount`, 195 names
+  from `Lib/` plus the Go module table; exposing the Python `sys` attribute is
+  left to the sys phase); `internal/stdlib/unicodedata/unicodedata_gen.go`,
+  `unicodetype_gen.go`, `unicodename_gen.go` (package `unicodedata`, the
+  phase 59 package; no files that phase 59 would duplicate). The full Unicode
+  17.0.0 UCD is not vendored: it was fetched (explicit `-download` path or
+  local `-data`) to scratch for the committed tables, while a synthetic UCD
+  fixture lives under `cmd/makeunicodedata/testdata/ucd/` for offline tests;
+  `-check` and tests never use the network.
+- Measured tables/entry counts: tokens 69, `ERRORTOKEN` 67, 48 spellings; SRE
+  `MAGIC` 20230612, 43 opcodes (contiguous 0..42, `RANGE_UNI_IGNORE` 42), 12
+  positions, 18 categories, 8 flags, 3 info flags; casefix 50 entries;
+  HTML5 entities 2231 with pinned `entities.json` 145897 bytes sha256
+  `d741d877…`; Unicode 17.0.0 full generation: 395 unique database records,
+  12272 decomposition entries (24542 bytes), 391 first / 72 last NFC entries,
+  961 NFC pairs, 511 unique type records, 151 numeric values, 1236 extended
+  case entries, whitespace 29, linebreaks 10, DAWG 168706 bytes over 35536
+  names, 481 aliases, 461 named sequences, 21 derived ranges (all equal to
+  CPython 3.15.2's generated C header counts); generated Go file sizes
+  622027 + 1688919 + 240734 = 2,551,680 bytes; fixture generation is
+  deterministic (17 records, 11 decomp entries, 238 DAWG bytes, 19 names) and
+  the DAWG round-trip tests pass.
+- `-check` evidence (each command run twice, exit 0 both):
+  `go run ./cmd/generate-token -check -tokens Grammar/Tokens`;
+  `go run ./cmd/generate-stdlib-module-names -check -lib Lib`;
+  `go run ./cmd/generate-sre-constants -check -in Lib/re/_constants.py`;
+  `go run ./cmd/generate-re-casefix -check`;
+  `go run ./cmd/parse-html5-entities -check -json cmd/parse-html5-entities/testdata/entities.json`;
+  `go run ./cmd/makeunicodedata -data <pinned-ucd-dir> -out internal/stdlib/unicodedata -check`.
+  Unit tests cover stale exit 1 for every generator. `cmd/freezemodule`
+  round-trip command: `go run ./cmd/freezemodule -pkg main frozenprobe cmd/freezemodule/testdata/simple.py <tmp>/frozen_probe.go`
+  then `-check` exit 0; the tool's test extracts the emitted table, calls
+  `py.RegisterFrozenModule`, imports `frozenprobe` in a context and checks
+  `VALUE=41`, `TEXT='frozen'`, `RESULT=42`, and also builds the generated file
+  in a temporary module with the repo's Go toolchain.
+- Smoke: `go build ./...` and `go vet ./...` clean; `gofmt -l -s .` reports
+  only `cmd/tokcmp/corpus.go`; staticcheck clean on every new `cmd/` target,
+  `internal/stdlib/marshal`, `internal/stdlib/sre`, `internal/stdlib/sys` and
+  `internal/parser`; `go test -tags=ci ./cmd/... ./` passes; `make test` is at
+  its baseline (555 gpytest lines, compile `TestCompile`, parser `TestGrammar`
+  + 4 `TestScannerTokens` + `TestParserGeneratorIsReproducible`, vm
+  `decorators.py`, py `TestImportPipelineErrorTexts`); `make difftest` is 62
+  files, 55 pass both, 0 fail both, 1 disagree, 6 oracle failures; `git
+  status` shows no change under `Lib/`, `Grammar/`, `Tools/`, `Programs/` or
+  `Modules/`.
+- Benchmarks: both carried scripts are byte-identical, but neither runs under
+  `bin/gpython` yet. `cmd/var-access-benchmark/var_access_benchmark.py` fails
+  importing `Lib/collections/__init__.py` line 35 (`lazy from copy import
+  ...`, PEP 810 `lazy from` syntax; owner phase 32). `cmd/importbench/importbench.py`
+  fails importing `Lib/test/test_importlib/__init__.py` -> `Lib/test/support/__init__.py`
+  line 1102 (`async def wrapper(...)`; owner phase 26, async and await).
+  Recorded as blockers, no script edited.
+- Deviations: `make generate` now excludes `generate-importlib` (which needs a
+  CPython 3.15 interpreter; the standalone target remains) so the aggregate is
+  Python-free, and the new Python-free generator targets are added
+  (`generate-token`, `generate-sre-constants`, `generate-re-casefix`,
+  `generate-stdlib-module-names`, `generate-html5-entities`;
+  `generate-unicodedata` is explicit and needs `UCD_DATA`). `makeunicodedata`
+  does not run `mkstringprep.py` or rewrite `Lib/stringprep.py` (already
+  recorded in the spec). `marshal.WriteObject` writes `py.Bytes` as
+  `TYPE_STRING`, which the existing `ReadObject` decodes as `py.String`
+  (existing reader limitation).
+- What remains: phase 54 owns the `_sre` implementation using
+  `internal/stdlib/sre/constants_gen.go` and `casefix_gen.go`; phase 59 owns
+  the `unicodedata` module using `internal/stdlib/unicodedata/*_gen.go`;
+  phase 70 owns `html` using the checked `Lib/html/entities.py`; the sys
+  owner can wire `sys.stdlib_module_names` from `StdlibModuleNames`; CI may
+  later run the new `-check` modes; a future freeze manifest may call
+  `cmd/freezemodule` per module. `Tools/peg_generator` is closed (phases
+  87-92) and is not re-proposed; `Tools/i18n` is not needed for multilingual
+  support (`Lib/gettext.py`, `Lib/locale.py` and the phase 62 `_locale`
+  accelerator are; recorded 2026-12-30).
 
 ## Part J - Go concurrency (no GIL)
 
