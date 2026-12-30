@@ -63,6 +63,12 @@ Every claim was measured against the gpython checkout:
 | `examples/` | `embedding/` and `multi-context/` show how to host gpython in a Go program. |
 | `specs/` | The specification set. Read `specs/README.md` for the index. |
 
+Every native Go command in the table above is in the Makefile `CMDS` list:
+`make build` builds all of them into `bin/<name>`, `make commands` prints the
+paths, and `make bin/<name>` builds one. `cmd/web` is js/wasm only (its own
+Makefile, phase 79) and `cmd/importbench` and `cmd/var-access-benchmark` are
+carried Python scripts with Go sha256 tests, not binaries.
+
 The module root also holds the root package `gpython` (phase 94): `doc.go`
 (package docs and `//go:generate`) plus generated `embed.go`, which declares
 `var LibFS embed.FS` with the single directive `//go:embed all:Lib` (the

@@ -200,8 +200,14 @@ x/tools v0.53.0 requires Go 1.26.0, which is satisfied by the 1.27 floor.
 
 There was no Makefile. There is now one, with these properties:
 
-- **Every binary lands in `bin/`.** `bin/gpython`, `bin/testparser`,
-  `bin/gpython-<os>-<arch>`, `bin/cover.out`.
+- **Every binary lands in `bin/`.** Every native Go command under `cmd/`
+  (`gpython`, `testparser`, `pegen`, `tokcmp`, `ci`, `freeze`,
+  `freezemodule`, `genlibembed`, `generate-token`, `generate-sre-constants`,
+  `generate-re-casefix`, `generate-stdlib-module-names`,
+  `parse-html5-entities`, `makeunicodedata`), the cross builds
+  `bin/gpython-<os>-<arch>`, and `bin/cover.out`. The Makefile `CMDS` list
+  holds them; `make build` builds all of them, `make commands` prints their
+  paths, and `make bin/<name>` builds one.
 - **`bin/` is gitignored**, except `bin/install-python.sh`, which is a source
   script rather than a build product.
 - **The generator tools install into `bin/tools/`**, so a build never depends
@@ -212,7 +218,8 @@ There was no Makefile. There is now one, with these properties:
 
 | Target | What it does |
 |---|---|
-| `build` | `bin/gpython` and `bin/testparser` |
+| `build` | Every command in `CMDS` into `bin/<name>` (the 14 native `cmd/` binaries) |
+| `commands` | Lists the command binaries `build` produces |
 | `test`, `test-race`, `test-386`, `test-ci` | The test suite in the four modes CI uses |
 | `cover` | Tests plus a coverage report |
 | `check` | `fmt-check` + `vet` + `staticcheck` + `test` |

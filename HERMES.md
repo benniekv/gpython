@@ -19,7 +19,7 @@ full style rules: `specs/02-language-upgrade/07-repository-guide.md`.**
 Use the Makefile. `make help` lists every target. Every binary lands in `bin/`, which is
 never committed.
 
-    make build     # bin/gpython and bin/testparser
+    make build     # every command binary into bin/ (list them: make commands)
     make test      # go test -tags=ci ./...
     make check     # fmt-check + vet + staticcheck + test
     make generate  # all four code generators

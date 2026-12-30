@@ -86,7 +86,7 @@ The build rules are the Makefile's (`make check` is the gate; CI passes
 | `make staticcheck` | `staticcheck` has no new findings; the recorded baseline findings are in the phase entries. |
 | `make test` | `go test -tags=ci ./...`; the recorded baseline failures are listed in the plan's phase entries (gpytest detail lines, parser golden drift, compile golden drift). |
 | `make difftest` | The differential oracle: files passing on both interpreters, disagreements, oracle failures. |
-| `make build` | `bin/gpython` and `bin/testparser` build. |
+| `make build` | Every command in the Makefile `CMDS` list builds into `bin/<name>` (`make commands` lists them). |
 | `make generate` | Every generator output (arithmetic, grammar, stringer, importlib source) is reproducible. |
 
 The current measured values of every gate are kept in `IMPLEMENTATION_PLAN.md`
