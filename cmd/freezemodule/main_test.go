@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -100,7 +101,7 @@ func TestRoundTripThroughRegisterFrozenModule(t *testing.T) {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
-	if err := python.Import(ctx, "frozenprobe"); err != nil {
+	if err := importbootstrap.Import(ctx, "frozenprobe"); err != nil {
 		t.Fatalf("import frozenprobe failed: %v", err)
 	}
 	mod, err := ctx.Store().GetModule("frozenprobe")

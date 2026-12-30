@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/pyformat"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
@@ -38,7 +39,7 @@ func runFStringSource(t *testing.T, src string) (python.StringDict, error) {
 	}()
 	fstringModuleCounter++
 	name := fmt.Sprintf("fstring_vm_mod_%d", fstringModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<fstring>"},
 	})
 	if err != nil {

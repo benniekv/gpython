@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -38,7 +39,7 @@ func runPep448Source(t *testing.T, src string) (python.StringDict, error) {
 	}()
 	pep448ModuleCounter++
 	name := fmt.Sprintf("pep448_vm_mod_%d", pep448ModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<pep448>"},
 	})
 	if err != nil {

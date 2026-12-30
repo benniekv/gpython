@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -116,7 +117,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 	ctx := newImportTestContext(t, dir)
 
 	t.Run("missing top-level", func(t *testing.T) {
-		_, err := python.ImportModuleLevelObject(ctx, "nosuchmod_xyz", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx, "nosuchmod_xyz", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		typeName, text, name, path := importTestErrorParts(t, err)
 		if typeName != "ModuleNotFoundError" {
 			t.Errorf("type = %s, want ModuleNotFoundError", typeName)
@@ -136,7 +137,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 	})
 
 	t.Run("missing submodule", func(t *testing.T) {
-		_, err := python.ImportModuleLevelObject(ctx, "pkg.nosuchsub", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.nosuchsub", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		typeName, text, name, _ := importTestErrorParts(t, err)
 		if typeName != "ModuleNotFoundError" || text != "No module named 'pkg.nosuchsub'" || name != "pkg.nosuchsub" {
 			t.Errorf("got %s %q name=%q", typeName, text, name)
@@ -144,7 +145,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 	})
 
 	t.Run("parent not a package", func(t *testing.T) {
-		_, err := python.ImportModuleLevelObject(ctx, "modx.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx, "modx.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		typeName, text, name, _ := importTestErrorParts(t, err)
 		if typeName != "ModuleNotFoundError" {
 			t.Errorf("type = %s, want ModuleNotFoundError", typeName)
@@ -162,7 +163,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 			python.DictItem{Key: "__package__", Value: python.None},
 			python.DictItem{Key: "__name__", Value: python.String("__main__")},
 		)
-		_, err := python.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
 		typeName, text, name, _ := importTestErrorParts(t, err)
 		if typeName != "ImportError" || text != "attempted relative import with no known parent package" {
 			t.Errorf("got %s %q", typeName, text)
@@ -177,7 +178,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 			python.DictItem{Key: "__package__", Value: python.String("pkg")},
 			python.DictItem{Key: "__name__", Value: python.String("pkg.mod")},
 		)
-		_, err := python.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 2)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 2)
 		typeName, text, _, _ := importTestErrorParts(t, err)
 		if typeName != "ImportError" || text != "attempted relative import beyond top-level package" {
 			t.Errorf("got %s %q", typeName, text)
@@ -185,27 +186,27 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 	})
 
 	t.Run("sanity check values", func(t *testing.T) {
-		_, err := python.ImportModuleLevelObject(ctx, "", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx, "", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		if typeName, text, _, _ := importTestErrorParts(t, err); typeName != "ValueError" || text != "Empty module name" {
 			t.Errorf("empty name: got %s %q", typeName, text)
 		}
-		_, err = python.ImportModuleLevelObject(ctx, "sys", python.NewStringDict(), python.NewStringDict(), nil, -1)
+		_, err = importbootstrap.ImportModuleLevelObject(ctx, "sys", python.NewStringDict(), python.NewStringDict(), nil, -1)
 		if typeName, text, _, _ := importTestErrorParts(t, err); typeName != "ValueError" || text != "level must be >= 0" {
 			t.Errorf("negative level: got %s %q", typeName, text)
 		}
 		globals := python.NewStringDictFromItems(python.DictItem{Key: "__package__", Value: python.Int(3)})
-		_, err = python.ImportModuleLevelObject(ctx, "sys", globals, python.NewStringDict(), nil, 1)
+		_, err = importbootstrap.ImportModuleLevelObject(ctx, "sys", globals, python.NewStringDict(), nil, 1)
 		if typeName, text, _, _ := importTestErrorParts(t, err); typeName != "TypeError" || text != "package must be a string" {
 			t.Errorf("bad package: got %s %q", typeName, text)
 		}
 	})
 
 	t.Run("cannot import name file module", func(t *testing.T) {
-		mod, err := python.ImportModuleLevelObject(ctx, "modx", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		mod, err := importbootstrap.ImportModuleLevelObject(ctx, "modx", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		if err != nil {
 			t.Fatalf("import modx failed: %v", err)
 		}
-		_, err = python.ImportFrom(ctx, mod, "nosuchattr")
+		_, err = importbootstrap.ImportFrom(ctx, mod, "nosuchattr")
 		typeName, text, name, path := importTestErrorParts(t, err)
 		wantPath := filepath.Join(dir, "modx.py")
 		wantText := "cannot import name 'nosuchattr' from 'modx' (" + wantPath + ")"
@@ -225,7 +226,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetModule(sys) failed: %v", err)
 		}
-		_, err = python.ImportFrom(ctx, sysMod, "nosuchattr")
+		_, err = importbootstrap.ImportFrom(ctx, sysMod, "nosuchattr")
 		typeName, text, name, path := importTestErrorParts(t, err)
 		if typeName != "ImportError" || text != "cannot import name 'nosuchattr' from 'sys' (unknown location)" {
 			t.Errorf("got %s %q", typeName, text)
@@ -242,11 +243,11 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 		// gpython's frozen importlib has no __file__ (phase 10 deviation),
 		// so the origin is unknown location; CPython 3.15 would print the
 		// source path because it sets __file__ on frozen modules.
-		mod, err := python.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		mod, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		if err != nil {
 			t.Fatalf("import importlib failed: %v", err)
 		}
-		_, err = python.ImportFrom(ctx, mod, "nosuchattr")
+		_, err = importbootstrap.ImportFrom(ctx, mod, "nosuchattr")
 		typeName, text, _, path := importTestErrorParts(t, err)
 		if typeName != "ImportError" || text != "cannot import name 'nosuchattr' from 'importlib' (unknown location)" {
 			t.Errorf("got %s %q", typeName, text)
@@ -261,7 +262,7 @@ func TestImportPipelineErrorTexts(t *testing.T) {
 		aPath := writeImportTestFile(t, dir2, "circ_a.py", "from circ_b import thing\n")
 		writeImportTestFile(t, dir2, "circ_b.py", "from circ_a import missing\n")
 		ctx2 := newImportTestContext(t, dir2)
-		_, err := python.ImportModuleLevelObject(ctx2, "circ_a", python.NewStringDict(), python.NewStringDict(), nil, 0)
+		_, err := importbootstrap.ImportModuleLevelObject(ctx2, "circ_a", python.NewStringDict(), python.NewStringDict(), nil, 0)
 		typeName, text, name, path := importTestErrorParts(t, err)
 		want := "cannot import name 'missing' from partially initialized module 'circ_a'" +
 			" (most likely due to a circular import) (" + aPath + ")"
@@ -286,7 +287,7 @@ func TestImportReturnValueRule(t *testing.T) {
 	writeImportTestFile(t, dir, "pkg/sub.py", "subval = 2\n")
 	ctx := newImportTestContext(t, dir)
 
-	mod, err := python.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import pkg.sub failed: %v", err)
 	}
@@ -302,7 +303,7 @@ func TestImportReturnValueRule(t *testing.T) {
 	if !ok {
 		t.Fatal("pkg has no sub attribute after importing pkg.sub")
 	}
-	subMod, err := python.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("sub")}, 0)
+	subMod, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("sub")}, 0)
 	if err != nil {
 		t.Fatalf("import pkg.sub with fromlist failed: %v", err)
 	}
@@ -311,7 +312,7 @@ func TestImportReturnValueRule(t *testing.T) {
 	}
 
 	// A dotted import through BuiltinImport returns the top-level package.
-	res, err := python.BuiltinImport(ctx, nil, python.Tuple{
+	res, err := importbootstrap.BuiltinImport(ctx, nil, python.Tuple{
 		python.String("pkg.sub"), python.NewStringDict(), python.NewStringDict(), python.Tuple{},
 	}, python.StringDict{}, python.NewStringDict())
 	if err != nil {
@@ -326,7 +327,7 @@ func TestImportReturnValueRule(t *testing.T) {
 		python.DictItem{Key: "__name__", Value: python.Int(1)},
 		python.DictItem{Key: "__package__", Value: python.Int(2)},
 	)
-	res, err = python.BuiltinImport(ctx, nil, python.Tuple{
+	res, err = importbootstrap.BuiltinImport(ctx, nil, python.Tuple{
 		python.String("sys"), weirdGlobals, python.NewStringDictFromItems(python.DictItem{Key: "x", Value: python.Int(1)}), python.Tuple{},
 	}, python.StringDict{}, python.NewStringDict())
 	if err != nil {
@@ -337,7 +338,7 @@ func TestImportReturnValueRule(t *testing.T) {
 	}
 
 	// globals must be a dict when level > 0.
-	_, err = python.BuiltinImport(ctx, nil, python.Tuple{
+	_, err = importbootstrap.BuiltinImport(ctx, nil, python.Tuple{
 		python.String("sys"), python.Int(1), python.NewStringDict(), python.Tuple{}, python.Int(1),
 	}, python.StringDict{}, python.NewStringDict())
 	typeName, text, _, _ := importTestErrorParts(t, err)
@@ -359,7 +360,7 @@ func TestFromlistRules(t *testing.T) {
 	ctx := newImportTestContext(t, dir)
 
 	// Importing pkg alone does not import pkg.existing.
-	mod, err := python.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("existing")}, 0)
+	mod, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("existing")}, 0)
 	if err != nil {
 		t.Fatalf("import pkg with existing attr failed: %v", err)
 	}
@@ -372,7 +373,7 @@ func TestFromlistRules(t *testing.T) {
 	}
 
 	// A missing submodule in fromlist is swallowed by __import__.
-	mod, err = python.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("nosuchsub")}, 0)
+	mod, err = importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("nosuchsub")}, 0)
 	if err != nil {
 		t.Fatalf("__import__(pkg, fromlist=[nosuchsub]) errored: %v", err)
 	}
@@ -383,7 +384,7 @@ func TestFromlistRules(t *testing.T) {
 		t.Error("failed pkg.nosuchsub remained in sys.modules")
 	}
 	// IMPORT_FROM then raises the cannot import name ImportError.
-	_, err = python.ImportFrom(ctx, pkg, "nosuchsub")
+	_, err = importbootstrap.ImportFrom(ctx, pkg, "nosuchsub")
 	typeName, text, name, _ := importTestErrorParts(t, err)
 	wantText := "cannot import name 'nosuchsub' from 'pkg' (" + filepath.Join(dir, "pkg", "__init__.py") + ")"
 	if typeName != "ImportError" || text != wantText || name != "pkg" {
@@ -393,7 +394,7 @@ func TestFromlistRules(t *testing.T) {
 	// An explicit None in sys.modules makes the fromlist error propagate.
 	mods := sysModulesDict(t, ctx)
 	mods.Set("pkg.halted", python.None)
-	_, err = python.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("halted")}, 0)
+	_, err = importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("halted")}, 0)
 	typeName, text, name, _ = importTestErrorParts(t, err)
 	if typeName != "ModuleNotFoundError" || text != "import of pkg.halted halted; None in sys.modules" || name != "pkg.halted" {
 		t.Errorf("got %s %q name=%q", typeName, text, name)
@@ -401,7 +402,7 @@ func TestFromlistRules(t *testing.T) {
 	mods.Delete("pkg.halted")
 
 	// '*' expands through __all__ when the module has one.
-	mod, err = python.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("*")}, 0)
+	mod, err = importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("*")}, 0)
 	if err != nil {
 		t.Fatalf("fromlist '*' failed: %v", err)
 	}
@@ -414,7 +415,7 @@ func TestFromlistRules(t *testing.T) {
 	writeImportTestFile(t, dir3, "pall/__init__.py", "__all__ = ['child']\n")
 	writeImportTestFile(t, dir3, "pall/child.py", "v = 1\n")
 	ctx3 := newImportTestContext(t, dir3)
-	_, err = python.ImportModuleLevelObject(ctx3, "pall", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("*")}, 0)
+	_, err = importbootstrap.ImportModuleLevelObject(ctx3, "pall", python.NewStringDict(), python.NewStringDict(), python.Tuple{python.String("*")}, 0)
 	if err != nil {
 		t.Fatalf("fromlist '*' with __all__ failed: %v", err)
 	}
@@ -426,7 +427,7 @@ func TestFromlistRules(t *testing.T) {
 	dir2 := t.TempDir()
 	writeImportTestFile(t, dir2, "fake.py", "x = 1\n")
 	ctx2 := newImportTestContext(t, dir2)
-	fake, err := python.ImportModuleLevelObject(ctx2, "fake", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	fake, err := importbootstrap.ImportModuleLevelObject(ctx2, "fake", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import fake failed: %v", err)
 	}
@@ -440,7 +441,7 @@ func TestFromlistRules(t *testing.T) {
 	}
 	mods2 := sysModulesDict(t, ctx2)
 	mods2.Set("fake.x", child)
-	got, err := python.ImportFrom(ctx2, fakeMod, "x")
+	got, err := importbootstrap.ImportFrom(ctx2, fakeMod, "x")
 	if err != nil {
 		t.Fatalf("ImportFrom fallback failed: %v", err)
 	}
@@ -466,7 +467,7 @@ initializing_during_body = self_spec._initializing
 	writeImportTestFile(t, dir, "circ_b.py", "import sys\nsaw_a = 'circ_a' in sys.modules\n")
 	ctx := newImportTestContext(t, dir)
 
-	mod1, err := python.ImportModuleLevelObject(ctx, "seen", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod1, err := importbootstrap.ImportModuleLevelObject(ctx, "seen", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import seen failed: %v", err)
 	}
@@ -482,13 +483,13 @@ initializing_during_body = self_spec._initializing
 		t.Errorf("_initializing was not True during module body: %v", v)
 	}
 	specObj, _ := seen.Globals.Get("__spec__")
-	spec := specObj.(*python.ModuleSpec)
+	spec := specObj.(*importbootstrap.ModuleSpec)
 	if spec.Initializing {
 		t.Error("spec._initializing is still True after the import finished")
 	}
 
 	// A second import returns the cached module object, not a fresh one.
-	mod2, err := python.ImportModuleLevelObject(ctx, "seen", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod2, err := importbootstrap.ImportModuleLevelObject(ctx, "seen", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("second import seen failed: %v", err)
 	}
@@ -497,7 +498,7 @@ initializing_during_body = self_spec._initializing
 	}
 
 	// Failed import leaves no sys.modules entry and can be retried.
-	_, err = python.ImportModuleLevelObject(ctx, "failmod", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	_, err = importbootstrap.ImportModuleLevelObject(ctx, "failmod", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	typeName, text, _, _ := importTestErrorParts(t, err)
 	if typeName != "ValueError" || text != "boom" {
 		t.Errorf("failed import gave %s %q, want ValueError boom", typeName, text)
@@ -509,7 +510,7 @@ initializing_during_body = self_spec._initializing
 		t.Error("failed module remained in the context module store")
 	}
 	writeImportTestFile(t, dir, "failmod.py", "fixed = True\n")
-	mod3, err := python.ImportModuleLevelObject(ctx, "failmod", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod3, err := importbootstrap.ImportModuleLevelObject(ctx, "failmod", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("retry of failmod after fixing it failed: %v", err)
 	}
@@ -518,7 +519,7 @@ initializing_during_body = self_spec._initializing
 	}
 
 	// Circular imports see the partially initialized other module.
-	if _, err := python.ImportModuleLevelObject(ctx, "circ_a", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "circ_a", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("circular import failed: %v", err)
 	}
 	circBObj, ok := mods.Get("circ_b")
@@ -560,7 +561,7 @@ func TestPackageCalculation(t *testing.T) {
 
 	expectPackage := func(t *testing.T, name, want string) *python.Module {
 		t.Helper()
-		obj, err := python.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+		obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
 		if err != nil {
 			t.Fatalf("import %s failed: %v", name, err)
 		}
@@ -579,13 +580,13 @@ func TestPackageCalculation(t *testing.T) {
 	expectPackage(t, "pkg.mod", "pkg")
 
 	// __package__ takes precedence over __spec__.parent.
-	otherSpec := python.NewModuleSpec("other.mod", nil, nil, nil, nil)
+	otherSpec := importbootstrap.NewModuleSpec("other.mod", nil, nil, nil, nil)
 	globals := python.NewStringDictFromItems(
 		python.DictItem{Key: "__package__", Value: python.String("pkg")},
 		python.DictItem{Key: "__spec__", Value: otherSpec},
 		python.DictItem{Key: "__name__", Value: python.String("pkg.mod")},
 	)
-	obj, err := python.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 1)
+	obj, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import using __package__ failed: %v", err)
 	}
@@ -599,7 +600,7 @@ func TestPackageCalculation(t *testing.T) {
 		python.DictItem{Key: "__package__", Value: python.String("pkg.sub")},
 		python.DictItem{Key: "__name__", Value: python.String("pkg.sub.mod")},
 	)
-	obj, err = python.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 2)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 2)
 	if err != nil {
 		t.Fatalf("level 2 relative import failed: %v", err)
 	}
@@ -615,9 +616,9 @@ func TestPackageCalculation(t *testing.T) {
 	)
 	// otherSpec.parent is "other", but we do not have other/mod.py; use a
 	// spec whose parent is pkg instead.
-	pkgSpec := python.NewModuleSpec("pkg.placeholder", nil, nil, nil, nil)
+	pkgSpec := importbootstrap.NewModuleSpec("pkg.placeholder", nil, nil, nil, nil)
 	globals.Set("__spec__", pkgSpec)
-	obj, err = python.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 1)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import using __spec__.parent failed: %v", err)
 	}
@@ -631,7 +632,7 @@ func TestPackageCalculation(t *testing.T) {
 		python.DictItem{Key: "__spec__", Value: python.None},
 		python.DictItem{Key: "__name__", Value: python.String("a.b")},
 	)
-	obj, err = python.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import from __name__ fallback failed: %v", err)
 	}
@@ -646,7 +647,7 @@ func TestPackageCalculation(t *testing.T) {
 		python.DictItem{Key: "__name__", Value: python.String("a")},
 		python.DictItem{Key: "__path__", Value: python.NewList()},
 	)
-	obj, err = python.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import from package __name__ fallback failed: %v", err)
 	}
@@ -664,7 +665,7 @@ func TestImportModuleEntryPointAgrees(t *testing.T) {
 	writeImportTestFile(t, dir, "pkg/sub.py", "subval = 2\n")
 	ctx := newImportTestContext(t, dir)
 
-	importlibObj, err := python.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	importlibObj, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import importlib failed: %v", err)
 	}
@@ -684,7 +685,7 @@ func TestImportModuleEntryPointAgrees(t *testing.T) {
 	}
 
 	// __import__('pkg.sub') returns the top-level package instead.
-	res, err = python.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	res, err = importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("__import__(pkg.sub) failed: %v", err)
 	}

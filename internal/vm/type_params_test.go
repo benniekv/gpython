@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -41,7 +42,7 @@ func runTypeParamProgram(t *testing.T, src string) error {
 	}()
 	typeParamModuleCounter++
 	name := fmt.Sprintf("type_params_vm_mod_%d", typeParamModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<type_params>"},
 	})
 	if err != nil {

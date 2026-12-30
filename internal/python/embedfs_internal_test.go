@@ -8,8 +8,6 @@
 package python
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -107,17 +105,6 @@ func TestRelativeToVirtualRoot(t *testing.T) {
 	}
 }
 
-// TestSourceReadErrorMapping checks the exception type of a missing source
-// versus another read failure.
-func TestSourceReadErrorMapping(t *testing.T) {
-	if err := sourceReadError("/gp94/x.py", fs.ErrNotExist); !IsException(FileNotFoundError, err) {
-		t.Errorf("sourceReadError(ErrNotExist) = %v, want FileNotFoundError", err)
-	}
-	if err := sourceReadError("/gp94/x.py", errors.New("read failed")); !IsException(OSError, err) {
-		t.Errorf("sourceReadError(other) = %v, want OSError", err)
-	}
-}
-
 // TestDefaultContextOptsEmbeddedMountOrder checks that the embedded marker
 // "..." is the first sys.path entry when a mount is registered at
 // EmbeddedLibPath, that the canonical EmbeddedLibPath is not repeated on
@@ -206,58 +193,6 @@ func TestDefaultContextOptsForScriptEmbeddedMount(t *testing.T) {
 		if entry == "." {
 			t.Errorf("script sys.path %q still holds the core \".\" entry", opts.SysPaths)
 		}
-	}
-}
-
-// TestEmbeddedMarkerPathHook checks that the embedded marker "..." resolves
-// through the FileFinder path hook to the mount at EmbeddedLibPath, that a
-// module found through it keeps the canonical mount path as origin, and
-// that without a mount the marker is refused as an ordinary non-directory.
-func TestEmbeddedMarkerPathHook(t *testing.T) {
-	hook := &fileFinderPathHook{}
-	if _, err := hook.M__call__(Tuple{String(EmbeddedLibMarker)}, StringDict{}); err == nil {
-		t.Fatal("path_hook(\"...\") without a mount succeeded, want ImportError")
-	}
-
-	RegisterEmbeddedPath(EmbeddedLibPath, fstest.MapFS{
-		"mod.py":          &fstest.MapFile{Data: []byte("X = 1\n")},
-		"pkg/__init__.py": &fstest.MapFile{Data: []byte("")},
-	})
-	t.Cleanup(func() { unregisterEmbeddedPath(EmbeddedLibPath) })
-
-	obj, err := hook.M__call__(Tuple{String(EmbeddedLibMarker)}, StringDict{})
-	if err != nil {
-		t.Fatalf("path_hook(\"...\") failed: %v", err)
-	}
-	finder, ok := obj.(*FileFinder)
-	if !ok {
-		t.Fatalf("path_hook(\"...\") = %T, want *FileFinder", obj)
-	}
-	if finder.Path != EmbeddedLibPath {
-		t.Errorf("finder.Path = %q, want %q", finder.Path, EmbeddedLibPath)
-	}
-	if finder.fsys == nil {
-		t.Error("finder.fsys is nil, want the embedded mount")
-	}
-	spec, err := finder.findSpecForFS("mod")
-	if err != nil {
-		t.Fatalf("findSpecForFS(mod) failed: %v", err)
-	}
-	if spec == nil {
-		t.Fatal("findSpecForFS(mod) = nil, want a spec")
-	}
-	if spec.Origin != Object(String(EmbeddedLibPath+"/mod.py")) {
-		t.Errorf("mod origin = %v, want %q", spec.Origin, EmbeddedLibPath+"/mod.py")
-	}
-	pkgSpec, err := finder.findSpecForFS("pkg")
-	if err != nil {
-		t.Fatalf("findSpecForFS(pkg) failed: %v", err)
-	}
-	if pkgSpec == nil {
-		t.Fatal("findSpecForFS(pkg) = nil, want a package spec")
-	}
-	if pkgSpec.Origin != Object(String(EmbeddedLibPath+"/pkg/__init__.py")) {
-		t.Errorf("pkg origin = %v, want %q", pkgSpec.Origin, EmbeddedLibPath+"/pkg/__init__.py")
 	}
 }
 

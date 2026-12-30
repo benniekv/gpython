@@ -534,6 +534,17 @@ func (s *Set) Add(item Object) {
 	s.items[item] = SetValue{}
 }
 
+// Contains reports whether item is a member of the set.
+func (s *Set) Contains(item Object) bool {
+	_, ok := s.items[item]
+	return ok
+}
+
+// Discard removes item from the set when present, doing nothing otherwise.
+func (s *Set) Discard(item Object) {
+	delete(s.items, item)
+}
+
 // SetNew implements set(): an empty set with no argument, or a set built from
 // the unique elements of one iterable.
 func SetNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {

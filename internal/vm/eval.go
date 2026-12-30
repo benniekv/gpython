@@ -27,6 +27,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/pyexec"
 	"github.com/go-python/gpython/internal/pyformat"
 	"github.com/go-python/gpython/internal/pyintrospect"
@@ -1389,9 +1390,9 @@ func do_LOAD_NAME(vm *Vm, namei int32) error {
 		debugf("LOAD_NAME %v\n", name)
 	}
 	if obj, ok := vm.frame.Locals.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Locals)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Locals)
 			if err != nil {
 				return err
 			}
@@ -1400,9 +1401,9 @@ func do_LOAD_NAME(vm *Vm, namei int32) error {
 		return nil
 	}
 	if obj, ok := vm.frame.Globals.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
 			if err != nil {
 				return err
 			}
@@ -1411,9 +1412,9 @@ func do_LOAD_NAME(vm *Vm, namei int32) error {
 		return nil
 	}
 	if obj, ok := vm.frame.Builtins.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
 			if err != nil {
 				return err
 			}
@@ -1526,7 +1527,7 @@ func do_COMPARE_OP(vm *Vm, opname int32) error {
 // namei is CPython 3.15's packed IMPORT_NAME argument: bits 2 and up are
 // the co_names index and the low two bits are the import mode (see
 // internal/vm/opcodes.go). Modes 0 (lazy-capable module-scope import) and 1 (PEP 810
-// lazy import) go through python.ImportNameLazy, which decides whether the
+// lazy import) go through importbootstrap.ImportNameLazy, which decides whether the
 // import is deferred behind a LazyImport proxy based on the mode (sys.
 // set_lazy_imports("all") or __lazy_modules__ can make mode 0 lazy, matching
 // CPython 3.15). When it is not deferred, or for modes 2 (forced eager) and
@@ -1560,7 +1561,7 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 			levelInt = n
 		}
 		moduleLevel := !vm.frame.Globals.IsZero() && vm.frame.Globals.Same(vm.frame.Locals)
-		res, isLazy, err := python.ImportNameLazy(vm.frame.Context, name, vm.frame.Globals,
+		res, isLazy, err := importbootstrap.ImportNameLazy(vm.frame.Context, name, vm.frame.Globals,
 			vm.frame.Locals, fromlistObj, levelInt, mode == ImportModeLazy, moduleLevel)
 		if err != nil {
 			return err
@@ -1603,17 +1604,17 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 //
 // The lookup, the sys.modules fallback for a circular relative import and
 // the CPython 3.15 cannot-import-name ImportError are implemented by
-// python.ImportFrom so the opcode and Go callers share one implementation.
+// importbootstrap.ImportFrom so the opcode and Go callers share one implementation.
 func do_IMPORT_FROM(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	module := vm.TOP()
 	// PEP 810: IMPORT_FROM on a LazyImport proxy resolves the real import at
 	// this point, performs the attribute lookup, and binds the resolved
 	// module over the proxy in the frame's namespaces (the original binding
-	// is replaced so a second access does not re-import). python.ImportFrom also
+	// is replaced so a second access does not re-import). importbootstrap.ImportFrom also
 	// contains the lazy check for Go callers.
-	if lz, ok := module.(*python.LazyImport); ok {
-		res, resolved, err := python.LazyImportFrom(vm.frame.Context, lz, name)
+	if lz, ok := module.(*importbootstrap.LazyImport); ok {
+		res, resolved, err := importbootstrap.LazyImportFrom(vm.frame.Context, lz, name)
 		if err != nil {
 			return err
 		}
@@ -1624,7 +1625,7 @@ func do_IMPORT_FROM(vm *Vm, namei int32) error {
 		vm.PUSH(res)
 		return nil
 	}
-	res, err := python.ImportFrom(vm.frame.Context, module, name)
+	res, err := importbootstrap.ImportFrom(vm.frame.Context, module, name)
 	if err != nil {
 		return err
 	}
@@ -1637,7 +1638,7 @@ func do_IMPORT_FROM(vm *Vm, namei int32) error {
 // binding under the name being loaded; a from-import usually has no module
 // binding in globals, so this is a no-op there and covers the case where the
 // proxy was stored under the module's own name.
-func bindResolvedLazyImport(namespace python.StringDict, lz *python.LazyImport, resolved python.Object) {
+func bindResolvedLazyImport(namespace python.StringDict, lz *importbootstrap.LazyImport, resolved python.Object) {
 	if namespace.IsZero() || resolved == nil {
 		return
 	}
@@ -1742,9 +1743,9 @@ func do_LOAD_GLOBAL(vm *Vm, namei int32) error {
 		debugf("LOAD_GLOBAL %v\n", name)
 	}
 	if obj, ok := vm.frame.Globals.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
 			if err != nil {
 				return err
 			}
@@ -1753,9 +1754,9 @@ func do_LOAD_GLOBAL(vm *Vm, namei int32) error {
 		return nil
 	}
 	if obj, ok := vm.frame.Builtins.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
 			if err != nil {
 				return err
 			}
@@ -2588,7 +2589,7 @@ func callInternal(fn python.Object, args python.Tuple, kwargs python.StringDict,
 			f.FastToLocals()
 			return f.Locals, nil
 		case python.InternalMethodImport:
-			return python.BuiltinImport(f.Context, nil, args, kwargs, f.Globals)
+			return importbootstrap.BuiltinImport(f.Context, nil, args, kwargs, f.Globals)
 		case python.InternalMethodEval:
 			f.FastToLocals()
 			return builtinEval(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)

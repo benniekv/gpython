@@ -7,6 +7,7 @@ package sys
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/pycodec"
 	"github.com/go-python/gpython/internal/python"
 )
@@ -147,7 +148,7 @@ func TestSysModuleGlobals(t *testing.T) {
 		t.Fatal("sys module is not registered")
 	}
 	store := python.NewModuleStore()
-	module, err := store.NewModule(nil, impl)
+	module, err := importbootstrap.NewModule(store, nil, impl)
 	if err != nil {
 		t.Fatalf("NewModule(sys) failed: %v", err)
 	}

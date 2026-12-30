@@ -43,10 +43,15 @@ var embeddedMounts struct {
 	byPath map[string]embeddedMount
 }
 
-// cleanVirtualPath normalizes virtualPath to an absolute slash-separated path
-// with no trailing slash (except the root "/").
-func cleanVirtualPath(virtualPath string) string {
+// CleanVirtualPath normalizes virtualPath to an absolute slash-separated
+// path with no trailing slash (except the root "/").
+func CleanVirtualPath(virtualPath string) string {
 	return path.Clean("/" + strings.TrimPrefix(virtualPath, "/"))
+}
+
+// cleanVirtualPath is the core-internal spelling of CleanVirtualPath.
+func cleanVirtualPath(virtualPath string) string {
+	return CleanVirtualPath(virtualPath)
 }
 
 // RegisterEmbeddedPath mounts fsys at virtualPath for every py.Context.
@@ -76,14 +81,20 @@ func RegisterEmbeddedPath(virtualPath string, fsys fs.FS) {
 	embeddedMounts.Unlock()
 }
 
-// unregisterEmbeddedPath removes the mount at virtualPath, or does nothing
-// when none is registered. It exists so tests in package py can register the
-// standard /lib/python3.15 mount without leaking it into other tests.
-func unregisterEmbeddedPath(virtualPath string) {
-	clean := cleanVirtualPath(virtualPath)
+// UnregisterEmbeddedPath removes the mount at virtualPath, or does nothing
+// when none is registered. It is the counterpart of RegisterEmbeddedPath for
+// hosts and tests that mount a filesystem for a scope and then remove it.
+func UnregisterEmbeddedPath(virtualPath string) {
+	clean := CleanVirtualPath(virtualPath)
 	embeddedMounts.Lock()
 	delete(embeddedMounts.byPath, clean)
 	embeddedMounts.Unlock()
+}
+
+// unregisterEmbeddedPath is the core-internal spelling of
+// UnregisterEmbeddedPath.
+func unregisterEmbeddedPath(virtualPath string) {
+	UnregisterEmbeddedPath(virtualPath)
 }
 
 // lookupEmbeddedMount returns the longest-prefix mount covering virtualPath,
@@ -126,18 +137,46 @@ func lookupEmbeddedMount(virtualPath string) (embeddedMount, string, bool) {
 // embeddedPathMounted reports whether an exact mount is registered at
 // virtualPath (not merely a parent mount covering it).
 func embeddedPathMounted(virtualPath string) bool {
-	clean := cleanVirtualPath(virtualPath)
+	return EmbeddedPathMounted(virtualPath)
+}
+
+// EmbeddedPathMounted reports whether an exact mount is registered at
+// virtualPath (not merely a parent mount covering it).
+func EmbeddedPathMounted(virtualPath string) bool {
+	clean := CleanVirtualPath(virtualPath)
 	embeddedMounts.RLock()
 	_, ok := embeddedMounts.byPath[clean]
 	embeddedMounts.RUnlock()
 	return ok
 }
 
+// LookupEmbeddedMount returns the filesystem and virtual mount root covering
+// virtualPath together with virtualPath's path relative to that mount ("."
+// for the mount root itself) and whether a mount matched.
+//
+// virtualPath must be an absolute slash path; a relative path never matches.
+// The import pipeline's FileFinder and SourceFileLoader use it to serve the
+// embedded standard library mounts registered with RegisterEmbeddedPath.
+func LookupEmbeddedMount(virtualPath string) (fsys fs.FS, mountRoot, rel string, ok bool) {
+	mount, rel, ok := lookupEmbeddedMount(virtualPath)
+	if !ok {
+		return nil, "", "", false
+	}
+	return mount.fsys, mount.virtualPath, rel, true
+}
+
 // relativeToVirtualRoot maps virtualPath under the virtual mount root to the
 // slash-separated path inside the mounted fs.FS. The root itself maps to ".",
 // matching fs.FS's root path.
 func relativeToVirtualRoot(root, virtualPath string) (string, bool) {
-	clean := cleanVirtualPath(virtualPath)
+	return RelativeToVirtualRoot(root, virtualPath)
+}
+
+// RelativeToVirtualRoot maps virtualPath under the virtual mount root to the
+// slash-separated path inside the mounted fs.FS. The root itself maps to ".",
+// matching fs.FS's root path.
+func RelativeToVirtualRoot(root, virtualPath string) (string, bool) {
+	clean := CleanVirtualPath(virtualPath)
 	if clean == root {
 		return ".", true
 	}
@@ -149,16 +188,4 @@ func relativeToVirtualRoot(root, virtualPath string) (string, bool) {
 		return "", false
 	}
 	return strings.TrimPrefix(clean, prefix), true
-}
-
-// newEmbeddedFileFinder builds a FileFinder backed by mount for the virtual
-// directory virtualPath, whose path inside the mount is rel ("." for the root).
-func newEmbeddedFileFinder(virtualPath string, mount embeddedMount, rel string) *FileFinder {
-	return &FileFinder{
-		Path:      virtualPath,
-		pathMtime: -2,
-		fsys:      mount.fsys,
-		fsPath:    rel,
-		fsRoot:    mount.virtualPath,
-	}
 }

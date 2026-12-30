@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
 	"github.com/go-python/gpython/internal/vm"
@@ -28,6 +29,11 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/sys"
 	_ "github.com/go-python/gpython/internal/stdlib/tempfile"
 	_ "github.com/go-python/gpython/internal/stdlib/time"
+
+	// The Go bootstrap shims for _imp/_frozen_importlib, registered at
+	// stdlib init.
+	_ "github.com/go-python/gpython/internal/stdlib/frozenimportlib"
+	_ "github.com/go-python/gpython/internal/stdlib/imp"
 
 	// The frozen importlib bootstrap. It registers itself with
 	// python.RegisterModule in its init() and is not imported by any other
@@ -65,7 +71,7 @@ func NewContext(opts python.ContextOpts) python.Context {
 
 	ctx.store = python.NewModuleStore()
 
-	python.Import(ctx, "builtins", "sys")
+	importbootstrap.Import(ctx, "builtins", "sys")
 
 	sys_mod := ctx.Store().MustGetModule("sys")
 	sys_mod.Globals.Set("argv", python.NewListFromStrings(opts.SysArgs))
@@ -87,7 +93,7 @@ func NewContext(opts python.ContextOpts) python.Context {
 		}
 		// The error is deliberately ignored: site.py prints a warning and
 		// continues when a .pth file cannot be read.
-		_ = python.AddSiteDir(ctx, entry)
+		_ = importbootstrap.AddSiteDir(ctx, entry)
 	}
 
 	return ctx
@@ -136,7 +142,7 @@ func (ctx *context) ModuleInit(impl *python.ModuleImpl) (*python.Module, error) 
 		return nil, err
 	}
 
-	module, err := ctx.Store().NewModule(ctx, impl)
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, impl)
 	if err != nil {
 		return nil, err
 	}

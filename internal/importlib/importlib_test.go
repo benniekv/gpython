@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -44,7 +45,7 @@ func runImportlibSource(t *testing.T, ctx python.Context, source string) {
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{FileDesc: "<importlib_test>"},
 	})
 	if err != nil {
@@ -184,9 +185,9 @@ func TestImportlibSpecOriginAndFile(t *testing.T) {
 	if !ok {
 		t.Fatal("importlib has no __spec__")
 	}
-	spec, ok := specObj.(*python.ModuleSpec)
+	spec, ok := specObj.(*importbootstrap.ModuleSpec)
 	if !ok {
-		t.Fatalf("__spec__ is %T, want *python.ModuleSpec", specObj)
+		t.Fatalf("__spec__ is %T, want *importbootstrap.ModuleSpec", specObj)
 	}
 	if spec.Name != "importlib" {
 		t.Errorf("spec.Name = %q, want importlib", spec.Name)
@@ -197,8 +198,8 @@ func TestImportlibSpecOriginAndFile(t *testing.T) {
 	if !spec.SetFileattr {
 		t.Error("spec.SetFileattr = false, want true")
 	}
-	if _, ok := spec.Loader.(*python.SourceFileLoader); !ok {
-		t.Errorf("spec.Loader is %T, want *python.SourceFileLoader", spec.Loader)
+	if _, ok := spec.Loader.(*importbootstrap.SourceFileLoader); !ok {
+		t.Errorf("spec.Loader is %T, want *importbootstrap.SourceFileLoader", spec.Loader)
 	}
 	fileObj, ok := mod.Globals.Get("__file__")
 	if !ok {

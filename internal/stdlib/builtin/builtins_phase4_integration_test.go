@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -26,7 +27,7 @@ func runPhase4Source(t *testing.T, source string) {
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{FileDesc: "<phase4_test>"},
 	})
 	if err != nil {

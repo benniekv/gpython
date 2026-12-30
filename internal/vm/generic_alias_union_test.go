@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -39,7 +40,7 @@ func runGenericAliasSource(t *testing.T, src string) error {
 	}()
 	genericAliasModuleCounter++
 	name := fmt.Sprintf("generic_alias_union_vm_mod_%d", genericAliasModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<generic_alias_union>"},
 	})
 	if err != nil {

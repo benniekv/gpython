@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 
 	_ "github.com/go-python/gpython/internal/stdlib"
@@ -139,7 +140,7 @@ func RunCase(c Case) error {
 	if err != nil {
 		return fmt.Errorf("compile: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{FileDesc: "<gpytest>"},
 	})
 	if err != nil {

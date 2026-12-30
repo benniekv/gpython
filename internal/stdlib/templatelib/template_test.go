@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -38,7 +39,7 @@ func templateRunSource(t *testing.T, src string) python.StringDict {
 	})
 	pyTemplateModuleCounter++
 	name := fmt.Sprintf("py_template_mod_%d", pyTemplateModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<pytemplate>"},
 	})
 	if err != nil {

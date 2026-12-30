@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/pyexec"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
@@ -38,7 +39,7 @@ func pyCoroRunProgram(t *testing.T, src string) python.StringDict {
 	})
 	pyCoroModuleCounter++
 	name := fmt.Sprintf("py_coro_mod_%d", pyCoroModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<pycoro>"},
 	})
 	if err != nil {

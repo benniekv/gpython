@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -101,10 +102,10 @@ func lazyTestSysCall(t *testing.T, ctx python.Context, name string, args python.
 func TestLazyImportTypeAndDecision(t *testing.T) {
 	ctx := newImportTestContext(t)
 
-	if python.LazyImportType.Name != "lazy_import" {
-		t.Errorf("LazyImportType.Name = %q, want lazy_import", python.LazyImportType.Name)
+	if importbootstrap.LazyImportType.Name != "lazy_import" {
+		t.Errorf("LazyImportType.Name = %q, want lazy_import", importbootstrap.LazyImportType.Name)
 	}
-	_, err := python.Call(python.LazyImportType, python.Tuple{}, python.StringDict{})
+	_, err := python.Call(importbootstrap.LazyImportType, python.Tuple{}, python.StringDict{})
 	if typeName, text := lazyTestErrParts(t, err); typeName != "TypeError" ||
 		text != "cannot create 'lazy_import' instances" {
 		t.Errorf("constructing LazyImportType: %s %q", typeName, text)
@@ -115,7 +116,7 @@ func TestLazyImportTypeAndDecision(t *testing.T) {
 	globals.Set("__package__", python.String(""))
 
 	// Default mode "normal" leaves a plain module-scope import eager.
-	obj, isLazy, err := python.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, false, true)
+	obj, isLazy, err := importbootstrap.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, false, true)
 	if err != nil {
 		t.Fatalf("ImportNameLazy eager decision failed: %v", err)
 	}
@@ -127,22 +128,22 @@ func TestLazyImportTypeAndDecision(t *testing.T) {
 	if err := ctx.Store().SetLazyImportsMode("all"); err != nil {
 		t.Fatalf("SetLazyImportsMode(all) failed: %v", err)
 	}
-	obj, isLazy, err = python.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, false, true)
+	obj, isLazy, err = importbootstrap.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, false, true)
 	if err != nil {
 		t.Fatalf("ImportNameLazy all-mode failed: %v", err)
 	}
 	if !isLazy {
 		t.Fatal("all-mode module-scope import was not lazy")
 	}
-	lz, ok := obj.(*python.LazyImport)
+	lz, ok := obj.(*importbootstrap.LazyImport)
 	if !ok {
-		t.Fatalf("proxy is %T, want *python.LazyImport", obj)
+		t.Fatalf("proxy is %T, want *importbootstrap.LazyImport", obj)
 	}
 	if lz.Name != "math" || lz.Level != 0 || lz.AbsName != "math" {
 		t.Errorf("proxy fields = Name %q Level %d AbsName %q, want math/0/math",
 			lz.Name, lz.Level, lz.AbsName)
 	}
-	if lz.Type() != python.LazyImportType {
+	if lz.Type() != importbootstrap.LazyImportType {
 		t.Errorf("proxy Type() = %v, want LazyImportType", lz.Type())
 	}
 	if !ctx.Store().IsLazyModule("math") {
@@ -157,25 +158,25 @@ func TestLazyImportTypeAndDecision(t *testing.T) {
 	if err := ctx.Store().SetLazyImportsMode("normal"); err != nil {
 		t.Fatalf("SetLazyImportsMode(normal) failed: %v", err)
 	}
-	obj, isLazy, err = python.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, true, true)
+	obj, isLazy, err = importbootstrap.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, true, true)
 	if err != nil {
 		t.Fatalf("ImportNameLazy mode 1 failed: %v", err)
 	}
 	if !isLazy {
 		t.Fatal("mode 1 import was not lazy in normal mode")
 	}
-	if _, ok := obj.(*python.LazyImport); !ok {
-		t.Fatalf("mode 1 proxy is %T, want *python.LazyImport", obj)
+	if _, ok := obj.(*importbootstrap.LazyImport); !ok {
+		t.Fatalf("mode 1 proxy is %T, want *importbootstrap.LazyImport", obj)
 	}
 
-	if _, _, err = python.ImportNameLazy(ctx, "math", globals, globals, python.None, -1, true, true); err == nil {
+	if _, _, err = importbootstrap.ImportNameLazy(ctx, "math", globals, globals, python.None, -1, true, true); err == nil {
 		t.Fatal("negative level did not fail")
 	} else if typeName, text := lazyTestErrParts(t, err); typeName != "ValueError" || text != "level must be >= 0" {
 		t.Errorf("negative level error = %s %q", typeName, text)
 	}
 
 	// A lazy import outside module scope is a SyntaxError with CPython's text.
-	if _, _, err = python.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, true, false); err == nil {
+	if _, _, err = importbootstrap.ImportNameLazy(ctx, "math", globals, globals, python.None, 0, true, false); err == nil {
 		t.Fatal("lazy import outside module scope did not fail")
 	} else if typeName, text := lazyTestErrParts(t, err); typeName != "SyntaxError" ||
 		text != "'lazy import' is only allowed at module level" {
@@ -184,7 +185,7 @@ func TestLazyImportTypeAndDecision(t *testing.T) {
 
 	// A non-string fromlist item is rejected before any registration.
 	badFromlist := python.Tuple{python.Int(1)}
-	if _, _, err = python.ImportNameLazy(ctx, "math", globals, globals, badFromlist, 0, true, true); err == nil {
+	if _, _, err = importbootstrap.ImportNameLazy(ctx, "math", globals, globals, badFromlist, 0, true, true); err == nil {
 		t.Fatal("non-string fromlist item did not fail")
 	} else if typeName, text := lazyTestErrParts(t, err); typeName != "TypeError" ||
 		text != "Item in ``from list'' must be str, not int" {
@@ -326,15 +327,15 @@ func TestLazyImportFilter(t *testing.T) {
 	if err := ctx.Store().SetLazyImportsFilter(allow); err != nil {
 		t.Fatalf("SetLazyImportsFilter failed: %v", err)
 	}
-	obj, isLazy, err := python.ImportNameLazy(ctx, "fmod", globals, globals, python.None, 0, false, true)
+	obj, isLazy, err := importbootstrap.ImportNameLazy(ctx, "fmod", globals, globals, python.None, 0, false, true)
 	if err != nil {
 		t.Fatalf("ImportNameLazy with allowing filter failed: %v", err)
 	}
 	if !isLazy {
 		t.Fatal("allowing filter did not keep the import lazy")
 	}
-	if _, ok := obj.(*python.LazyImport); !ok {
-		t.Fatalf("proxy is %T, want *python.LazyImport", obj)
+	if _, ok := obj.(*importbootstrap.LazyImport); !ok {
+		t.Fatalf("proxy is %T, want *importbootstrap.LazyImport", obj)
 	}
 	if allow.calls != 1 || len(allow.callArgs) != 3 {
 		t.Fatalf("filter calls = %d args = %d, want 1 call with 3 args", allow.calls, len(allow.callArgs))
@@ -349,7 +350,7 @@ func TestLazyImportFilter(t *testing.T) {
 	if err := ctx.Store().SetLazyImportsFilter(deny); err != nil {
 		t.Fatalf("SetLazyImportsFilter(deny) failed: %v", err)
 	}
-	obj, isLazy, err = python.ImportNameLazy(ctx, "fmod", globals, globals, python.Tuple{python.String("VALUE")}, 0, false, true)
+	obj, isLazy, err = importbootstrap.ImportNameLazy(ctx, "fmod", globals, globals, python.Tuple{python.String("VALUE")}, 0, false, true)
 	if err != nil {
 		t.Fatalf("ImportNameLazy with denying filter failed: %v", err)
 	}
@@ -382,20 +383,20 @@ func TestLazyImportFromResolutionAndBinding(t *testing.T) {
 
 	// IMPORT_NAME in lazy mode with a fromlist creates a proxy but does not
 	// import; IMPORT_FROM resolves it and looks up the attribute.
-	obj, isLazy, err := python.ImportNameLazy(ctx, "lmod", globals, globals,
+	obj, isLazy, err := importbootstrap.ImportNameLazy(ctx, "lmod", globals, globals,
 		python.Tuple{python.String("VALUE")}, 0, true, true)
 	if err != nil || !isLazy {
 		t.Fatalf("ImportNameLazy failed: isLazy=%v err=%v", isLazy, err)
 	}
-	proxy, ok := obj.(*python.LazyImport)
+	proxy, ok := obj.(*importbootstrap.LazyImport)
 	if !ok {
-		t.Fatalf("proxy is %T, want *python.LazyImport", obj)
+		t.Fatalf("proxy is %T, want *importbootstrap.LazyImport", obj)
 	}
 	sysMods := sysModulesDict(t, ctx)
 	if _, ok := sysMods.Get("lmod"); ok {
 		t.Error("lazy IMPORT_NAME imported lmod eagerly")
 	}
-	value, err := python.ImportFrom(ctx, proxy, "VALUE")
+	value, err := importbootstrap.ImportFrom(ctx, proxy, "VALUE")
 	if err != nil {
 		t.Fatalf("ImportFrom(proxy, VALUE) failed: %v", err)
 	}
@@ -410,25 +411,25 @@ func TestLazyImportFromResolutionAndBinding(t *testing.T) {
 	}
 
 	// A module that cannot be imported propagates ModuleNotFoundError.
-	missing, _, err := python.ImportNameLazy(ctx, "nosuch_lazy_mod", globals, globals,
+	missing, _, err := importbootstrap.ImportNameLazy(ctx, "nosuch_lazy_mod", globals, globals,
 		python.Tuple{python.String("X")}, 0, true, true)
 	if err != nil {
 		t.Fatalf("ImportNameLazy(nosuch) failed: %v", err)
 	}
-	if _, err := python.ImportFrom(ctx, missing.(*python.LazyImport), "X"); err == nil {
+	if _, err := importbootstrap.ImportFrom(ctx, missing.(*importbootstrap.LazyImport), "X"); err == nil {
 		t.Fatal("ImportFrom on a missing lazy module did not fail")
 	} else if typeName, _ := lazyTestErrParts(t, err); typeName != "ModuleNotFoundError" {
 		t.Errorf("missing lazy module error type = %s, want ModuleNotFoundError", typeName)
 	}
 
 	// ReifyLazyImport resolves and replaces the proxy in the namespace.
-	obj, isLazy, err = python.ImportNameLazy(ctx, "lmod2", globals, globals, python.None, 0, true, true)
+	obj, isLazy, err = importbootstrap.ImportNameLazy(ctx, "lmod2", globals, globals, python.None, 0, true, true)
 	if err != nil || !isLazy {
 		t.Fatalf("ImportNameLazy(lmod2) failed: isLazy=%v err=%v", isLazy, err)
 	}
-	proxy2 := obj.(*python.LazyImport)
+	proxy2 := obj.(*importbootstrap.LazyImport)
 	globals.Set("lmod2", proxy2)
-	resolved, err := python.ReifyLazyImport(ctx, proxy2, "lmod2", globals)
+	resolved, err := importbootstrap.ReifyLazyImport(ctx, proxy2, "lmod2", globals)
 	if err != nil {
 		t.Fatalf("ReifyLazyImport failed: %v", err)
 	}
@@ -443,7 +444,7 @@ func TestLazyImportFromResolutionAndBinding(t *testing.T) {
 	if sysEntry, ok := sysMods.Get("lmod2"); !ok || sysEntry != python.Object(mod2) {
 		t.Errorf("sys.modules[lmod2] = %v, want the resolved module", sysEntry)
 	}
-	again, err := python.ResolveLazyImport(ctx, proxy2)
+	again, err := importbootstrap.ResolveLazyImport(ctx, proxy2)
 	if err != nil {
 		t.Fatalf("second ResolveLazyImport failed: %v", err)
 	}
@@ -462,8 +463,8 @@ func TestLazyImportFromResolutionAndBinding(t *testing.T) {
 	if !ok {
 		t.Fatal("lmod3 not bound in globals")
 	}
-	if _, isProxy := raw.(*python.LazyImport); !isProxy {
-		t.Fatalf("globals[lmod3] is %T, want *python.LazyImport before name load", raw)
+	if _, isProxy := raw.(*importbootstrap.LazyImport); !isProxy {
+		t.Fatalf("globals[lmod3] is %T, want *importbootstrap.LazyImport before name load", raw)
 	}
 	code, err := python.Compile("bound = lmod3\n", "<lazy_import_test>", python.ExecMode, 0, true)
 	if err != nil {
@@ -510,9 +511,9 @@ func TestLazySubmoduleRegistrationAndBinding(t *testing.T) {
 	if !ok {
 		t.Fatal("pkg is not bound in globals")
 	}
-	proxy, ok := raw.(*python.LazyImport)
+	proxy, ok := raw.(*importbootstrap.LazyImport)
 	if !ok {
-		t.Fatalf("globals[pkg] is %T, want *python.LazyImport", raw)
+		t.Fatalf("globals[pkg] is %T, want *importbootstrap.LazyImport", raw)
 	}
 	sysMods := sysModulesDict(t, ctx)
 	if _, ok := sysMods.Get("pkg"); ok {
@@ -526,7 +527,7 @@ func TestLazySubmoduleRegistrationAndBinding(t *testing.T) {
 	}
 
 	// Resolving the root gives the top-level package, not pkg.sub.
-	resolved, err := python.ReifyLazyImport(ctx, proxy, "pkg", mod.Globals)
+	resolved, err := importbootstrap.ReifyLazyImport(ctx, proxy, "pkg", mod.Globals)
 	if err != nil {
 		t.Fatalf("ReifyLazyImport(pkg) failed: %v", err)
 	}
@@ -578,14 +579,14 @@ func TestLazySubmoduleRegistrationAndBinding(t *testing.T) {
 	if !ok {
 		t.Fatal("pkg not bound in second context")
 	}
-	proxy2 := raw2.(*python.LazyImport)
-	if _, err := python.ReifyLazyImport(ctx2, proxy2, "pkg", mod2.Globals); err != nil {
+	proxy2 := raw2.(*importbootstrap.LazyImport)
+	if _, err := importbootstrap.ReifyLazyImport(ctx2, proxy2, "pkg", mod2.Globals); err != nil {
 		t.Fatalf("second context ReifyLazyImport failed: %v", err)
 	}
 	if !ctx2.Store().IsLazyModule("pkg.sub") {
 		t.Error("second context did not register pkg.sub")
 	}
-	if err := python.SetLazyAttributes(ctx2, python.None, "pkg.sub"); err != nil {
+	if err := importbootstrap.SetLazyAttributes(ctx2, python.None, "pkg.sub"); err != nil {
 		t.Fatalf("SetLazyAttributes failed: %v", err)
 	}
 	if ctx2.Store().IsLazyModule("pkg.sub") {
@@ -613,7 +614,7 @@ func TestFindAndLoadLazySubmodule(t *testing.T) {
 	ctx := newImportTestContext(t, dir)
 
 	for _, name := range []string{"nosuch_lazy_mod", "pkg.missing", "plain.child"} {
-		mod, err := python.FindAndLoadLazySubmodule(ctx, name)
+		mod, err := importbootstrap.FindAndLoadLazySubmodule(ctx, name)
 		if err != nil {
 			t.Errorf("FindAndLoadLazySubmodule(%q) error = %v, want nil", name, err)
 		}
@@ -623,14 +624,14 @@ func TestFindAndLoadLazySubmodule(t *testing.T) {
 	}
 
 	// The ordinary path raises ModuleNotFoundError for the same names.
-	_, err := python.ImportModuleLevelObject(ctx, "pkg.missing", python.StringDict{}, python.StringDict{}, nil, 0)
+	_, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.missing", python.StringDict{}, python.StringDict{}, nil, 0)
 	if err == nil {
 		t.Fatal("normal import of pkg.missing did not fail")
 	}
 	if typeName, _ := lazyTestErrParts(t, err); typeName != "ModuleNotFoundError" {
 		t.Errorf("normal import error = %s, want ModuleNotFoundError", typeName)
 	}
-	_, err = python.ImportModuleLevelObject(ctx, "plain.child", python.StringDict{}, python.StringDict{}, nil, 0)
+	_, err = importbootstrap.ImportModuleLevelObject(ctx, "plain.child", python.StringDict{}, python.StringDict{}, nil, 0)
 	if err == nil {
 		t.Fatal("normal import of plain.child did not fail")
 	}
@@ -640,10 +641,10 @@ func TestFindAndLoadLazySubmodule(t *testing.T) {
 	}
 
 	// An existing child loads normally through the lazy_submodule path too.
-	if _, err := python.ImportModuleLevelObject(ctx, "pkg", python.StringDict{}, python.StringDict{}, nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.StringDict{}, python.StringDict{}, nil, 0); err != nil {
 		t.Fatalf("import pkg failed: %v", err)
 	}
-	mod, err := python.FindAndLoadLazySubmodule(ctx, "pkg.sub")
+	mod, err := importbootstrap.FindAndLoadLazySubmodule(ctx, "pkg.sub")
 	if err != nil || mod == nil {
 		t.Fatalf("FindAndLoadLazySubmodule(pkg.sub) = %v, %v, want a module", mod, err)
 	}

@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	"github.com/google/go-cmp/cmp"
 
@@ -59,7 +60,7 @@ func CompileSrc(t testing.TB, ctx python.Context, pySrc string, prog string) (*p
 		t.Fatalf("%s: Compile failed: %v", prog, err)
 	}
 
-	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{
 			FileDesc: prog,
 		},

@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 	"github.com/go-python/gpython/internal/vm"
@@ -65,7 +66,7 @@ func runImportOpcodeSource(t *testing.T, ctx python.Context, src string) (python
 	}
 	importOpcodeModuleCounter++
 	name := fmt.Sprintf("vmtest_import_mod_%d", importOpcodeModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "/tmp/" + name + ".py"},
 	})
 	if err != nil {
@@ -264,7 +265,7 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		}
 		mod := modObj.(*python.Module)
 		mod.Globals.Delete("__spec__")
-		_, err := python.ImportFrom(ctx, mod, "nosuch")
+		_, err := importbootstrap.ImportFrom(ctx, mod, "nosuch")
 		typeName, text, _, path, _ := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'nosuch' from 'modx' (unknown location)"
 		if typeName != "ImportError" || text != want {
@@ -277,7 +278,7 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 
 	t.Run("initializing without origin", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
-		spec := python.NewModuleSpec("init_noorigin", nil, nil, nil, nil)
+		spec := importbootstrap.NewModuleSpec("init_noorigin", nil, nil, nil, nil)
 		spec.Initializing = true
 		mod := &python.Module{
 			ModuleImpl: &python.ModuleImpl{Info: python.ModuleInfo{Name: "init_noorigin"}},
@@ -286,7 +287,7 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		}
 		mod.Globals.Set("__name__", python.String("init_noorigin"))
 		mod.Globals.Set("__spec__", spec)
-		_, err := python.ImportFrom(ctx, mod, "missing")
+		_, err := importbootstrap.ImportFrom(ctx, mod, "missing")
 		typeName, text, name, path, _ := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'missing' from partially initialized module 'init_noorigin'" +
 			" (most likely due to a circular import)"
@@ -301,7 +302,7 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 	t.Run("initializing with origin", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
 		origin := "/tmp/init_with_origin.py"
-		spec := python.NewModuleSpec("init_origin", nil, python.String(origin), nil, nil)
+		spec := importbootstrap.NewModuleSpec("init_origin", nil, python.String(origin), nil, nil)
 		spec.SetFileattr = true
 		spec.Initializing = true
 		mod := &python.Module{
@@ -311,7 +312,7 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		}
 		mod.Globals.Set("__name__", python.String("init_origin"))
 		mod.Globals.Set("__spec__", spec)
-		_, err := python.ImportFrom(ctx, mod, "missing")
+		_, err := importbootstrap.ImportFrom(ctx, mod, "missing")
 		_, text, _, path, _ := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'missing' from partially initialized module 'init_origin'" +
 			" (most likely due to a circular import) (" + origin + ")"
@@ -344,7 +345,7 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 			Globals:    python.NewStringDict(),
 			Context:    ctx,
 		}
-		_, err := python.ImportFrom(ctx, mod, "nope")
+		_, err := importbootstrap.ImportFrom(ctx, mod, "nope")
 		_, text, name, path, nameFrom := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'nope' from '<unknown module name>' (unknown location)"
 		if text != want {
@@ -559,9 +560,9 @@ func TestImportSpecDifference(t *testing.T) {
 		if !ok {
 			t.Fatal("module has no __spec__")
 		}
-		spec, ok := specObj.(*python.ModuleSpec)
+		spec, ok := specObj.(*importbootstrap.ModuleSpec)
 		if !ok {
-			t.Fatalf("__spec__ is %T, want *python.ModuleSpec", specObj)
+			t.Fatalf("__spec__ is %T, want *importbootstrap.ModuleSpec", specObj)
 		}
 		if spec.Name != "a.b" {
 			t.Errorf("spec.Name = %q, want a.b", spec.Name)
@@ -635,7 +636,7 @@ func TestImportSpecDifference(t *testing.T) {
 		}
 		top := mustGet(t, globals, "top").(*python.Module)
 		specObj, _ := top.Globals.Get("__spec__")
-		spec, ok := specObj.(*python.ModuleSpec)
+		spec, ok := specObj.(*importbootstrap.ModuleSpec)
 		if !ok || spec.Name != "a" {
 			t.Errorf("top-level spec = %v, want name a", specObj)
 		}

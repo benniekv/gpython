@@ -11,7 +11,10 @@
 // directly.
 package vm
 
-import "github.com/go-python/gpython/internal/python"
+import (
+	"github.com/go-python/gpython/internal/importbootstrap"
+	"github.com/go-python/gpython/internal/python"
+)
 
 // do_LOAD_LOCALS pushes the current frame's namespace mapping onto the stack.
 // The class body compiler stores it in the hidden __classdict__ cell so PEP
@@ -36,9 +39,9 @@ func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	if dict, ok := mapping.(python.StringDict); ok {
 		if obj, found := dict.Get(name); found {
-			if lz, isLazy := obj.(*python.LazyImport); isLazy {
+			if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 				var err error
-				obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, dict)
+				obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, dict)
 				if err != nil {
 					return err
 				}
@@ -57,9 +60,9 @@ func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 		}
 	}
 	if obj, ok := vm.frame.Globals.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Globals)
 			if err != nil {
 				return err
 			}
@@ -68,9 +71,9 @@ func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 		return nil
 	}
 	if obj, ok := vm.frame.Builtins.Get(name); ok {
-		if lz, isLazy := obj.(*python.LazyImport); isLazy {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 			var err error
-			obj, err = python.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
+			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Builtins)
 			if err != nil {
 				return err
 			}

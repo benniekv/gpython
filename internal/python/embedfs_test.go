@@ -20,6 +20,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -118,7 +119,7 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	})
 	ctx := embedTestContext(t, mountPath)
 
-	obj, err := python.ImportModuleLevelObject(ctx, "mod", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	obj, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import mod failed: %v", err)
 	}
@@ -139,9 +140,9 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if !ok {
 		t.Fatal("mod has no __spec__")
 	}
-	spec, ok := specObj.(*python.ModuleSpec)
+	spec, ok := specObj.(*importbootstrap.ModuleSpec)
 	if !ok {
-		t.Fatalf("mod.__spec__ is %T, want *python.ModuleSpec", specObj)
+		t.Fatalf("mod.__spec__ is %T, want *importbootstrap.ModuleSpec", specObj)
 	}
 	if origin := embedTestAttrString(t, spec, "origin"); origin != mountPath+"/mod.py" {
 		t.Errorf("spec.origin = %q, want %q", origin, mountPath+"/mod.py")
@@ -160,9 +161,9 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if !ok {
 		t.Fatal("mod has no __loader__")
 	}
-	loader, ok := loaderObj.(*python.SourceFileLoader)
+	loader, ok := loaderObj.(*importbootstrap.SourceFileLoader)
 	if !ok {
-		t.Fatalf("mod.__loader__ is %T, want *python.SourceFileLoader", loaderObj)
+		t.Fatalf("mod.__loader__ is %T, want *importbootstrap.SourceFileLoader", loaderObj)
 	}
 	if loaderObj.Type().Name != "SourceFileLoader" {
 		t.Errorf("loader type name = %q, want SourceFileLoader", loaderObj.Type().Name)
@@ -225,12 +226,12 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if _, err := embedTestCallLoader(t, loader, "get_data"); !python.IsException(python.TypeError, err) {
 		t.Errorf("get_data() with no args error = %v, want TypeError", err)
 	}
-	if err := python.InvalidateCaches(ctx); err != nil {
+	if err := importbootstrap.InvalidateCaches(ctx); err != nil {
 		t.Errorf("InvalidateCaches with an embedded mount failed: %v", err)
 	}
 	// Reloading an embedded module goes through importlib.reload and the
 	// _bootstrap._exec shim, which reads the source from the FS again.
-	if _, err := python.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import importlib failed: %v", err)
 	}
 	importlib, err := ctx.GetModule("importlib")
@@ -261,7 +262,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 	})
 	ctx := embedTestContext(t, mountPath)
 
-	if _, err := python.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import pkg failed: %v", err)
 	}
 	pkg, err := ctx.GetModule("pkg")
@@ -279,9 +280,9 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 		t.Errorf("pkg.__path__ = %v, want [%s]", paths, mountPath+"/pkg")
 	}
 	loaderObj, _ := pkg.Globals.Get("__loader__")
-	loader, ok := loaderObj.(*python.SourceFileLoader)
+	loader, ok := loaderObj.(*importbootstrap.SourceFileLoader)
 	if !ok {
-		t.Fatalf("pkg.__loader__ is %T, want *python.SourceFileLoader", loaderObj)
+		t.Fatalf("pkg.__loader__ is %T, want *importbootstrap.SourceFileLoader", loaderObj)
 	}
 	isPkg, err := embedTestCallLoader(t, loader, "is_package", python.String("pkg"))
 	if err != nil || isPkg != python.Object(python.True) {
@@ -294,7 +295,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 		t.Error("pkg has __cached__, want it absent")
 	}
 
-	if _, err := python.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import pkg.sub failed: %v", err)
 	}
 	sub, err := ctx.GetModule("pkg.sub")
@@ -308,7 +309,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 		t.Errorf("pkg.sub.SUB = %v, want 7", v)
 	}
 
-	if _, err := python.ImportModuleLevelObject(ctx, "ns.child", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "ns.child", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import ns.child failed: %v", err)
 	}
 	ns, err := ctx.GetModule("ns")
@@ -351,7 +352,7 @@ func TestEmbeddedMountSyntaxErrorFilename(t *testing.T) {
 	})
 	ctx := embedTestContext(t, mountPath)
 
-	_, err := python.ImportModuleLevelObject(ctx, "bad", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	_, err := importbootstrap.ImportModuleLevelObject(ctx, "bad", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err == nil {
 		t.Fatal("import bad succeeded, want SyntaxError")
 	}
@@ -398,14 +399,14 @@ func TestEmbeddedMountLinecacheLazyEntry(t *testing.T) {
 	}
 	ctx := embedTestContext(t, mountPath, libRoot)
 
-	if _, err := python.ImportModuleLevelObject(ctx, "mod", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import mod failed: %v", err)
 	}
 	mod, err := ctx.GetModule("mod")
 	if err != nil {
 		t.Fatalf("GetModule(mod) failed: %v", err)
 	}
-	if _, err := python.ImportModuleLevelObject(ctx, "linecache", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "linecache", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import linecache failed: %v", err)
 	}
 	linecache, err := ctx.GetModule("linecache")
@@ -459,7 +460,7 @@ path = _Path()
 def stat(p):
     raise OSError('stub stat')
 `
-	if _, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{Info: python.ModuleInfo{Name: "os"}}); err != nil {
+	if _, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{Info: python.ModuleInfo{Name: "os"}}); err != nil {
 		t.Fatalf("creating os stub failed: %v", err)
 	}
 	osCode, err := python.Compile(stubOS, "<linecache-os-stub>", python.ExecMode, 0, true)
@@ -473,7 +474,7 @@ def stat(p):
 	if _, err := ctx.RunCode(osCode, osMod.Globals, osMod.Globals, nil); err != nil {
 		t.Fatalf("running os stub failed: %v", err)
 	}
-	if _, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{Info: python.ModuleInfo{Name: "tokenize"}}); err != nil {
+	if _, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{Info: python.ModuleInfo{Name: "tokenize"}}); err != nil {
 		t.Fatalf("creating tokenize stub failed: %v", err)
 	}
 	clearcache, err := python.GetAttrString(linecache, "clearcache")
@@ -554,7 +555,7 @@ func TestEmbeddedMountReadErrorRemovesModule(t *testing.T) {
 	python.RegisterEmbeddedPath(mountPath, failReadFS{fsys: base, failName: "broken.py"})
 	ctx := embedTestContext(t, mountPath)
 
-	_, err := python.ImportModuleLevelObject(ctx, "broken", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	_, err := importbootstrap.ImportModuleLevelObject(ctx, "broken", python.NewStringDict(), python.NewStringDict(), nil, 0)
 	if err == nil {
 		t.Fatal("import broken succeeded, want a read failure")
 	}
@@ -574,7 +575,7 @@ func TestSourceFileLoaderGetDataDisk(t *testing.T) {
 	if err := os.WriteFile(dataPath, []byte("disk bytes"), 0o600); err != nil {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
-	loader := python.NewSourceFileLoader("m", filepath.Join(dir, "m.py"))
+	loader := importbootstrap.NewSourceFileLoader("m", filepath.Join(dir, "m.py"))
 
 	got, err := embedTestCallLoader(t, loader, "get_data", python.String(dataPath))
 	if err != nil {
@@ -613,7 +614,7 @@ func TestOnDiskLibPrecedesEmbeddedMount(t *testing.T) {
 	})
 	ctx := embedTestContext(t, dir, mountPath)
 
-	if _, err := python.ImportModuleLevelObject(ctx, "shadow", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "shadow", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import shadow failed: %v", err)
 	}
 	shadow, err := ctx.GetModule("shadow")
@@ -627,7 +628,7 @@ func TestOnDiskLibPrecedesEmbeddedMount(t *testing.T) {
 		t.Errorf("shadow.ORIGIN = %v, want 'disk' (on-disk Lib wins)", v)
 	}
 
-	if _, err := python.ImportModuleLevelObject(ctx, "embed_only", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "embed_only", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import embed_only failed: %v", err)
 	}
 	embedOnly, err := ctx.GetModule("embed_only")
@@ -663,7 +664,7 @@ func TestMultipleContextsImportEmbeddedConcurrently(t *testing.T) {
 					errCh <- err
 				}
 			}()
-			if _, err := python.ImportModuleLevelObject(ctx, "shared", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+			if _, err := importbootstrap.ImportModuleLevelObject(ctx, "shared", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
 				errCh <- err
 				return
 			}

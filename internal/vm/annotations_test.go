@@ -27,6 +27,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -57,7 +58,7 @@ func runAnnotationSource(t *testing.T, src string) *annotationRun {
 	})
 	annotationModuleCounter++
 	name := fmt.Sprintf("annotation_vm_mod_%d", annotationModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<annotation>"},
 	})
 	if err != nil {

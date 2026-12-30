@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -239,7 +240,7 @@ func TestLibImportProbeSupported(t *testing.T) {
 	for _, name := range libProbeSupported {
 		t.Run(name, func(t *testing.T) {
 			ctx := newLibProbeContext(t, libRoot)
-			obj, err := python.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+			obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
 			if err != nil {
 				t.Fatalf("import %s failed: %v", name, err)
 			}
@@ -277,7 +278,7 @@ func TestLibImportProbeGoProvided(t *testing.T) {
 	for _, name := range libProbeGoProvided {
 		t.Run(name, func(t *testing.T) {
 			ctx := newLibProbeContext(t, libRoot)
-			obj, err := python.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+			obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
 			if err != nil {
 				t.Fatalf("import %s failed: %v", name, err)
 			}
@@ -315,7 +316,7 @@ func TestLibImportProbeMissingAccelerators(t *testing.T) {
 				t.Fatalf("no owning phase recorded for missing module %q", tc.missing)
 			}
 			ctx := newLibProbeContext(t, libRoot)
-			_, err := python.ImportModuleLevelObject(ctx, tc.name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+			_, err := importbootstrap.ImportModuleLevelObject(ctx, tc.name, python.NewStringDict(), python.NewStringDict(), nil, 0)
 			if err == nil {
 				t.Fatalf("import %s succeeded, expected failure for missing %s (%s); remove it from libProbeMissingModules", tc.name, tc.missing, phase)
 			}

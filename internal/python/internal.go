@@ -348,14 +348,10 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 			// A module dictionary may hold a PEP 810 LazyImport proxy (for
 			// example a lazily imported submodule or a plain import binding).
 			// CPython's module_getattro reifies it on access and replaces
-			// the dictionary entry; do the same here.
-			if lz, isLazy := res.(*LazyImport); isLazy {
+			// the dictionary entry; do the same through the pipeline hook.
+			if LazyResolve != nil && LazyResolve.IsLazyProxy(res) {
 				if m, isModule := self.(*Module); isModule {
-					ctx := lz.Context
-					if ctx == nil {
-						ctx = m.Context
-					}
-					return ReifyLazyImport(ctx, lz, key, dict)
+					return LazyResolve.ReifyLazyImport(m.Context, res, key, dict)
 				}
 			}
 			// A classmethod or METH_CLASS builtin method read from a class

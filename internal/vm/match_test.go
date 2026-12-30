@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -39,7 +40,7 @@ func runMatchSource(t *testing.T, src string) error {
 	}()
 	matchModuleCounter++
 	name := fmt.Sprintf("match_vm_mod_%d", matchModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
 		Info: python.ModuleInfo{Name: name, FileDesc: "<match>"},
 	})
 	if err != nil {

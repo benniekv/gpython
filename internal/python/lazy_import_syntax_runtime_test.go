@@ -14,6 +14,7 @@ package python_test
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 )
 
@@ -30,8 +31,8 @@ func TestLazyImportSyntaxRuntimeDeferred(t *testing.T) {
 	if !ok {
 		t.Fatal("lazy import did not bind lmod in module globals")
 	}
-	if _, isProxy := bound.(*python.LazyImport); !isProxy {
-		t.Fatalf("lmod binding is %T, want *python.LazyImport", bound)
+	if _, isProxy := bound.(*importbootstrap.LazyImport); !isProxy {
+		t.Fatalf("lmod binding is %T, want *importbootstrap.LazyImport", bound)
 	}
 	if !ctx.Store().IsLazyModule("lmod") {
 		t.Error("lazy import syntax did not register lmod in sys.lazy_modules")

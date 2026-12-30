@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
 )
 
@@ -23,7 +24,7 @@ func phase4BuiltinsModule(t *testing.T) *python.Module {
 		t.Fatal("builtins module is not registered")
 	}
 	store := python.NewModuleStore()
-	module, err := store.NewModule(nil, impl)
+	module, err := importbootstrap.NewModule(store, nil, impl)
 	if err != nil {
 		t.Fatalf("NewModule(builtins) failed: %v", err)
 	}
