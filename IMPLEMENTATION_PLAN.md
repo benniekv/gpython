@@ -276,7 +276,7 @@ D must be done, and the language features its modules need must be present.
 | 88 | pegen parser generator, Go backend and PEG runtime | 87 | Done |
 | 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Done |
 | 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Done |
-| 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Not started |
+| 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Done |
 | 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Not started |
 
 ### Part J - Go concurrency (no GIL)
@@ -2016,6 +2016,127 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 - Touches: the action layer and the error helpers of the PEG runtime.
 - Exit: the phase 47 probes pass against the generated parser.
 - Spec: `10-go-pegen-plan.md` Part 4.
+- State: done on 2026-12-30 (uncommitted working tree; the task asked for no
+  commit). Production files: `internal/pegenrt/errors.go` (the error-state
+  half of the port: token ranges, the fill/error-token selection of
+  `_PyPegen_raise_error`, `CurrentEnd` for `CURRENT_POS`, the node-end table
+  for AST ranges, `AltTokenEnd`, `ResetForErrorPass`, `TokenLevel`, the
+  ENDMARKER cursor position and the CPython byte-to-character `Finalize`);
+  `internal/pegenrt/runtime.go` (the new `Parser` error fields, `SyntaxError`
+  type/range fields, `ForcedError` token range); `internal/parser/pegen_errors.go`
+  (the Go counterparts of `pegen_errors.c`, `pegen.h` and the error helpers of
+  `action_helpers.c`: `RAISE_SYNTAX_ERROR`/`_ON_NEXT_TOKEN`/`_KNOWN_LOCATION`/
+  `_KNOWN_RANGE`/`_STARTING_FROM`, `RAISE_INDENTATION_ERROR`,
+  `RAISE_ERROR_KNOWN_LOCATION` for `invalid_kvpair`,
+  `RAISE_SYNTAX_ERROR_INVALID_TARGET` with `_PyPegen_get_invalid_target`,
+  `_PyPegen_get_expr_name`, `_PyPegen_raise_error_for_missing_comma`,
+  `_PyPegen_arguments_parsing_error`, `_PyPegen_nonparen_genexp_in_call`,
+  `_PyPegen_get_last_comprehension_item`, `_PyPegen_tokens_are_adjacent` and
+  `_PyPegen_check_legacy_stmt`); `internal/parser/pegen_invalid_actions.go`
+  (all 172 `Invalid*` action keys ported per alternative to CPython's message
+  and range; the four helper actions that return values stay helpers);
+  `internal/parser/pegen_actions.go` (`runPegenAction` now wraps the body and
+  records each action-built AST node's end span; the generic `invalid syntax`
+  fallback is gone from the dispatch) and `internal/parser/pegen_actions_helpers.go`
+  (parser-aware token-to-node conversion and `actSetCtx` span copying);
+  `internal/parser/pegen_adapter.go` (`ParsePegAST` runs the two-pass protocol:
+  first pass with invalid rules off, save the last filled token, reset with
+  `ResetForErrorPass` and parse again with the invalid rules on, use the
+  specific error or the generic "invalid syntax" at the saved token; a
+  streaming first pass is rescanned into a slice for the error pass; unclosed
+  bracket priority and scanner-error classification);
+  `internal/parser/scanner.go` and `internal/parser/lexer.go`
+  (`scanNumber` uses `scanPythonNumber` for CPython 3.15 number messages and
+  offsets, string unterminated texts are CPython 3.15's, bracket stack reports
+  unmatched/mismatched closing brackets, line-continuation and unindent
+  messages, invalid characters become CPython's `invalid syntax` range);
+  `internal/pegen/gogen.go` (a nil result from an action is now a failed
+  alternative, like a NULL C action, and rules ending `_without_invalid`
+  disable the invalid rules while they run, matching CPython's generated
+  parser); `internal/parser/parser_gen.go` regenerated (783,218 bytes,
+  gofmt-clean, sha256
+  `05484ca8773179abff701a4836e2680c194966218f5fed6ad4c9848ab459c466`);
+  `internal/pegen/metagrammar_gen.go` unchanged (the two generator changes do
+  not affect the metagrammar grammar). Test files:
+  `internal/parser/pegen_error_compare_test.go`, `internal/parser/pegen_errors_test.go`,
+  `internal/pegenrt/errors_test.go` and the committed oracle golden
+  `internal/parser/testdata/pegen_error_golden.jsonl` (338 probes; generated
+  from CPython 3.15.2 at
+  `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15` on
+  2026-12-30 with the command recorded in the golden header; never generated
+  from gpython).
+- Error-machinery design: `pegenrt.SyntaxError` carries the exception class
+  (`SyntaxError`/`IndentationError`/`TabError`) and CPython's `lineno`,
+  `offset`, `end_lineno`, `end_offset` (1-based offsets; -1 for no end).  The
+  action helpers store the raw CPython location (1-based line, byte offset,
+  including the `CURRENT_POS` and ENDMARKER-cursor cases) and `Finalize(src)`
+  converts byte offsets to character offsets with CPython's
+  `_PyPegen_byte_offset_to_character_offset` rule, including the NUL-counting
+  quirk at `len(line)+1` and the implicit newline of file input.  The
+  two-pass protocol is CPython's `_PyPegen_run_parser`/`_Pypegen_set_syntax_error`:
+  first pass with invalid rules off, save `tokens[fill-1]`, reset cursor/memo/
+  node-end table while keeping the filled tokens and source, enable the
+  invalid rules, parse again; a raised invalid-rule error wins, otherwise the
+  saved token gives the generic message (INDENT/DEDENT become
+  `unexpected indent`/`unexpected unindent`), with unclosed-bracket priority
+  from `_PyPegen_tokenize_full_source_to_check_for_errors`.  The parser keeps
+  eval only for the `file` start rule in this phase (as in phase 90); the
+  invalid_* action tests call the helpers directly.  CPython 3.15.2 has no
+  `_PyPegen_expected_token`/`expected_after` function: expectation texts come
+  from the `invalid_*` rules and from `_PyPegen_expect_forced_result`/
+  `_PyPegen_expect_forced_token` (forced items), which `ForcedError` ports with
+  the token range.  The soft-keyword rules are unchanged from phases 89/90.
+- Measured evidence (2026-12-30): the error comparator
+  `TestPegErrorComparator` over 338 probes: 309 match CPython's type, message,
+  line, offset and end position exactly, 29 are classified deviations, 0
+  unexpected.  The first matching probes include `if x` (`expected ':'`
+  1:5-1:6), `x =` (generic `invalid syntax` 1:4-1:5), `if x:\npass` (indented
+  block after 'if' on line 1, 2:1-2:5), all 18 `phase47_param_*`, all 30
+  `phase47_walrus_*` except the f-string one, all 10 `phase47_pep448_*`, all
+  57 number-underscore probes, every `invalid_*` rule's probe except the
+  classified ones, and the scanner tokenizer/location probes.  `TestPegASTComparator`
+  is unchanged: 85 files, 83 equal, 2 classified f-string deviations, 0
+  unexpected; `TestPegStructuralComparator` is unchanged: 85 accepted by both,
+  0 disagreements, 1,465,541 rule spans.  Reproducibility:
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+  `parser_gen.go` and `metagrammar_gen.go` byte-for-byte unchanged.  Tests:
+  `go test -tags=ci ./internal/parser/... ./internal/pegen/... ./internal/pegenrt/ ./cmd/pegen/`
+  fails only at the pre-existing baseline (`TestGrammar`, the four
+  `TestScannerTokens` cases and the stale
+  `TestParserGeneratorIsReproducible`); the new tests pass under `-race`.
+  `go build ./...`, `go vet ./...` and staticcheck on
+  `./internal/parser/... ./internal/pegen/... ./internal/pegenrt/ ./cmd/pegen/`
+  pass; `gofmt -l -s .` is at its two-file baseline
+  (`cmd/tokcmp/corpus.go`, `py/frozen_importlib.go`).  `make test` is at its
+  baseline (555 gpytest detail lines; `internal/compile` `TestCompile`,
+  `internal/parser` `TestGrammar` + 4 `TestScannerTokens` + stale
+  `TestParserGeneratorIsReproducible`, `internal/vm` `decorators.py`, `py`
+  `TestImportPipelineErrorTexts`).  `make difftest` is at its baseline: 62
+  files, 55 pass both, 0 fail both, 1 disagree, 6 oracle failures.
+- Deviations and classified differences (29 probes in
+  `classifiedErrorDeviations`, test-side, no silent failures): 16 f-string/
+  t-string probes including `phase47_walrus_30` (the phase 38/87 scanner emits
+  an f/t-string as one STRING token so the replacement-field invalid rules do
+  not run); 4 type-parameter probes (the ast package has no TypeAlias/TypeParam*
+  nodes); 7 match/pattern probes (no match/pattern nodes; the literal-pattern
+  action reports unsupported before the invalid pattern rule); 1 `except*`
+  probe (no TryStar node); 1 tab/space mixing probe (the scanner treats a tab
+  as eight columns but does not track CPython's TabError consistency check).
+  Number tokenizer errors now use CPython 3.15's messages and offsets through
+  `scanPythonNumber`; the scanner's invalid-character/internal errors map to
+  CPython's `invalid syntax`, unmatched/mismatched brackets, line continuation
+  and unindent texts.  `ParsePeg` (structural entry used by the phase 89
+  tests) still returns `err == nil` for a plain mismatch, so its existing test
+  and contract are unchanged; `ParsePegAST` is the error-reporting entry.
+- What phase 92 starts from: phases 89-91 are complete at the equivalence and
+  error-text level: the generated action parser is the competitor to goyacc
+  and produces CPython 3.15.2's SyntaxError texts/positions for 309 probes
+  (29 classified deviations), while `internal/parser/y.go`/`grammar.y` remain
+  the build path.  The phase 92 benchmark measures the generated parser against
+  goyacc and CPython's C parser and decides the switch; the
+  `parser_gen.go` reproducibility test with actions passes, and the stale
+  phase 89 `TestParserGeneratorIsReproducible` (SkipActions true vs the
+  action-enabled file) is still the test-only follow-up for the parent.
 
 ### Phase 92 - Performance gate and switch
 

@@ -137,8 +137,10 @@ python.gram took 11 s against 0.26 s for the hand-written parser, and with it
 20 ms). `-concurrency` is the flag of Part 8. `go generate -run pegen
 ./internal/pegen/` reproduces the committed `metagrammar_gen.go` byte for byte.
 The `internal/parser/parser.go` entry generates the action parser and writes
-the committed `internal/parser/parser_gen.go` (761,820 bytes, gofmt-clean,
-sha256 `f9100d3db4fed90b697b737d94699084a53412be58bbda164a0daeb8358e5dba`);
+the committed `internal/parser/parser_gen.go` (761,820 bytes at phase 90;
+phase 91 regenerates it to 783,218 bytes after the action-nil and
+`_without_invalid` generator changes, gofmt-clean, sha256
+`05484ca8773179abff701a4836e2680c194966218f5fed6ad4c9848ab459c466`);
 phase 89 added the `scanSource` adapter with `-skip-actions`, and phase 90
 switched the entry to the action layer (the `-skip-actions` mode remains
 available to the generator).  `make generate-pegen-parser` runs the same two
@@ -501,6 +503,33 @@ Async*, TemplateStr), whose action cases report an error (async def builds a
 plain FunctionDef to keep parse acceptance) and are recorded deviations.  The
 `invalid_*` actions raise a generic `*pegenrt.SyntaxError` in phase 90; phase
 91 owns the exact texts and the `SetInvalidRules(true)` second pass.
+
+Phase 91 measured facts (recorded in the phase 91 entry of
+`IMPLEMENTATION_PLAN.md`; see there for the file list and counts): the
+generated parser reproduces CPython 3.15.2's error type, message, line,
+offset and end position for 309 of 338 golden probes, with 29 classified
+deviations and 0 unexpected; the golden is
+`internal/parser/testdata/pegen_error_golden.jsonl` (oracle python3.15.2 at
+`/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15`, generated
+2026-12-30, command in the golden header).  The generator now treats a nil
+action result as a failed alternative and disables the invalid rules while a
+`_without_invalid` rule runs; `parser_gen.go` is 783,218 bytes (sha256 above)
+and `metagrammar_gen.go` is unchanged (64,030 bytes, sha256
+`39f604665dff1241bca8abb73543462f60845a6c5a4cf90a4d320e915d739d3e`).
+Correction recorded in phase 91: CPython 3.15.2 has no
+`_PyPegen_expected_token` or `expected_after`; the expectation texts come
+from the `invalid_*` rules and the forced-item helpers
+`_PyPegen_expect_forced_result`/`_PyPegen_expect_forced_token` (ported with
+the token-range location), and the generic fallback is
+`_Pypegen_set_syntax_error`'s "invalid syntax" at the last token the first
+pass filled.  The phase 91 scanner changes make `scanNumber` use
+`scanPythonNumber`, update the unterminated-string texts and report
+unmatched/mismatched brackets, line-continuation errors and unindent
+mismatches; tab/space consistency (TabError) remains a classified scanner
+deviation, as do f/t-string single-token errors, match patterns, type
+parameters and except*.  `ParsePeg` keeps its structural no-error-on-mismatch
+contract; `ParsePegAST` is the error-reporting entry that runs the two-pass
+protocol.
 
 ### Verification
 
