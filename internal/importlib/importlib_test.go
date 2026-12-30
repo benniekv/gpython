@@ -7,8 +7,8 @@
 // The tests cover the _imp builtin module the 3.15 package calls, the loading
 // of importlib and its abc, machinery and util submodules, import_module,
 // invalidate_caches and reload, the ModuleSpec origin and __file__ of the
-// importlib package, and that sources.go matches the generator output for the
-// CPython 3.15 interpreter's importlib files.
+// importlib package, and that the generated sources match the generator output
+// for the CPython 3.15 interpreter's importlib files.
 package importlib_test
 
 import (
@@ -294,8 +294,9 @@ assert j.create_module(None) is None
 `)
 }
 
-// TestSourcesInStepWithGenerator checks that internal/importlib/sources.go is
-// the generator's output for the CPython 3.15 interpreter's importlib files.
+// TestSourcesInStepWithGenerator checks that every generated file of
+// internal/importlib (sources.go and the sources_*.go part files) is the
+// generator's output for the CPython 3.15 interpreter's importlib files.
 //
 // The comparison needs a CPython 3.15 interpreter to read the oracle's
 // importlib directory from, so it is skipped when none is on PATH. CI with a
@@ -305,7 +306,8 @@ func TestSourcesInStepWithGenerator(t *testing.T) {
 	if !ok {
 		t.Skip("no python3.15 interpreter on PATH; cannot regenerate internal/importlib/sources.go")
 	}
-	out := filepath.Join(t.TempDir(), "sources.go")
+	dir := t.TempDir()
+	out := filepath.Join(dir, "sources.go")
 	cmd := exec.Command("go", "run", "gen_importlib.go", "-python", python, "-o", out)
 	cmd.Dir = "."
 	var stderr bytes.Buffer
@@ -313,16 +315,32 @@ func TestSourcesInStepWithGenerator(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("generator failed: %v\n%s", err, stderr.String())
 	}
-	got, err := os.ReadFile(out)
+	generated, err := os.ReadDir(dir)
 	if err != nil {
-		t.Fatalf("ReadFile(%q) failed: %v", out, err)
+		t.Fatalf("ReadDir(%q) failed: %v", dir, err)
 	}
-	want, err := os.ReadFile("sources.go")
+	committed, err := filepath.Glob("sources*.go")
 	if err != nil {
-		t.Fatalf("ReadFile(sources.go) failed: %v", err)
+		t.Fatalf("Glob(sources*.go) failed: %v", err)
 	}
-	if !bytes.Equal(got, want) {
-		t.Errorf("internal/importlib/sources.go is out of step with the generator output for %s; run make generate-importlib\n%s", python, firstLineDiff(got, want))
+	if len(committed) != len(generated) {
+		t.Errorf("internal/importlib has %d sources*.go files, the generator writes %d: %v",
+			len(committed), len(generated), committed)
+	}
+	for _, entry := range generated {
+		name := entry.Name()
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatalf("ReadFile(%q) failed: %v", name, err)
+		}
+		want, err := os.ReadFile(name)
+		if err != nil {
+			t.Errorf("generated file %s is missing from internal/importlib: %v; run make generate-importlib", name, err)
+			continue
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("internal/importlib/%s is out of step with the generator output for %s; run make generate-importlib\n%s", name, python, firstLineDiff(got, want))
+		}
 	}
 }
 

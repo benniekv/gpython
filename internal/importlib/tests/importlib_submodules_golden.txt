@@ -1,0 +1,18 @@
+spec ('importlib', 'importlib/__init__.py', 'SourceFileLoader', ['importlib'], 'importlib')
+spec ('importlib._abc', 'importlib/_abc.py', 'SourceFileLoader', None, 'importlib')
+spec ('importlib.abc', 'importlib/abc.py', 'SourceFileLoader', None, 'importlib')
+spec ('importlib.readers', 'importlib/readers.py', 'SourceFileLoader', None, 'importlib')
+spec ('importlib.simple', 'importlib/simple.py', 'SourceFileLoader', None, 'importlib')
+spec ('importlib.resources', 'importlib/resources/__init__.py', 'SourceFileLoader', ['importlib/resources'], 'importlib.resources')
+spec ('importlib.metadata', 'importlib/metadata/__init__.py', 'SourceFileLoader', ['importlib/metadata'], 'importlib.metadata')
+builtin ('sys', 'built-in', 'type', None, '')
+builtin ('builtins', 'built-in', 'type', None, '')
+builtin ('_imp', 'built-in', 'type', None, '')
+file importlib/__init__.py
+all ['__import__', 'import_module', 'invalidate_caches', 'reload']
+resolve importlib.abc
+magic b'R\x0e\r\n'
+cache /tmp/pkg/__pycache__/x.cpython-315.pyc
+source /tmp/pkg/x.py
+loaded False False
+missing None
