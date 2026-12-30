@@ -407,6 +407,41 @@ script, and build the result with `go build` (the Go toolchain is the
 replacement for the C compiler + libpython that freeze needed). It depends on
 phase 94; no such phase is in the plan yet.
 
+Full Go equivalent (asked 2026-12-30, including embedded Python modules and
+the engine in one executable): **yes, and the shape is close to CPython's.**
+`cmd/freeze` is a normal Go program that runs on the build machine:
+
+1. Close the module graph: parse the entry script with `internal/parser` (the
+   goyacc parser) and follow every static `import`/`from ... import` into the
+   application directory, the carried `Lib/`, or the embedded stdlib; write the
+   list (and a `-x`/`-i` style include/exclude flag set as CPython freeze has).
+   Dynamic imports are a hand-listed `-m module` argument, exactly as in
+   CPython freeze.
+2. Stage a tiny Go module in a temporary directory: the collected `.py` files
+   (or, through `cmd/freezemodule`, marshalled bytecode as Go byte slices
+   registered with `py.RegisterFrozenModule`), an `embed.go` with
+   `//go:embed all:app` and an `embed.FS` variable, a `main.go` that imports
+   the gpython engine (`github.com/go-python/gpython/py` plus the internal
+   packages the context needs, or a small exported `Run` helper), mounts the
+   embedded FS as `sys.path` (phase 94's mount), sets `sys.frozen = True` and
+   a virtual `__file__` (CPython freeze sets `__file__ = "dummy.pyd"` for
+   frozen modules), and runs the entry script. The staging directory is the
+   package directory, which is what `go:embed` requires - no file has to be
+   copied into this repository.
+3. `go.mod` requires `github.com/go-python/gpython` at a pinned version (or a
+   `replace` for a local checkout) so the produced executable contains the
+   engine, the Go stdlib modules and the app's modules; `go build` is the
+   replacement for CPython freeze's C compiler + libpython link step. The
+   result is one static binary with no Python installation needed.
+4. Size control: embedding the whole carried `Lib/` (phase 94) adds about
+   15.6 MB; a freeze of one app only needs the module closure, so a `-minimal`
+   mode embeds just the closure (CPython freeze also carries only what the
+   script needs) - the existing phase 94 root embed package is the fallback
+   for the rest of the stdlib.
+
+Recorded with the details of the module list and the staging layout; the
+implementation is a moderate Go command once phase 94 lands.
+
 **`Tools/i18n/` (4 files)** - `pygettext.py` extracts gettext `.pot`
 catalogs from Python source using `tokenize`; `msgfmt.py` compiles `.po`
 to binary `.mo`; `makelocalealias.py` converts the X11 `locale.alias` file
@@ -454,6 +489,52 @@ Go's stdlib has no runtime assembler, so the realistic routes are cgo plus
 LLVM's MCJIT/ORC (adding cgo and LLVM to the build), or hand-written
 per-architecture machine-code emission with executable mmap (GOOS-specific,
 unsafe); either is a large, separate effort.
+
+Reverse-engineering the design and building a Go equivalent (asked
+2026-12-30): **possible in principle, but it is a new VM subsystem, not a port
+of `Tools/jit`.** What CPython's copy-and-patch JIT does:
+
+- `build.py` compiles C stencils (`template.c`, `jit.h`, `shim.c`) once per
+  target triple list (`aarch64`/`x86_64`/`i686` crossed with ELF, Mach-O,
+  COFF) with `clang`, using `musttail` calls (continuation-passing style -
+  the README states clang is needed because it is the only C compiler with
+  guaranteed tail calls), then `llvm-objdump`/`llvm-readobj`/`llvm-dwarfdump`
+  extract each stencil's bytes, relocation masks and unwind data into `.bin`
+  files; `_stencils.py`/`_schema.py`/`_writer.py`/`_optimizers.py`/`_dwarf.py`/
+  `_targets.py` are the schema, the stencil model, the writer and the target
+  matrix; `PYTHON_JIT=0/1` toggles it at run time.
+- At run time the interpreter copies a stencil's machine code into executable
+  memory and patches operands (constants, jump targets) into it per bytecode,
+  chaining stencils through the tail call. The stencils are templates for
+  CPython's own bytecode and frame layout.
+
+A Go equivalent for gpython would have to rebuild each piece for gpython's
+instruction set (`internal/vm`), not reuse CPython's stencils:
+
+- Build time: a Go generator (`cmd/jitgen`) writes stencils for a chosen
+  GOARCH, compiles them (with clang/LLVM if a build machine has it, or via
+  `go tool asm` on hand-written `.s` stencils to avoid the LLVM dependency),
+  extracts the bytes and relocation masks, and emits a Go table - the role of
+  `_stencils.py`/`_writer.py`/`_targets.py`.
+- Run time: executable memory through `syscall.Mmap(..., PROT_EXEC)` on Unix
+  and `VirtualAlloc` on Windows (not available on js/wasm or iOS); a
+  dispatcher that patches operands and jumps between stencils; a hotness
+  counter to decide what to compile.
+- Go-specific hazards that CPython does not have: the Go runtime's
+  signal-based asynchronous preemption and goroutine stack copying must be
+  able to handle a PC inside runtime-generated code (Go's tracebacks need
+  stack maps or a stub frame that keeps the JIT frames out of Go's own stack
+  walker); generated code must not hold Go pointers in registers or in raw
+  memory the GC cannot see; the build needs a per-GOARCH stencil set with
+  build tags. These are solvable (the standard trick is to enter JIT code
+  through one Go-ABI stub per transition and keep Go object pointers in Go
+  slices), but each one is a correctness gate under `-race` and GC stress.
+- Payoff: CPython's own copy-and-patch JIT is deliberately simple and its
+  speed-up in the 3.13/3.14 releases has been modest outside a few workloads;
+  the same tiering is worth designing for gpython (a fast threaded or
+  superinstruction interpreter first, a copy-and-patch prototype for one
+  GOARCH behind a build tag second). Recorded as a possible separate research
+  phase, not proposed as a port.
 
 **`Tools/msi/` (130 files)** - Python helpers
 `Tools/msi/csv_to_wxs.py`, `Tools/msi/generate_md5.py`,
