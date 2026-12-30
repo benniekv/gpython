@@ -45,6 +45,9 @@ Every claim was measured against the gpython checkout:
 | `cmd/tokcmp/` | Scanner comparison tool. |
 | `cmd/web/` | The wasm web REPL and its Makefile. |
 | `cmd/ci/` | `main.go`, the CI test driver. |
+| `Tools/`, `Programs/` | Symlinks to `cmd/`, matching the CPython source layout. They must stay: do not delete them, do not turn them into directories. |
+| `Lib/` | The carried CPython v3.15.2 standard library (Python modules not implemented in Go); see `Lib/MANIFEST.md` and `specs/02-language-upgrade/12-cpython-lib.md`. |
+| `Grammar/` | The carried CPython v3.15.2 grammar inputs: `python.gram`, `Tokens`, `metagrammar.gram`. |
 | `examples/` | `embedding/` and `multi-context/` show how to host gpython in a Go program. |
 | `specs/` | The specification set. Read `specs/README.md` for the index. |
 
