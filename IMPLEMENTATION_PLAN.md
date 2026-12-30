@@ -192,7 +192,7 @@ D must be done, and the language features its modules need must be present.
 | 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Done |
 | 25 | Pattern matching (PEP 634) | 22, 23, 24 | Done |
 | 26 | Async and await (PEP 492) | 3, 17 | Done |
-| 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Not started |
+| 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Done |
 | 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Not started |
 | 29 | f-string formalisation (PEP 701) | 20 | Not started |
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Not started |
@@ -2002,6 +2002,183 @@ tests comes from CPython 3.15.2.
   3.15.2.
 - Spec: `02-gpython-work-plan.md` Layer 7; `01-language-gap.md`, "The
   runtime changes".
+- Oracle measurements (python3.15.2 3.15.2 and 3.15.3; results identical):
+  `types.GenericAlias` has `__name__`/`__qualname__` `GenericAlias` and
+  `__module__` `types`, repr `<class 'types.GenericAlias'>`, doc
+  `Represent a PEP 585 generic type\n\n...`; `type(list[int])` is it, and
+  `types.GenericAlias(list, int) == list[int]` but is not the same object.
+  CPython 3.15's `types.UnionType` is `typing.Union` (the PEP 749 typing
+  unification): `__name__` `Union`, `__module__` `typing`,
+  `__qualname__` `Union`, repr `<class 'typing.Union'>`, doc
+  `Represent a union type\n\nE.g. for int | str`; `types.UnionType is
+  type(int | str)` and `types.UnionType[int] is int`. There is no
+  `type.__class_getitem__`; `type[int]` is special-cased, only list, tuple,
+  dict, set, frozenset (and types.UnionType itself) carry
+  `__class_getitem__`, `int[int]`, `str[int]` and a plain user class `C[int]`
+  raise `TypeError type 'C' is not subscriptable` (a user class alias is
+  `types.GenericAlias(C, int)`). A subscription key that is a tuple is the
+  args tuple itself, so `tuple[()]` has `__args__ ()` and repr `tuple[()]`,
+  `list[(int,)]` has `__args__ (int,)`, and a non-tuple key is wrapped as a
+  one-element tuple; `TypeError` for re-subscripting an alias with no
+  parameters is `<alias> is not a generic class` (`list[int][str]`), and
+  `type(list[int])[int]` is `type 'types.GenericAlias' is not subscriptable`.
+  Attribute lookup forwards to the origin except CPython's attr_exceptions
+  (`__class__`, `__origin__`, `__args__`, `__unpacked__`, `__parameters__`,
+  `__typing_unpacked_tuple_args__`, `__mro_entries__`, `__reduce__`/`_ex`)
+  and attr_blocked (`__bases__`, `__copy__`, `__deepcopy__`); missing origin
+  attributes report `type object 'list' has no attribute 'nope'`. Calling an
+  alias calls the origin (`list[int]([1]) == [1]`). Aliases compare equal by
+  origin/args using Python `==` (errors propagate), hash equal, and have
+  `__parameters__ ()` without TypeVars; synthetic TypeVar-like tests cover
+  parameter collection, deduplication and substitution (`list[T][int]`).
+  Unions flatten nested unions, drop duplicates preserving first-seen order,
+  collapse a single member to that member (`int | int is int`),
+  `int | None` stores NoneType and reprs `int | None`, `None | int` reprs
+  `None | int`, `None | None` raises `TypeError unsupported operand type(s)
+  for |: 'NoneType' and 'NoneType'`, equality/hash ignore member order,
+  repr keeps source order, `(int | str) | 1` reprs `int | str | 1`,
+  `types.UnionType(int, str)` raises `TypeError cannot create 'typing.Union'
+  instances`, a union instance is not callable (`'typing.Union' object is not
+  callable`), its `__name__`/`__qualname__`/`__module__` are
+  `Union`/`Union`/`typing`, `__origin__ is types.UnionType`,
+  `types.UnionType[()]` raises `Cannot take a Union of no types.`, and
+  `(int | str)[int]` raises `int | str is not a generic class`.
+  `type.__or__`/`type.__ror__` are unbound slot wrappers (`type.__or__(int,
+  str)` works; a union receiver raises `descriptor '__or__' requires a 'type'
+  object but received a 'typing.Union'`; bad operands return NotImplemented,
+  giving `int | 'x'` = `unsupported operand type(s) for |: 'type' and 'str'`
+  and `list[int] | 'x'` = `'types.GenericAlias' and 'str'`).
+  `isinstance(x, int | str)` checks members in order; an alias argument raises
+  `isinstance() argument 2 cannot be a parameterized generic`,
+  `isinstance() arg 2 must be a type, a tuple of types, or a union`;
+  `issubclass` (absent before this phase) adds the matching class tuple/union
+  checks and `issubclass() arg 1 must be a class` / `issubclass() arg 2 must
+  be a class, a tuple of classes, or a union`. Class, function and module
+  annotations evaluate `int | str` and `list[int]` eagerly through the phase
+  21 path.
+- Design: `py/type.go` gains `Type.Module` (set by `newTypeInModule` before
+  `TypeMakeReady`) and a `type.__module__` property (builtin types report
+  `builtins`, `types.GenericAlias` `types`, types.UnionType `typing`, heap
+  classes keep their writable dictionary entry with its setter), and
+  `Type.M__repr__` uses the module-qualified `displayName()` for non-builtin
+  modules. `py/genericalias.go` implements `GenericAlias` (origin/args/
+  parameters, repr/str, equality/inequality, hash, call with `__orig_class__`
+  only on heap-class instances, `__getattribute__` forwarding, `__getitem__`
+  refusal/substitution, `__or__`/`__ror__`, `typingTypeRepr`, `hashObject`/
+  `Hash`, parameter collection/substitution) and registers
+  `__class_getitem__` on list, tuple, dict, set and frozenset and
+  `types.GenericAlias.__getitem__`. `py/uniontype.go` implements `UnionType`
+  (`Args`/`Parameters`, repr, order-insensitive equality/hash, call error,
+  `__getattribute__` attributes, `__getitem__`, `__or__`/`__ror__`,
+  `types.UnionType.__class_getitem__`, unchecked type/alias `|` and checked
+  union `|`, flatten/dedupe/None normalization) and `Type.M__or__`/`M__ror__`.
+  `py/internal.go` makes `GetItem` treat class objects (`*Type` with
+  `ObjectType == TypeType`) through `typeGetItem` (type special-case and
+  `__class_getitem__` lookup, unwrapping METH_CLASS methods, `@classmethod`,
+  `staticmethod` and plain functions), binds METH_CLASS/ClassMethod attributes
+  read from a class, and returns the unbound `type.__or__`/`__ror__`
+  descriptor. `py/arithmetic.go`'s `Or` error uses `displayName()`;
+  `py/frozen_importlib.go` adds `GenericAlias` and `UnionType` to the phase 16
+  `types` shim. `internal/stdlib/builtin/builtin.go` extends `isinstance` for
+  unions/aliases and adds the `issubclass` and `hash` builtins (hash through
+  `py.Hash`, deterministic rather than CPython's randomized string hash).
+- Tests: `py/genericalias_test.go` (type metadata, subscriptions/reprs/args,
+  unsubscriptable errors and `__class_getitem__`, equality/hash, attribute
+  forwarding/errors, refusal, call/no dict pollution, direct constructor,
+  parameters/substitution with synthetic TypeVars, types module, module
+  property, Hash cases, extra branch coverage);
+  `py/uniontype_test.go` (metadata, construction/flatten/dedup/None/order
+  equality/hash, errors, instance attributes/methods/subscription/call,
+  `types.UnionType` call/`__class_getitem__`, unbound `type.__or__`/`__ror__`,
+  equality error propagation, synthetic parameters);
+  `internal/vm/generic_alias_union_test.go` (one Python program through
+  compile/VM covering the whole Python surface and annotations);
+  `internal/compile/generic_alias_test.go` (BINARY_OR/BINARY_SUBSCR emission
+  for value, module, function and class annotations);
+  `py/generic_alias_union_test.go` plus
+  `py/tests/generic_alias_union.py` and its CPython-3.15.2-generated
+  `generic_alias_union_golden.txt` (byte-identical under 3.15.3 and
+  `bin/gpython`; the script also ends with `doc = "finished"` so the existing
+  `TestPy` RunTests harness runs it). A synthetic parameter edge case also
+  exercises tuples, lists and `__parameters__` holders. `py/type.go`'s
+  `__module__` property/setter and `py/internal.go`'s class-attribute binding
+  are covered by these tests.
+- Coverage: targeted `py/` tests give `py/genericalias.go` 282/313 statements
+  (90.1%) and `py/uniontype.go` 119/129 (92.2%); `make cover` remains red only
+  on the recorded baseline failures (coverage footer 52.6%).
+- Smoke: `go build ./...` and `go vet ./...` pass; `gofmt -l -s .` reports
+  only baseline `cmd/tokcmp/corpus.go`; `staticcheck` on the touched packages
+  reports only baseline `py/lazy_import.go` SA4023 and `py/string.go` SA4006;
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+  `parser_gen.go` byte-identical. `make test` fails only the recorded baseline
+  packages (compile TestCompile + Walrus, parser TestGrammar/ScannerTokens/
+  GeneratorIsReproducible/comparators, symtable, repl, builtin TestPhase4Aiter,
+  vm TestNewOpcodeStubs/decorators.py, py TestImportPipelineErrorTexts,
+  gpytest). `make difftest` reports 67 test files: 60 pass on both, 0 fail on
+  both, 1 disagreement (`internal/vm/tests/decorators.py`, baseline), 6
+  oracle failures (baseline), with the new `generic_alias_union.py` passing
+  on both; phase 26 ended at 66/59, so this is +1/+1. `bin/gpython` matches
+  CPython 3.15.2 and 3.15.3 byte-for-byte on
+  `py/tests/generic_alias_union.py`. CPython's `dis.dis("int | str")` shows
+  `LOAD_NAME int; LOAD_NAME str; BINARY_OP 7 (|); RETURN_VALUE`; gpython's
+  `import dis` remains blocked before that by the carried
+  `Lib/collections/__init__.py` lazy-import syntax (`SyntaxError: 'lazy
+  import' is not supported by the ast package yet`, phase 32), and the compile
+  test pins BINARY_OR/BINARY_SUBSCR instead.
+- Oracle coverage: goyacc (frozen 3.4 grammar) cannot parse the three new
+  syntax corpus files `py/tests/async_await.py` (async/await, phase 26),
+  `py/tests/pattern_matching.py` (match/case, phase 25) and
+  `py/tests/except_star.py` (except*, phase 24); the peg parser accepts all
+  three, so they remain the 3 unexpected AST differences / structural
+  disagreements. The parser corpus scans the whole repo Python tree, so
+  adding `py/tests/generic_alias_union.py` (accepted by both parsers) moved
+  the measured counts from files=89 compared=86 equal=86 acceptedBoth=86
+  unexpected=3 rejectedBoth=0 (`TestParseBenchCorpusMatchesComparator`: 89
+  vs pin 85) to files=90 compared=87 equal=87 acceptedBoth=87
+  unexpected=3 rejectedBoth=0 (pin: 90 vs 85); `TestPegErrorComparator` is
+  unchanged (probes=338 matches=318 classifiedDeviations=20 vs 28). The
+  comparator tests and the corpus pin stay unedited per hard rule 3.
+- Deviations: `types.UnionType` follows CPython 3.15's measured
+  `typing.Union` name/module (`Union`/`typing`), not the older PEP 604
+  `types.UnionType` spelling mentioned in the earlier brief; plain user
+  classes are not subscriptable (no `type.__class_getitem__`) and their
+  `types.GenericAlias(C, int)` repr uses the class `__module__`/qualname.
+  gpython still lacks `type.__bases__`/`__mro__`/`__dict__`/`__class__`
+  attributes globally, `bool` is not a subtype of `int` for
+  `isinstance(True, int | str)`/`issubclass(bool, int | str)`,
+  `repr(NotImplemented)` is `NotImplementedError()` rather than
+  `NotImplemented`, and `EllipsisType`'s name is `EllipsisType` rather than
+  `ellipsis`; those pre-existing differences are excluded from the Python
+  differential file and recorded here. Checked union members that are strings
+  would become `typing.ForwardRef('x')` in CPython 3.15; typing is phase 57,
+  so gpython raises a `TypeError` for a string member in the checked builder
+  (`types.UnionType[int, "x"]`, `(int | str) | "x"`), while
+  `int | "x"`/`list[int] | "x"` use the unchecked type/alias path and match
+  CPython's NotImplemented/TypeError text. `GenericAlias.__call__` sets
+  `__orig_class__` only on heap-class instances (gpython's *Type instance
+  model) to avoid writing the key into a returned `dict`; hash values are
+  gpython's own deterministic values (strings not randomized). The
+  `types.GenericAlias` class-level member descriptors (`__origin__`, etc.)
+  are served through `M__getattribute__` rather than Type.Dict Properties, so
+  `types.GenericAlias.__origin__` is not a descriptor as in CPython.
+- Changed test outcomes: `internal/gpytest` failing detail lines fell from
+  555 to 551 because adding the `hash` and `issubclass` builtins makes
+  `test.test_builtin.BuiltinTest.test_hash`, `test_hash#03`, `test_hash#04`
+  and `test_issubclass` pass; no new failing test. `TestPy` gains
+  `TestPy/generic_alias_union.py` passing (and its golden `RunScript` test
+  passes); `TestPegASTComparator`/`TestPegStructuralComparator` counts moved
+  by one file as recorded above; all other baseline failures are unchanged.
+- What phase 28 starts from: `types.GenericAlias`/`types.UnionType` and the
+  `py/` generic type machinery (origin/args/parameters, parameter collection
+  and substitution, `typingTypeRepr`, `Hash`) exist; `Type.Module` and the
+  `__module__` property work; the builtin containers have
+  `__class_getitem__`; `type.__or__`/`__ror__`, `isinstance`/`issubclass`
+  union handling and `hash`/`issubclass` builtins are available. Still
+  missing for phase 28: `TypeVar`/`TypeVarTuple`/`ParamSpec` classes and
+  `typing`, the `type` statement/soft keyword and `type_params` on
+  `FunctionDef`/`ClassDef`/`TypeAlias`; the parameter machinery recognises
+  TypeVar-like objects by type name or `__typing_subst__` so phase 28/57 can
+  supply real TypeVars.
 
 ### Phase 28 - Type parameters and the type statement (PEP 695)
 
