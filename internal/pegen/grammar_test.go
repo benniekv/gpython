@@ -15,7 +15,10 @@ import (
 )
 
 // TestCarriedGrammarSHA256 pins the carried CPython v3.15.2 grammar inputs
-// to the sha256 recorded in Grammar/README.md.
+// to the sha256 recorded in Grammar/README.md. These three files are CPython's
+// sources, not this project's code: a change to any of them means a re-carry
+// from a new CPython tag, with the new sha256 written into Grammar/README.md
+// and into this test in the same change.
 func TestCarriedGrammarSHA256(t *testing.T) {
 	want := map[string]string{
 		"../../Grammar/python.gram":      "36722c947a268326f585c12c1be2b7be62cb8034ad0ccebc85807b41795a30e6",
@@ -30,6 +33,55 @@ func TestCarriedGrammarSHA256(t *testing.T) {
 		sum := sha256.Sum256(data)
 		if got := hex.EncodeToString(sum[:]); got != wantSum {
 			t.Errorf("%s sha256 = %s, want %s", path, got, wantSum)
+		}
+	}
+}
+
+// TestGrammarDirectoryIsUnmodifiedCarry guards the Grammar directory against
+// additions. python.gram, Tokens and metagrammar.gram are carried verbatim
+// from CPython v3.15.2 and must not be edited; README.md is the only file in
+// the directory written by this project and records their provenance. Any
+// other file in Grammar/ is a mistake, so the directory must hold exactly
+// these four entries.
+func TestGrammarDirectoryIsUnmodifiedCarry(t *testing.T) {
+	entries, err := os.ReadDir("../../Grammar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{
+		"python.gram":      true,
+		"Tokens":           true,
+		"metagrammar.gram": true,
+		"README.md":        true,
+	}
+	seen := map[string]bool{}
+	for _, entry := range entries {
+		name := entry.Name()
+		seen[name] = true
+		if !want[name] {
+			t.Errorf("Grammar/%s: unexpected entry; Grammar holds only the carried CPython files and README.md", name)
+		}
+		if entry.IsDir() {
+			t.Errorf("Grammar/%s: unexpected directory", name)
+		}
+	}
+	for name := range want {
+		if !seen[name] {
+			t.Errorf("Grammar/%s: missing carried file", name)
+		}
+	}
+	readme, err := os.ReadFile("../../Grammar/README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phrase := range []string{
+		"unmodified CPython v3.15.2",
+		"36722c947a268326f585c12c1be2b7be62cb8034ad0ccebc85807b41795a30e6",
+		"df3d2cdd8228a17594316b6feda01e3ea5c3fc2c679778cd7864398540bb3423",
+		"5c9603321dda9aea083ddb6c31ab2cfec924fd97c65aae2de18c1aa26db2a18d",
+	} {
+		if !strings.Contains(string(readme), phrase) {
+			t.Errorf("Grammar/README.md does not record %q", phrase)
 		}
 	}
 }
