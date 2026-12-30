@@ -118,9 +118,11 @@ func TestSourceReadErrorMapping(t *testing.T) {
 	}
 }
 
-// TestDefaultContextOptsEmbeddedMountOrder checks that EmbeddedLibPath is
-// added after the on-disk carried Lib and before DefaultAuxSysPaths only when
-// a mount is registered, and that removing the mount removes the entry.
+// TestDefaultContextOptsEmbeddedMountOrder checks that the embedded marker
+// "..." is the first sys.path entry when a mount is registered at
+// EmbeddedLibPath, that the canonical EmbeddedLibPath is not repeated on
+// sys.path, that the marker precedes the core, PYTHONPATH, carried Lib and
+// aux entries, and that removing the mount removes the marker.
 func TestDefaultContextOptsEmbeddedMountOrder(t *testing.T) {
 	lib := t.TempDir()
 	t.Setenv(CarriedLibEnv, lib)
@@ -141,34 +143,41 @@ func TestDefaultContextOptsEmbeddedMountOrder(t *testing.T) {
 		}
 		return -1
 	}
+	markerIndex := indexOf(EmbeddedLibMarker)
+	dotIndex := indexOf(".")
 	libIndex := indexOf(absLib)
-	embeddedIndex := indexOf(EmbeddedLibPath)
 	auxIndex := indexOf(DefaultAuxSysPaths[0])
+	if markerIndex != 0 {
+		t.Fatalf("sys.path %q does not start with the embedded marker %q (index %d)",
+			opts.SysPaths, EmbeddedLibMarker, markerIndex)
+	}
 	if libIndex < 0 {
 		t.Fatalf("sys.path %q does not contain the on-disk Lib %q", opts.SysPaths, absLib)
-	}
-	if embeddedIndex < 0 {
-		t.Fatalf("sys.path %q does not contain EmbeddedLibPath %q", opts.SysPaths, EmbeddedLibPath)
 	}
 	if auxIndex < 0 {
 		t.Fatalf("sys.path %q does not contain the aux path %q", opts.SysPaths, DefaultAuxSysPaths[0])
 	}
-	if !(libIndex < embeddedIndex && embeddedIndex < auxIndex) {
-		t.Errorf("sys.path order lib=%d embedded=%d aux=%d (%q), want lib < embedded < aux",
-			libIndex, embeddedIndex, auxIndex, opts.SysPaths)
+	if !(markerIndex < dotIndex && dotIndex < libIndex && libIndex < auxIndex) {
+		t.Errorf("sys.path order marker=%d dot=%d lib=%d aux=%d (%q), want marker < dot < lib < aux",
+			markerIndex, dotIndex, libIndex, auxIndex, opts.SysPaths)
+	}
+	if idx := indexOf(EmbeddedLibPath); idx >= 0 {
+		t.Errorf("sys.path %q repeats the canonical mount path %q at %d; want the marker only",
+			opts.SysPaths, EmbeddedLibPath, idx)
 	}
 
 	unregisterEmbeddedPath(EmbeddedLibPath)
 	after := DefaultContextOpts()
 	for _, entry := range after.SysPaths {
-		if entry == EmbeddedLibPath {
-			t.Errorf("sys.path %q still contains EmbeddedLibPath after unregister", after.SysPaths)
+		if entry == EmbeddedLibMarker {
+			t.Errorf("sys.path %q still contains the embedded marker after unregister", after.SysPaths)
 		}
 	}
 }
 
 // TestDefaultContextOptsForScriptEmbeddedMount checks script mode keeps the
-// script directory in sys.path[0] while the embedded mount follows.
+// script directory in sys.path[0] while the embedded marker follows, and
+// the core "." entry is dropped.
 func TestDefaultContextOptsForScriptEmbeddedMount(t *testing.T) {
 	lib := t.TempDir()
 	t.Setenv(CarriedLibEnv, lib)
@@ -186,17 +195,68 @@ func TestDefaultContextOptsForScriptEmbeddedMount(t *testing.T) {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
 	opts := DefaultContextOptsForScript(script)
-	if len(opts.SysPaths) == 0 || opts.SysPaths[0] != sub {
+	if len(opts.SysPaths) < 2 || opts.SysPaths[0] != sub {
 		t.Fatalf("script sys.path = %q, want script dir %q at [0]", opts.SysPaths, sub)
 	}
-	found := false
-	for _, entry := range opts.SysPaths[1:] {
-		if entry == EmbeddedLibPath {
-			found = true
-			break
+	if opts.SysPaths[1] != EmbeddedLibMarker {
+		t.Errorf("script sys.path[1] = %q, want the embedded marker %q (full %q)",
+			opts.SysPaths[1], EmbeddedLibMarker, opts.SysPaths)
+	}
+	for _, entry := range opts.SysPaths {
+		if entry == "." {
+			t.Errorf("script sys.path %q still holds the core \".\" entry", opts.SysPaths)
 		}
 	}
-	if !found {
-		t.Errorf("script sys.path %q does not contain EmbeddedLibPath", opts.SysPaths)
+}
+
+// TestEmbeddedMarkerPathHook checks that the embedded marker "..." resolves
+// through the FileFinder path hook to the mount at EmbeddedLibPath, that a
+// module found through it keeps the canonical mount path as origin, and
+// that without a mount the marker is refused as an ordinary non-directory.
+func TestEmbeddedMarkerPathHook(t *testing.T) {
+	hook := &fileFinderPathHook{}
+	if _, err := hook.M__call__(Tuple{String(EmbeddedLibMarker)}, StringDict{}); err == nil {
+		t.Fatal("path_hook(\"...\") without a mount succeeded, want ImportError")
+	}
+
+	RegisterEmbeddedPath(EmbeddedLibPath, fstest.MapFS{
+		"mod.py":          &fstest.MapFile{Data: []byte("X = 1\n")},
+		"pkg/__init__.py": &fstest.MapFile{Data: []byte("")},
+	})
+	t.Cleanup(func() { unregisterEmbeddedPath(EmbeddedLibPath) })
+
+	obj, err := hook.M__call__(Tuple{String(EmbeddedLibMarker)}, StringDict{})
+	if err != nil {
+		t.Fatalf("path_hook(\"...\") failed: %v", err)
+	}
+	finder, ok := obj.(*FileFinder)
+	if !ok {
+		t.Fatalf("path_hook(\"...\") = %T, want *FileFinder", obj)
+	}
+	if finder.Path != EmbeddedLibPath {
+		t.Errorf("finder.Path = %q, want %q", finder.Path, EmbeddedLibPath)
+	}
+	if finder.fsys == nil {
+		t.Error("finder.fsys is nil, want the embedded mount")
+	}
+	spec, err := finder.findSpecForFS("mod")
+	if err != nil {
+		t.Fatalf("findSpecForFS(mod) failed: %v", err)
+	}
+	if spec == nil {
+		t.Fatal("findSpecForFS(mod) = nil, want a spec")
+	}
+	if spec.Origin != Object(String(EmbeddedLibPath+"/mod.py")) {
+		t.Errorf("mod origin = %v, want %q", spec.Origin, EmbeddedLibPath+"/mod.py")
+	}
+	pkgSpec, err := finder.findSpecForFS("pkg")
+	if err != nil {
+		t.Fatalf("findSpecForFS(pkg) failed: %v", err)
+	}
+	if pkgSpec == nil {
+		t.Fatal("findSpecForFS(pkg) = nil, want a package spec")
+	}
+	if pkgSpec.Origin != Object(String(EmbeddedLibPath+"/pkg/__init__.py")) {
+		t.Errorf("pkg origin = %v, want %q", pkgSpec.Origin, EmbeddedLibPath+"/pkg/__init__.py")
 	}
 }
