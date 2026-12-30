@@ -70,6 +70,17 @@ type CompileOut struct {
 	Code        *Code  // Read/Output code object ready for execution
 }
 
+// CarriedLibEnv is the environment variable that overrides the discovered
+// carried CPython Lib directory used for sys.path. Its value is the path of
+// the Lib directory itself (the directory holding MANIFEST.md), not of a
+// parent checkout. When the variable is set but names no directory, no
+// carried Lib directory is added; discovery is not retried.
+const CarriedLibEnv = "GPYTHON_LIB"
+
+// PythonPathEnv is the standard environment variable that adds directories
+// to sys.path, split with os.PathListSeparator (filepath.SplitList).
+const PythonPathEnv = "PYTHONPATH"
+
 // DefaultCoreSysPaths specify default search paths for module sys
 // This can be changed during runtime and plays nice with others using DefaultContextOpts()
 var DefaultCoreSysPaths = []string{
@@ -90,6 +101,166 @@ var DefaultAuxSysPaths = []string{
 	"/usr/lib/python3.15",
 	"/usr/local/lib/python3.15/dist-packages",
 	"/usr/lib/python3/dist-packages",
+}
+
+// FindCarriedLib returns the absolute path of the carried CPython Lib tree
+// for this process, or "" when none is found. It never assumes a fixed user
+// home path; every candidate is derived from the environment, the executable
+// or the working directory.
+//
+// Resolution order:
+//  1. GPYTHON_LIB, when set: it must name the Lib directory itself. If it
+//     names no directory the result is "", without further discovery.
+//  2. A development checkout relative to the executable (and its symlink
+//     target): walking up from the executable's directory, the first
+//     directory holding both go.mod and Lib/MANIFEST.md contributes its
+//     Lib subdirectory.
+//  3. An installed layout relative to the executable: the prefix's
+//     lib/python3.15 directory (executable in <prefix>/bin), when it exists.
+//  4. A development checkout relative to the current working directory, by
+//     the same go.mod + Lib/MANIFEST.md marker rule as step 2.
+//
+// The returned path is absolute and cleaned. Each check only calls os.Stat
+// and os.Getwd/os.Executable, so the cost is a few metadata reads; the
+// development walk stops at the first marked root or the filesystem root.
+func FindCarriedLib() string {
+	if env := os.Getenv(CarriedLibEnv); env != "" {
+		if dir, ok := dirPath(env); ok {
+			return dir
+		}
+		return ""
+	}
+	exeDirs := executableDirs()
+	for _, dir := range exeDirs {
+		if lib := devLibFromDir(dir); lib != "" {
+			return lib
+		}
+	}
+	for _, dir := range exeDirs {
+		if lib := installedLibDir(dir); lib != "" {
+			return lib
+		}
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		if lib := devLibFromDir(cwd); lib != "" {
+			return lib
+		}
+	}
+	return ""
+}
+
+// dirPath returns path as an absolute cleaned path when it names an existing
+// directory, and ("", false) otherwise.
+func dirPath(path string) (string, bool) {
+	info, err := os.Stat(path)
+	if err != nil || !info.IsDir() {
+		return "", false
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return filepath.Clean(path), true
+	}
+	return abs, true
+}
+
+// executableDirs returns the directories that may hold the running
+// executable: the path reported by os.Executable and, when different, its
+// symlink target. An installed gpython is often reached through a symlink in
+// bin/, so both directories are candidates.
+func executableDirs() []string {
+	exe, err := os.Executable()
+	if err != nil || exe == "" {
+		return nil
+	}
+	return executableDirsFor(exe)
+}
+
+// executableDirsFor returns the directory of exe and, when exe is a symlink
+// whose target lives elsewhere, the target's directory as a second candidate.
+func executableDirsFor(exe string) []string {
+	dirs := []string{filepath.Dir(exe)}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil && resolved != exe {
+		dir := filepath.Dir(resolved)
+		if dir != dirs[0] {
+			dirs = append(dirs, dir)
+		}
+	}
+	return dirs
+}
+
+// devLibFromDir walks up from start looking for a directory that holds both
+// go.mod and Lib/MANIFEST.md (the layout of a gpython development checkout)
+// and returns its Lib directory as an absolute path, or "".
+func devLibFromDir(start string) string {
+	dir, err := filepath.Abs(start)
+	if err != nil {
+		dir = filepath.Clean(start)
+	}
+	for {
+		if hasGoMod(dir) && isRegular(dir, filepath.Join("Lib", "MANIFEST.md")) {
+			lib := filepath.Join(dir, "Lib")
+			if info, err := os.Stat(lib); err == nil && info.IsDir() {
+				return lib
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
+
+// hasGoMod reports whether dir holds a go.mod file.
+func hasGoMod(dir string) bool {
+	return isRegular(dir, "go.mod")
+}
+
+// isRegular reports whether dir/relative is an existing non-directory file.
+func isRegular(dir, relative string) bool {
+	info, err := os.Stat(filepath.Join(dir, relative))
+	return err == nil && !info.IsDir()
+}
+
+// installedLibDir returns <exeDir>/../lib/python3.15 when it is an existing
+// directory, or "". That is the library layout installed under a prefix
+// whose binary lives in <prefix>/bin.
+func installedLibDir(exeDir string) string {
+	candidate := filepath.Join(exeDir, "..", "lib", "python3.15")
+	if dir, ok := dirPath(candidate); ok {
+		return dir
+	}
+	return ""
+}
+
+// pythonPathEntries returns the non-empty entries of PYTHONPATH in order.
+func pythonPathEntries() []string {
+	raw := os.Getenv(PythonPathEnv)
+	if raw == "" {
+		return nil
+	}
+	var entries []string
+	for _, entry := range filepath.SplitList(raw) {
+		if entry == "" {
+			continue
+		}
+		entries = append(entries, entry)
+	}
+	return entries
+}
+
+// appendUniquePath appends entry to paths unless entry is empty or already
+// present, returning the new slice.
+func appendUniquePath(paths []string, entry string) []string {
+	if entry == "" {
+		return paths
+	}
+	for _, existing := range paths {
+		if existing == entry {
+			return paths
+		}
+	}
+	return append(paths, entry)
 }
 
 // UserSitePackages returns the user site-packages directory for the
@@ -113,18 +284,39 @@ var (
 	// DefaultContextOpts should be the default opts created for py.NewContext.
 	// Calling this ensure that you future proof you code for suggested/default settings.
 	//
-	// The user site-packages directory is appended when it exists, matching
-	// CPython 3.15's site.py (which adds ~/.local/lib/python3.15/
-	// site-packages). sys.path[0] stays "." for the embedded/REPL default;
-	// the script driver replaces it with the script directory.
+	// sys.path is built in this order:
+	//  1. DefaultCoreSysPaths (".", "lib"); sys.path[0] stays "." for the
+	//     embedded/REPL default and the script driver replaces it with the
+	//     absolute script directory.
+	//  2. Non-empty PYTHONPATH entries, in the order given.
+	//  3. The carried Lib directory returned by FindCarriedLib when found
+	//     (GPYTHON_LIB, a development checkout's Lib/, or the installed
+	//     prefix's lib/python3.15). It follows the user's PYTHONPATH so a
+	//     PYTHONPATH override can shadow a carried module, and precedes
+	//     DefaultAuxSysPaths so the carried v3.15.2 tree wins over a host
+	//     /usr/lib/python3.15.
+	//  4. DefaultAuxSysPaths.
+	//  5. The user site-packages directory when it exists, matching CPython
+	//     3.15's site.py (which adds ~/.local/lib/python3.15/site-packages).
+	//
+	// Duplicate entries are skipped. The carried Lib directory is included
+	// only when it exists; a missing DefaultAuxSysPaths entry is harmless.
 	DefaultContextOpts = func() ContextOpts {
 		opts := ContextOpts{
 			SysPaths: append([]string(nil), DefaultCoreSysPaths...),
 		}
-		opts.SysPaths = append(opts.SysPaths, DefaultAuxSysPaths...)
+		for _, entry := range pythonPathEntries() {
+			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
+		}
+		if libDir := FindCarriedLib(); libDir != "" {
+			opts.SysPaths = appendUniquePath(opts.SysPaths, libDir)
+		}
+		for _, entry := range DefaultAuxSysPaths {
+			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
+		}
 		if userSite := UserSitePackages(); userSite != "" {
 			if info, err := os.Stat(userSite); err == nil && info.IsDir() {
-				opts.SysPaths = append(opts.SysPaths, userSite)
+				opts.SysPaths = appendUniquePath(opts.SysPaths, userSite)
 			}
 		}
 		return opts

@@ -265,6 +265,13 @@ func (ctx *context) Done() <-chan struct{} {
 	return ctx.done
 }
 
+// defaultPaths is the script-resolution search path ResolveAndCompile uses
+// when CompileOpts.UseSysPaths is false. It contains only "." (the current
+// directory): the carried Lib/ rule is a sys.path rule for imports, added by
+// py.DefaultContextOpts, and is deliberately not a script lookup directory, so
+// `gpython prog.py` never resolves prog.py from inside Lib/. When UseSysPaths
+// is true, ResolveAndCompile searches the context's sys.path, which includes
+// the discovered carried Lib/ directory.
 var defaultPaths = []py.Object{
 	py.String("."),
 }
