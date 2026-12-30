@@ -1,0 +1,43 @@
+Clean Grammar:
+  start: grammar $
+  grammar: metas rules | rules
+  metas: meta metas | meta
+  meta: "@" NAME NEWLINE | "@" NAME NAME NEWLINE | "@" NAME STRING NEWLINE
+  rules: rule rules | rule
+  rule:
+      | rulename flags? ":" alts NEWLINE INDENT more_alts DEDENT
+      | rulename flags? ":" NEWLINE INDENT more_alts DEDENT
+      | rulename flags? ":" alts NEWLINE
+  rulename: NAME annotation | NAME
+  flags: '(' ','.flag+ ')'
+  flag: NAME
+  alts: alt "|" alts | alt
+  more_alts: "|" alts NEWLINE more_alts | "|" alts NEWLINE
+  alt: items '$' action | items '$' | items action | items
+  items: named_item items | named_item
+  named_item:
+      | NAME annotation '=' ~ item
+      | NAME '=' ~ item
+      | item
+      | forced_atom
+      | lookahead
+  forced_atom: '&' '&' ~ atom
+  lookahead: '&' ~ atom | '!' ~ atom | '~'
+  item: '[' ~ alts ']' | atom '?' | atom '*' | atom '+' | atom '.' atom '+' | atom
+  atom: '(' ~ alts ')' | NAME | STRING
+  action: "{" ~ target_atoms "}"
+  annotation: "[" ~ target_atoms "]"
+  target_atoms: target_atom target_atoms | target_atom
+  target_atom:
+      | "{" ~ target_atoms? "}"
+      | "[" ~ target_atoms? "]"
+      | NAME "*"
+      | NAME
+      | NUMBER
+      | STRING
+      | FSTRING_START
+      | FSTRING_MIDDLE
+      | FSTRING_END
+      | "?"
+      | ":"
+      | !"}" !"]" OP
