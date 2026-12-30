@@ -58,8 +58,12 @@ type File struct {
 	// Binary files leave it empty and expose no encoding attribute.
 	encoding string
 	// errors is the text-mode error handler name reported by .errors. An
-	// empty value means "strict".
+	// empty value means "strict" unless errorsSet records that an explicit
+	// empty errors="" was passed to open().
 	errors string
+	// errorsSet distinguishes an explicit empty errors="" (reported as ""
+	// and raising LookupError on the first error) from an unset handler.
+	errorsSet bool
 }
 
 // NewTextFile wraps an open OS file as a Python text-mode file object with
@@ -90,7 +94,7 @@ func (o *File) textEncoding() string {
 
 // errorHandler returns the error handler name used for text reads and writes.
 func (o *File) errorHandler() string {
-	if o.errors != "" {
+	if o.errors != "" || o.errorsSet {
 		return o.errors
 	}
 	return "strict"
@@ -279,20 +283,20 @@ func (o *File) M__exit__(exc_type, exc_value, traceback Object) (Object, error) 
 }
 
 // OpenFile opens filename in the given mode with the runtime default text
-// encoding and error handler, equivalent to OpenTextFile with empty encoding
-// and errors strings.
+// encoding and the "strict" error handler.
 func OpenFile(filename, mode string, buffering int) (Object, error) {
-	return OpenTextFile(filename, mode, buffering, "", "")
+	return OpenTextFile(filename, mode, buffering, DefaultTextEncoding(), "strict")
 }
 
 // OpenTextFile opens filename in the given mode with the given text encoding
-// and error handler names. An empty encoding selects py.DefaultTextEncoding()
-// and an empty errors string selects "strict"; binary modes ignore both and
-// leave .encoding/.errors absent. The encoding name is validated after the
-// OS file is opened, so an unknown encoding still truncates an existing file
-// when opened with "w", matching CPython 3.15.2. Newline translation is not
-// implemented in this phase, so the newline argument is validated and ignored
-// by the caller.
+// and error handler names. The caller supplies the defaults
+// (py.DefaultTextEncoding() and "strict"); an empty encoding is validated
+// and raises LookupError("unknown encoding: "), matching CPython 3.15 for an
+// explicit encoding="". Binary modes ignore both and leave .encoding/.errors
+// absent. The encoding name is validated after the OS file is opened, so an
+// unknown encoding still truncates an existing file when opened with "w",
+// matching CPython 3.15.2. Newline translation is not implemented in this
+// phase, so the newline argument is validated and ignored by the caller.
 func OpenTextFile(filename, mode string, buffering int, encoding, errors string) (Object, error) {
 	fileMode, truncate, exclusive, err := FileModeFrom(mode)
 	if err != nil {
@@ -347,12 +351,6 @@ func OpenTextFile(filename, mode string, buffering int, encoding, errors string)
 		encoding = ""
 		errors = ""
 	} else {
-		if encoding == "" {
-			encoding = DefaultTextEncoding()
-		}
-		if errors == "" {
-			errors = "strict"
-		}
 		if _, err := resolveEncodingName(encoding); err != nil {
 			// CPython has already opened (and truncated) the file when the
 			// codec lookup fails, so close it and report the LookupError.
@@ -361,7 +359,7 @@ func OpenTextFile(filename, mode string, buffering int, encoding, errors string)
 		}
 	}
 
-	return &File{File: f, FileMode: fileMode, encoding: encoding, errors: errors}, nil
+	return &File{File: f, FileMode: fileMode, encoding: encoding, errors: errors, errorsSet: true}, nil
 }
 
 // Check interface is satisfied
