@@ -1,0 +1,152 @@
+builtin_name => 'frozendict'
+qualname => 'frozendict'
+module => 'builtins'
+metatype => 'type'
+dir_public => ['copy', 'fromkeys', 'get', 'items', 'keys', 'values']
+doc_first => 'frozendict() -> new empty immutable dictionary'
+copy_doc => 'Return a shallow copy of the frozendict.'
+fromkeys_doc => 'Create a new dictionary with keys from iterable and values set to value.'
+get_doc => 'Return the value for key if key is in the dictionary, else default.'
+items_doc => "Return a set-like object providing a view on the dict's items."
+keys_doc => "Return a set-like object providing a view on the dict's keys."
+values_doc => "Return an object providing a view on the dict's values."
+empty_repr => 'frozendict()'
+empty_str => 'frozendict()'
+empty_len => 0
+empty_truth => 'falsy'
+nonempty_truth => 'truthy'
+repr => "frozendict({'a': 1, 'b': 2})"
+str => "frozendict({'a': 1, 'b': 2})"
+kwargs => "frozendict({'a': 1, 'b': 2})"
+pairs => "frozendict({'a': 1, 'b': 2})"
+pairs_tuple => "frozendict({'a': 1, 'b': 2})"
+pairs_list => "frozendict({'a': 1})"
+pairs_string => "frozendict({'a': 'b'})"
+mapping_kw => "frozendict({'a': 1, 'b': 2})"
+mapping_kw_override => "frozendict({'a': 2})"
+mapping_object => "frozendict({'a': 1, 'b': 2})"
+bad_keys !! TypeError BadKeys.keys() must return an iterable, not int
+pairs_generator => "frozendict({'a': 1})"
+pair_iterator => "frozendict({'a': 1})"
+identity => True
+identity_empty => True
+copy_identity => True
+copy_type => 'frozendict'
+nested_repr => "frozendict({'a': frozendict({'b': 1})})"
+two_args !! TypeError frozendict expected at most 1 argument, got 2
+bad_string !! ValueError dictionary update sequence element #0 has length 1; 2 is required
+bad_int !! TypeError 'int' object is not iterable
+bad_none !! TypeError 'NoneType' object is not iterable
+bad_bool !! TypeError 'bool' object is not iterable
+bad_int_item !! TypeError object is not iterable
+bad_short !! ValueError dictionary update sequence element #0 has length 1; 2 is required
+bad_long !! ValueError dictionary update sequence element #0 has length 3; 2 is required
+bad_list_key !! TypeError cannot use 'list' as a frozendict key (unhashable type: 'list')
+bad_second !! ValueError dictionary update sequence element #0 has length 1; 2 is required
+getitem => 1
+getitem_missing !! KeyError 'z'
+get => (1, None, 9)
+get_nonstring => (None, 9)
+contains => (True, False, False)
+contains_unhashable !! TypeError cannot use 'list' as a frozendict key (unhashable type: 'list')
+getitem_unhashable !! TypeError cannot use 'list' as a frozendict key (unhashable type: 'list')
+get_unhashable !! TypeError cannot use 'list' as a frozendict key (unhashable type: 'list')
+iter => ['a', 'b']
+reversed => ['b', 'a']
+reversed_empty => []
+keys_list => ['a', 'b']
+values_list => [1, 2]
+items_list => [('a', 1), ('b', 2)]
+keys_type => 'dict_keys'
+values_type => 'dict_values'
+items_type => 'dict_items'
+keys_repr => "dict_keys(['a', 'b'])"
+values_repr => 'dict_values([1, 2])'
+items_repr => "dict_items([('a', 1), ('b', 2)])"
+empty_view_reprs => ('dict_keys([])', 'dict_values([])', 'dict_items([])')
+view_len => (2, 2, 2)
+keys_membership => (True, False)
+items_membership => (True, False, False)
+values_membership => (True, True, True)
+keys_contains_unhashable !! TypeError cannot use 'list' as a frozendict key (unhashable type: 'list')
+items_contains_unhashable !! TypeError cannot use 'list' as a frozendict key (unhashable type: 'list')
+keys_unbound => ['a', 'b']
+values_unbound => [1, 2]
+items_unbound => [('a', 1), ('b', 2)]
+get_unbound => 1
+get_unbound_noarg !! TypeError get expected at least 1 argument, got 0
+copy_unbound => True
+copy_unbound_noarg !! TypeError unbound method frozendict.copy() needs an argument
+keys_descriptor_bad !! TypeError descriptor 'keys' for 'frozendict' objects doesn't apply to a 'int' object
+keys_args !! TypeError frozendict.keys() takes no arguments (1 given)
+keys_kw !! TypeError frozendict.keys() takes no keyword arguments
+values_args !! TypeError frozendict.values() takes no arguments (1 given)
+items_args !! TypeError frozendict.items() takes no arguments (1 given)
+copy_args !! TypeError frozendict.copy() takes no arguments (1 given)
+copy_kw !! TypeError frozendict.copy() takes no keyword arguments
+get_noarg !! TypeError get expected at least 1 argument, got 0
+get_three_args !! TypeError get expected at most 2 arguments, got 3
+get_kw !! TypeError frozendict.get() takes no keyword arguments
+fromkeys => "frozendict({'a': None, 'b': None})"
+fromkeys_value => "frozendict({'a': 0, 'b': 0})"
+fromkeys_instance => "frozendict({'a': None, 'b': None})"
+fromkeys_dup => "frozendict({'a': 1})"
+fromkeys_type => 'frozendict'
+fromkeys_noarg !! TypeError fromkeys expected at least 1 argument, got 0
+fromkeys_three !! TypeError fromkeys expected at most 2 arguments, got 3
+fromkeys_kw !! TypeError frozendict.fromkeys() takes no keyword arguments
+has_setitem => False
+has_delitem => False
+assign !! TypeError 'frozendict' object does not support item assignment
+delete !! TypeError 'frozendict' object does not support item deletion
+has_update => False
+has_pop => False
+has_popitem => False
+has_clear => False
+has_setdefault => False
+ior_hasattr => False
+ior_rebind => "frozendict({'a': 1, 'b': 2})"
+eq_dict => True
+eq_dict_reflected => True
+eq_subset => False
+eq_frozendict_order => True
+eq_empty => True
+eq_nested => True
+eq_nonmap => (False, False)
+ne => (True, True, False, True)
+hash_same => True
+hash_order => True
+hash_empty => True
+hash_nested => True
+hash_unhashable !! TypeError unhashable type: 'list'
+or_dict => ("frozendict({'a': 1, 'b': 2, 'c': 3})", 'frozendict')
+or_dict_order => "frozendict({'a': 0, 'b': 2, 'c': 3})"
+or_frozendict => ("frozendict({'a': 1, 'b': 2, 'c': 3})", 'frozendict')
+or_frozendict_same => "frozendict({'a': 9, 'b': 2})"
+dict_ror => ("{'z': 0, 'a': 1, 'b': 2}", 'dict')
+dict_ror_order => "{'b': 2, 'z': 9, 'a': 1}"
+or_impl => "frozendict({'a': 1, 'b': 2})"
+ror_impl_frozendict => "frozendict({'b': 2, 'a': 1})"
+or_impl_notimpl => True
+ror_impl_notimpl => True
+or_bad !! TypeError unsupported operand type(s) for |: 'frozendict' and 'int'
+ror_bad !! TypeError unsupported operand type(s) for |: 'int' and 'frozendict'
+or_list !! TypeError unsupported operand type(s) for |: 'frozendict' and 'list'
+dict_from => {'a': 1, 'b': 2}
+dict_unpack => {'a': 1, 'b': 2}
+dict_from_kw => {'a': 1, 'b': 2, 'c': 3}
+dict_update => {'z': 0, 'a': 1, 'b': 2}
+dict_ior => {'z': 0, 'a': 1}
+getnewargs => ({'a': 1, 'b': 2},)
+getstate => None
+reduce !! TypeError cannot pickle 'frozendict' object
+sizeof_positive => True
+class_getitem_repr => 'frozendict[int]'
+class_getitem_type => 'GenericAlias'
+class_getitem_origin => True
+class_getitem_args => 2
+class_getitem_call => "frozendict({'a': 1})"
+sub_type => 'Sub'
+sub_empty_type => 'Sub'
+sub_issubclass => True
+sub_isinstance => True
