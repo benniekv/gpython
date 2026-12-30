@@ -652,10 +652,11 @@ func (cg *codegen) isInvalidRule(r *Rule) bool {
 }
 
 // tracesRules reports whether the generated rules record their token spans.
-// Only the --skip-actions structural parser traces; the action parser does
-// not need the trace.
+// Every generated parser traces: the structural comparator of phase 89 keeps
+// working on the action parser, and the trace costs one slice append per
+// matched rule.
 func (cg *codegen) tracesRules() bool {
-	return cg.gen.opts.SkipActions
+	return true
 }
 
 // ruleHasWrapper reports whether r is emitted with a memoization or
@@ -807,7 +808,7 @@ func (cg *codegen) emitLoopAppend(r *Rule, alt *Alt, bindings []binding) error {
 	if alt.Action != nil {
 		for _, b := range bindings {
 			if b.name == alt.Action.Text {
-				cg.p("\tchildren = append(children, %s)", b.varName)
+				cg.p("	children = append(children, %s)", b.varName)
 				return nil
 			}
 		}
@@ -816,7 +817,8 @@ func (cg *codegen) emitLoopAppend(r *Rule, alt *Alt, bindings []binding) error {
 		for _, b := range bindings {
 			args = append(args, b.varName)
 		}
-		cg.p("\tchildren = append(children, %s(%s))", actionFuncName(r.Name, 0), strings.Join(args, ", "))
+		cg.p("	p.SetAltSpan(amark, p.Mark())")
+		cg.p("	children = append(children, %s(%s))", actionFuncName(r.Name, 0), strings.Join(args, ", "))
 		return nil
 	}
 	if len(bindings) == 1 {
@@ -1185,10 +1187,10 @@ func (cg *codegen) emitResult(r *Rule, alt *Alt, idx int, resultType string, bin
 	if triple {
 		end = ", true, false"
 	}
+	if cg.tracesRules() && !cg.ruleHasWrapper(r) {
+		cg.p("p.NoteRule(%q, mark, p.Mark())", r.Name)
+	}
 	if cg.gen.opts.SkipActions {
-		if !cg.ruleHasWrapper(r) {
-			cg.p("p.NoteRule(%q, mark, p.Mark())", r.Name)
-		}
 		cg.p("return zero%s", end)
 		return nil
 	}
@@ -1204,6 +1206,7 @@ func (cg *codegen) emitResult(r *Rule, alt *Alt, idx int, resultType string, bin
 		for _, b := range bindings {
 			args = append(args, b.varName)
 		}
+		cg.p("p.SetAltSpan(mark, p.Mark())")
 		cg.p("res := %s(%s)", actionFuncName(r.Name, idx), strings.Join(args, ", "))
 		cg.p("if p.Failed() {")
 		if triple {

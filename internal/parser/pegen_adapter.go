@@ -13,21 +13,34 @@ package parser
 import (
 	"bytes"
 
+	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
 	"github.com/go-python/gpython/py"
 )
 
 // ParsePeg parses src with the pegen-generated parser from
-// Grammar/python.gram (generated with --skip-actions) and reports whether
-// the file start rule matched, the parser (for its furthest-failure
-// position and rule trace), and any scanner or runtime error.
+// Grammar/python.gram and reports whether the file start rule matched, the
+// parser (for its furthest-failure position, rule trace and AltSpan), and
+// any scanner or runtime error.
 //
-// In this phase the generated parser builds no AST: --skip-actions returns
-// zero values from every rule.  It is the structural competitor to Parse,
-// which is the goyacc parser used by the build until the phase 92 switch.
+// The generated parser builds the ast nodes through the action layer in
+// pegen_actions*.go.  It is the competitor to Parse, which is the goyacc
+// parser used by the build until the phase 92 switch.
 func ParsePeg(src []byte) (ok bool, p *PegParser, err error) {
 	_, p, ok, err = pegenParseSource(src)
 	return ok, p, err
+}
+
+// ParsePegAST parses src with the pegen-generated action parser and returns
+// the ast.Mod value of the file rule.  It exists for the AST comparator of
+// phase 90; like ParsePeg it does not replace Parse until phase 92.
+func ParsePegAST(src []byte) (mod ast.Mod, p *PegParser, ok bool, err error) {
+	v, p, ok, err := pegenParseSource(src)
+	if err != nil || !ok {
+		return nil, p, ok, err
+	}
+	mod, _ = v.(ast.Mod)
+	return mod, p, ok, nil
 }
 
 // scanSource scans src with the hand-written Scanner and hands every token,

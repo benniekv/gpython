@@ -251,7 +251,7 @@ generate-pegen-parser: ## Regenerate the pegen-generated parsers with the Go peg
 	@echo "  internal/pegen/metagrammar_gen.go"
 	@cd $(ROOT)/internal/pegen && $(GO) run ../../cmd/pegen generate -pkg pegen -memo-all -o metagrammar_gen.go ../../Grammar/metagrammar.gram
 	@echo "  internal/parser/parser_gen.go"
-	@cd $(ROOT)/internal/parser && $(GO) run ../../cmd/pegen generate -pkg parser -skip-actions -o parser_gen.go ../../Grammar/python.gram ../../Grammar/Tokens
+	@cd $(ROOT)/internal/parser && $(GO) run ../../cmd/pegen generate -pkg parser -o parser_gen.go ../../Grammar/python.gram ../../Grammar/Tokens
 
 .PHONY: generate-stringer
 generate-stringer: $(STRINGER) ## Regenerate the stringer files

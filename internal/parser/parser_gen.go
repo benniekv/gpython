@@ -232,29 +232,42 @@ func (p *PegParser) parseFile() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var endmarker pegenrt.Token
 		if ok {
 			om1 := p.Mark()
 			lok2 := true
 			if lok2 {
-				if _, iok := p.parseStatements(); !iok {
+				if v, iok := p.parseStatements(); iok {
+					a = v
+				} else {
 					lok2 = false
 				}
 			}
 			if !lok2 {
 				p.Reset(om1)
+				var z3 any
+				a = z3
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("ENDMARKER"); !iok {
+			if v, iok := p.ExpectKind("ENDMARKER"); iok {
+				endmarker = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("file", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFile0(p.Parser, a, endmarker)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -278,14 +291,22 @@ func (p *PegParser) parseInteractive() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseStatementNewline(); !iok {
+			if v, iok := p.parseStatementNewline(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("interactive", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInteractive0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -309,24 +330,38 @@ func (p *PegParser) parseEval() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var loop01 []any
+		var endmarker pegenrt.Token
 		if ok {
-			if _, iok := p.parseExpressions(); !iok {
+			if v, iok := p.parseExpressions(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop01(); !iok {
+			if v, iok := p.parseLoop01(); iok {
+				loop01 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("ENDMARKER"); !iok {
+			if v, iok := p.ExpectKind("ENDMARKER"); iok {
+				endmarker = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("eval", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionEval0(p.Parser, a, loop01, endmarker)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -350,54 +385,82 @@ func (p *PegParser) parseFuncType() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var literal2 pegenrt.Token
+		var b any
+		var loop01 []any
+		var endmarker pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om3 := p.Mark()
-			lok4 := true
-			if lok4 {
-				if _, iok := p.parseTypeExpressions(); !iok {
-					lok4 = false
+			om4 := p.Mark()
+			lok5 := true
+			if lok5 {
+				if v, iok := p.parseTypeExpressions(); iok {
+					a = v
+				} else {
+					lok5 = false
 				}
 			}
-			if !lok4 {
-				p.Reset(om3)
+			if !lok5 {
+				p.Reset(om4)
+				var z6 any
+				a = z6
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("->"); !iok {
+			if v, iok := p.ExpectLiteral("->"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop01(); !iok {
+			if v, iok := p.parseLoop01(); iok {
+				loop01 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("ENDMARKER"); !iok {
+			if v, iok := p.ExpectKind("ENDMARKER"); iok {
+				endmarker = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("func_type", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFuncType0(p.Parser, literal, a, literal1, literal2, b, loop01, endmarker)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -421,14 +484,22 @@ func (p *PegParser) parseStatements() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
 		if ok {
-			if _, iok := p.parseLoop12(); !iok {
+			if v, iok := p.parseLoop12(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("statements", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStatements0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -452,14 +523,22 @@ func (p *PegParser) parseStatement() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseCompoundStmt(); !iok {
+			if v, iok := p.parseCompoundStmt(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("statement", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStatement0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -470,14 +549,17 @@ func (p *PegParser) parseStatement() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseSimpleStmts(); !iok {
+			if v, iok := p.parseSimpleStmts(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("statement", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -501,14 +583,22 @@ func (p *PegParser) parseSingleCompoundStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseCompoundStmt(); !iok {
+			if v, iok := p.parseCompoundStmt(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("single_compound_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSingleCompoundStmt0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -532,8 +622,11 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseSingleCompoundStmt(); !iok {
+			if v, iok := p.parseSingleCompoundStmt(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -544,7 +637,7 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("statement_newline", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -555,14 +648,17 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var simpleStmts any
 		if ok {
-			if _, iok := p.parseSimpleStmts(); !iok {
+			if v, iok := p.parseSimpleStmts(); iok {
+				simpleStmts = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("statement_newline", mark, p.Mark())
-			return zero, true
+			return simpleStmts, true
 		}
 		p.Reset(mark)
 	}
@@ -573,14 +669,22 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("statement_newline", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStatementNewline2(p.Parser, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -591,14 +695,22 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var endmarker pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("ENDMARKER"); !iok {
+			if v, iok := p.ExpectKind("ENDMARKER"); iok {
+				endmarker = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("statement_newline", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStatementNewline3(p.Parser, endmarker)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -622,33 +734,44 @@ func (p *PegParser) parseSimpleStmts() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.parseSimpleStmt(); !iok {
+			if v, iok := p.parseSimpleStmt(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la5 := p.Mark()
-			lok6 := true
-			if lok6 {
+			la7 := p.Mark()
+			lok8 := true
+			if lok8 {
 				if _, iok := p.ExpectLiteral(";"); !iok {
-					lok6 = false
+					lok8 = false
 				}
 			}
-			p.Reset(la5)
-			ok = !lok6
+			p.Reset(la7)
+			ok = !lok8
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("simple_stmts", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSimpleStmts0(p.Parser, a, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -659,21 +782,24 @@ func (p *PegParser) parseSimpleStmts() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather4(); !iok {
+			if v, iok := p.parseGather4(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om7 := p.Mark()
-			lok8 := true
-			if lok8 {
+			om9 := p.Mark()
+			lok10 := true
+			if lok10 {
 				if _, iok := p.ExpectLiteral(";"); !iok {
-					lok8 = false
+					lok10 = false
 				}
 			}
-			if !lok8 {
-				p.Reset(om7)
+			if !lok10 {
+				p.Reset(om9)
 			}
 			if p.Failed() {
 				ok = false
@@ -686,7 +812,7 @@ func (p *PegParser) parseSimpleStmts() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("simple_stmts", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -751,13 +877,16 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var assignment any
 		if ok {
-			if _, iok := p.parseAssignment(); !iok {
+			if v, iok := p.parseAssignment(); iok {
+				assignment = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return assignment, true
 		}
 		p.Reset(mark)
 	}
@@ -768,42 +897,12 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
-		if ok {
-			la9 := p.Mark()
-			lok10 := true
-			if lok10 {
-				if _, iok := p.ExpectSoftKeyword("type"); !iok {
-					lok10 = false
-				}
-			}
-			p.Reset(la9)
-			ok = lok10
-			if p.Failed() {
-				ok = false
-			}
-		}
-		if ok {
-			if _, iok := p.parseTypeAlias(); !iok {
-				ok = false
-			}
-		}
-		if ok {
-			return zero, true
-		}
-		p.Reset(mark)
-	}
-	// alt 2: &('import' | 'from' | "lazy") import_stmt
-	{
-		if p.Failed() {
-			p.Reset(mark)
-			return zero, false
-		}
-		ok := true
+		var typeAlias any
 		if ok {
 			la11 := p.Mark()
 			lok12 := true
 			if lok12 {
-				if _, iok := p.parseTmp5(); !iok {
+				if _, iok := p.ExpectSoftKeyword("type"); !iok {
 					lok12 = false
 				}
 			}
@@ -814,44 +913,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseImportStmt(); !iok {
+			if v, iok := p.parseTypeAlias(); iok {
+				typeAlias = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return typeAlias, true
 		}
 		p.Reset(mark)
 	}
-	// alt 3: star_expressions
+	// alt 2: &('import' | 'from' | "lazy") import_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
-		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
-				ok = false
-			}
-		}
-		if ok {
-			return zero, true
-		}
-		p.Reset(mark)
-	}
-	// alt 4: &'return' return_stmt
-	{
-		if p.Failed() {
-			p.Reset(mark)
-			return zero, false
-		}
-		ok := true
+		var importStmt any
 		if ok {
 			la13 := p.Mark()
 			lok14 := true
 			if lok14 {
-				if _, iok := p.ExpectKeyword("return"); !iok {
+				if _, iok := p.parseTmp5(); !iok {
 					lok14 = false
 				}
 			}
@@ -862,27 +947,55 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseReturnStmt(); !iok {
+			if v, iok := p.parseImportStmt(); iok {
+				importStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return importStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 5: &'raise' raise_stmt
+	// alt 3: star_expressions
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var e any
+		if ok {
+			if v, iok := p.parseStarExpressions(); iok {
+				e = v
+			} else {
+				ok = false
+			}
+		}
+		if ok {
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSimpleStmt3(p.Parser, e)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
+		}
+		p.Reset(mark)
+	}
+	// alt 4: &'return' return_stmt
+	{
+		if p.Failed() {
+			p.Reset(mark)
+			return zero, false
+		}
+		ok := true
+		var returnStmt any
 		if ok {
 			la15 := p.Mark()
 			lok16 := true
 			if lok16 {
-				if _, iok := p.ExpectKeyword("raise"); !iok {
+				if _, iok := p.ExpectKeyword("return"); !iok {
 					lok16 = false
 				}
 			}
@@ -893,27 +1006,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseRaiseStmt(); !iok {
+			if v, iok := p.parseReturnStmt(); iok {
+				returnStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return returnStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 6: &'pass' pass_stmt
+	// alt 5: &'raise' raise_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var raiseStmt any
 		if ok {
 			la17 := p.Mark()
 			lok18 := true
 			if lok18 {
-				if _, iok := p.ExpectKeyword("pass"); !iok {
+				if _, iok := p.ExpectKeyword("raise"); !iok {
 					lok18 = false
 				}
 			}
@@ -924,27 +1040,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parsePassStmt(); !iok {
+			if v, iok := p.parseRaiseStmt(); iok {
+				raiseStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return raiseStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 7: &'del' del_stmt
+	// alt 6: &'pass' pass_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var passStmt any
 		if ok {
 			la19 := p.Mark()
 			lok20 := true
 			if lok20 {
-				if _, iok := p.ExpectKeyword("del"); !iok {
+				if _, iok := p.ExpectKeyword("pass"); !iok {
 					lok20 = false
 				}
 			}
@@ -955,27 +1074,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseDelStmt(); !iok {
+			if v, iok := p.parsePassStmt(); iok {
+				passStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return passStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 8: &'yield' yield_stmt
+	// alt 7: &'del' del_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var delStmt any
 		if ok {
 			la21 := p.Mark()
 			lok22 := true
 			if lok22 {
-				if _, iok := p.ExpectKeyword("yield"); !iok {
+				if _, iok := p.ExpectKeyword("del"); !iok {
 					lok22 = false
 				}
 			}
@@ -986,27 +1108,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseYieldStmt(); !iok {
+			if v, iok := p.parseDelStmt(); iok {
+				delStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return delStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 9: &'assert' assert_stmt
+	// alt 8: &'yield' yield_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var yieldStmt any
 		if ok {
 			la23 := p.Mark()
 			lok24 := true
 			if lok24 {
-				if _, iok := p.ExpectKeyword("assert"); !iok {
+				if _, iok := p.ExpectKeyword("yield"); !iok {
 					lok24 = false
 				}
 			}
@@ -1017,27 +1142,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseAssertStmt(); !iok {
+			if v, iok := p.parseYieldStmt(); iok {
+				yieldStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return yieldStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 10: &'break' break_stmt
+	// alt 9: &'assert' assert_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var assertStmt any
 		if ok {
 			la25 := p.Mark()
 			lok26 := true
 			if lok26 {
-				if _, iok := p.ExpectKeyword("break"); !iok {
+				if _, iok := p.ExpectKeyword("assert"); !iok {
 					lok26 = false
 				}
 			}
@@ -1048,27 +1176,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseBreakStmt(); !iok {
+			if v, iok := p.parseAssertStmt(); iok {
+				assertStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return assertStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 11: &'continue' continue_stmt
+	// alt 10: &'break' break_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var breakStmt any
 		if ok {
 			la27 := p.Mark()
 			lok28 := true
 			if lok28 {
-				if _, iok := p.ExpectKeyword("continue"); !iok {
+				if _, iok := p.ExpectKeyword("break"); !iok {
 					lok28 = false
 				}
 			}
@@ -1079,27 +1210,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseContinueStmt(); !iok {
+			if v, iok := p.parseBreakStmt(); iok {
+				breakStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return breakStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 12: &'global' global_stmt
+	// alt 11: &'continue' continue_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var continueStmt any
 		if ok {
 			la29 := p.Mark()
 			lok30 := true
 			if lok30 {
-				if _, iok := p.ExpectKeyword("global"); !iok {
+				if _, iok := p.ExpectKeyword("continue"); !iok {
 					lok30 = false
 				}
 			}
@@ -1110,27 +1244,30 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseGlobalStmt(); !iok {
+			if v, iok := p.parseContinueStmt(); iok {
+				continueStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return continueStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 13: &'nonlocal' nonlocal_stmt
+	// alt 12: &'global' global_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var globalStmt any
 		if ok {
 			la31 := p.Mark()
 			lok32 := true
 			if lok32 {
-				if _, iok := p.ExpectKeyword("nonlocal"); !iok {
+				if _, iok := p.ExpectKeyword("global"); !iok {
 					lok32 = false
 				}
 			}
@@ -1141,12 +1278,48 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseNonlocalStmt(); !iok {
+			if v, iok := p.parseGlobalStmt(); iok {
+				globalStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return globalStmt, true
+		}
+		p.Reset(mark)
+	}
+	// alt 13: &'nonlocal' nonlocal_stmt
+	{
+		if p.Failed() {
+			p.Reset(mark)
+			return zero, false
+		}
+		ok := true
+		var nonlocalStmt any
+		if ok {
+			la33 := p.Mark()
+			lok34 := true
+			if lok34 {
+				if _, iok := p.ExpectKeyword("nonlocal"); !iok {
+					lok34 = false
+				}
+			}
+			p.Reset(la33)
+			ok = lok34
+			if p.Failed() {
+				ok = false
+			}
+		}
+		if ok {
+			if v, iok := p.parseNonlocalStmt(); iok {
+				nonlocalStmt = v
+			} else {
+				ok = false
+			}
+		}
+		if ok {
+			return nonlocalStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -1178,43 +1351,12 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
-		if ok {
-			la33 := p.Mark()
-			lok34 := true
-			if lok34 {
-				if _, iok := p.parseTmp6(); !iok {
-					lok34 = false
-				}
-			}
-			p.Reset(la33)
-			ok = lok34
-			if p.Failed() {
-				ok = false
-			}
-		}
-		if ok {
-			if _, iok := p.parseFunctionDef(); !iok {
-				ok = false
-			}
-		}
-		if ok {
-			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
-		}
-		p.Reset(mark)
-	}
-	// alt 1: &'if' if_stmt
-	{
-		if p.Failed() {
-			p.Reset(mark)
-			return zero, false
-		}
-		ok := true
+		var functionDef any
 		if ok {
 			la35 := p.Mark()
 			lok36 := true
 			if lok36 {
-				if _, iok := p.ExpectKeyword("if"); !iok {
+				if _, iok := p.parseTmp6(); !iok {
 					lok36 = false
 				}
 			}
@@ -1225,28 +1367,31 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseIfStmt(); !iok {
+			if v, iok := p.parseFunctionDef(); iok {
+				functionDef = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return functionDef, true
 		}
 		p.Reset(mark)
 	}
-	// alt 2: &('class' | '@') class_def
+	// alt 1: &'if' if_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var ifStmt any
 		if ok {
 			la37 := p.Mark()
 			lok38 := true
 			if lok38 {
-				if _, iok := p.parseTmp7(); !iok {
+				if _, iok := p.ExpectKeyword("if"); !iok {
 					lok38 = false
 				}
 			}
@@ -1257,28 +1402,31 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseClassDef(); !iok {
+			if v, iok := p.parseIfStmt(); iok {
+				ifStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return ifStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 3: &('with' | 'async') with_stmt
+	// alt 2: &('class' | '@') class_def
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var classDef any
 		if ok {
 			la39 := p.Mark()
 			lok40 := true
 			if lok40 {
-				if _, iok := p.parseTmp8(); !iok {
+				if _, iok := p.parseTmp7(); !iok {
 					lok40 = false
 				}
 			}
@@ -1289,28 +1437,31 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseWithStmt(); !iok {
+			if v, iok := p.parseClassDef(); iok {
+				classDef = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return classDef, true
 		}
 		p.Reset(mark)
 	}
-	// alt 4: &('for' | 'async') for_stmt
+	// alt 3: &('with' | 'async') with_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var withStmt any
 		if ok {
 			la41 := p.Mark()
 			lok42 := true
 			if lok42 {
-				if _, iok := p.parseTmp9(); !iok {
+				if _, iok := p.parseTmp8(); !iok {
 					lok42 = false
 				}
 			}
@@ -1321,28 +1472,31 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseForStmt(); !iok {
+			if v, iok := p.parseWithStmt(); iok {
+				withStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return withStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 5: &'try' try_stmt
+	// alt 4: &('for' | 'async') for_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var forStmt any
 		if ok {
 			la43 := p.Mark()
 			lok44 := true
 			if lok44 {
-				if _, iok := p.ExpectKeyword("try"); !iok {
+				if _, iok := p.parseTmp9(); !iok {
 					lok44 = false
 				}
 			}
@@ -1353,28 +1507,31 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseTryStmt(); !iok {
+			if v, iok := p.parseForStmt(); iok {
+				forStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return forStmt, true
 		}
 		p.Reset(mark)
 	}
-	// alt 6: &'while' while_stmt
+	// alt 5: &'try' try_stmt
 	{
 		if p.Failed() {
 			p.Reset(mark)
 			return zero, false
 		}
 		ok := true
+		var tryStmt any
 		if ok {
 			la45 := p.Mark()
 			lok46 := true
 			if lok46 {
-				if _, iok := p.ExpectKeyword("while"); !iok {
+				if _, iok := p.ExpectKeyword("try"); !iok {
 					lok46 = false
 				}
 			}
@@ -1385,13 +1542,50 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseWhileStmt(); !iok {
+			if v, iok := p.parseTryStmt(); iok {
+				tryStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return tryStmt, true
+		}
+		p.Reset(mark)
+	}
+	// alt 6: &'while' while_stmt
+	{
+		if p.Failed() {
+			p.Reset(mark)
+			return zero, false
+		}
+		ok := true
+		var whileStmt any
+		if ok {
+			la47 := p.Mark()
+			lok48 := true
+			if lok48 {
+				if _, iok := p.ExpectKeyword("while"); !iok {
+					lok48 = false
+				}
+			}
+			p.Reset(la47)
+			ok = lok48
+			if p.Failed() {
+				ok = false
+			}
+		}
+		if ok {
+			if v, iok := p.parseWhileStmt(); iok {
+				whileStmt = v
+			} else {
+				ok = false
+			}
+		}
+		if ok {
+			p.NoteRule("compound_stmt", mark, p.Mark())
+			return whileStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -1402,14 +1596,17 @@ func (p *PegParser) parseCompoundStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var matchStmt any
 		if ok {
-			if _, iok := p.parseMatchStmt(); !iok {
+			if v, iok := p.parseMatchStmt(); iok {
+				matchStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compound_stmt", mark, p.Mark())
-			return zero, true
+			return matchStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -1440,31 +1637,45 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om47 := p.Mark()
-			lok48 := true
-			if lok48 {
-				if _, iok := p.parseTmp10(); !iok {
-					lok48 = false
+			om49 := p.Mark()
+			lok50 := true
+			if lok50 {
+				if v, iok := p.parseTmp10(); iok {
+					c = v
+				} else {
+					lok50 = false
 				}
 			}
-			if !lok48 {
-				p.Reset(om47)
+			if !lok50 {
+				p.Reset(om49)
+				var z51 any
+				c = z51
 			}
 			if p.Failed() {
 				ok = false
@@ -1472,7 +1683,12 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAssignment0(p.Parser, a, literal, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -1487,31 +1703,45 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.parseTmp11(); !iok {
+			if v, iok := p.parseTmp11(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om49 := p.Mark()
-			lok50 := true
-			if lok50 {
-				if _, iok := p.parseTmp10(); !iok {
-					lok50 = false
+			om52 := p.Mark()
+			lok53 := true
+			if lok53 {
+				if v, iok := p.parseTmp10(); iok {
+					c = v
+				} else {
+					lok53 = false
 				}
 			}
-			if !lok50 {
-				p.Reset(om49)
+			if !lok53 {
+				p.Reset(om52)
+				var z54 any
+				c = z54
 			}
 			if p.Failed() {
 				ok = false
@@ -1519,7 +1749,12 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAssignment1(p.Parser, a, literal, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -1534,40 +1769,51 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var a any
+		var b any
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop112(); !iok {
+			if v, iok := p.parseLoop112(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la51 := p.Mark()
-			lok52 := true
-			if lok52 {
+			la55 := p.Mark()
+			lok56 := true
+			if lok56 {
 				if _, iok := p.ExpectLiteral("="); !iok {
-					lok52 = false
+					lok56 = false
 				}
 			}
-			p.Reset(la51)
-			ok = !lok52
+			p.Reset(la55)
+			ok = !lok56
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om53 := p.Mark()
-			lok54 := true
-			if lok54 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok54 = false
+			om57 := p.Mark()
+			lok58 := true
+			if lok58 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok58 = false
 				}
 			}
-			if !lok54 {
-				p.Reset(om53)
+			if !lok58 {
+				p.Reset(om57)
+				var z59 pegenrt.Token
+				tc = z59
 			}
 			if p.Failed() {
 				ok = false
@@ -1575,7 +1821,12 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAssignment2(p.Parser, a, b, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -1590,13 +1841,20 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var a any
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.parseSingleTarget(); !iok {
+			if v, iok := p.parseSingleTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAugassign(); !iok {
+			if v, iok := p.parseAugassign(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
@@ -1604,13 +1862,20 @@ func (p *PegParser) parseAssignment() (any, bool) {
 			cut.Trigger()
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAssignment3(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -1625,14 +1890,17 @@ func (p *PegParser) parseAssignment() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var invalidAssignment any
 		if ok {
-			if _, iok := p.parseInvalidAssignment(); !iok {
+			if v, iok := p.parseInvalidAssignment(); iok {
+				invalidAssignment = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("assignment", mark, p.Mark())
-			return zero, true
+			return invalidAssignment, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -1659,14 +1927,17 @@ func (p *PegParser) parseAnnotatedRhs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var yieldExpr any
 		if ok {
-			if _, iok := p.parseYieldExpr(); !iok {
+			if v, iok := p.parseYieldExpr(); iok {
+				yieldExpr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("annotated_rhs", mark, p.Mark())
-			return zero, true
+			return yieldExpr, true
 		}
 		p.Reset(mark)
 	}
@@ -1677,14 +1948,17 @@ func (p *PegParser) parseAnnotatedRhs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starExpressions any
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				starExpressions = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("annotated_rhs", mark, p.Mark())
-			return zero, true
+			return starExpressions, true
 		}
 		p.Reset(mark)
 	}
@@ -1721,14 +1995,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("+="); !iok {
+			if v, iok := p.ExpectLiteral("+="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1739,14 +2021,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("-="); !iok {
+			if v, iok := p.ExpectLiteral("-="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign1(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1757,14 +2047,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*="); !iok {
+			if v, iok := p.ExpectLiteral("*="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign2(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1775,14 +2073,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("@="); !iok {
+			if v, iok := p.ExpectLiteral("@="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign3(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1793,14 +2099,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("/="); !iok {
+			if v, iok := p.ExpectLiteral("/="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign4(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1811,14 +2125,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("%="); !iok {
+			if v, iok := p.ExpectLiteral("%="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign5(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1829,14 +2151,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("&="); !iok {
+			if v, iok := p.ExpectLiteral("&="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign6(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1847,14 +2177,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("|="); !iok {
+			if v, iok := p.ExpectLiteral("|="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign7(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1865,14 +2203,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("^="); !iok {
+			if v, iok := p.ExpectLiteral("^="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign8(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1883,14 +2229,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("<<="); !iok {
+			if v, iok := p.ExpectLiteral("<<="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign9(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1901,14 +2255,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(">>="); !iok {
+			if v, iok := p.ExpectLiteral(">>="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign10(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1919,14 +2281,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("**="); !iok {
+			if v, iok := p.ExpectLiteral("**="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign11(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1937,14 +2307,22 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("//="); !iok {
+			if v, iok := p.ExpectLiteral("//="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("augassign", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAugassign12(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -1968,21 +2346,29 @@ func (p *PegParser) parseReturnStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("return"); !iok {
+			if v, iok := p.ExpectKeyword("return"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om55 := p.Mark()
-			lok56 := true
-			if lok56 {
-				if _, iok := p.parseStarExpressions(); !iok {
-					lok56 = false
+			om60 := p.Mark()
+			lok61 := true
+			if lok61 {
+				if v, iok := p.parseStarExpressions(); iok {
+					a = v
+				} else {
+					lok61 = false
 				}
 			}
-			if !lok56 {
-				p.Reset(om55)
+			if !lok61 {
+				p.Reset(om60)
+				var z62 any
+				a = z62
 			}
 			if p.Failed() {
 				ok = false
@@ -1990,7 +2376,12 @@ func (p *PegParser) parseReturnStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("return_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionReturnStmt0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2018,29 +2409,46 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("raise"); !iok {
+			if v, iok := p.ExpectKeyword("raise"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("raise_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionRaiseStmt0(p.Parser, literal, a, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2051,14 +2459,17 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidRaiseStmt any
 		if ok {
-			if _, iok := p.parseInvalidRaiseStmt(); !iok {
+			if v, iok := p.parseInvalidRaiseStmt(); iok {
+				invalidRaiseStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("raise_stmt", mark, p.Mark())
-			return zero, true
+			return invalidRaiseStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -2069,19 +2480,30 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("raise"); !iok {
+			if v, iok := p.ExpectKeyword("raise"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("raise_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionRaiseStmt2(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2092,14 +2514,22 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("raise"); !iok {
+			if v, iok := p.ExpectKeyword("raise"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("raise_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionRaiseStmt3(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2123,14 +2553,22 @@ func (p *PegParser) parsePassStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("pass"); !iok {
+			if v, iok := p.ExpectKeyword("pass"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("pass_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPassStmt0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2154,14 +2592,22 @@ func (p *PegParser) parseBreakStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("break"); !iok {
+			if v, iok := p.ExpectKeyword("break"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("break_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionBreakStmt0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2185,14 +2631,22 @@ func (p *PegParser) parseContinueStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("continue"); !iok {
+			if v, iok := p.ExpectKeyword("continue"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("continue_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionContinueStmt0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2216,19 +2670,30 @@ func (p *PegParser) parseGlobalStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("global"); !iok {
+			if v, iok := p.ExpectKeyword("global"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather14(); !iok {
+			if v, iok := p.parseGather14(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("global_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionGlobalStmt0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2252,19 +2717,30 @@ func (p *PegParser) parseNonlocalStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("nonlocal"); !iok {
+			if v, iok := p.ExpectKeyword("nonlocal"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather14(); !iok {
+			if v, iok := p.parseGather14(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("nonlocal_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionNonlocalStmt0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2288,33 +2764,44 @@ func (p *PegParser) parseDelStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("del"); !iok {
+			if v, iok := p.ExpectKeyword("del"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDelTargets(); !iok {
+			if v, iok := p.parseDelTargets(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la57 := p.Mark()
-			lok58 := true
-			if lok58 {
+			la63 := p.Mark()
+			lok64 := true
+			if lok64 {
 				if _, iok := p.parseTmp15(); !iok {
-					lok58 = false
+					lok64 = false
 				}
 			}
-			p.Reset(la57)
-			ok = lok58
+			p.Reset(la63)
+			ok = lok64
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("del_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelStmt0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2325,14 +2812,17 @@ func (p *PegParser) parseDelStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidDelStmt any
 		if ok {
-			if _, iok := p.parseInvalidDelStmt(); !iok {
+			if v, iok := p.parseInvalidDelStmt(); iok {
+				invalidDelStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("del_stmt", mark, p.Mark())
-			return zero, true
+			return invalidDelStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -2356,14 +2846,22 @@ func (p *PegParser) parseYieldStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var y any
 		if ok {
-			if _, iok := p.parseYieldExpr(); !iok {
+			if v, iok := p.parseYieldExpr(); iok {
+				y = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("yield_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionYieldStmt0(p.Parser, y)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2387,14 +2885,17 @@ func (p *PegParser) parseAssertStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidAssertStmt any
 		if ok {
-			if _, iok := p.parseInvalidAssertStmt(); !iok {
+			if v, iok := p.parseInvalidAssertStmt(); iok {
+				invalidAssertStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("assert_stmt", mark, p.Mark())
-			return zero, true
+			return invalidAssertStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -2405,26 +2906,37 @@ func (p *PegParser) parseAssertStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("assert"); !iok {
+			if v, iok := p.ExpectKeyword("assert"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om59 := p.Mark()
-			lok60 := true
-			if lok60 {
-				if _, iok := p.parseTmp16(); !iok {
-					lok60 = false
+			om65 := p.Mark()
+			lok66 := true
+			if lok66 {
+				if v, iok := p.parseTmp16(); iok {
+					b = v
+				} else {
+					lok66 = false
 				}
 			}
-			if !lok60 {
-				p.Reset(om59)
+			if !lok66 {
+				p.Reset(om65)
+				var z67 any
+				b = z67
 			}
 			if p.Failed() {
 				ok = false
@@ -2432,7 +2944,12 @@ func (p *PegParser) parseAssertStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("assert_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAssertStmt1(p.Parser, literal, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2483,13 +3000,16 @@ func (p *PegParser) parseImportStmtBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidImport any
 		if ok {
-			if _, iok := p.parseInvalidImport(); !iok {
+			if v, iok := p.parseInvalidImport(); iok {
+				invalidImport = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidImport, true
 		}
 		p.Reset(mark)
 	}
@@ -2500,13 +3020,16 @@ func (p *PegParser) parseImportStmtBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var importName any
 		if ok {
-			if _, iok := p.parseImportName(); !iok {
+			if v, iok := p.parseImportName(); iok {
+				importName = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return importName, true
 		}
 		p.Reset(mark)
 	}
@@ -2517,13 +3040,16 @@ func (p *PegParser) parseImportStmtBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var importFrom any
 		if ok {
-			if _, iok := p.parseImportFrom(); !iok {
+			if v, iok := p.parseImportFrom(); iok {
+				importFrom = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return importFrom, true
 		}
 		p.Reset(mark)
 	}
@@ -2547,34 +3073,50 @@ func (p *PegParser) parseImportName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lazy pegenrt.Token
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			om61 := p.Mark()
-			lok62 := true
-			if lok62 {
-				if _, iok := p.ExpectSoftKeyword("lazy"); !iok {
-					lok62 = false
+			om68 := p.Mark()
+			lok69 := true
+			if lok69 {
+				if v, iok := p.ExpectSoftKeyword("lazy"); iok {
+					lazy = v
+				} else {
+					lok69 = false
 				}
 			}
-			if !lok62 {
-				p.Reset(om61)
+			if !lok69 {
+				p.Reset(om68)
+				var z70 pegenrt.Token
+				lazy = z70
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDottedAsNames(); !iok {
+			if v, iok := p.parseDottedAsNames(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_name", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionImportName0(p.Parser, lazy, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2601,14 +3143,17 @@ func (p *PegParser) parseImportFrom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidImportFrom any
 		if ok {
-			if _, iok := p.parseInvalidImportFrom(); !iok {
+			if v, iok := p.parseInvalidImportFrom(); iok {
+				invalidImportFrom = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from", mark, p.Mark())
-			return zero, true
+			return invalidImportFrom, true
 		}
 		p.Reset(mark)
 	}
@@ -2619,49 +3164,74 @@ func (p *PegParser) parseImportFrom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lazy pegenrt.Token
+		var literal pegenrt.Token
+		var a []any
+		var b any
+		var literal1 pegenrt.Token
+		var c any
 		if ok {
-			om63 := p.Mark()
-			lok64 := true
-			if lok64 {
-				if _, iok := p.ExpectSoftKeyword("lazy"); !iok {
-					lok64 = false
+			om71 := p.Mark()
+			lok72 := true
+			if lok72 {
+				if v, iok := p.ExpectSoftKeyword("lazy"); iok {
+					lazy = v
+				} else {
+					lok72 = false
 				}
 			}
-			if !lok64 {
-				p.Reset(om63)
+			if !lok72 {
+				p.Reset(om71)
+				var z73 pegenrt.Token
+				lazy = z73
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop017(); !iok {
+			if v, iok := p.parseLoop017(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImportFromTargets(); !iok {
+			if v, iok := p.parseImportFromTargets(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionImportFrom1(p.Parser, lazy, literal, a, b, literal1, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2672,44 +3242,66 @@ func (p *PegParser) parseImportFrom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lazy pegenrt.Token
+		var literal pegenrt.Token
+		var a []any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			om65 := p.Mark()
-			lok66 := true
-			if lok66 {
-				if _, iok := p.ExpectSoftKeyword("lazy"); !iok {
-					lok66 = false
+			om74 := p.Mark()
+			lok75 := true
+			if lok75 {
+				if v, iok := p.ExpectSoftKeyword("lazy"); iok {
+					lazy = v
+				} else {
+					lok75 = false
 				}
 			}
-			if !lok66 {
-				p.Reset(om65)
+			if !lok75 {
+				p.Reset(om74)
+				var z76 pegenrt.Token
+				lazy = z76
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop118(); !iok {
+			if v, iok := p.parseLoop118(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImportFromTargets(); !iok {
+			if v, iok := p.parseImportFromTargets(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionImportFrom2(p.Parser, lazy, literal, a, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2737,26 +3329,29 @@ func (p *PegParser) parseImportFromTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImportFromAsNames(); !iok {
+			if v, iok := p.parseImportFromAsNames(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om67 := p.Mark()
-			lok68 := true
-			if lok68 {
+			om77 := p.Mark()
+			lok78 := true
+			if lok78 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok68 = false
+					lok78 = false
 				}
 			}
-			if !lok68 {
-				p.Reset(om67)
+			if !lok78 {
+				p.Reset(om77)
 			}
 			if p.Failed() {
 				ok = false
@@ -2769,7 +3364,7 @@ func (p *PegParser) parseImportFromTargets() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("import_from_targets", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -2780,28 +3375,31 @@ func (p *PegParser) parseImportFromTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var importFromAsNames any
 		if ok {
-			if _, iok := p.parseImportFromAsNames(); !iok {
+			if v, iok := p.parseImportFromAsNames(); iok {
+				importFromAsNames = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la69 := p.Mark()
-			lok70 := true
-			if lok70 {
+			la79 := p.Mark()
+			lok80 := true
+			if lok80 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok70 = false
+					lok80 = false
 				}
 			}
-			p.Reset(la69)
-			ok = !lok70
+			p.Reset(la79)
+			ok = !lok80
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from_targets", mark, p.Mark())
-			return zero, true
+			return importFromAsNames, true
 		}
 		p.Reset(mark)
 	}
@@ -2812,14 +3410,22 @@ func (p *PegParser) parseImportFromTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from_targets", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionImportFromTargets2(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2830,14 +3436,17 @@ func (p *PegParser) parseImportFromTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidImportFromTargets any
 		if ok {
-			if _, iok := p.parseInvalidImportFromTargets(); !iok {
+			if v, iok := p.parseInvalidImportFromTargets(); iok {
+				invalidImportFromTargets = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from_targets", mark, p.Mark())
-			return zero, true
+			return invalidImportFromTargets, true
 		}
 		p.Reset(mark)
 	}
@@ -2861,14 +3470,17 @@ func (p *PegParser) parseImportFromAsNames() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather20(); !iok {
+			if v, iok := p.parseGather20(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from_as_names", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -2892,14 +3504,17 @@ func (p *PegParser) parseImportFromAsName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidImportFromAsName any
 		if ok {
-			if _, iok := p.parseInvalidImportFromAsName(); !iok {
+			if v, iok := p.parseInvalidImportFromAsName(); iok {
+				invalidImportFromAsName = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("import_from_as_name", mark, p.Mark())
-			return zero, true
+			return invalidImportFromAsName, true
 		}
 		p.Reset(mark)
 	}
@@ -2910,21 +3525,29 @@ func (p *PegParser) parseImportFromAsName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om71 := p.Mark()
-			lok72 := true
-			if lok72 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok72 = false
+			om81 := p.Mark()
+			lok82 := true
+			if lok82 {
+				if v, iok := p.parseTmp21(); iok {
+					b = v
+				} else {
+					lok82 = false
 				}
 			}
-			if !lok72 {
-				p.Reset(om71)
+			if !lok82 {
+				p.Reset(om81)
+				var z83 any
+				b = z83
 			}
 			if p.Failed() {
 				ok = false
@@ -2932,7 +3555,12 @@ func (p *PegParser) parseImportFromAsName() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("import_from_as_name", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionImportFromAsName1(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -2956,14 +3584,17 @@ func (p *PegParser) parseDottedAsNames() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather23(); !iok {
+			if v, iok := p.parseGather23(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("dotted_as_names", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -2987,14 +3618,17 @@ func (p *PegParser) parseDottedAsName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidDottedAsName any
 		if ok {
-			if _, iok := p.parseInvalidDottedAsName(); !iok {
+			if v, iok := p.parseInvalidDottedAsName(); iok {
+				invalidDottedAsName = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("dotted_as_name", mark, p.Mark())
-			return zero, true
+			return invalidDottedAsName, true
 		}
 		p.Reset(mark)
 	}
@@ -3005,21 +3639,29 @@ func (p *PegParser) parseDottedAsName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om73 := p.Mark()
-			lok74 := true
-			if lok74 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok74 = false
+			om84 := p.Mark()
+			lok85 := true
+			if lok85 {
+				if v, iok := p.parseTmp21(); iok {
+					b = v
+				} else {
+					lok85 = false
 				}
 			}
-			if !lok74 {
-				p.Reset(om73)
+			if !lok85 {
+				p.Reset(om84)
+				var z86 any
+				b = z86
 			}
 			if p.Failed() {
 				ok = false
@@ -3027,7 +3669,12 @@ func (p *PegParser) parseDottedAsName() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("dotted_as_name", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDottedAsName1(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3093,23 +3740,37 @@ func (p *PegParser) parseDottedNameBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDottedName0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3120,13 +3781,16 @@ func (p *PegParser) parseDottedNameBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return name, true
 		}
 		p.Reset(mark)
 	}
@@ -3177,6 +3841,7 @@ func (p *PegParser) parseBlockBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectKind("NEWLINE"); !iok {
 				ok = false
@@ -3188,7 +3853,9 @@ func (p *PegParser) parseBlockBody() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parseStatements(); !iok {
+			if v, iok := p.parseStatements(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -3198,7 +3865,7 @@ func (p *PegParser) parseBlockBody() (any, bool) {
 			}
 		}
 		if ok {
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -3209,13 +3876,16 @@ func (p *PegParser) parseBlockBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var simpleStmts any
 		if ok {
-			if _, iok := p.parseSimpleStmts(); !iok {
+			if v, iok := p.parseSimpleStmts(); iok {
+				simpleStmts = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return simpleStmts, true
 		}
 		p.Reset(mark)
 	}
@@ -3226,13 +3896,16 @@ func (p *PegParser) parseBlockBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidBlock any
 		if ok {
-			if _, iok := p.parseInvalidBlock(); !iok {
+			if v, iok := p.parseInvalidBlock(); iok {
+				invalidBlock = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidBlock, true
 		}
 		p.Reset(mark)
 	}
@@ -3256,14 +3929,17 @@ func (p *PegParser) parseDecorators() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop124(); !iok {
+			if v, iok := p.parseLoop124(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("decorators", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -3287,19 +3963,30 @@ func (p *PegParser) parseClassDef() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parseDecorators(); !iok {
+			if v, iok := p.parseDecorators(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseClassDefRaw(); !iok {
+			if v, iok := p.parseClassDefRaw(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_def", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionClassDef0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3310,14 +3997,17 @@ func (p *PegParser) parseClassDef() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var classDefRaw any
 		if ok {
-			if _, iok := p.parseClassDefRaw(); !iok {
+			if v, iok := p.parseClassDefRaw(); iok {
+				classDefRaw = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_def", mark, p.Mark())
-			return zero, true
+			return classDefRaw, true
 		}
 		p.Reset(mark)
 	}
@@ -3343,14 +4033,17 @@ func (p *PegParser) parseClassDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidClassDefRaw any
 		if ok {
-			if _, iok := p.parseInvalidClassDefRaw(); !iok {
+			if v, iok := p.parseInvalidClassDefRaw(); iok {
+				invalidClassDefRaw = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_def_raw", mark, p.Mark())
-			return zero, true
+			return invalidClassDefRaw, true
 		}
 		p.Reset(mark)
 	}
@@ -3361,59 +4054,86 @@ func (p *PegParser) parseClassDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var t any
+		var b any
+		var literal1 pegenrt.Token
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("class"); !iok {
+			if v, iok := p.ExpectKeyword("class"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om75 := p.Mark()
-			lok76 := true
-			if lok76 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok76 = false
+			om87 := p.Mark()
+			lok88 := true
+			if lok88 {
+				if v, iok := p.parseTypeParams(); iok {
+					t = v
+				} else {
+					lok88 = false
 				}
 			}
-			if !lok76 {
-				p.Reset(om75)
+			if !lok88 {
+				p.Reset(om87)
+				var z89 any
+				t = z89
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om77 := p.Mark()
-			lok78 := true
-			if lok78 {
-				if _, iok := p.parseTmp25(); !iok {
-					lok78 = false
+			om90 := p.Mark()
+			lok91 := true
+			if lok91 {
+				if v, iok := p.parseTmp25(); iok {
+					b = v
+				} else {
+					lok91 = false
 				}
 			}
-			if !lok78 {
-				p.Reset(om77)
+			if !lok91 {
+				p.Reset(om90)
+				var z92 any
+				b = z92
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_def_raw", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionClassDefRaw1(p.Parser, literal, a, t, b, literal1, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3437,19 +4157,30 @@ func (p *PegParser) parseFunctionDef() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var d any
+		var f any
 		if ok {
-			if _, iok := p.parseDecorators(); !iok {
+			if v, iok := p.parseDecorators(); iok {
+				d = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFunctionDefRaw(); !iok {
+			if v, iok := p.parseFunctionDefRaw(); iok {
+				f = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("function_def", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFunctionDef0(p.Parser, d, f)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3460,14 +4191,17 @@ func (p *PegParser) parseFunctionDef() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var functionDefRaw any
 		if ok {
-			if _, iok := p.parseFunctionDefRaw(); !iok {
+			if v, iok := p.parseFunctionDefRaw(); iok {
+				functionDefRaw = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("function_def", mark, p.Mark())
-			return zero, true
+			return functionDefRaw, true
 		}
 		p.Reset(mark)
 	}
@@ -3494,14 +4228,17 @@ func (p *PegParser) parseFunctionDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidDefRaw any
 		if ok {
-			if _, iok := p.parseInvalidDefRaw(); !iok {
+			if v, iok := p.parseInvalidDefRaw(); iok {
+				invalidDefRaw = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("function_def_raw", mark, p.Mark())
-			return zero, true
+			return invalidDefRaw, true
 		}
 		p.Reset(mark)
 	}
@@ -3512,99 +4249,142 @@ func (p *PegParser) parseFunctionDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var n pegenrt.Token
+		var t any
+		var literal1 pegenrt.Token
+		var params any
+		var literal2 pegenrt.Token
+		var a any
+		var literal3 pegenrt.Token
+		var tc any
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("def"); !iok {
+			if v, iok := p.ExpectKeyword("def"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				n = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om79 := p.Mark()
-			lok80 := true
-			if lok80 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok80 = false
+			om93 := p.Mark()
+			lok94 := true
+			if lok94 {
+				if v, iok := p.parseTypeParams(); iok {
+					t = v
+				} else {
+					lok94 = false
 				}
 			}
-			if !lok80 {
-				p.Reset(om79)
+			if !lok94 {
+				p.Reset(om93)
+				var z95 any
+				t = z95
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om81 := p.Mark()
-			lok82 := true
-			if lok82 {
-				if _, iok := p.parseParams(); !iok {
-					lok82 = false
+			om96 := p.Mark()
+			lok97 := true
+			if lok97 {
+				if v, iok := p.parseParams(); iok {
+					params = v
+				} else {
+					lok97 = false
 				}
 			}
-			if !lok82 {
-				p.Reset(om81)
+			if !lok97 {
+				p.Reset(om96)
+				var z98 any
+				params = z98
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om83 := p.Mark()
-			lok84 := true
-			if lok84 {
-				if _, iok := p.parseTmp26(); !iok {
-					lok84 = false
+			om99 := p.Mark()
+			lok100 := true
+			if lok100 {
+				if v, iok := p.parseTmp26(); iok {
+					a = v
+				} else {
+					lok100 = false
 				}
 			}
-			if !lok84 {
-				p.Reset(om83)
+			if !lok100 {
+				p.Reset(om99)
+				var z101 any
+				a = z101
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om85 := p.Mark()
-			lok86 := true
-			if lok86 {
-				if _, iok := p.parseFuncTypeComment(); !iok {
-					lok86 = false
+			om102 := p.Mark()
+			lok103 := true
+			if lok103 {
+				if v, iok := p.parseFuncTypeComment(); iok {
+					tc = v
+				} else {
+					lok103 = false
 				}
 			}
-			if !lok86 {
-				p.Reset(om85)
+			if !lok103 {
+				p.Reset(om102)
+				var z104 any
+				tc = z104
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("function_def_raw", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFunctionDefRaw1(p.Parser, literal, n, t, literal1, params, literal2, a, literal3, tc, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3615,104 +4395,150 @@ func (p *PegParser) parseFunctionDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var n pegenrt.Token
+		var t any
+		var literal2 pegenrt.Token
+		var params any
+		var literal3 pegenrt.Token
+		var a any
+		var literal4 pegenrt.Token
+		var tc any
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("def"); !iok {
+			if v, iok := p.ExpectKeyword("def"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				n = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om87 := p.Mark()
-			lok88 := true
-			if lok88 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok88 = false
+			om105 := p.Mark()
+			lok106 := true
+			if lok106 {
+				if v, iok := p.parseTypeParams(); iok {
+					t = v
+				} else {
+					lok106 = false
 				}
 			}
-			if !lok88 {
-				p.Reset(om87)
+			if !lok106 {
+				p.Reset(om105)
+				var z107 any
+				t = z107
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om89 := p.Mark()
-			lok90 := true
-			if lok90 {
-				if _, iok := p.parseParams(); !iok {
-					lok90 = false
+			om108 := p.Mark()
+			lok109 := true
+			if lok109 {
+				if v, iok := p.parseParams(); iok {
+					params = v
+				} else {
+					lok109 = false
 				}
 			}
-			if !lok90 {
-				p.Reset(om89)
+			if !lok109 {
+				p.Reset(om108)
+				var z110 any
+				params = z110
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om91 := p.Mark()
-			lok92 := true
-			if lok92 {
-				if _, iok := p.parseTmp26(); !iok {
-					lok92 = false
+			om111 := p.Mark()
+			lok112 := true
+			if lok112 {
+				if v, iok := p.parseTmp26(); iok {
+					a = v
+				} else {
+					lok112 = false
 				}
 			}
-			if !lok92 {
-				p.Reset(om91)
+			if !lok112 {
+				p.Reset(om111)
+				var z113 any
+				a = z113
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal4 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om93 := p.Mark()
-			lok94 := true
-			if lok94 {
-				if _, iok := p.parseFuncTypeComment(); !iok {
-					lok94 = false
+			om114 := p.Mark()
+			lok115 := true
+			if lok115 {
+				if v, iok := p.parseFuncTypeComment(); iok {
+					tc = v
+				} else {
+					lok115 = false
 				}
 			}
-			if !lok94 {
-				p.Reset(om93)
+			if !lok115 {
+				p.Reset(om114)
+				var z116 any
+				tc = z116
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("function_def_raw", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFunctionDefRaw2(p.Parser, literal, literal1, n, t, literal2, params, literal3, a, literal4, tc, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3736,14 +4562,17 @@ func (p *PegParser) parseParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidParameters any
 		if ok {
-			if _, iok := p.parseInvalidParameters(); !iok {
+			if v, iok := p.parseInvalidParameters(); iok {
+				invalidParameters = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("params", mark, p.Mark())
-			return zero, true
+			return invalidParameters, true
 		}
 		p.Reset(mark)
 	}
@@ -3754,14 +4583,17 @@ func (p *PegParser) parseParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var parameters any
 		if ok {
-			if _, iok := p.parseParameters(); !iok {
+			if v, iok := p.parseParameters(); iok {
+				parameters = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("params", mark, p.Mark())
-			return zero, true
+			return parameters, true
 		}
 		p.Reset(mark)
 	}
@@ -3790,31 +4622,45 @@ func (p *PegParser) parseParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
+		var c []any
+		var d any
 		if ok {
-			if _, iok := p.parseSlashNoDefault(); !iok {
+			if v, iok := p.parseSlashNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop027(); !iok {
+			if v, iok := p.parseLoop027(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop028(); !iok {
+			if v, iok := p.parseLoop028(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om95 := p.Mark()
-			lok96 := true
-			if lok96 {
-				if _, iok := p.parseStarEtc(); !iok {
-					lok96 = false
+			om117 := p.Mark()
+			lok118 := true
+			if lok118 {
+				if v, iok := p.parseStarEtc(); iok {
+					d = v
+				} else {
+					lok118 = false
 				}
 			}
-			if !lok96 {
-				p.Reset(om95)
+			if !lok118 {
+				p.Reset(om117)
+				var z119 any
+				d = z119
 			}
 			if p.Failed() {
 				ok = false
@@ -3822,7 +4668,12 @@ func (p *PegParser) parseParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParameters0(p.Parser, a, b, c, d)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3833,26 +4684,37 @@ func (p *PegParser) parseParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.parseSlashWithDefault(); !iok {
+			if v, iok := p.parseSlashWithDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop028(); !iok {
+			if v, iok := p.parseLoop028(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om97 := p.Mark()
-			lok98 := true
-			if lok98 {
-				if _, iok := p.parseStarEtc(); !iok {
-					lok98 = false
+			om120 := p.Mark()
+			lok121 := true
+			if lok121 {
+				if v, iok := p.parseStarEtc(); iok {
+					c = v
+				} else {
+					lok121 = false
 				}
 			}
-			if !lok98 {
-				p.Reset(om97)
+			if !lok121 {
+				p.Reset(om120)
+				var z122 any
+				c = z122
 			}
 			if p.Failed() {
 				ok = false
@@ -3860,7 +4722,12 @@ func (p *PegParser) parseParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParameters1(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3871,26 +4738,37 @@ func (p *PegParser) parseParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.parseLoop129(); !iok {
+			if v, iok := p.parseLoop129(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop028(); !iok {
+			if v, iok := p.parseLoop028(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om99 := p.Mark()
-			lok100 := true
-			if lok100 {
-				if _, iok := p.parseStarEtc(); !iok {
-					lok100 = false
+			om123 := p.Mark()
+			lok124 := true
+			if lok124 {
+				if v, iok := p.parseStarEtc(); iok {
+					c = v
+				} else {
+					lok124 = false
 				}
 			}
-			if !lok100 {
-				p.Reset(om99)
+			if !lok124 {
+				p.Reset(om123)
+				var z125 any
+				c = z125
 			}
 			if p.Failed() {
 				ok = false
@@ -3898,7 +4776,12 @@ func (p *PegParser) parseParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParameters2(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3909,21 +4792,29 @@ func (p *PegParser) parseParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b any
 		if ok {
-			if _, iok := p.parseLoop130(); !iok {
+			if v, iok := p.parseLoop130(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om101 := p.Mark()
-			lok102 := true
-			if lok102 {
-				if _, iok := p.parseStarEtc(); !iok {
-					lok102 = false
+			om126 := p.Mark()
+			lok127 := true
+			if lok127 {
+				if v, iok := p.parseStarEtc(); iok {
+					b = v
+				} else {
+					lok127 = false
 				}
 			}
-			if !lok102 {
-				p.Reset(om101)
+			if !lok127 {
+				p.Reset(om126)
+				var z128 any
+				b = z128
 			}
 			if p.Failed() {
 				ok = false
@@ -3931,7 +4822,12 @@ func (p *PegParser) parseParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParameters3(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3942,14 +4838,22 @@ func (p *PegParser) parseParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseStarEtc(); !iok {
+			if v, iok := p.parseStarEtc(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParameters4(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -3973,8 +4877,11 @@ func (p *PegParser) parseSlashNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop129(); !iok {
+			if v, iok := p.parseLoop129(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -3990,7 +4897,7 @@ func (p *PegParser) parseSlashNoDefault() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("slash_no_default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -4001,8 +4908,11 @@ func (p *PegParser) parseSlashNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop129(); !iok {
+			if v, iok := p.parseLoop129(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -4012,22 +4922,22 @@ func (p *PegParser) parseSlashNoDefault() (any, bool) {
 			}
 		}
 		if ok {
-			la103 := p.Mark()
-			lok104 := true
-			if lok104 {
+			la129 := p.Mark()
+			lok130 := true
+			if lok130 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok104 = false
+					lok130 = false
 				}
 			}
-			p.Reset(la103)
-			ok = lok104
+			p.Reset(la129)
+			ok = lok130
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("slash_no_default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -4053,29 +4963,46 @@ func (p *PegParser) parseSlashWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b []any
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop027(); !iok {
+			if v, iok := p.parseLoop027(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop130(); !iok {
+			if v, iok := p.parseLoop130(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("slash_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSlashWithDefault0(p.Parser, a, b, literal, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4086,38 +5013,52 @@ func (p *PegParser) parseSlashWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b []any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop027(); !iok {
+			if v, iok := p.parseLoop027(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop130(); !iok {
+			if v, iok := p.parseLoop130(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la105 := p.Mark()
-			lok106 := true
-			if lok106 {
+			la131 := p.Mark()
+			lok132 := true
+			if lok132 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok106 = false
+					lok132 = false
 				}
 			}
-			p.Reset(la105)
-			ok = lok106
+			p.Reset(la131)
+			ok = lok132
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("slash_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSlashWithDefault1(p.Parser, a, b, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4146,14 +5087,17 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidStarEtc any
 		if ok {
-			if _, iok := p.parseInvalidStarEtc(); !iok {
+			if v, iok := p.parseInvalidStarEtc(); iok {
+				invalidStarEtc = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_etc", mark, p.Mark())
-			return zero, true
+			return invalidStarEtc, true
 		}
 		p.Reset(mark)
 	}
@@ -4164,31 +5108,45 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop031(); !iok {
+			if v, iok := p.parseLoop031(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om107 := p.Mark()
-			lok108 := true
-			if lok108 {
-				if _, iok := p.parseKwds(); !iok {
-					lok108 = false
+			om133 := p.Mark()
+			lok134 := true
+			if lok134 {
+				if v, iok := p.parseKwds(); iok {
+					c = v
+				} else {
+					lok134 = false
 				}
 			}
-			if !lok108 {
-				p.Reset(om107)
+			if !lok134 {
+				p.Reset(om133)
+				var z135 any
+				c = z135
 			}
 			if p.Failed() {
 				ok = false
@@ -4196,7 +5154,12 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarEtc1(p.Parser, literal, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4207,31 +5170,45 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParamNoDefaultStarAnnotation(); !iok {
+			if v, iok := p.parseParamNoDefaultStarAnnotation(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop031(); !iok {
+			if v, iok := p.parseLoop031(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om109 := p.Mark()
-			lok110 := true
-			if lok110 {
-				if _, iok := p.parseKwds(); !iok {
-					lok110 = false
+			om136 := p.Mark()
+			lok137 := true
+			if lok137 {
+				if v, iok := p.parseKwds(); iok {
+					c = v
+				} else {
+					lok137 = false
 				}
 			}
-			if !lok110 {
-				p.Reset(om109)
+			if !lok137 {
+				p.Reset(om136)
+				var z138 any
+				c = z138
 			}
 			if p.Failed() {
 				ok = false
@@ -4239,7 +5216,12 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarEtc2(p.Parser, literal, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4250,31 +5232,45 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop132(); !iok {
+			if v, iok := p.parseLoop132(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om111 := p.Mark()
-			lok112 := true
-			if lok112 {
-				if _, iok := p.parseKwds(); !iok {
-					lok112 = false
+			om139 := p.Mark()
+			lok140 := true
+			if lok140 {
+				if v, iok := p.parseKwds(); iok {
+					c = v
+				} else {
+					lok140 = false
 				}
 			}
-			if !lok112 {
-				p.Reset(om111)
+			if !lok140 {
+				p.Reset(om139)
+				var z141 any
+				c = z141
 			}
 			if p.Failed() {
 				ok = false
@@ -4282,7 +5278,12 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarEtc3(p.Parser, literal, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4293,14 +5294,22 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseKwds(); !iok {
+			if v, iok := p.parseKwds(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarEtc4(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4324,14 +5333,17 @@ func (p *PegParser) parseKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidKwds any
 		if ok {
-			if _, iok := p.parseInvalidKwds(); !iok {
+			if v, iok := p.parseInvalidKwds(); iok {
+				invalidKwds = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwds", mark, p.Mark())
-			return zero, true
+			return invalidKwds, true
 		}
 		p.Reset(mark)
 	}
@@ -4342,19 +5354,22 @@ func (p *PegParser) parseKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("**"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwds", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -4378,26 +5393,37 @@ func (p *PegParser) parseParamNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om113 := p.Mark()
-			lok114 := true
-			if lok114 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok114 = false
+			om142 := p.Mark()
+			lok143 := true
+			if lok143 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok143 = false
 				}
 			}
-			if !lok114 {
-				p.Reset(om113)
+			if !lok143 {
+				p.Reset(om142)
+				var z144 pegenrt.Token
+				tc = z144
 			}
 			if p.Failed() {
 				ok = false
@@ -4405,7 +5431,12 @@ func (p *PegParser) parseParamNoDefault() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("param_no_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamNoDefault0(p.Parser, a, literal, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4416,43 +5447,56 @@ func (p *PegParser) parseParamNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om115 := p.Mark()
-			lok116 := true
-			if lok116 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok116 = false
+			om145 := p.Mark()
+			lok146 := true
+			if lok146 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok146 = false
 				}
 			}
-			if !lok116 {
-				p.Reset(om115)
+			if !lok146 {
+				p.Reset(om145)
+				var z147 pegenrt.Token
+				tc = z147
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la117 := p.Mark()
-			lok118 := true
-			if lok118 {
+			la148 := p.Mark()
+			lok149 := true
+			if lok149 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok118 = false
+					lok149 = false
 				}
 			}
-			p.Reset(la117)
-			ok = lok118
+			p.Reset(la148)
+			ok = lok149
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("param_no_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamNoDefault1(p.Parser, a, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4478,26 +5522,37 @@ func (p *PegParser) parseParamNoDefaultStarAnnotation() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParamStarAnnotation(); !iok {
+			if v, iok := p.parseParamStarAnnotation(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om119 := p.Mark()
-			lok120 := true
-			if lok120 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok120 = false
+			om150 := p.Mark()
+			lok151 := true
+			if lok151 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok151 = false
 				}
 			}
-			if !lok120 {
-				p.Reset(om119)
+			if !lok151 {
+				p.Reset(om150)
+				var z152 pegenrt.Token
+				tc = z152
 			}
 			if p.Failed() {
 				ok = false
@@ -4505,7 +5560,12 @@ func (p *PegParser) parseParamNoDefaultStarAnnotation() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("param_no_default_star_annotation", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamNoDefaultStarAnnotation0(p.Parser, a, literal, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4516,43 +5576,56 @@ func (p *PegParser) parseParamNoDefaultStarAnnotation() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParamStarAnnotation(); !iok {
+			if v, iok := p.parseParamStarAnnotation(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om121 := p.Mark()
-			lok122 := true
-			if lok122 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok122 = false
+			om153 := p.Mark()
+			lok154 := true
+			if lok154 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok154 = false
 				}
 			}
-			if !lok122 {
-				p.Reset(om121)
+			if !lok154 {
+				p.Reset(om153)
+				var z155 pegenrt.Token
+				tc = z155
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la123 := p.Mark()
-			lok124 := true
-			if lok124 {
+			la156 := p.Mark()
+			lok157 := true
+			if lok157 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok124 = false
+					lok157 = false
 				}
 			}
-			p.Reset(la123)
-			ok = lok124
+			p.Reset(la156)
+			ok = lok157
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("param_no_default_star_annotation", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamNoDefaultStarAnnotation1(p.Parser, a, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4576,31 +5649,45 @@ func (p *PegParser) parseParamWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
+		var literal pegenrt.Token
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDefault(); !iok {
+			if v, iok := p.parseDefault(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om125 := p.Mark()
-			lok126 := true
-			if lok126 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok126 = false
+			om158 := p.Mark()
+			lok159 := true
+			if lok159 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok159 = false
 				}
 			}
-			if !lok126 {
-				p.Reset(om125)
+			if !lok159 {
+				p.Reset(om158)
+				var z160 pegenrt.Token
+				tc = z160
 			}
 			if p.Failed() {
 				ok = false
@@ -4608,7 +5695,12 @@ func (p *PegParser) parseParamWithDefault() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("param_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamWithDefault0(p.Parser, a, c, literal, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4619,48 +5711,64 @@ func (p *PegParser) parseParamWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDefault(); !iok {
+			if v, iok := p.parseDefault(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om127 := p.Mark()
-			lok128 := true
-			if lok128 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok128 = false
+			om161 := p.Mark()
+			lok162 := true
+			if lok162 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok162 = false
 				}
 			}
-			if !lok128 {
-				p.Reset(om127)
+			if !lok162 {
+				p.Reset(om161)
+				var z163 pegenrt.Token
+				tc = z163
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la129 := p.Mark()
-			lok130 := true
-			if lok130 {
+			la164 := p.Mark()
+			lok165 := true
+			if lok165 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok130 = false
+					lok165 = false
 				}
 			}
-			p.Reset(la129)
-			ok = lok130
+			p.Reset(la164)
+			ok = lok165
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("param_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamWithDefault1(p.Parser, a, c, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4686,41 +5794,57 @@ func (p *PegParser) parseParamMaybeDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
+		var literal pegenrt.Token
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om131 := p.Mark()
-			lok132 := true
-			if lok132 {
-				if _, iok := p.parseDefault(); !iok {
-					lok132 = false
+			om166 := p.Mark()
+			lok167 := true
+			if lok167 {
+				if v, iok := p.parseDefault(); iok {
+					c = v
+				} else {
+					lok167 = false
 				}
 			}
-			if !lok132 {
-				p.Reset(om131)
+			if !lok167 {
+				p.Reset(om166)
+				var z168 any
+				c = z168
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om133 := p.Mark()
-			lok134 := true
-			if lok134 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok134 = false
+			om169 := p.Mark()
+			lok170 := true
+			if lok170 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok170 = false
 				}
 			}
-			if !lok134 {
-				p.Reset(om133)
+			if !lok170 {
+				p.Reset(om169)
+				var z171 pegenrt.Token
+				tc = z171
 			}
 			if p.Failed() {
 				ok = false
@@ -4728,7 +5852,12 @@ func (p *PegParser) parseParamMaybeDefault() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("param_maybe_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamMaybeDefault0(p.Parser, a, c, literal, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4739,58 +5868,76 @@ func (p *PegParser) parseParamMaybeDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
+		var tc pegenrt.Token
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om135 := p.Mark()
-			lok136 := true
-			if lok136 {
-				if _, iok := p.parseDefault(); !iok {
-					lok136 = false
+			om172 := p.Mark()
+			lok173 := true
+			if lok173 {
+				if v, iok := p.parseDefault(); iok {
+					c = v
+				} else {
+					lok173 = false
 				}
 			}
-			if !lok136 {
-				p.Reset(om135)
+			if !lok173 {
+				p.Reset(om172)
+				var z174 any
+				c = z174
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om137 := p.Mark()
-			lok138 := true
-			if lok138 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok138 = false
+			om175 := p.Mark()
+			lok176 := true
+			if lok176 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok176 = false
 				}
 			}
-			if !lok138 {
-				p.Reset(om137)
+			if !lok176 {
+				p.Reset(om175)
+				var z177 pegenrt.Token
+				tc = z177
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la139 := p.Mark()
-			lok140 := true
-			if lok140 {
+			la178 := p.Mark()
+			lok179 := true
+			if lok179 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok140 = false
+					lok179 = false
 				}
 			}
-			p.Reset(la139)
-			ok = lok140
+			p.Reset(la178)
+			ok = lok179
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("param_maybe_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamMaybeDefault1(p.Parser, a, c, tc)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4814,21 +5961,29 @@ func (p *PegParser) parseParam() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om141 := p.Mark()
-			lok142 := true
-			if lok142 {
-				if _, iok := p.parseAnnotation(); !iok {
-					lok142 = false
+			om180 := p.Mark()
+			lok181 := true
+			if lok181 {
+				if v, iok := p.parseAnnotation(); iok {
+					b = v
+				} else {
+					lok181 = false
 				}
 			}
-			if !lok142 {
-				p.Reset(om141)
+			if !lok181 {
+				p.Reset(om180)
+				var z182 any
+				b = z182
 			}
 			if p.Failed() {
 				ok = false
@@ -4836,7 +5991,12 @@ func (p *PegParser) parseParam() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("param", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParam0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4860,19 +6020,30 @@ func (p *PegParser) parseParamStarAnnotation() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarAnnotation(); !iok {
+			if v, iok := p.parseStarAnnotation(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("param_star_annotation", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionParamStarAnnotation0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -4896,19 +6067,22 @@ func (p *PegParser) parseAnnotation() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral(":"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("annotation", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -4932,19 +6106,22 @@ func (p *PegParser) parseStarAnnotation() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral(":"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpression(); !iok {
+			if v, iok := p.parseStarExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_annotation", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -4968,19 +6145,22 @@ func (p *PegParser) parseDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("="); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -4991,14 +6171,17 @@ func (p *PegParser) parseDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidDefault any
 		if ok {
-			if _, iok := p.parseInvalidDefault(); !iok {
+			if v, iok := p.parseInvalidDefault(); iok {
+				invalidDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("default", mark, p.Mark())
-			return zero, true
+			return invalidDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -5025,14 +6208,17 @@ func (p *PegParser) parseIfStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidIfStmt any
 		if ok {
-			if _, iok := p.parseInvalidIfStmt(); !iok {
+			if v, iok := p.parseInvalidIfStmt(); iok {
+				invalidIfStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("if_stmt", mark, p.Mark())
-			return zero, true
+			return invalidIfStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -5043,34 +6229,54 @@ func (p *PegParser) parseIfStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseElifStmt(); !iok {
+			if v, iok := p.parseElifStmt(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("if_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionIfStmt1(p.Parser, literal, a, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5081,36 +6287,53 @@ func (p *PegParser) parseIfStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om143 := p.Mark()
-			lok144 := true
-			if lok144 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok144 = false
+			om183 := p.Mark()
+			lok184 := true
+			if lok184 {
+				if v, iok := p.parseElseBlock(); iok {
+					c = v
+				} else {
+					lok184 = false
 				}
 			}
-			if !lok144 {
-				p.Reset(om143)
+			if !lok184 {
+				p.Reset(om183)
+				var z185 any
+				c = z185
 			}
 			if p.Failed() {
 				ok = false
@@ -5118,7 +6341,12 @@ func (p *PegParser) parseIfStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("if_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionIfStmt2(p.Parser, literal, a, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5145,14 +6373,17 @@ func (p *PegParser) parseElifStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidElifStmt any
 		if ok {
-			if _, iok := p.parseInvalidElifStmt(); !iok {
+			if v, iok := p.parseInvalidElifStmt(); iok {
+				invalidElifStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("elif_stmt", mark, p.Mark())
-			return zero, true
+			return invalidElifStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -5163,34 +6394,54 @@ func (p *PegParser) parseElifStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("elif"); !iok {
+			if v, iok := p.ExpectKeyword("elif"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseElifStmt(); !iok {
+			if v, iok := p.parseElifStmt(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("elif_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionElifStmt1(p.Parser, literal, a, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5201,36 +6452,53 @@ func (p *PegParser) parseElifStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("elif"); !iok {
+			if v, iok := p.ExpectKeyword("elif"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om145 := p.Mark()
-			lok146 := true
-			if lok146 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok146 = false
+			om186 := p.Mark()
+			lok187 := true
+			if lok187 {
+				if v, iok := p.parseElseBlock(); iok {
+					c = v
+				} else {
+					lok187 = false
 				}
 			}
-			if !lok146 {
-				p.Reset(om145)
+			if !lok187 {
+				p.Reset(om186)
+				var z188 any
+				c = z188
 			}
 			if p.Failed() {
 				ok = false
@@ -5238,7 +6506,12 @@ func (p *PegParser) parseElifStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("elif_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionElifStmt2(p.Parser, literal, a, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5262,14 +6535,17 @@ func (p *PegParser) parseElseBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidElseStmt any
 		if ok {
-			if _, iok := p.parseInvalidElseStmt(); !iok {
+			if v, iok := p.parseInvalidElseStmt(); iok {
+				invalidElseStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("else_block", mark, p.Mark())
-			return zero, true
+			return invalidElseStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -5280,31 +6556,34 @@ func (p *PegParser) parseElseBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var b any
 		if ok {
 			if _, iok := p.ExpectKeyword("else"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			lok147 := true
-			if lok147 {
+			lok189 := true
+			if lok189 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok147 = false
+					lok189 = false
 				}
 			}
-			if !lok147 {
+			if !lok189 {
 				p.ForcedError("':'")
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("else_block", mark, p.Mark())
-			return zero, true
+			return b, true
 		}
 		p.Reset(mark)
 	}
@@ -5328,14 +6607,17 @@ func (p *PegParser) parseWhileStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidWhileStmt any
 		if ok {
-			if _, iok := p.parseInvalidWhileStmt(); !iok {
+			if v, iok := p.parseInvalidWhileStmt(); iok {
+				invalidWhileStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("while_stmt", mark, p.Mark())
-			return zero, true
+			return invalidWhileStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -5346,36 +6628,53 @@ func (p *PegParser) parseWhileStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("while"); !iok {
+			if v, iok := p.ExpectKeyword("while"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om148 := p.Mark()
-			lok149 := true
-			if lok149 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok149 = false
+			om190 := p.Mark()
+			lok191 := true
+			if lok191 {
+				if v, iok := p.parseElseBlock(); iok {
+					c = v
+				} else {
+					lok191 = false
 				}
 			}
-			if !lok149 {
-				p.Reset(om148)
+			if !lok191 {
+				p.Reset(om190)
+				var z192 any
+				c = z192
 			}
 			if p.Failed() {
 				ok = false
@@ -5383,7 +6682,12 @@ func (p *PegParser) parseWhileStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("while_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWhileStmt1(p.Parser, literal, a, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5413,14 +6717,17 @@ func (p *PegParser) parseForStmt() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var invalidForStmt any
 		if ok {
-			if _, iok := p.parseInvalidForStmt(); !iok {
+			if v, iok := p.parseInvalidForStmt(); iok {
+				invalidForStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_stmt", mark, p.Mark())
-			return zero, true
+			return invalidForStmt, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -5435,18 +6742,32 @@ func (p *PegParser) parseForStmt() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var literal pegenrt.Token
+		var t any
+		var literal1 pegenrt.Token
+		var ex any
+		var literal2 pegenrt.Token
+		var tc pegenrt.Token
+		var b any
+		var el any
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
@@ -5454,45 +6775,59 @@ func (p *PegParser) parseForStmt() (any, bool) {
 			cut.Trigger()
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				ex = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om150 := p.Mark()
-			lok151 := true
-			if lok151 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok151 = false
+			om193 := p.Mark()
+			lok194 := true
+			if lok194 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok194 = false
 				}
 			}
-			if !lok151 {
-				p.Reset(om150)
+			if !lok194 {
+				p.Reset(om193)
+				var z195 pegenrt.Token
+				tc = z195
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om152 := p.Mark()
-			lok153 := true
-			if lok153 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok153 = false
+			om196 := p.Mark()
+			lok197 := true
+			if lok197 {
+				if v, iok := p.parseElseBlock(); iok {
+					el = v
+				} else {
+					lok197 = false
 				}
 			}
-			if !lok153 {
-				p.Reset(om152)
+			if !lok197 {
+				p.Reset(om196)
+				var z198 any
+				el = z198
 			}
 			if p.Failed() {
 				ok = false
@@ -5500,7 +6835,12 @@ func (p *PegParser) parseForStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("for_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionForStmt1(p.Parser, literal, t, literal1, ex, literal2, tc, b, el)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -5515,23 +6855,40 @@ func (p *PegParser) parseForStmt() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var t any
+		var literal2 pegenrt.Token
+		var ex any
+		var literal3 pegenrt.Token
+		var tc pegenrt.Token
+		var b any
+		var el any
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
@@ -5539,45 +6896,59 @@ func (p *PegParser) parseForStmt() (any, bool) {
 			cut.Trigger()
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				ex = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om154 := p.Mark()
-			lok155 := true
-			if lok155 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok155 = false
+			om199 := p.Mark()
+			lok200 := true
+			if lok200 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok200 = false
 				}
 			}
-			if !lok155 {
-				p.Reset(om154)
+			if !lok200 {
+				p.Reset(om199)
+				var z201 pegenrt.Token
+				tc = z201
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om156 := p.Mark()
-			lok157 := true
-			if lok157 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok157 = false
+			om202 := p.Mark()
+			lok203 := true
+			if lok203 {
+				if v, iok := p.parseElseBlock(); iok {
+					el = v
+				} else {
+					lok203 = false
 				}
 			}
-			if !lok157 {
-				p.Reset(om156)
+			if !lok203 {
+				p.Reset(om202)
+				var z204 any
+				el = z204
 			}
 			if p.Failed() {
 				ok = false
@@ -5585,7 +6956,12 @@ func (p *PegParser) parseForStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("for_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionForStmt2(p.Parser, literal, literal1, t, literal2, ex, literal3, tc, b, el)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -5600,14 +6976,17 @@ func (p *PegParser) parseForStmt() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var invalidForTarget any
 		if ok {
-			if _, iok := p.parseInvalidForTarget(); !iok {
+			if v, iok := p.parseInvalidForTarget(); iok {
+				invalidForTarget = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_stmt", mark, p.Mark())
-			return zero, true
+			return invalidForTarget, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -5640,14 +7019,17 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidWithStmtIndent any
 		if ok {
-			if _, iok := p.parseInvalidWithStmtIndent(); !iok {
+			if v, iok := p.parseInvalidWithStmtIndent(); iok {
+				invalidWithStmtIndent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_stmt", mark, p.Mark())
-			return zero, true
+			return invalidWithStmtIndent, true
 		}
 		p.Reset(mark)
 	}
@@ -5658,69 +7040,102 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
+		var opt pegenrt.Token
+		var literal2 pegenrt.Token
+		var literal3 pegenrt.Token
+		var tc pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather34(); !iok {
+			if v, iok := p.parseGather34(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om158 := p.Mark()
-			lok159 := true
-			if lok159 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok159 = false
+			om205 := p.Mark()
+			lok206 := true
+			if lok206 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok206 = false
 				}
 			}
-			if !lok159 {
-				p.Reset(om158)
+			if !lok206 {
+				p.Reset(om205)
+				var z207 pegenrt.Token
+				opt = z207
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om160 := p.Mark()
-			lok161 := true
-			if lok161 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok161 = false
+			om208 := p.Mark()
+			lok209 := true
+			if lok209 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok209 = false
 				}
 			}
-			if !lok161 {
-				p.Reset(om160)
+			if !lok209 {
+				p.Reset(om208)
+				var z210 pegenrt.Token
+				tc = z210
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWithStmt1(p.Parser, literal, literal1, a, opt, literal2, literal3, tc, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5731,44 +7146,66 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var tc pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather34(); !iok {
+			if v, iok := p.parseGather34(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om162 := p.Mark()
-			lok163 := true
-			if lok163 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok163 = false
+			om211 := p.Mark()
+			lok212 := true
+			if lok212 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok212 = false
 				}
 			}
-			if !lok163 {
-				p.Reset(om162)
+			if !lok212 {
+				p.Reset(om211)
+				var z213 pegenrt.Token
+				tc = z213
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWithStmt2(p.Parser, literal, a, literal1, tc, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5779,59 +7216,90 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var literal2 pegenrt.Token
+		var a any
+		var opt pegenrt.Token
+		var literal3 pegenrt.Token
+		var literal4 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather34(); !iok {
+			if v, iok := p.parseGather34(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om164 := p.Mark()
-			lok165 := true
-			if lok165 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok165 = false
+			om214 := p.Mark()
+			lok215 := true
+			if lok215 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok215 = false
 				}
 			}
-			if !lok165 {
-				p.Reset(om164)
+			if !lok215 {
+				p.Reset(om214)
+				var z216 pegenrt.Token
+				opt = z216
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal4 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWithStmt3(p.Parser, literal, literal1, literal2, a, opt, literal3, literal4, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5842,49 +7310,74 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
+		var literal2 pegenrt.Token
+		var tc pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather34(); !iok {
+			if v, iok := p.parseGather34(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om166 := p.Mark()
-			lok167 := true
-			if lok167 {
-				if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
-					lok167 = false
+			om217 := p.Mark()
+			lok218 := true
+			if lok218 {
+				if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+					tc = v
+				} else {
+					lok218 = false
 				}
 			}
-			if !lok167 {
-				p.Reset(om166)
+			if !lok218 {
+				p.Reset(om217)
+				var z219 pegenrt.Token
+				tc = z219
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWithStmt4(p.Parser, literal, literal1, a, literal2, tc, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5895,14 +7388,17 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidWithStmt any
 		if ok {
-			if _, iok := p.parseInvalidWithStmt(); !iok {
+			if v, iok := p.parseInvalidWithStmt(); iok {
+				invalidWithStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_stmt", mark, p.Mark())
-			return zero, true
+			return invalidWithStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -5929,38 +7425,52 @@ func (p *PegParser) parseWithItem() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var e any
+		var literal pegenrt.Token
+		var t any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la168 := p.Mark()
-			lok169 := true
-			if lok169 {
+			la220 := p.Mark()
+			lok221 := true
+			if lok221 {
 				if _, iok := p.parseTmp35(); !iok {
-					lok169 = false
+					lok221 = false
 				}
 			}
-			p.Reset(la168)
-			ok = lok169
+			p.Reset(la220)
+			ok = lok221
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_item", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWithItem0(p.Parser, e, literal, t)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -5971,14 +7481,17 @@ func (p *PegParser) parseWithItem() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidWithItem any
 		if ok {
-			if _, iok := p.parseInvalidWithItem(); !iok {
+			if v, iok := p.parseInvalidWithItem(); iok {
+				invalidWithItem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_item", mark, p.Mark())
-			return zero, true
+			return invalidWithItem, true
 		}
 		p.Reset(mark)
 	}
@@ -5989,14 +7502,22 @@ func (p *PegParser) parseWithItem() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var e any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("with_item", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWithItem2(p.Parser, e)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6024,14 +7545,17 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidTryStmt any
 		if ok {
-			if _, iok := p.parseInvalidTryStmt(); !iok {
+			if v, iok := p.parseInvalidTryStmt(); iok {
+				invalidTryStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("try_stmt", mark, p.Mark())
-			return zero, true
+			return invalidTryStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -6042,36 +7566,53 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var forced pegenrt.Token
+		var b any
+		var f any
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			lok170 := true
-			if lok170 {
-				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok170 = false
+			lok222 := true
+			if lok222 {
+				if v, iok := p.ExpectLiteral(":"); iok {
+					forced = v
+				} else {
+					lok222 = false
 				}
 			}
-			if !lok170 {
+			if !lok222 {
 				p.ForcedError("':'")
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFinallyBlock(); !iok {
+			if v, iok := p.parseFinallyBlock(); iok {
+				f = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTryStmt1(p.Parser, literal, forced, b, f)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6082,58 +7623,80 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var forced pegenrt.Token
+		var b any
+		var ex any
+		var el any
+		var f any
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			lok171 := true
-			if lok171 {
-				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok171 = false
+			lok223 := true
+			if lok223 {
+				if v, iok := p.ExpectLiteral(":"); iok {
+					forced = v
+				} else {
+					lok223 = false
 				}
 			}
-			if !lok171 {
+			if !lok223 {
 				p.ForcedError("':'")
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop136(); !iok {
+			if v, iok := p.parseLoop136(); iok {
+				ex = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om172 := p.Mark()
-			lok173 := true
-			if lok173 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok173 = false
+			om224 := p.Mark()
+			lok225 := true
+			if lok225 {
+				if v, iok := p.parseElseBlock(); iok {
+					el = v
+				} else {
+					lok225 = false
 				}
 			}
-			if !lok173 {
-				p.Reset(om172)
+			if !lok225 {
+				p.Reset(om224)
+				var z226 any
+				el = z226
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om174 := p.Mark()
-			lok175 := true
-			if lok175 {
-				if _, iok := p.parseFinallyBlock(); !iok {
-					lok175 = false
+			om227 := p.Mark()
+			lok228 := true
+			if lok228 {
+				if v, iok := p.parseFinallyBlock(); iok {
+					f = v
+				} else {
+					lok228 = false
 				}
 			}
-			if !lok175 {
-				p.Reset(om174)
+			if !lok228 {
+				p.Reset(om227)
+				var z229 any
+				f = z229
 			}
 			if p.Failed() {
 				ok = false
@@ -6141,7 +7704,12 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTryStmt2(p.Parser, literal, forced, b, ex, el, f)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6152,58 +7720,80 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var forced pegenrt.Token
+		var b any
+		var ex any
+		var el any
+		var f any
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			lok176 := true
-			if lok176 {
-				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok176 = false
+			lok230 := true
+			if lok230 {
+				if v, iok := p.ExpectLiteral(":"); iok {
+					forced = v
+				} else {
+					lok230 = false
 				}
 			}
-			if !lok176 {
+			if !lok230 {
 				p.ForcedError("':'")
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop137(); !iok {
+			if v, iok := p.parseLoop137(); iok {
+				ex = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om177 := p.Mark()
-			lok178 := true
-			if lok178 {
-				if _, iok := p.parseElseBlock(); !iok {
-					lok178 = false
+			om231 := p.Mark()
+			lok232 := true
+			if lok232 {
+				if v, iok := p.parseElseBlock(); iok {
+					el = v
+				} else {
+					lok232 = false
 				}
 			}
-			if !lok178 {
-				p.Reset(om177)
+			if !lok232 {
+				p.Reset(om231)
+				var z233 any
+				el = z233
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om179 := p.Mark()
-			lok180 := true
-			if lok180 {
-				if _, iok := p.parseFinallyBlock(); !iok {
-					lok180 = false
+			om234 := p.Mark()
+			lok235 := true
+			if lok235 {
+				if v, iok := p.parseFinallyBlock(); iok {
+					f = v
+				} else {
+					lok235 = false
 				}
 			}
-			if !lok180 {
-				p.Reset(om179)
+			if !lok235 {
+				p.Reset(om234)
+				var z236 any
+				f = z236
 			}
 			if p.Failed() {
 				ok = false
@@ -6211,7 +7801,12 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTryStmt3(p.Parser, literal, forced, b, ex, el, f)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6241,14 +7836,17 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidExceptStmtIndent any
 		if ok {
-			if _, iok := p.parseInvalidExceptStmtIndent(); !iok {
+			if v, iok := p.parseInvalidExceptStmtIndent(); iok {
+				invalidExceptStmtIndent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_block", mark, p.Mark())
-			return zero, true
+			return invalidExceptStmtIndent, true
 		}
 		p.Reset(mark)
 	}
@@ -6259,29 +7857,46 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var e any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptBlock1(p.Parser, literal, e, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6292,39 +7907,62 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var e any
+		var literal1 pegenrt.Token
+		var t pegenrt.Token
+		var literal2 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptBlock2(p.Parser, literal, e, literal1, t, literal2, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6335,29 +7973,46 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var e any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpressions(); !iok {
+			if v, iok := p.parseExpressions(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptBlock3(p.Parser, literal, e, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6368,24 +8023,38 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptBlock4(p.Parser, literal, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6396,14 +8065,17 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidExceptStmt any
 		if ok {
-			if _, iok := p.parseInvalidExceptStmt(); !iok {
+			if v, iok := p.parseInvalidExceptStmt(); iok {
+				invalidExceptStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_block", mark, p.Mark())
-			return zero, true
+			return invalidExceptStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -6432,14 +8104,17 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidExceptStarStmtIndent any
 		if ok {
-			if _, iok := p.parseInvalidExceptStarStmtIndent(); !iok {
+			if v, iok := p.parseInvalidExceptStarStmtIndent(); iok {
+				invalidExceptStarStmtIndent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_star_block", mark, p.Mark())
-			return zero, true
+			return invalidExceptStarStmtIndent, true
 		}
 		p.Reset(mark)
 	}
@@ -6450,34 +8125,54 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var e any
+		var literal2 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_star_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptStarBlock1(p.Parser, literal, literal1, e, literal2, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6488,44 +8183,70 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var e any
+		var literal2 pegenrt.Token
+		var t pegenrt.Token
+		var literal3 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_star_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptStarBlock2(p.Parser, literal, literal1, e, literal2, t, literal3, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6536,34 +8257,54 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var e any
+		var literal2 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpressions(); !iok {
+			if v, iok := p.parseExpressions(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_star_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExceptStarBlock3(p.Parser, literal, literal1, e, literal2, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6574,14 +8315,17 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidExceptStarStmt any
 		if ok {
-			if _, iok := p.parseInvalidExceptStarStmt(); !iok {
+			if v, iok := p.parseInvalidExceptStarStmt(); iok {
+				invalidExceptStarStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("except_star_block", mark, p.Mark())
-			return zero, true
+			return invalidExceptStarStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -6605,14 +8349,17 @@ func (p *PegParser) parseFinallyBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidFinallyStmt any
 		if ok {
-			if _, iok := p.parseInvalidFinallyStmt(); !iok {
+			if v, iok := p.parseInvalidFinallyStmt(); iok {
+				invalidFinallyStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("finally_block", mark, p.Mark())
-			return zero, true
+			return invalidFinallyStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -6623,31 +8370,34 @@ func (p *PegParser) parseFinallyBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectKeyword("finally"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			lok181 := true
-			if lok181 {
+			lok237 := true
+			if lok237 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok181 = false
+					lok237 = false
 				}
 			}
-			if !lok181 {
+			if !lok237 {
 				p.ForcedError("':'")
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("finally_block", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -6673,44 +8423,70 @@ func (p *PegParser) parseMatchStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var subject any
+		var literal1 pegenrt.Token
+		var newline pegenrt.Token
+		var indent pegenrt.Token
+		var cases any
+		var dedent pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("match"); !iok {
+			if v, iok := p.ExpectSoftKeyword("match"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSubjectExpr(); !iok {
+			if v, iok := p.parseSubjectExpr(); iok {
+				subject = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("INDENT"); !iok {
+			if v, iok := p.ExpectKind("INDENT"); iok {
+				indent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop138(); !iok {
+			if v, iok := p.parseLoop138(); iok {
+				cases = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("DEDENT"); !iok {
+			if v, iok := p.ExpectKind("DEDENT"); iok {
+				dedent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("match_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionMatchStmt0(p.Parser, literal, subject, literal1, newline, indent, cases, dedent)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6721,14 +8497,17 @@ func (p *PegParser) parseMatchStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidMatchStmt any
 		if ok {
-			if _, iok := p.parseInvalidMatchStmt(); !iok {
+			if v, iok := p.parseInvalidMatchStmt(); iok {
+				invalidMatchStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("match_stmt", mark, p.Mark())
-			return zero, true
+			return invalidMatchStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -6752,26 +8531,37 @@ func (p *PegParser) parseSubjectExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var value any
+		var literal pegenrt.Token
+		var values any
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				value = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om182 := p.Mark()
-			lok183 := true
-			if lok183 {
-				if _, iok := p.parseStarNamedExpressions(); !iok {
-					lok183 = false
+			om238 := p.Mark()
+			lok239 := true
+			if lok239 {
+				if v, iok := p.parseStarNamedExpressions(); iok {
+					values = v
+				} else {
+					lok239 = false
 				}
 			}
-			if !lok183 {
-				p.Reset(om182)
+			if !lok239 {
+				p.Reset(om238)
+				var z240 any
+				values = z240
 			}
 			if p.Failed() {
 				ok = false
@@ -6779,7 +8569,12 @@ func (p *PegParser) parseSubjectExpr() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("subject_expr", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSubjectExpr0(p.Parser, value, literal, values)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6790,14 +8585,17 @@ func (p *PegParser) parseSubjectExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var namedExpression any
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("subject_expr", mark, p.Mark())
-			return zero, true
+			return namedExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -6821,14 +8619,17 @@ func (p *PegParser) parseCaseBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidCaseBlock any
 		if ok {
-			if _, iok := p.parseInvalidCaseBlock(); !iok {
+			if v, iok := p.parseInvalidCaseBlock(); iok {
+				invalidCaseBlock = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("case_block", mark, p.Mark())
-			return zero, true
+			return invalidCaseBlock, true
 		}
 		p.Reset(mark)
 	}
@@ -6839,44 +8640,66 @@ func (p *PegParser) parseCaseBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var pattern any
+		var guard any
+		var literal1 pegenrt.Token
+		var body any
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("case"); !iok {
+			if v, iok := p.ExpectSoftKeyword("case"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatterns(); !iok {
+			if v, iok := p.parsePatterns(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om184 := p.Mark()
-			lok185 := true
-			if lok185 {
-				if _, iok := p.parseGuard(); !iok {
-					lok185 = false
+			om241 := p.Mark()
+			lok242 := true
+			if lok242 {
+				if v, iok := p.parseGuard(); iok {
+					guard = v
+				} else {
+					lok242 = false
 				}
 			}
-			if !lok185 {
-				p.Reset(om184)
+			if !lok242 {
+				p.Reset(om241)
+				var z243 any
+				guard = z243
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				body = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("case_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionCaseBlock1(p.Parser, literal, pattern, guard, literal1, body)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6900,19 +8723,22 @@ func (p *PegParser) parseGuard() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var guard any
 		if ok {
 			if _, iok := p.ExpectKeyword("if"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				guard = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("guard", mark, p.Mark())
-			return zero, true
+			return guard, true
 		}
 		p.Reset(mark)
 	}
@@ -6936,14 +8762,22 @@ func (p *PegParser) parsePatterns() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var patterns any
 		if ok {
-			if _, iok := p.parseOpenSequencePattern(); !iok {
+			if v, iok := p.parseOpenSequencePattern(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("patterns", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPatterns0(p.Parser, patterns)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -6954,14 +8788,17 @@ func (p *PegParser) parsePatterns() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var pattern any
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("patterns", mark, p.Mark())
-			return zero, true
+			return pattern, true
 		}
 		p.Reset(mark)
 	}
@@ -6985,14 +8822,17 @@ func (p *PegParser) parsePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var asPattern any
 		if ok {
-			if _, iok := p.parseAsPattern(); !iok {
+			if v, iok := p.parseAsPattern(); iok {
+				asPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("pattern", mark, p.Mark())
-			return zero, true
+			return asPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7003,14 +8843,17 @@ func (p *PegParser) parsePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var orPattern any
 		if ok {
-			if _, iok := p.parseOrPattern(); !iok {
+			if v, iok := p.parseOrPattern(); iok {
+				orPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("pattern", mark, p.Mark())
-			return zero, true
+			return orPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7034,24 +8877,38 @@ func (p *PegParser) parseAsPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var pattern any
+		var literal pegenrt.Token
+		var target any
 		if ok {
-			if _, iok := p.parseOrPattern(); !iok {
+			if v, iok := p.parseOrPattern(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatternCaptureTarget(); !iok {
+			if v, iok := p.parsePatternCaptureTarget(); iok {
+				target = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("as_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAsPattern0(p.Parser, pattern, literal, target)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7062,14 +8919,17 @@ func (p *PegParser) parseAsPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidAsPattern any
 		if ok {
-			if _, iok := p.parseInvalidAsPattern(); !iok {
+			if v, iok := p.parseInvalidAsPattern(); iok {
+				invalidAsPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("as_pattern", mark, p.Mark())
-			return zero, true
+			return invalidAsPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7093,14 +8953,22 @@ func (p *PegParser) parseOrPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var patterns any
 		if ok {
-			if _, iok := p.parseGather40(); !iok {
+			if v, iok := p.parseGather40(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("or_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionOrPattern0(p.Parser, patterns)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7159,13 +9027,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literalPattern any
 		if ok {
-			if _, iok := p.parseLiteralPattern(); !iok {
+			if v, iok := p.parseLiteralPattern(); iok {
+				literalPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return literalPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7176,13 +9047,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var capturePattern any
 		if ok {
-			if _, iok := p.parseCapturePattern(); !iok {
+			if v, iok := p.parseCapturePattern(); iok {
+				capturePattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return capturePattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7193,13 +9067,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var wildcardPattern any
 		if ok {
-			if _, iok := p.parseWildcardPattern(); !iok {
+			if v, iok := p.parseWildcardPattern(); iok {
+				wildcardPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return wildcardPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7210,13 +9087,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var valuePattern any
 		if ok {
-			if _, iok := p.parseValuePattern(); !iok {
+			if v, iok := p.parseValuePattern(); iok {
+				valuePattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return valuePattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7227,13 +9107,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var groupPattern any
 		if ok {
-			if _, iok := p.parseGroupPattern(); !iok {
+			if v, iok := p.parseGroupPattern(); iok {
+				groupPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return groupPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7244,13 +9127,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var sequencePattern any
 		if ok {
-			if _, iok := p.parseSequencePattern(); !iok {
+			if v, iok := p.parseSequencePattern(); iok {
+				sequencePattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return sequencePattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7261,13 +9147,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var mappingPattern any
 		if ok {
-			if _, iok := p.parseMappingPattern(); !iok {
+			if v, iok := p.parseMappingPattern(); iok {
+				mappingPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return mappingPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7278,13 +9167,16 @@ func (p *PegParser) parseClosedPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var classPattern any
 		if ok {
-			if _, iok := p.parseClassPattern(); !iok {
+			if v, iok := p.parseClassPattern(); iok {
+				classPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return classPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -7314,28 +9206,36 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var value any
 		if ok {
-			if _, iok := p.parseSignedNumber(); !iok {
+			if v, iok := p.parseSignedNumber(); iok {
+				value = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la186 := p.Mark()
-			lok187 := true
-			if lok187 {
+			la244 := p.Mark()
+			lok245 := true
+			if lok245 {
 				if _, iok := p.parseTmp41(); !iok {
-					lok187 = false
+					lok245 = false
 				}
 			}
-			p.Reset(la186)
-			ok = !lok187
+			p.Reset(la244)
+			ok = !lok245
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralPattern0(p.Parser, value)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7346,14 +9246,22 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var value any
 		if ok {
-			if _, iok := p.parseComplexNumber(); !iok {
+			if v, iok := p.parseComplexNumber(); iok {
+				value = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralPattern1(p.Parser, value)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7364,14 +9272,22 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var value any
 		if ok {
-			if _, iok := p.parseStrings(); !iok {
+			if v, iok := p.parseStrings(); iok {
+				value = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralPattern2(p.Parser, value)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7382,14 +9298,22 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("None"); !iok {
+			if v, iok := p.ExpectKeyword("None"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralPattern3(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7400,14 +9324,22 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("True"); !iok {
+			if v, iok := p.ExpectKeyword("True"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralPattern4(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7418,14 +9350,22 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("False"); !iok {
+			if v, iok := p.ExpectKeyword("False"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralPattern5(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7455,28 +9395,31 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var signedNumber any
 		if ok {
-			if _, iok := p.parseSignedNumber(); !iok {
+			if v, iok := p.parseSignedNumber(); iok {
+				signedNumber = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la188 := p.Mark()
-			lok189 := true
-			if lok189 {
+			la246 := p.Mark()
+			lok247 := true
+			if lok247 {
 				if _, iok := p.parseTmp41(); !iok {
-					lok189 = false
+					lok247 = false
 				}
 			}
-			p.Reset(la188)
-			ok = !lok189
+			p.Reset(la246)
+			ok = !lok247
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_expr", mark, p.Mark())
-			return zero, true
+			return signedNumber, true
 		}
 		p.Reset(mark)
 	}
@@ -7487,14 +9430,17 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var complexNumber any
 		if ok {
-			if _, iok := p.parseComplexNumber(); !iok {
+			if v, iok := p.parseComplexNumber(); iok {
+				complexNumber = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_expr", mark, p.Mark())
-			return zero, true
+			return complexNumber, true
 		}
 		p.Reset(mark)
 	}
@@ -7505,28 +9451,31 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var strings any
 		if ok {
-			la190 := p.Mark()
-			lok191 := true
-			if lok191 {
+			la248 := p.Mark()
+			lok249 := true
+			if lok249 {
 				if _, iok := p.parseTmp42(); !iok {
-					lok191 = false
+					lok249 = false
 				}
 			}
-			p.Reset(la190)
-			ok = lok191
+			p.Reset(la248)
+			ok = lok249
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStrings(); !iok {
+			if v, iok := p.parseStrings(); iok {
+				strings = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_expr", mark, p.Mark())
-			return zero, true
+			return strings, true
 		}
 		p.Reset(mark)
 	}
@@ -7537,14 +9486,22 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("None"); !iok {
+			if v, iok := p.ExpectKeyword("None"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_expr", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralExpr3(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7555,14 +9512,22 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("True"); !iok {
+			if v, iok := p.ExpectKeyword("True"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_expr", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralExpr4(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7573,14 +9538,22 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("False"); !iok {
+			if v, iok := p.ExpectKeyword("False"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("literal_expr", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLiteralExpr5(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7606,24 +9579,38 @@ func (p *PegParser) parseComplexNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var real any
+		var literal pegenrt.Token
+		var imag any
 		if ok {
-			if _, iok := p.parseSignedRealNumber(); !iok {
+			if v, iok := p.parseSignedRealNumber(); iok {
+				real = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImaginaryNumber(); !iok {
+			if v, iok := p.parseImaginaryNumber(); iok {
+				imag = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("complex_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionComplexNumber0(p.Parser, real, literal, imag)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7634,24 +9621,38 @@ func (p *PegParser) parseComplexNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var real any
+		var literal pegenrt.Token
+		var imag any
 		if ok {
-			if _, iok := p.parseSignedRealNumber(); !iok {
+			if v, iok := p.parseSignedRealNumber(); iok {
+				real = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImaginaryNumber(); !iok {
+			if v, iok := p.parseImaginaryNumber(); iok {
+				imag = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("complex_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionComplexNumber1(p.Parser, real, literal, imag)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7675,14 +9676,17 @@ func (p *PegParser) parseSignedNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var number pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NUMBER"); !iok {
+			if v, iok := p.ExpectKind("NUMBER"); iok {
+				number = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("signed_number", mark, p.Mark())
-			return zero, true
+			return number, true
 		}
 		p.Reset(mark)
 	}
@@ -7693,19 +9697,30 @@ func (p *PegParser) parseSignedNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var number pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NUMBER"); !iok {
+			if v, iok := p.ExpectKind("NUMBER"); iok {
+				number = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("signed_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSignedNumber1(p.Parser, literal, number)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7716,19 +9731,30 @@ func (p *PegParser) parseSignedNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var number pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NUMBER"); !iok {
+			if v, iok := p.ExpectKind("NUMBER"); iok {
+				number = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("signed_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSignedNumber2(p.Parser, literal, number)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7752,14 +9778,17 @@ func (p *PegParser) parseSignedRealNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var realNumber any
 		if ok {
-			if _, iok := p.parseRealNumber(); !iok {
+			if v, iok := p.parseRealNumber(); iok {
+				realNumber = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("signed_real_number", mark, p.Mark())
-			return zero, true
+			return realNumber, true
 		}
 		p.Reset(mark)
 	}
@@ -7770,19 +9799,30 @@ func (p *PegParser) parseSignedRealNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var real any
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseRealNumber(); !iok {
+			if v, iok := p.parseRealNumber(); iok {
+				real = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("signed_real_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSignedRealNumber1(p.Parser, literal, real)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7793,19 +9833,30 @@ func (p *PegParser) parseSignedRealNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var real any
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseRealNumber(); !iok {
+			if v, iok := p.parseRealNumber(); iok {
+				real = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("signed_real_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSignedRealNumber2(p.Parser, literal, real)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7829,14 +9880,22 @@ func (p *PegParser) parseRealNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var real pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NUMBER"); !iok {
+			if v, iok := p.ExpectKind("NUMBER"); iok {
+				real = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("real_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionRealNumber0(p.Parser, real)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7860,14 +9919,22 @@ func (p *PegParser) parseImaginaryNumber() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var imag pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NUMBER"); !iok {
+			if v, iok := p.ExpectKind("NUMBER"); iok {
+				imag = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("imaginary_number", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionImaginaryNumber0(p.Parser, imag)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7891,14 +9958,22 @@ func (p *PegParser) parseCapturePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var target any
 		if ok {
-			if _, iok := p.parsePatternCaptureTarget(); !iok {
+			if v, iok := p.parsePatternCaptureTarget(); iok {
+				target = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("capture_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionCapturePattern0(p.Parser, target)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7922,42 +9997,50 @@ func (p *PegParser) parsePatternCaptureTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
 		if ok {
-			la192 := p.Mark()
-			lok193 := true
-			if lok193 {
+			la250 := p.Mark()
+			lok251 := true
+			if lok251 {
 				if _, iok := p.ExpectSoftKeyword("_"); !iok {
-					lok193 = false
+					lok251 = false
 				}
 			}
-			p.Reset(la192)
-			ok = !lok193
+			p.Reset(la250)
+			ok = !lok251
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la194 := p.Mark()
-			lok195 := true
-			if lok195 {
+			la252 := p.Mark()
+			lok253 := true
+			if lok253 {
 				if _, iok := p.parseTmp43(); !iok {
-					lok195 = false
+					lok253 = false
 				}
 			}
-			p.Reset(la194)
-			ok = !lok195
+			p.Reset(la252)
+			ok = !lok253
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("pattern_capture_target", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPatternCaptureTarget0(p.Parser, name)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -7981,14 +10064,22 @@ func (p *PegParser) parseWildcardPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("_"); !iok {
+			if v, iok := p.ExpectSoftKeyword("_"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("wildcard_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionWildcardPattern0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8012,28 +10103,36 @@ func (p *PegParser) parseValuePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var attr any
 		if ok {
-			if _, iok := p.parseAttr(); !iok {
+			if v, iok := p.parseAttr(); iok {
+				attr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la196 := p.Mark()
-			lok197 := true
-			if lok197 {
+			la254 := p.Mark()
+			lok255 := true
+			if lok255 {
 				if _, iok := p.parseTmp43(); !iok {
-					lok197 = false
+					lok255 = false
 				}
 			}
-			p.Reset(la196)
-			ok = !lok197
+			p.Reset(la254)
+			ok = !lok255
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("value_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionValuePattern0(p.Parser, attr)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8099,23 +10198,37 @@ func (p *PegParser) parseAttrBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var value any
+		var literal pegenrt.Token
+		var attr pegenrt.Token
 		if ok {
-			if _, iok := p.parseNameOrAttr(); !iok {
+			if v, iok := p.parseNameOrAttr(); iok {
+				value = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				attr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAttr0(p.Parser, value, literal, attr)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8139,14 +10252,17 @@ func (p *PegParser) parseNameOrAttr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var attr any
 		if ok {
-			if _, iok := p.parseAttr(); !iok {
+			if v, iok := p.parseAttr(); iok {
+				attr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("name_or_attr", mark, p.Mark())
-			return zero, true
+			return attr, true
 		}
 		p.Reset(mark)
 	}
@@ -8157,14 +10273,17 @@ func (p *PegParser) parseNameOrAttr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("name_or_attr", mark, p.Mark())
-			return zero, true
+			return name, true
 		}
 		p.Reset(mark)
 	}
@@ -8188,13 +10307,16 @@ func (p *PegParser) parseGroupPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var pattern any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
@@ -8205,7 +10327,7 @@ func (p *PegParser) parseGroupPattern() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("group_pattern", mark, p.Mark())
-			return zero, true
+			return pattern, true
 		}
 		p.Reset(mark)
 	}
@@ -8229,34 +10351,50 @@ func (p *PegParser) parseSequencePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var patterns any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om198 := p.Mark()
-			lok199 := true
-			if lok199 {
-				if _, iok := p.parseMaybeSequencePattern(); !iok {
-					lok199 = false
+			om256 := p.Mark()
+			lok257 := true
+			if lok257 {
+				if v, iok := p.parseMaybeSequencePattern(); iok {
+					patterns = v
+				} else {
+					lok257 = false
 				}
 			}
-			if !lok199 {
-				p.Reset(om198)
+			if !lok257 {
+				p.Reset(om256)
+				var z258 any
+				patterns = z258
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("sequence_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSequencePattern0(p.Parser, literal, patterns, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8267,34 +10405,50 @@ func (p *PegParser) parseSequencePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var patterns any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om200 := p.Mark()
-			lok201 := true
-			if lok201 {
-				if _, iok := p.parseOpenSequencePattern(); !iok {
-					lok201 = false
+			om259 := p.Mark()
+			lok260 := true
+			if lok260 {
+				if v, iok := p.parseOpenSequencePattern(); iok {
+					patterns = v
+				} else {
+					lok260 = false
 				}
 			}
-			if !lok201 {
-				p.Reset(om200)
+			if !lok260 {
+				p.Reset(om259)
+				var z261 any
+				patterns = z261
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("sequence_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSequencePattern1(p.Parser, literal, patterns, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8318,26 +10472,37 @@ func (p *PegParser) parseOpenSequencePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var pattern any
+		var literal pegenrt.Token
+		var patterns any
 		if ok {
-			if _, iok := p.parseMaybeStarPattern(); !iok {
+			if v, iok := p.parseMaybeStarPattern(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om202 := p.Mark()
-			lok203 := true
-			if lok203 {
-				if _, iok := p.parseMaybeSequencePattern(); !iok {
-					lok203 = false
+			om262 := p.Mark()
+			lok263 := true
+			if lok263 {
+				if v, iok := p.parseMaybeSequencePattern(); iok {
+					patterns = v
+				} else {
+					lok263 = false
 				}
 			}
-			if !lok203 {
-				p.Reset(om202)
+			if !lok263 {
+				p.Reset(om262)
+				var z264 any
+				patterns = z264
 			}
 			if p.Failed() {
 				ok = false
@@ -8345,7 +10510,12 @@ func (p *PegParser) parseOpenSequencePattern() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("open_sequence_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionOpenSequencePattern0(p.Parser, pattern, literal, patterns)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8369,21 +10539,24 @@ func (p *PegParser) parseMaybeSequencePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var patterns []any
 		if ok {
-			if _, iok := p.parseGather45(); !iok {
+			if v, iok := p.parseGather45(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om204 := p.Mark()
-			lok205 := true
-			if lok205 {
+			om265 := p.Mark()
+			lok266 := true
+			if lok266 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok205 = false
+					lok266 = false
 				}
 			}
-			if !lok205 {
-				p.Reset(om204)
+			if !lok266 {
+				p.Reset(om265)
 			}
 			if p.Failed() {
 				ok = false
@@ -8391,7 +10564,7 @@ func (p *PegParser) parseMaybeSequencePattern() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("maybe_sequence_pattern", mark, p.Mark())
-			return zero, true
+			return patterns, true
 		}
 		p.Reset(mark)
 	}
@@ -8415,14 +10588,17 @@ func (p *PegParser) parseMaybeStarPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starPattern any
 		if ok {
-			if _, iok := p.parseStarPattern(); !iok {
+			if v, iok := p.parseStarPattern(); iok {
+				starPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("maybe_star_pattern", mark, p.Mark())
-			return zero, true
+			return starPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -8433,14 +10609,17 @@ func (p *PegParser) parseMaybeStarPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var pattern any
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("maybe_star_pattern", mark, p.Mark())
-			return zero, true
+			return pattern, true
 		}
 		p.Reset(mark)
 	}
@@ -8491,18 +10670,29 @@ func (p *PegParser) parseStarPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var target any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatternCaptureTarget(); !iok {
+			if v, iok := p.parsePatternCaptureTarget(); iok {
+				target = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarPattern0(p.Parser, literal, target)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8513,18 +10703,29 @@ func (p *PegParser) parseStarPatternBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var wildcardPattern any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseWildcardPattern(); !iok {
+			if v, iok := p.parseWildcardPattern(); iok {
+				wildcardPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarPattern1(p.Parser, literal, wildcardPattern)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8553,19 +10754,30 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("mapping_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionMappingPattern0(p.Parser, literal, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8576,39 +10788,58 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var rest any
+		var opt pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDoubleStarPattern(); !iok {
+			if v, iok := p.parseDoubleStarPattern(); iok {
+				rest = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om206 := p.Mark()
-			lok207 := true
-			if lok207 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok207 = false
+			om267 := p.Mark()
+			lok268 := true
+			if lok268 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok268 = false
 				}
 			}
-			if !lok207 {
-				p.Reset(om206)
+			if !lok268 {
+				p.Reset(om267)
+				var z269 pegenrt.Token
+				opt = z269
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("mapping_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionMappingPattern1(p.Parser, literal, rest, opt, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8619,49 +10850,74 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var items any
+		var literal1 pegenrt.Token
+		var rest any
+		var opt pegenrt.Token
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseItemsPattern(); !iok {
+			if v, iok := p.parseItemsPattern(); iok {
+				items = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDoubleStarPattern(); !iok {
+			if v, iok := p.parseDoubleStarPattern(); iok {
+				rest = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om208 := p.Mark()
-			lok209 := true
-			if lok209 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok209 = false
+			om270 := p.Mark()
+			lok271 := true
+			if lok271 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok271 = false
 				}
 			}
-			if !lok209 {
-				p.Reset(om208)
+			if !lok271 {
+				p.Reset(om270)
+				var z272 pegenrt.Token
+				opt = z272
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("mapping_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionMappingPattern2(p.Parser, literal, items, literal1, rest, opt, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8672,39 +10928,58 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var items any
+		var opt pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseItemsPattern(); !iok {
+			if v, iok := p.parseItemsPattern(); iok {
+				items = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om210 := p.Mark()
-			lok211 := true
-			if lok211 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok211 = false
+			om273 := p.Mark()
+			lok274 := true
+			if lok274 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok274 = false
 				}
 			}
-			if !lok211 {
-				p.Reset(om210)
+			if !lok274 {
+				p.Reset(om273)
+				var z275 pegenrt.Token
+				opt = z275
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("mapping_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionMappingPattern3(p.Parser, literal, items, opt, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8715,14 +10990,17 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidMappingPattern any
 		if ok {
-			if _, iok := p.parseInvalidMappingPattern(); !iok {
+			if v, iok := p.parseInvalidMappingPattern(); iok {
+				invalidMappingPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("mapping_pattern", mark, p.Mark())
-			return zero, true
+			return invalidMappingPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -8746,14 +11024,17 @@ func (p *PegParser) parseItemsPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gather47 []any
 		if ok {
-			if _, iok := p.parseGather47(); !iok {
+			if v, iok := p.parseGather47(); iok {
+				gather47 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("items_pattern", mark, p.Mark())
-			return zero, true
+			return gather47, true
 		}
 		p.Reset(mark)
 	}
@@ -8777,24 +11058,38 @@ func (p *PegParser) parseKeyValuePattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var key any
+		var literal pegenrt.Token
+		var pattern any
 		if ok {
-			if _, iok := p.parseTmp48(); !iok {
+			if v, iok := p.parseTmp48(); iok {
+				key = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				pattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("key_value_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKeyValuePattern0(p.Parser, key, literal, pattern)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8818,19 +11113,22 @@ func (p *PegParser) parseDoubleStarPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var target any
 		if ok {
 			if _, iok := p.ExpectLiteral("**"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatternCaptureTarget(); !iok {
+			if v, iok := p.parsePatternCaptureTarget(); iok {
+				target = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("double_star_pattern", mark, p.Mark())
-			return zero, true
+			return target, true
 		}
 		p.Reset(mark)
 	}
@@ -8859,24 +11157,38 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var cls any
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseNameOrAttr(); !iok {
+			if v, iok := p.parseNameOrAttr(); iok {
+				cls = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionClassPattern0(p.Parser, cls, literal, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8887,44 +11199,66 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var cls any
+		var literal pegenrt.Token
+		var patterns any
+		var opt pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseNameOrAttr(); !iok {
+			if v, iok := p.parseNameOrAttr(); iok {
+				cls = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePositionalPatterns(); !iok {
+			if v, iok := p.parsePositionalPatterns(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om212 := p.Mark()
-			lok213 := true
-			if lok213 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok213 = false
+			om276 := p.Mark()
+			lok277 := true
+			if lok277 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok277 = false
 				}
 			}
-			if !lok213 {
-				p.Reset(om212)
+			if !lok277 {
+				p.Reset(om276)
+				var z278 pegenrt.Token
+				opt = z278
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionClassPattern1(p.Parser, cls, literal, patterns, opt, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8935,44 +11269,66 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var cls any
+		var literal pegenrt.Token
+		var keywords any
+		var opt pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseNameOrAttr(); !iok {
+			if v, iok := p.parseNameOrAttr(); iok {
+				cls = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKeywordPatterns(); !iok {
+			if v, iok := p.parseKeywordPatterns(); iok {
+				keywords = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om214 := p.Mark()
-			lok215 := true
-			if lok215 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok215 = false
+			om279 := p.Mark()
+			lok280 := true
+			if lok280 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok280 = false
 				}
 			}
-			if !lok215 {
-				p.Reset(om214)
+			if !lok280 {
+				p.Reset(om279)
+				var z281 pegenrt.Token
+				opt = z281
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionClassPattern2(p.Parser, cls, literal, keywords, opt, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -8983,54 +11339,82 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var cls any
+		var literal pegenrt.Token
+		var patterns any
+		var literal1 pegenrt.Token
+		var keywords any
+		var opt pegenrt.Token
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.parseNameOrAttr(); !iok {
+			if v, iok := p.parseNameOrAttr(); iok {
+				cls = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePositionalPatterns(); !iok {
+			if v, iok := p.parsePositionalPatterns(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKeywordPatterns(); !iok {
+			if v, iok := p.parseKeywordPatterns(); iok {
+				keywords = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om216 := p.Mark()
-			lok217 := true
-			if lok217 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok217 = false
+			om282 := p.Mark()
+			lok283 := true
+			if lok283 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok283 = false
 				}
 			}
-			if !lok217 {
-				p.Reset(om216)
+			if !lok283 {
+				p.Reset(om282)
+				var z284 pegenrt.Token
+				opt = z284
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionClassPattern3(p.Parser, cls, literal, patterns, literal1, keywords, opt, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9041,14 +11425,17 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidClassPattern any
 		if ok {
-			if _, iok := p.parseInvalidClassPattern(); !iok {
+			if v, iok := p.parseInvalidClassPattern(); iok {
+				invalidClassPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("class_pattern", mark, p.Mark())
-			return zero, true
+			return invalidClassPattern, true
 		}
 		p.Reset(mark)
 	}
@@ -9072,14 +11459,17 @@ func (p *PegParser) parsePositionalPatterns() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var args any
 		if ok {
-			if _, iok := p.parseGather50(); !iok {
+			if v, iok := p.parseGather50(); iok {
+				args = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("positional_patterns", mark, p.Mark())
-			return zero, true
+			return args, true
 		}
 		p.Reset(mark)
 	}
@@ -9103,14 +11493,17 @@ func (p *PegParser) parseKeywordPatterns() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gather52 []any
 		if ok {
-			if _, iok := p.parseGather52(); !iok {
+			if v, iok := p.parseGather52(); iok {
+				gather52 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("keyword_patterns", mark, p.Mark())
-			return zero, true
+			return gather52, true
 		}
 		p.Reset(mark)
 	}
@@ -9134,24 +11527,38 @@ func (p *PegParser) parseKeywordPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var arg pegenrt.Token
+		var literal pegenrt.Token
+		var value any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				arg = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				value = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("keyword_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKeywordPattern0(p.Parser, arg, literal, value)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9175,44 +11582,66 @@ func (p *PegParser) parseTypeAlias() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var n pegenrt.Token
+		var t any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("type"); !iok {
+			if v, iok := p.ExpectSoftKeyword("type"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				n = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om218 := p.Mark()
-			lok219 := true
-			if lok219 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok219 = false
+			om285 := p.Mark()
+			lok286 := true
+			if lok286 {
+				if v, iok := p.parseTypeParams(); iok {
+					t = v
+				} else {
+					lok286 = false
 				}
 			}
-			if !lok219 {
-				p.Reset(om218)
+			if !lok286 {
+				p.Reset(om285)
+				var z287 any
+				t = z287
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_alias", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeAlias0(p.Parser, literal, n, t, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9236,14 +11665,17 @@ func (p *PegParser) parseTypeParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidTypeParams any
 		if ok {
-			if _, iok := p.parseInvalidTypeParams(); !iok {
+			if v, iok := p.parseInvalidTypeParams(); iok {
+				invalidTypeParams = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_params", mark, p.Mark())
-			return zero, true
+			return invalidTypeParams, true
 		}
 		p.Reset(mark)
 	}
@@ -9254,24 +11686,38 @@ func (p *PegParser) parseTypeParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var t any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTypeParamSeq(); !iok {
+			if v, iok := p.parseTypeParamSeq(); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_params", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeParams1(p.Parser, literal, t, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9295,21 +11741,24 @@ func (p *PegParser) parseTypeParamSeq() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather54(); !iok {
+			if v, iok := p.parseGather54(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om220 := p.Mark()
-			lok221 := true
-			if lok221 {
+			om288 := p.Mark()
+			lok289 := true
+			if lok289 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok221 = false
+					lok289 = false
 				}
 			}
-			if !lok221 {
-				p.Reset(om220)
+			if !lok289 {
+				p.Reset(om288)
 			}
 			if p.Failed() {
 				ok = false
@@ -9317,7 +11766,7 @@ func (p *PegParser) parseTypeParamSeq() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("type_param_seq", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -9372,43 +11821,61 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om222 := p.Mark()
-			lok223 := true
-			if lok223 {
-				if _, iok := p.parseTypeParamBound(); !iok {
-					lok223 = false
+			om290 := p.Mark()
+			lok291 := true
+			if lok291 {
+				if v, iok := p.parseTypeParamBound(); iok {
+					b = v
+				} else {
+					lok291 = false
 				}
 			}
-			if !lok223 {
-				p.Reset(om222)
+			if !lok291 {
+				p.Reset(om290)
+				var z292 any
+				b = z292
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om224 := p.Mark()
-			lok225 := true
-			if lok225 {
-				if _, iok := p.parseTypeParamDefault(); !iok {
-					lok225 = false
+			om293 := p.Mark()
+			lok294 := true
+			if lok294 {
+				if v, iok := p.parseTypeParamDefault(); iok {
+					c = v
+				} else {
+					lok294 = false
 				}
 			}
-			if !lok225 {
-				p.Reset(om224)
+			if !lok294 {
+				p.Reset(om293)
+				var z295 any
+				c = z295
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeParam0(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9419,13 +11886,16 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidTypeParam any
 		if ok {
-			if _, iok := p.parseInvalidTypeParam(); !iok {
+			if v, iok := p.parseInvalidTypeParam(); iok {
+				invalidTypeParam = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidTypeParam, true
 		}
 		p.Reset(mark)
 	}
@@ -9436,33 +11906,49 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om226 := p.Mark()
-			lok227 := true
-			if lok227 {
-				if _, iok := p.parseTypeParamStarredDefault(); !iok {
-					lok227 = false
+			om296 := p.Mark()
+			lok297 := true
+			if lok297 {
+				if v, iok := p.parseTypeParamStarredDefault(); iok {
+					b = v
+				} else {
+					lok297 = false
 				}
 			}
-			if !lok227 {
-				p.Reset(om226)
+			if !lok297 {
+				p.Reset(om296)
+				var z298 any
+				b = z298
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeParam2(p.Parser, literal, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9473,33 +11959,49 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om228 := p.Mark()
-			lok229 := true
-			if lok229 {
-				if _, iok := p.parseTypeParamDefault(); !iok {
-					lok229 = false
+			om299 := p.Mark()
+			lok300 := true
+			if lok300 {
+				if v, iok := p.parseTypeParamDefault(); iok {
+					b = v
+				} else {
+					lok300 = false
 				}
 			}
-			if !lok229 {
-				p.Reset(om228)
+			if !lok300 {
+				p.Reset(om299)
+				var z301 any
+				b = z301
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeParam3(p.Parser, literal, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9523,19 +12025,22 @@ func (p *PegParser) parseTypeParamBound() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var e any
 		if ok {
 			if _, iok := p.ExpectLiteral(":"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_param_bound", mark, p.Mark())
-			return zero, true
+			return e, true
 		}
 		p.Reset(mark)
 	}
@@ -9559,19 +12064,30 @@ func (p *PegParser) parseTypeParamDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var e any
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_param_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeParamDefault0(p.Parser, literal, e)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9595,19 +12111,30 @@ func (p *PegParser) parseTypeParamStarredDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var e any
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpression(); !iok {
+			if v, iok := p.parseStarExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_param_starred_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeParamStarredDefault0(p.Parser, literal, e)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9631,26 +12158,37 @@ func (p *PegParser) parseExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop155(); !iok {
+			if v, iok := p.parseLoop155(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om230 := p.Mark()
-			lok231 := true
-			if lok231 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok231 = false
+			om302 := p.Mark()
+			lok303 := true
+			if lok303 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok303 = false
 				}
 			}
-			if !lok231 {
-				p.Reset(om230)
+			if !lok303 {
+				p.Reset(om302)
+				var z304 pegenrt.Token
+				opt = z304
 			}
 			if p.Failed() {
 				ok = false
@@ -9658,7 +12196,12 @@ func (p *PegParser) parseExpressions() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExpressions0(p.Parser, a, b, opt)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9669,19 +12212,30 @@ func (p *PegParser) parseExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExpressions1(p.Parser, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9692,14 +12246,17 @@ func (p *PegParser) parseExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("expressions", mark, p.Mark())
-			return zero, true
+			return expression, true
 		}
 		p.Reset(mark)
 	}
@@ -9756,13 +12313,16 @@ func (p *PegParser) parseExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidIfExpression any
 		if ok {
-			if _, iok := p.parseInvalidIfExpression(); !iok {
+			if v, iok := p.parseInvalidIfExpression(); iok {
+				invalidIfExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidIfExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -9773,13 +12333,16 @@ func (p *PegParser) parseExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidExpression any
 		if ok {
-			if _, iok := p.parseInvalidExpression(); !iok {
+			if v, iok := p.parseInvalidExpression(); iok {
+				invalidExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -9790,13 +12353,16 @@ func (p *PegParser) parseExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidLegacyExpression any
 		if ok {
-			if _, iok := p.parseInvalidLegacyExpression(); !iok {
+			if v, iok := p.parseInvalidLegacyExpression(); iok {
+				invalidLegacyExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidLegacyExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -9807,13 +12373,16 @@ func (p *PegParser) parseExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var ifExpression any
 		if ok {
-			if _, iok := p.parseIfExpression(); !iok {
+			if v, iok := p.parseIfExpression(); iok {
+				ifExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return ifExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -9824,13 +12393,16 @@ func (p *PegParser) parseExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var disjunction any
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				disjunction = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return disjunction, true
 		}
 		p.Reset(mark)
 	}
@@ -9841,13 +12413,16 @@ func (p *PegParser) parseExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdef any
 		if ok {
-			if _, iok := p.parseLambdef(); !iok {
+			if v, iok := p.parseLambdef(); iok {
+				lambdef = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return lambdef, true
 		}
 		p.Reset(mark)
 	}
@@ -9871,34 +12446,54 @@ func (p *PegParser) parseIfExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
+		var c any
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("if_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionIfExpression0(p.Parser, a, literal, b, literal1, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9922,24 +12517,38 @@ func (p *PegParser) parseYieldExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("yield"); !iok {
+			if v, iok := p.ExpectKeyword("yield"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("yield_expr", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionYieldExpr0(p.Parser, literal, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9950,21 +12559,29 @@ func (p *PegParser) parseYieldExpr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("yield"); !iok {
+			if v, iok := p.ExpectKeyword("yield"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om232 := p.Mark()
-			lok233 := true
-			if lok233 {
-				if _, iok := p.parseStarExpressions(); !iok {
-					lok233 = false
+			om305 := p.Mark()
+			lok306 := true
+			if lok306 {
+				if v, iok := p.parseStarExpressions(); iok {
+					a = v
+				} else {
+					lok306 = false
 				}
 			}
-			if !lok233 {
-				p.Reset(om232)
+			if !lok306 {
+				p.Reset(om305)
+				var z307 any
+				a = z307
 			}
 			if p.Failed() {
 				ok = false
@@ -9972,7 +12589,12 @@ func (p *PegParser) parseYieldExpr() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("yield_expr", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionYieldExpr1(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -9999,26 +12621,37 @@ func (p *PegParser) parseStarExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseStarExpression(); !iok {
+			if v, iok := p.parseStarExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop156(); !iok {
+			if v, iok := p.parseLoop156(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om234 := p.Mark()
-			lok235 := true
-			if lok235 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok235 = false
+			om308 := p.Mark()
+			lok309 := true
+			if lok309 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok309 = false
 				}
 			}
-			if !lok235 {
-				p.Reset(om234)
+			if !lok309 {
+				p.Reset(om308)
+				var z310 pegenrt.Token
+				opt = z310
 			}
 			if p.Failed() {
 				ok = false
@@ -10026,7 +12659,12 @@ func (p *PegParser) parseStarExpressions() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarExpressions0(p.Parser, a, b, opt)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10037,19 +12675,30 @@ func (p *PegParser) parseStarExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseStarExpression(); !iok {
+			if v, iok := p.parseStarExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarExpressions1(p.Parser, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10060,14 +12709,17 @@ func (p *PegParser) parseStarExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starExpression any
 		if ok {
-			if _, iok := p.parseStarExpression(); !iok {
+			if v, iok := p.parseStarExpression(); iok {
+				starExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_expressions", mark, p.Mark())
-			return zero, true
+			return starExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -10118,18 +12770,29 @@ func (p *PegParser) parseStarExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarExpression0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10140,13 +12803,16 @@ func (p *PegParser) parseStarExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return expression, true
 		}
 		p.Reset(mark)
 	}
@@ -10170,21 +12836,24 @@ func (p *PegParser) parseStarNamedExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather58(); !iok {
+			if v, iok := p.parseGather58(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om236 := p.Mark()
-			lok237 := true
-			if lok237 {
+			om311 := p.Mark()
+			lok312 := true
+			if lok312 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok237 = false
+					lok312 = false
 				}
 			}
-			if !lok237 {
-				p.Reset(om236)
+			if !lok312 {
+				p.Reset(om311)
 			}
 			if p.Failed() {
 				ok = false
@@ -10192,7 +12861,7 @@ func (p *PegParser) parseStarNamedExpressions() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_named_expressions", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -10216,21 +12885,24 @@ func (p *PegParser) parseStarNamedExpressionsSequence() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather60(); !iok {
+			if v, iok := p.parseGather60(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om238 := p.Mark()
-			lok239 := true
-			if lok239 {
+			om313 := p.Mark()
+			lok314 := true
+			if lok314 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok239 = false
+					lok314 = false
 				}
 			}
-			if !lok239 {
-				p.Reset(om238)
+			if !lok314 {
+				p.Reset(om313)
 			}
 			if p.Failed() {
 				ok = false
@@ -10238,7 +12910,7 @@ func (p *PegParser) parseStarNamedExpressionsSequence() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_named_expressions_sequence", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -10262,19 +12934,30 @@ func (p *PegParser) parseStarNamedExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_named_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarNamedExpression0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10285,14 +12968,17 @@ func (p *PegParser) parseStarNamedExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var namedExpression any
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_named_expression", mark, p.Mark())
-			return zero, true
+			return namedExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -10318,14 +13004,17 @@ func (p *PegParser) parseStarNamedExpressionSequence() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidStarredExpressionUnpackingSequence any
 		if ok {
-			if _, iok := p.parseInvalidStarredExpressionUnpackingSequence(); !iok {
+			if v, iok := p.parseInvalidStarredExpressionUnpackingSequence(); iok {
+				invalidStarredExpressionUnpackingSequence = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_named_expression_sequence", mark, p.Mark())
-			return zero, true
+			return invalidStarredExpressionUnpackingSequence, true
 		}
 		p.Reset(mark)
 	}
@@ -10336,14 +13025,17 @@ func (p *PegParser) parseStarNamedExpressionSequence() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starNamedExpression any
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				starNamedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_named_expression_sequence", mark, p.Mark())
-			return zero, true
+			return starNamedExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -10369,13 +13061,20 @@ func (p *PegParser) parseAssignmentExpression() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":="); !iok {
+			if v, iok := p.ExpectLiteral(":="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
@@ -10383,13 +13082,20 @@ func (p *PegParser) parseAssignmentExpression() (any, bool) {
 			cut.Trigger()
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("assignment_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAssignmentExpression0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -10416,14 +13122,17 @@ func (p *PegParser) parseNamedExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var assignmentExpression any
 		if ok {
-			if _, iok := p.parseAssignmentExpression(); !iok {
+			if v, iok := p.parseAssignmentExpression(); iok {
+				assignmentExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("named_expression", mark, p.Mark())
-			return zero, true
+			return assignmentExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -10434,14 +13143,17 @@ func (p *PegParser) parseNamedExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidNamedExpression any
 		if ok {
-			if _, iok := p.parseInvalidNamedExpression(); !iok {
+			if v, iok := p.parseInvalidNamedExpression(); iok {
+				invalidNamedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("named_expression", mark, p.Mark())
-			return zero, true
+			return invalidNamedExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -10452,28 +13164,31 @@ func (p *PegParser) parseNamedExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la240 := p.Mark()
-			lok241 := true
-			if lok241 {
+			la315 := p.Mark()
+			lok316 := true
+			if lok316 {
 				if _, iok := p.ExpectLiteral(":="); !iok {
-					lok241 = false
+					lok316 = false
 				}
 			}
-			p.Reset(la240)
-			ok = !lok241
+			p.Reset(la315)
+			ok = !lok316
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("named_expression", mark, p.Mark())
-			return zero, true
+			return expression, true
 		}
 		p.Reset(mark)
 	}
@@ -10524,18 +13239,29 @@ func (p *PegParser) parseDisjunctionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
 		if ok {
-			if _, iok := p.parseConjunction(); !iok {
+			if v, iok := p.parseConjunction(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop161(); !iok {
+			if v, iok := p.parseLoop161(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDisjunction0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10546,13 +13272,16 @@ func (p *PegParser) parseDisjunctionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var conjunction any
 		if ok {
-			if _, iok := p.parseConjunction(); !iok {
+			if v, iok := p.parseConjunction(); iok {
+				conjunction = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return conjunction, true
 		}
 		p.Reset(mark)
 	}
@@ -10603,18 +13332,29 @@ func (p *PegParser) parseConjunctionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
 		if ok {
-			if _, iok := p.parseInversion(); !iok {
+			if v, iok := p.parseInversion(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop162(); !iok {
+			if v, iok := p.parseLoop162(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionConjunction0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10625,13 +13365,16 @@ func (p *PegParser) parseConjunctionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var inversion any
 		if ok {
-			if _, iok := p.parseInversion(); !iok {
+			if v, iok := p.parseInversion(); iok {
+				inversion = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return inversion, true
 		}
 		p.Reset(mark)
 	}
@@ -10682,18 +13425,29 @@ func (p *PegParser) parseInversionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("not"); !iok {
+			if v, iok := p.ExpectKeyword("not"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInversion(); !iok {
+			if v, iok := p.parseInversion(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInversion0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10704,13 +13458,16 @@ func (p *PegParser) parseInversionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var comparison any
 		if ok {
-			if _, iok := p.parseComparison(); !iok {
+			if v, iok := p.parseComparison(); iok {
+				comparison = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return comparison, true
 		}
 		p.Reset(mark)
 	}
@@ -10734,19 +13491,30 @@ func (p *PegParser) parseComparison() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop163(); !iok {
+			if v, iok := p.parseLoop163(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("comparison", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionComparison0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -10757,14 +13525,17 @@ func (p *PegParser) parseComparison() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var bitwiseOr any
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("comparison", mark, p.Mark())
-			return zero, true
+			return bitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10799,14 +13570,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var eqBitwiseOr any
 		if ok {
-			if _, iok := p.parseEqBitwiseOr(); !iok {
+			if v, iok := p.parseEqBitwiseOr(); iok {
+				eqBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return eqBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10817,14 +13591,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var noteqBitwiseOr any
 		if ok {
-			if _, iok := p.parseNoteqBitwiseOr(); !iok {
+			if v, iok := p.parseNoteqBitwiseOr(); iok {
+				noteqBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return noteqBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10835,14 +13612,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lteBitwiseOr any
 		if ok {
-			if _, iok := p.parseLteBitwiseOr(); !iok {
+			if v, iok := p.parseLteBitwiseOr(); iok {
+				lteBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return lteBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10853,14 +13633,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidNoteq any
 		if ok {
-			if _, iok := p.parseInvalidNoteq(); !iok {
+			if v, iok := p.parseInvalidNoteq(); iok {
+				invalidNoteq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return invalidNoteq, true
 		}
 		p.Reset(mark)
 	}
@@ -10871,14 +13654,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var ltBitwiseOr any
 		if ok {
-			if _, iok := p.parseLtBitwiseOr(); !iok {
+			if v, iok := p.parseLtBitwiseOr(); iok {
+				ltBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return ltBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10889,14 +13675,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gteBitwiseOr any
 		if ok {
-			if _, iok := p.parseGteBitwiseOr(); !iok {
+			if v, iok := p.parseGteBitwiseOr(); iok {
+				gteBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return gteBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10907,14 +13696,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gtBitwiseOr any
 		if ok {
-			if _, iok := p.parseGtBitwiseOr(); !iok {
+			if v, iok := p.parseGtBitwiseOr(); iok {
+				gtBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return gtBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10925,14 +13717,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var notinBitwiseOr any
 		if ok {
-			if _, iok := p.parseNotinBitwiseOr(); !iok {
+			if v, iok := p.parseNotinBitwiseOr(); iok {
+				notinBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return notinBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10943,14 +13738,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var inBitwiseOr any
 		if ok {
-			if _, iok := p.parseInBitwiseOr(); !iok {
+			if v, iok := p.parseInBitwiseOr(); iok {
+				inBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return inBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10961,14 +13759,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var isnotBitwiseOr any
 		if ok {
-			if _, iok := p.parseIsnotBitwiseOr(); !iok {
+			if v, iok := p.parseIsnotBitwiseOr(); iok {
+				isnotBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return isnotBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -10979,14 +13780,17 @@ func (p *PegParser) parseCompareOpBitwiseOrPair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var isBitwiseOr any
 		if ok {
-			if _, iok := p.parseIsBitwiseOr(); !iok {
+			if v, iok := p.parseIsBitwiseOr(); iok {
+				isBitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("compare_op_bitwise_or_pair", mark, p.Mark())
-			return zero, true
+			return isBitwiseOr, true
 		}
 		p.Reset(mark)
 	}
@@ -11010,19 +13814,30 @@ func (p *PegParser) parseEqBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("=="); !iok {
+			if v, iok := p.ExpectLiteral("=="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("eq_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionEqBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11046,19 +13861,30 @@ func (p *PegParser) parseNoteqBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp64 any
+		var a any
 		if ok {
-			if _, iok := p.parseTmp64(); !iok {
+			if v, iok := p.parseTmp64(); iok {
+				tmp64 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("noteq_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionNoteqBitwiseOr0(p.Parser, tmp64, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11082,19 +13908,30 @@ func (p *PegParser) parseLteBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("<="); !iok {
+			if v, iok := p.ExpectLiteral("<="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lte_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLteBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11118,19 +13955,30 @@ func (p *PegParser) parseLtBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("<"); !iok {
+			if v, iok := p.ExpectLiteral("<"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lt_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLtBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11154,19 +14002,30 @@ func (p *PegParser) parseGteBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral(">="); !iok {
+			if v, iok := p.ExpectLiteral(">="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("gte_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionGteBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11190,19 +14049,30 @@ func (p *PegParser) parseGtBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral(">"); !iok {
+			if v, iok := p.ExpectLiteral(">"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("gt_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionGtBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11226,24 +14096,38 @@ func (p *PegParser) parseNotinBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("not"); !iok {
+			if v, iok := p.ExpectKeyword("not"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("notin_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionNotinBitwiseOr0(p.Parser, literal, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11267,19 +14151,30 @@ func (p *PegParser) parseInBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("in_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11303,24 +14198,38 @@ func (p *PegParser) parseIsnotBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("is"); !iok {
+			if v, iok := p.ExpectKeyword("is"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("not"); !iok {
+			if v, iok := p.ExpectKeyword("not"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("isnot_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionIsnotBitwiseOr0(p.Parser, literal, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11344,19 +14253,30 @@ func (p *PegParser) parseIsBitwiseOr() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("is"); !iok {
+			if v, iok := p.ExpectKeyword("is"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("is_bitwise_or", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionIsBitwiseOr0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11422,23 +14342,37 @@ func (p *PegParser) parseBitwiseOrBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("|"); !iok {
+			if v, iok := p.ExpectLiteral("|"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseXor(); !iok {
+			if v, iok := p.parseBitwiseXor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionBitwiseOr0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11449,13 +14383,16 @@ func (p *PegParser) parseBitwiseOrBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var bitwiseXor any
 		if ok {
-			if _, iok := p.parseBitwiseXor(); !iok {
+			if v, iok := p.parseBitwiseXor(); iok {
+				bitwiseXor = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return bitwiseXor, true
 		}
 		p.Reset(mark)
 	}
@@ -11521,23 +14458,37 @@ func (p *PegParser) parseBitwiseXorBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseBitwiseXor(); !iok {
+			if v, iok := p.parseBitwiseXor(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("^"); !iok {
+			if v, iok := p.ExpectLiteral("^"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseAnd(); !iok {
+			if v, iok := p.parseBitwiseAnd(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionBitwiseXor0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11548,13 +14499,16 @@ func (p *PegParser) parseBitwiseXorBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var bitwiseAnd any
 		if ok {
-			if _, iok := p.parseBitwiseAnd(); !iok {
+			if v, iok := p.parseBitwiseAnd(); iok {
+				bitwiseAnd = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return bitwiseAnd, true
 		}
 		p.Reset(mark)
 	}
@@ -11620,23 +14574,37 @@ func (p *PegParser) parseBitwiseAndBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseBitwiseAnd(); !iok {
+			if v, iok := p.parseBitwiseAnd(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("&"); !iok {
+			if v, iok := p.ExpectLiteral("&"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseShiftExpr(); !iok {
+			if v, iok := p.parseShiftExpr(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionBitwiseAnd0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11647,13 +14615,16 @@ func (p *PegParser) parseBitwiseAndBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var shiftExpr any
 		if ok {
-			if _, iok := p.parseShiftExpr(); !iok {
+			if v, iok := p.parseShiftExpr(); iok {
+				shiftExpr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return shiftExpr, true
 		}
 		p.Reset(mark)
 	}
@@ -11719,23 +14690,37 @@ func (p *PegParser) parseShiftExprBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseShiftExpr(); !iok {
+			if v, iok := p.parseShiftExpr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("<<"); !iok {
+			if v, iok := p.ExpectLiteral("<<"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSum(); !iok {
+			if v, iok := p.parseSum(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionShiftExpr0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11746,23 +14731,37 @@ func (p *PegParser) parseShiftExprBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseShiftExpr(); !iok {
+			if v, iok := p.parseShiftExpr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(">>"); !iok {
+			if v, iok := p.ExpectLiteral(">>"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSum(); !iok {
+			if v, iok := p.parseSum(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionShiftExpr1(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11773,13 +14772,16 @@ func (p *PegParser) parseShiftExprBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidArithmetic any
 		if ok {
-			if _, iok := p.parseInvalidArithmetic(); !iok {
+			if v, iok := p.parseInvalidArithmetic(); iok {
+				invalidArithmetic = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidArithmetic, true
 		}
 		p.Reset(mark)
 	}
@@ -11790,13 +14792,16 @@ func (p *PegParser) parseShiftExprBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var sum any
 		if ok {
-			if _, iok := p.parseSum(); !iok {
+			if v, iok := p.parseSum(); iok {
+				sum = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return sum, true
 		}
 		p.Reset(mark)
 	}
@@ -11862,23 +14867,37 @@ func (p *PegParser) parseSumBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseSum(); !iok {
+			if v, iok := p.parseSum(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSum0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11889,23 +14908,37 @@ func (p *PegParser) parseSumBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseSum(); !iok {
+			if v, iok := p.parseSum(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSum1(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -11916,13 +14949,16 @@ func (p *PegParser) parseSumBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var term any
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				term = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return term, true
 		}
 		p.Reset(mark)
 	}
@@ -11995,23 +15031,37 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTerm0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12022,23 +15072,37 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTerm1(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12049,23 +15113,37 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("//"); !iok {
+			if v, iok := p.ExpectLiteral("//"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTerm2(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12076,23 +15154,37 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("%"); !iok {
+			if v, iok := p.ExpectLiteral("%"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTerm3(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12103,23 +15195,37 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseTerm(); !iok {
+			if v, iok := p.parseTerm(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("@"); !iok {
+			if v, iok := p.ExpectLiteral("@"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTerm4(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12130,13 +15236,16 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidFactor any
 		if ok {
-			if _, iok := p.parseInvalidFactor(); !iok {
+			if v, iok := p.parseInvalidFactor(); iok {
+				invalidFactor = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidFactor, true
 		}
 		p.Reset(mark)
 	}
@@ -12147,13 +15256,16 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var factor any
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				factor = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return factor, true
 		}
 		p.Reset(mark)
 	}
@@ -12204,18 +15316,29 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFactor0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12226,18 +15349,29 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFactor1(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12248,18 +15382,29 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("~"); !iok {
+			if v, iok := p.ExpectLiteral("~"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFactor2(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12270,13 +15415,16 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var power any
 		if ok {
-			if _, iok := p.parsePower(); !iok {
+			if v, iok := p.parsePower(); iok {
+				power = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return power, true
 		}
 		p.Reset(mark)
 	}
@@ -12300,24 +15448,38 @@ func (p *PegParser) parsePower() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseAwaitPrimary(); !iok {
+			if v, iok := p.parseAwaitPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("power", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPower0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12328,14 +15490,17 @@ func (p *PegParser) parsePower() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var awaitPrimary any
 		if ok {
-			if _, iok := p.parseAwaitPrimary(); !iok {
+			if v, iok := p.parseAwaitPrimary(); iok {
+				awaitPrimary = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("power", mark, p.Mark())
-			return zero, true
+			return awaitPrimary, true
 		}
 		p.Reset(mark)
 	}
@@ -12386,18 +15551,29 @@ func (p *PegParser) parseAwaitPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("await"); !iok {
+			if v, iok := p.ExpectKeyword("await"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePrimary(); !iok {
+			if v, iok := p.parsePrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAwaitPrimary0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12408,13 +15584,16 @@ func (p *PegParser) parseAwaitPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var primary any
 		if ok {
-			if _, iok := p.parsePrimary(); !iok {
+			if v, iok := p.parsePrimary(); iok {
+				primary = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return primary, true
 		}
 		p.Reset(mark)
 	}
@@ -12485,23 +15664,37 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parsePrimary(); !iok {
+			if v, iok := p.parsePrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPrimary0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12512,18 +15705,29 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parsePrimary(); !iok {
+			if v, iok := p.parsePrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGenexp(); !iok {
+			if v, iok := p.parseGenexp(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPrimary1(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12534,38 +15738,57 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parsePrimary(); !iok {
+			if v, iok := p.parsePrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om242 := p.Mark()
-			lok243 := true
-			if lok243 {
-				if _, iok := p.parseArguments(); !iok {
-					lok243 = false
+			om317 := p.Mark()
+			lok318 := true
+			if lok318 {
+				if v, iok := p.parseArguments(); iok {
+					b = v
+				} else {
+					lok318 = false
 				}
 			}
-			if !lok243 {
-				p.Reset(om242)
+			if !lok318 {
+				p.Reset(om317)
+				var z319 any
+				b = z319
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPrimary2(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12576,28 +15799,45 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parsePrimary(); !iok {
+			if v, iok := p.parsePrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSlices(); !iok {
+			if v, iok := p.parseSlices(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionPrimary3(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12608,13 +15848,16 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var atom any
 		if ok {
-			if _, iok := p.parseAtom(); !iok {
+			if v, iok := p.parseAtom(); iok {
+				atom = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return atom, true
 		}
 		p.Reset(mark)
 	}
@@ -12638,28 +15881,31 @@ func (p *PegParser) parseSlices() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseSlice(); !iok {
+			if v, iok := p.parseSlice(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la244 := p.Mark()
-			lok245 := true
-			if lok245 {
+			la320 := p.Mark()
+			lok321 := true
+			if lok321 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok245 = false
+					lok321 = false
 				}
 			}
-			p.Reset(la244)
-			ok = !lok245
+			p.Reset(la320)
+			ok = !lok321
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("slices", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -12670,21 +15916,29 @@ func (p *PegParser) parseSlices() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseGather66(); !iok {
+			if v, iok := p.parseGather66(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om246 := p.Mark()
-			lok247 := true
-			if lok247 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok247 = false
+			om322 := p.Mark()
+			lok323 := true
+			if lok323 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok323 = false
 				}
 			}
-			if !lok247 {
-				p.Reset(om246)
+			if !lok323 {
+				p.Reset(om322)
+				var z324 pegenrt.Token
+				opt = z324
 			}
 			if p.Failed() {
 				ok = false
@@ -12692,7 +15946,12 @@ func (p *PegParser) parseSlices() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("slices", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSlices1(p.Parser, a, opt)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12716,51 +15975,69 @@ func (p *PegParser) parseSlice() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			om248 := p.Mark()
-			lok249 := true
-			if lok249 {
-				if _, iok := p.parseExpression(); !iok {
-					lok249 = false
+			om325 := p.Mark()
+			lok326 := true
+			if lok326 {
+				if v, iok := p.parseExpression(); iok {
+					a = v
+				} else {
+					lok326 = false
 				}
 			}
-			if !lok249 {
-				p.Reset(om248)
+			if !lok326 {
+				p.Reset(om325)
+				var z327 any
+				a = z327
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om250 := p.Mark()
-			lok251 := true
-			if lok251 {
-				if _, iok := p.parseExpression(); !iok {
-					lok251 = false
+			om328 := p.Mark()
+			lok329 := true
+			if lok329 {
+				if v, iok := p.parseExpression(); iok {
+					b = v
+				} else {
+					lok329 = false
 				}
 			}
-			if !lok251 {
-				p.Reset(om250)
+			if !lok329 {
+				p.Reset(om328)
+				var z330 any
+				b = z330
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om252 := p.Mark()
-			lok253 := true
-			if lok253 {
-				if _, iok := p.parseTmp67(); !iok {
-					lok253 = false
+			om331 := p.Mark()
+			lok332 := true
+			if lok332 {
+				if v, iok := p.parseTmp67(); iok {
+					c = v
+				} else {
+					lok332 = false
 				}
 			}
-			if !lok253 {
-				p.Reset(om252)
+			if !lok332 {
+				p.Reset(om331)
+				var z333 any
+				c = z333
 			}
 			if p.Failed() {
 				ok = false
@@ -12768,7 +16045,12 @@ func (p *PegParser) parseSlice() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("slice", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSlice0(p.Parser, a, literal, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12779,14 +16061,17 @@ func (p *PegParser) parseSlice() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("slice", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -12820,14 +16105,17 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			return name, true
 		}
 		p.Reset(mark)
 	}
@@ -12838,14 +16126,22 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("True"); !iok {
+			if v, iok := p.ExpectKeyword("True"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAtom1(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12856,14 +16152,22 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("False"); !iok {
+			if v, iok := p.ExpectKeyword("False"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAtom2(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12874,14 +16178,22 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("None"); !iok {
+			if v, iok := p.ExpectKeyword("None"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAtom3(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -12892,28 +16204,31 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var strings any
 		if ok {
-			la254 := p.Mark()
-			lok255 := true
-			if lok255 {
+			la334 := p.Mark()
+			lok335 := true
+			if lok335 {
 				if _, iok := p.parseTmp42(); !iok {
-					lok255 = false
+					lok335 = false
 				}
 			}
-			p.Reset(la254)
-			ok = lok255
+			p.Reset(la334)
+			ok = lok335
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStrings(); !iok {
+			if v, iok := p.parseStrings(); iok {
+				strings = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			return strings, true
 		}
 		p.Reset(mark)
 	}
@@ -12924,14 +16239,17 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var number pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NUMBER"); !iok {
+			if v, iok := p.ExpectKind("NUMBER"); iok {
+				number = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			return number, true
 		}
 		p.Reset(mark)
 	}
@@ -12942,28 +16260,31 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp68 any
 		if ok {
-			la256 := p.Mark()
-			lok257 := true
-			if lok257 {
+			la336 := p.Mark()
+			lok337 := true
+			if lok337 {
 				if _, iok := p.ExpectLiteral("("); !iok {
-					lok257 = false
+					lok337 = false
 				}
 			}
-			p.Reset(la256)
-			ok = lok257
+			p.Reset(la336)
+			ok = lok337
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp68(); !iok {
+			if v, iok := p.parseTmp68(); iok {
+				tmp68 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			return tmp68, true
 		}
 		p.Reset(mark)
 	}
@@ -12974,28 +16295,31 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp69 any
 		if ok {
-			la258 := p.Mark()
-			lok259 := true
-			if lok259 {
+			la338 := p.Mark()
+			lok339 := true
+			if lok339 {
 				if _, iok := p.ExpectLiteral("["); !iok {
-					lok259 = false
+					lok339 = false
 				}
 			}
-			p.Reset(la258)
-			ok = lok259
+			p.Reset(la338)
+			ok = lok339
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp69(); !iok {
+			if v, iok := p.parseTmp69(); iok {
+				tmp69 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			return tmp69, true
 		}
 		p.Reset(mark)
 	}
@@ -13006,28 +16330,31 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp70 any
 		if ok {
-			la260 := p.Mark()
-			lok261 := true
-			if lok261 {
+			la340 := p.Mark()
+			lok341 := true
+			if lok341 {
 				if _, iok := p.ExpectLiteral("{"); !iok {
-					lok261 = false
+					lok341 = false
 				}
 			}
-			p.Reset(la260)
-			ok = lok261
+			p.Reset(la340)
+			ok = lok341
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp70(); !iok {
+			if v, iok := p.parseTmp70(); iok {
+				tmp70 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			return tmp70, true
 		}
 		p.Reset(mark)
 	}
@@ -13038,14 +16365,22 @@ func (p *PegParser) parseAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("..."); !iok {
+			if v, iok := p.ExpectLiteral("..."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionAtom9(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13069,13 +16404,16 @@ func (p *PegParser) parseGroup() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp71(); !iok {
+			if v, iok := p.parseTmp71(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -13086,7 +16424,7 @@ func (p *PegParser) parseGroup() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("group", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -13097,14 +16435,17 @@ func (p *PegParser) parseGroup() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidGroup any
 		if ok {
-			if _, iok := p.parseInvalidGroup(); !iok {
+			if v, iok := p.parseInvalidGroup(); iok {
+				invalidGroup = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("group", mark, p.Mark())
-			return zero, true
+			return invalidGroup, true
 		}
 		p.Reset(mark)
 	}
@@ -13128,39 +16469,58 @@ func (p *PegParser) parseLambdef() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("lambda"); !iok {
+			if v, iok := p.ExpectKeyword("lambda"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om262 := p.Mark()
-			lok263 := true
-			if lok263 {
-				if _, iok := p.parseLambdaParams(); !iok {
-					lok263 = false
+			om342 := p.Mark()
+			lok343 := true
+			if lok343 {
+				if v, iok := p.parseLambdaParams(); iok {
+					a = v
+				} else {
+					lok343 = false
 				}
 			}
-			if !lok263 {
-				p.Reset(om262)
+			if !lok343 {
+				p.Reset(om342)
+				var z344 any
+				a = z344
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambdef", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdef0(p.Parser, literal, a, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13184,14 +16544,17 @@ func (p *PegParser) parseLambdaParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidLambdaParameters any
 		if ok {
-			if _, iok := p.parseInvalidLambdaParameters(); !iok {
+			if v, iok := p.parseInvalidLambdaParameters(); iok {
+				invalidLambdaParameters = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_params", mark, p.Mark())
-			return zero, true
+			return invalidLambdaParameters, true
 		}
 		p.Reset(mark)
 	}
@@ -13202,14 +16565,17 @@ func (p *PegParser) parseLambdaParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdaParameters any
 		if ok {
-			if _, iok := p.parseLambdaParameters(); !iok {
+			if v, iok := p.parseLambdaParameters(); iok {
+				lambdaParameters = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_params", mark, p.Mark())
-			return zero, true
+			return lambdaParameters, true
 		}
 		p.Reset(mark)
 	}
@@ -13238,31 +16604,45 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
+		var c []any
+		var d any
 		if ok {
-			if _, iok := p.parseLambdaSlashNoDefault(); !iok {
+			if v, iok := p.parseLambdaSlashNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop072(); !iok {
+			if v, iok := p.parseLoop072(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop073(); !iok {
+			if v, iok := p.parseLoop073(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om264 := p.Mark()
-			lok265 := true
-			if lok265 {
-				if _, iok := p.parseLambdaStarEtc(); !iok {
-					lok265 = false
+			om345 := p.Mark()
+			lok346 := true
+			if lok346 {
+				if v, iok := p.parseLambdaStarEtc(); iok {
+					d = v
+				} else {
+					lok346 = false
 				}
 			}
-			if !lok265 {
-				p.Reset(om264)
+			if !lok346 {
+				p.Reset(om345)
+				var z347 any
+				d = z347
 			}
 			if p.Failed() {
 				ok = false
@@ -13270,7 +16650,12 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParameters0(p.Parser, a, b, c, d)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13281,26 +16666,37 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.parseLambdaSlashWithDefault(); !iok {
+			if v, iok := p.parseLambdaSlashWithDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop073(); !iok {
+			if v, iok := p.parseLoop073(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om266 := p.Mark()
-			lok267 := true
-			if lok267 {
-				if _, iok := p.parseLambdaStarEtc(); !iok {
-					lok267 = false
+			om348 := p.Mark()
+			lok349 := true
+			if lok349 {
+				if v, iok := p.parseLambdaStarEtc(); iok {
+					c = v
+				} else {
+					lok349 = false
 				}
 			}
-			if !lok267 {
-				p.Reset(om266)
+			if !lok349 {
+				p.Reset(om348)
+				var z350 any
+				c = z350
 			}
 			if p.Failed() {
 				ok = false
@@ -13308,7 +16704,12 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParameters1(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13319,26 +16720,37 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.parseLoop174(); !iok {
+			if v, iok := p.parseLoop174(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop073(); !iok {
+			if v, iok := p.parseLoop073(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om268 := p.Mark()
-			lok269 := true
-			if lok269 {
-				if _, iok := p.parseLambdaStarEtc(); !iok {
-					lok269 = false
+			om351 := p.Mark()
+			lok352 := true
+			if lok352 {
+				if v, iok := p.parseLambdaStarEtc(); iok {
+					c = v
+				} else {
+					lok352 = false
 				}
 			}
-			if !lok269 {
-				p.Reset(om268)
+			if !lok352 {
+				p.Reset(om351)
+				var z353 any
+				c = z353
 			}
 			if p.Failed() {
 				ok = false
@@ -13346,7 +16758,12 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParameters2(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13357,21 +16774,29 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b any
 		if ok {
-			if _, iok := p.parseLoop175(); !iok {
+			if v, iok := p.parseLoop175(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om270 := p.Mark()
-			lok271 := true
-			if lok271 {
-				if _, iok := p.parseLambdaStarEtc(); !iok {
-					lok271 = false
+			om354 := p.Mark()
+			lok355 := true
+			if lok355 {
+				if v, iok := p.parseLambdaStarEtc(); iok {
+					b = v
+				} else {
+					lok355 = false
 				}
 			}
-			if !lok271 {
-				p.Reset(om270)
+			if !lok355 {
+				p.Reset(om354)
+				var z356 any
+				b = z356
 			}
 			if p.Failed() {
 				ok = false
@@ -13379,7 +16804,12 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParameters3(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13390,14 +16820,22 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLambdaStarEtc(); !iok {
+			if v, iok := p.parseLambdaStarEtc(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParameters4(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13423,8 +16861,11 @@ func (p *PegParser) parseLambdaSlashNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop174(); !iok {
+			if v, iok := p.parseLoop174(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -13440,7 +16881,7 @@ func (p *PegParser) parseLambdaSlashNoDefault() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_slash_no_default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -13451,8 +16892,11 @@ func (p *PegParser) parseLambdaSlashNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop174(); !iok {
+			if v, iok := p.parseLoop174(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -13462,22 +16906,22 @@ func (p *PegParser) parseLambdaSlashNoDefault() (any, bool) {
 			}
 		}
 		if ok {
-			la272 := p.Mark()
-			lok273 := true
-			if lok273 {
+			la357 := p.Mark()
+			lok358 := true
+			if lok358 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok273 = false
+					lok358 = false
 				}
 			}
-			p.Reset(la272)
-			ok = lok273
+			p.Reset(la357)
+			ok = lok358
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_slash_no_default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -13503,29 +16947,46 @@ func (p *PegParser) parseLambdaSlashWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b []any
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop072(); !iok {
+			if v, iok := p.parseLoop072(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop175(); !iok {
+			if v, iok := p.parseLoop175(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_slash_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaSlashWithDefault0(p.Parser, a, b, literal, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13536,38 +16997,52 @@ func (p *PegParser) parseLambdaSlashWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b []any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop072(); !iok {
+			if v, iok := p.parseLoop072(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop175(); !iok {
+			if v, iok := p.parseLoop175(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la274 := p.Mark()
-			lok275 := true
-			if lok275 {
+			la359 := p.Mark()
+			lok360 := true
+			if lok360 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok275 = false
+					lok360 = false
 				}
 			}
-			p.Reset(la274)
-			ok = lok275
+			p.Reset(la359)
+			ok = lok360
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_slash_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaSlashWithDefault1(p.Parser, a, b, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13595,14 +17070,17 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidLambdaStarEtc any
 		if ok {
-			if _, iok := p.parseInvalidLambdaStarEtc(); !iok {
+			if v, iok := p.parseInvalidLambdaStarEtc(); iok {
+				invalidLambdaStarEtc = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_star_etc", mark, p.Mark())
-			return zero, true
+			return invalidLambdaStarEtc, true
 		}
 		p.Reset(mark)
 	}
@@ -13613,31 +17091,45 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop076(); !iok {
+			if v, iok := p.parseLoop076(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om276 := p.Mark()
-			lok277 := true
-			if lok277 {
-				if _, iok := p.parseLambdaKwds(); !iok {
-					lok277 = false
+			om361 := p.Mark()
+			lok362 := true
+			if lok362 {
+				if v, iok := p.parseLambdaKwds(); iok {
+					c = v
+				} else {
+					lok362 = false
 				}
 			}
-			if !lok277 {
-				p.Reset(om276)
+			if !lok362 {
+				p.Reset(om361)
+				var z363 any
+				c = z363
 			}
 			if p.Failed() {
 				ok = false
@@ -13645,7 +17137,12 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaStarEtc1(p.Parser, literal, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13656,31 +17153,45 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var b []any
+		var c any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop177(); !iok {
+			if v, iok := p.parseLoop177(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om278 := p.Mark()
-			lok279 := true
-			if lok279 {
-				if _, iok := p.parseLambdaKwds(); !iok {
-					lok279 = false
+			om364 := p.Mark()
+			lok365 := true
+			if lok365 {
+				if v, iok := p.parseLambdaKwds(); iok {
+					c = v
+				} else {
+					lok365 = false
 				}
 			}
-			if !lok279 {
-				p.Reset(om278)
+			if !lok365 {
+				p.Reset(om364)
+				var z366 any
+				c = z366
 			}
 			if p.Failed() {
 				ok = false
@@ -13688,7 +17199,12 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaStarEtc2(p.Parser, literal, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13699,14 +17215,22 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLambdaKwds(); !iok {
+			if v, iok := p.parseLambdaKwds(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaStarEtc3(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13730,14 +17254,17 @@ func (p *PegParser) parseLambdaKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidLambdaKwds any
 		if ok {
-			if _, iok := p.parseInvalidLambdaKwds(); !iok {
+			if v, iok := p.parseInvalidLambdaKwds(); iok {
+				invalidLambdaKwds = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_kwds", mark, p.Mark())
-			return zero, true
+			return invalidLambdaKwds, true
 		}
 		p.Reset(mark)
 	}
@@ -13748,19 +17275,22 @@ func (p *PegParser) parseLambdaKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("**"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_kwds", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -13784,8 +17314,11 @@ func (p *PegParser) parseLambdaParamNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -13796,7 +17329,7 @@ func (p *PegParser) parseLambdaParamNoDefault() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("lambda_param_no_default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -13807,28 +17340,31 @@ func (p *PegParser) parseLambdaParamNoDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la280 := p.Mark()
-			lok281 := true
-			if lok281 {
+			la367 := p.Mark()
+			lok368 := true
+			if lok368 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok281 = false
+					lok368 = false
 				}
 			}
-			p.Reset(la280)
-			ok = lok281
+			p.Reset(la367)
+			ok = lok368
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_param_no_default", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -13852,24 +17388,38 @@ func (p *PegParser) parseLambdaParamWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDefault(); !iok {
+			if v, iok := p.parseDefault(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_param_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParamWithDefault0(p.Parser, a, c, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13880,33 +17430,44 @@ func (p *PegParser) parseLambdaParamWithDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDefault(); !iok {
+			if v, iok := p.parseDefault(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la282 := p.Mark()
-			lok283 := true
-			if lok283 {
+			la369 := p.Mark()
+			lok370 := true
+			if lok370 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok283 = false
+					lok370 = false
 				}
 			}
-			p.Reset(la282)
-			ok = lok283
+			p.Reset(la369)
+			ok = lok370
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_param_with_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParamWithDefault1(p.Parser, a, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13930,34 +17491,50 @@ func (p *PegParser) parseLambdaParamMaybeDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om284 := p.Mark()
-			lok285 := true
-			if lok285 {
-				if _, iok := p.parseDefault(); !iok {
-					lok285 = false
+			om371 := p.Mark()
+			lok372 := true
+			if lok372 {
+				if v, iok := p.parseDefault(); iok {
+					c = v
+				} else {
+					lok372 = false
 				}
 			}
-			if !lok285 {
-				p.Reset(om284)
+			if !lok372 {
+				p.Reset(om371)
+				var z373 any
+				c = z373
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_param_maybe_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParamMaybeDefault0(p.Parser, a, c, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -13968,43 +17545,56 @@ func (p *PegParser) parseLambdaParamMaybeDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var c any
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om286 := p.Mark()
-			lok287 := true
-			if lok287 {
-				if _, iok := p.parseDefault(); !iok {
-					lok287 = false
+			om374 := p.Mark()
+			lok375 := true
+			if lok375 {
+				if v, iok := p.parseDefault(); iok {
+					c = v
+				} else {
+					lok375 = false
 				}
 			}
-			if !lok287 {
-				p.Reset(om286)
+			if !lok375 {
+				p.Reset(om374)
+				var z376 any
+				c = z376
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la288 := p.Mark()
-			lok289 := true
-			if lok289 {
+			la377 := p.Mark()
+			lok378 := true
+			if lok378 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok289 = false
+					lok378 = false
 				}
 			}
-			p.Reset(la288)
-			ok = lok289
+			p.Reset(la377)
+			ok = lok378
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_param_maybe_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParamMaybeDefault1(p.Parser, a, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14028,14 +17618,22 @@ func (p *PegParser) parseLambdaParam() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("lambda_param", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionLambdaParam0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14059,14 +17657,17 @@ func (p *PegParser) parseFstringMiddle() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var fstringReplacementField any
 		if ok {
-			if _, iok := p.parseFstringReplacementField(); !iok {
+			if v, iok := p.parseFstringReplacementField(); iok {
+				fstringReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_middle", mark, p.Mark())
-			return zero, true
+			return fstringReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14077,14 +17678,22 @@ func (p *PegParser) parseFstringMiddle() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var t pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("FSTRING_MIDDLE"); !iok {
+			if v, iok := p.ExpectKind("FSTRING_MIDDLE"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_middle", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFstringMiddle1(p.Parser, t)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14110,69 +17719,98 @@ func (p *PegParser) parseFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var debugExpr pegenrt.Token
+		var conversion any
+		var format any
+		var rbrace pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om290 := p.Mark()
-			lok291 := true
-			if lok291 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok291 = false
+			om379 := p.Mark()
+			lok380 := true
+			if lok380 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					debugExpr = v
+				} else {
+					lok380 = false
 				}
 			}
-			if !lok291 {
-				p.Reset(om290)
+			if !lok380 {
+				p.Reset(om379)
+				var z381 pegenrt.Token
+				debugExpr = z381
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om292 := p.Mark()
-			lok293 := true
-			if lok293 {
-				if _, iok := p.parseFstringConversion(); !iok {
-					lok293 = false
+			om382 := p.Mark()
+			lok383 := true
+			if lok383 {
+				if v, iok := p.parseFstringConversion(); iok {
+					conversion = v
+				} else {
+					lok383 = false
 				}
 			}
-			if !lok293 {
-				p.Reset(om292)
+			if !lok383 {
+				p.Reset(om382)
+				var z384 any
+				conversion = z384
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om294 := p.Mark()
-			lok295 := true
-			if lok295 {
-				if _, iok := p.parseFstringFullFormatSpec(); !iok {
-					lok295 = false
+			om385 := p.Mark()
+			lok386 := true
+			if lok386 {
+				if v, iok := p.parseFstringFullFormatSpec(); iok {
+					format = v
+				} else {
+					lok386 = false
 				}
 			}
-			if !lok295 {
-				p.Reset(om294)
+			if !lok386 {
+				p.Reset(om385)
+				var z387 any
+				format = z387
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				rbrace = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFstringReplacementField0(p.Parser, literal, a, debugExpr, conversion, format, rbrace)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14183,14 +17821,17 @@ func (p *PegParser) parseFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidFstringReplacementField any
 		if ok {
-			if _, iok := p.parseInvalidFstringReplacementField(); !iok {
+			if v, iok := p.parseInvalidFstringReplacementField(); iok {
+				invalidFstringReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			return invalidFstringReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14214,19 +17855,30 @@ func (p *PegParser) parseFstringConversion() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var convToken pegenrt.Token
+		var conv pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				convToken = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				conv = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_conversion", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFstringConversion0(p.Parser, convToken, conv)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14250,19 +17902,30 @@ func (p *PegParser) parseFstringFullFormatSpec() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var colon pegenrt.Token
+		var spec []any
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				colon = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop078(); !iok {
+			if v, iok := p.parseLoop078(); iok {
+				spec = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_full_format_spec", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFstringFullFormatSpec0(p.Parser, colon, spec)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14286,14 +17949,22 @@ func (p *PegParser) parseFstringFormatSpec() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var t pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("FSTRING_MIDDLE"); !iok {
+			if v, iok := p.ExpectKind("FSTRING_MIDDLE"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_format_spec", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFstringFormatSpec0(p.Parser, t)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14304,14 +17975,17 @@ func (p *PegParser) parseFstringFormatSpec() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var fstringReplacementField any
 		if ok {
-			if _, iok := p.parseFstringReplacementField(); !iok {
+			if v, iok := p.parseFstringReplacementField(); iok {
+				fstringReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring_format_spec", mark, p.Mark())
-			return zero, true
+			return fstringReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14335,24 +18009,38 @@ func (p *PegParser) parseFstring() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b []any
+		var c pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("FSTRING_START"); !iok {
+			if v, iok := p.ExpectKind("FSTRING_START"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop079(); !iok {
+			if v, iok := p.parseLoop079(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("FSTRING_END"); !iok {
+			if v, iok := p.ExpectKind("FSTRING_END"); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("fstring", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionFstring0(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14378,69 +18066,98 @@ func (p *PegParser) parseTstringFormatSpecReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var debugExpr pegenrt.Token
+		var conversion any
+		var format any
+		var rbrace pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om296 := p.Mark()
-			lok297 := true
-			if lok297 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok297 = false
+			om388 := p.Mark()
+			lok389 := true
+			if lok389 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					debugExpr = v
+				} else {
+					lok389 = false
 				}
 			}
-			if !lok297 {
-				p.Reset(om296)
+			if !lok389 {
+				p.Reset(om388)
+				var z390 pegenrt.Token
+				debugExpr = z390
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om298 := p.Mark()
-			lok299 := true
-			if lok299 {
-				if _, iok := p.parseFstringConversion(); !iok {
-					lok299 = false
+			om391 := p.Mark()
+			lok392 := true
+			if lok392 {
+				if v, iok := p.parseFstringConversion(); iok {
+					conversion = v
+				} else {
+					lok392 = false
 				}
 			}
-			if !lok299 {
-				p.Reset(om298)
+			if !lok392 {
+				p.Reset(om391)
+				var z393 any
+				conversion = z393
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om300 := p.Mark()
-			lok301 := true
-			if lok301 {
-				if _, iok := p.parseTstringFullFormatSpec(); !iok {
-					lok301 = false
+			om394 := p.Mark()
+			lok395 := true
+			if lok395 {
+				if v, iok := p.parseTstringFullFormatSpec(); iok {
+					format = v
+				} else {
+					lok395 = false
 				}
 			}
-			if !lok301 {
-				p.Reset(om300)
+			if !lok395 {
+				p.Reset(om394)
+				var z396 any
+				format = z396
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				rbrace = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_format_spec_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTstringFormatSpecReplacementField0(p.Parser, literal, a, debugExpr, conversion, format, rbrace)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14451,14 +18168,17 @@ func (p *PegParser) parseTstringFormatSpecReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidTstringReplacementField any
 		if ok {
-			if _, iok := p.parseInvalidTstringReplacementField(); !iok {
+			if v, iok := p.parseInvalidTstringReplacementField(); iok {
+				invalidTstringReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_format_spec_replacement_field", mark, p.Mark())
-			return zero, true
+			return invalidTstringReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14482,14 +18202,22 @@ func (p *PegParser) parseTstringFormatSpec() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var t pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("TSTRING_MIDDLE"); !iok {
+			if v, iok := p.ExpectKind("TSTRING_MIDDLE"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_format_spec", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTstringFormatSpec0(p.Parser, t)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14500,14 +18228,17 @@ func (p *PegParser) parseTstringFormatSpec() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tstringFormatSpecReplacementField any
 		if ok {
-			if _, iok := p.parseTstringFormatSpecReplacementField(); !iok {
+			if v, iok := p.parseTstringFormatSpecReplacementField(); iok {
+				tstringFormatSpecReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_format_spec", mark, p.Mark())
-			return zero, true
+			return tstringFormatSpecReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14531,19 +18262,30 @@ func (p *PegParser) parseTstringFullFormatSpec() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var colon pegenrt.Token
+		var spec []any
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				colon = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop080(); !iok {
+			if v, iok := p.parseLoop080(); iok {
+				spec = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_full_format_spec", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTstringFullFormatSpec0(p.Parser, colon, spec)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14569,69 +18311,98 @@ func (p *PegParser) parseTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var debugExpr pegenrt.Token
+		var conversion any
+		var format any
+		var rbrace pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om302 := p.Mark()
-			lok303 := true
-			if lok303 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok303 = false
+			om397 := p.Mark()
+			lok398 := true
+			if lok398 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					debugExpr = v
+				} else {
+					lok398 = false
 				}
 			}
-			if !lok303 {
-				p.Reset(om302)
+			if !lok398 {
+				p.Reset(om397)
+				var z399 pegenrt.Token
+				debugExpr = z399
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om304 := p.Mark()
-			lok305 := true
-			if lok305 {
-				if _, iok := p.parseFstringConversion(); !iok {
-					lok305 = false
+			om400 := p.Mark()
+			lok401 := true
+			if lok401 {
+				if v, iok := p.parseFstringConversion(); iok {
+					conversion = v
+				} else {
+					lok401 = false
 				}
 			}
-			if !lok305 {
-				p.Reset(om304)
+			if !lok401 {
+				p.Reset(om400)
+				var z402 any
+				conversion = z402
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om306 := p.Mark()
-			lok307 := true
-			if lok307 {
-				if _, iok := p.parseTstringFullFormatSpec(); !iok {
-					lok307 = false
+			om403 := p.Mark()
+			lok404 := true
+			if lok404 {
+				if v, iok := p.parseTstringFullFormatSpec(); iok {
+					format = v
+				} else {
+					lok404 = false
 				}
 			}
-			if !lok307 {
-				p.Reset(om306)
+			if !lok404 {
+				p.Reset(om403)
+				var z405 any
+				format = z405
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				rbrace = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTstringReplacementField0(p.Parser, literal, a, debugExpr, conversion, format, rbrace)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14642,14 +18413,17 @@ func (p *PegParser) parseTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidTstringReplacementField any
 		if ok {
-			if _, iok := p.parseInvalidTstringReplacementField(); !iok {
+			if v, iok := p.parseInvalidTstringReplacementField(); iok {
+				invalidTstringReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			return invalidTstringReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14673,14 +18447,17 @@ func (p *PegParser) parseTstringMiddle() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tstringReplacementField any
 		if ok {
-			if _, iok := p.parseTstringReplacementField(); !iok {
+			if v, iok := p.parseTstringReplacementField(); iok {
+				tstringReplacementField = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_middle", mark, p.Mark())
-			return zero, true
+			return tstringReplacementField, true
 		}
 		p.Reset(mark)
 	}
@@ -14691,14 +18468,22 @@ func (p *PegParser) parseTstringMiddle() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var t pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("TSTRING_MIDDLE"); !iok {
+			if v, iok := p.ExpectKind("TSTRING_MIDDLE"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tstring_middle", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTstringMiddle1(p.Parser, t)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14749,23 +18534,37 @@ func (p *PegParser) parseTstringBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b []any
+		var c pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("TSTRING_START"); !iok {
+			if v, iok := p.ExpectKind("TSTRING_START"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop081(); !iok {
+			if v, iok := p.parseLoop081(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("TSTRING_END"); !iok {
+			if v, iok := p.ExpectKind("TSTRING_END"); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTstring0(p.Parser, a, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14789,14 +18588,22 @@ func (p *PegParser) parseString() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var s any
 		if ok {
-			if _, iok := p.ExpectKind("STRING"); !iok {
+			if v, iok := p.ExpectKind("STRING"); iok {
+				s = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("string", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionString0(p.Parser, s)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14847,13 +18654,16 @@ func (p *PegParser) parseStringsBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidStringTstringConcat any
 		if ok {
-			if _, iok := p.parseInvalidStringTstringConcat(); !iok {
+			if v, iok := p.parseInvalidStringTstringConcat(); iok {
+				invalidStringTstringConcat = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidStringTstringConcat, true
 		}
 		p.Reset(mark)
 	}
@@ -14864,13 +18674,21 @@ func (p *PegParser) parseStringsBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop182(); !iok {
+			if v, iok := p.parseLoop182(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStrings1(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14881,13 +18699,21 @@ func (p *PegParser) parseStringsBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop183(); !iok {
+			if v, iok := p.parseLoop183(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStrings2(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14911,34 +18737,50 @@ func (p *PegParser) parseList() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om308 := p.Mark()
-			lok309 := true
-			if lok309 {
-				if _, iok := p.parseStarNamedExpressionsSequence(); !iok {
-					lok309 = false
+			om406 := p.Mark()
+			lok407 := true
+			if lok407 {
+				if v, iok := p.parseStarNamedExpressionsSequence(); iok {
+					a = v
+				} else {
+					lok407 = false
 				}
 			}
-			if !lok309 {
-				p.Reset(om308)
+			if !lok407 {
+				p.Reset(om406)
+				var z408 any
+				a = z408
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("list", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionList0(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -14962,34 +18804,50 @@ func (p *PegParser) parseTuple() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om310 := p.Mark()
-			lok311 := true
-			if lok311 {
-				if _, iok := p.parseTmp84(); !iok {
-					lok311 = false
+			om409 := p.Mark()
+			lok410 := true
+			if lok410 {
+				if v, iok := p.parseTmp84(); iok {
+					a = v
+				} else {
+					lok410 = false
 				}
 			}
-			if !lok311 {
-				p.Reset(om310)
+			if !lok410 {
+				p.Reset(om409)
+				var z411 any
+				a = z411
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("tuple", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTuple0(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15013,24 +18871,38 @@ func (p *PegParser) parseSet() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpressionsSequence(); !iok {
+			if v, iok := p.parseStarNamedExpressionsSequence(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("set", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSet0(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15054,34 +18926,50 @@ func (p *PegParser) parseDict() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om312 := p.Mark()
-			lok313 := true
-			if lok313 {
-				if _, iok := p.parseDoubleStarredKvpairs(); !iok {
-					lok313 = false
+			om412 := p.Mark()
+			lok413 := true
+			if lok413 {
+				if v, iok := p.parseDoubleStarredKvpairs(); iok {
+					a = v
+				} else {
+					lok413 = false
 				}
 			}
-			if !lok313 {
-				p.Reset(om312)
+			if !lok413 {
+				p.Reset(om412)
+				var z414 any
+				a = z414
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("dict", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDict0(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15092,24 +18980,33 @@ func (p *PegParser) parseDict() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var invalidDoubleStarredKvpairs any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidDoubleStarredKvpairs(); !iok {
+			if v, iok := p.parseInvalidDoubleStarredKvpairs(); iok {
+				invalidDoubleStarredKvpairs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("dict", mark, p.Mark())
-			return zero, true
+			return []any{literal, invalidDoubleStarredKvpairs, literal1}, true
 		}
 		p.Reset(mark)
 	}
@@ -15133,21 +19030,24 @@ func (p *PegParser) parseDoubleStarredKvpairs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
 		if ok {
-			if _, iok := p.parseGather86(); !iok {
+			if v, iok := p.parseGather86(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om314 := p.Mark()
-			lok315 := true
-			if lok315 {
+			om415 := p.Mark()
+			lok416 := true
+			if lok416 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok315 = false
+					lok416 = false
 				}
 			}
-			if !lok315 {
-				p.Reset(om314)
+			if !lok416 {
+				p.Reset(om415)
 			}
 			if p.Failed() {
 				ok = false
@@ -15155,7 +19055,7 @@ func (p *PegParser) parseDoubleStarredKvpairs() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("double_starred_kvpairs", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -15179,19 +19079,30 @@ func (p *PegParser) parseDoubleStarredKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("double_starred_kvpair", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDoubleStarredKvpair0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15202,14 +19113,17 @@ func (p *PegParser) parseDoubleStarredKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var kvpair any
 		if ok {
-			if _, iok := p.parseKvpair(); !iok {
+			if v, iok := p.parseKvpair(); iok {
+				kvpair = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("double_starred_kvpair", mark, p.Mark())
-			return zero, true
+			return kvpair, true
 		}
 		p.Reset(mark)
 	}
@@ -15233,24 +19147,38 @@ func (p *PegParser) parseKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kvpair", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKvpair0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15274,14 +19202,17 @@ func (p *PegParser) parseForIfClauses() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLoop187(); !iok {
+			if v, iok := p.parseLoop187(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_if_clauses", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -15311,23 +19242,37 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
+		var literal2 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
@@ -15335,18 +19280,27 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 			cut.Trigger()
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop088(); !iok {
+			if v, iok := p.parseLoop088(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_if_clause", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionForIfClause0(p.Parser, literal, literal1, a, literal2, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -15361,18 +19315,29 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
+		var c any
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
@@ -15380,18 +19345,27 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 			cut.Trigger()
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop088(); !iok {
+			if v, iok := p.parseLoop088(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_if_clause", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionForIfClause1(p.Parser, literal, a, literal1, b, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -15406,14 +19380,17 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var invalidForIfClause any
 		if ok {
-			if _, iok := p.parseInvalidForIfClause(); !iok {
+			if v, iok := p.parseInvalidForIfClause(); iok {
+				invalidForIfClause = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_if_clause", mark, p.Mark())
-			return zero, true
+			return invalidForIfClause, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -15428,14 +19405,17 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 		}
 		cut.Reset()
 		ok := true
+		var invalidForTarget any
 		if ok {
-			if _, iok := p.parseInvalidForTarget(); !iok {
+			if v, iok := p.parseInvalidForTarget(); iok {
+				invalidForTarget = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("for_if_clause", mark, p.Mark())
-			return zero, true
+			return invalidForTarget, true
 		}
 		p.Reset(mark)
 		if cut.Triggered() {
@@ -15462,29 +19442,46 @@ func (p *PegParser) parseListcomp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("listcomp", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionListcomp0(p.Parser, literal, a, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15495,14 +19492,17 @@ func (p *PegParser) parseListcomp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidComprehension any
 		if ok {
-			if _, iok := p.parseInvalidComprehension(); !iok {
+			if v, iok := p.parseInvalidComprehension(); iok {
+				invalidComprehension = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("listcomp", mark, p.Mark())
-			return zero, true
+			return invalidComprehension, true
 		}
 		p.Reset(mark)
 	}
@@ -15526,29 +19526,46 @@ func (p *PegParser) parseSetcomp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("setcomp", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSetcomp0(p.Parser, literal, a, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15559,14 +19576,17 @@ func (p *PegParser) parseSetcomp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidComprehension any
 		if ok {
-			if _, iok := p.parseInvalidComprehension(); !iok {
+			if v, iok := p.parseInvalidComprehension(); iok {
+				invalidComprehension = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("setcomp", mark, p.Mark())
-			return zero, true
+			return invalidComprehension, true
 		}
 		p.Reset(mark)
 	}
@@ -15592,29 +19612,46 @@ func (p *PegParser) parseGenexp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp89(); !iok {
+			if v, iok := p.parseTmp89(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("genexp", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionGenexp0(p.Parser, literal, a, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15625,14 +19662,17 @@ func (p *PegParser) parseGenexp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidComprehension any
 		if ok {
-			if _, iok := p.parseInvalidComprehension(); !iok {
+			if v, iok := p.parseInvalidComprehension(); iok {
+				invalidComprehension = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("genexp", mark, p.Mark())
-			return zero, true
+			return invalidComprehension, true
 		}
 		p.Reset(mark)
 	}
@@ -15656,29 +19696,46 @@ func (p *PegParser) parseDictcomp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKvpair(); !iok {
+			if v, iok := p.parseKvpair(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("dictcomp", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDictcomp0(p.Parser, literal, a, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15689,34 +19746,54 @@ func (p *PegParser) parseDictcomp() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
+		var b any
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("dictcomp", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDictcomp1(p.Parser, literal, literal1, a, b, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15767,42 +19844,45 @@ func (p *PegParser) parseArgumentsBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om316 := p.Mark()
-			lok317 := true
-			if lok317 {
+			om417 := p.Mark()
+			lok418 := true
+			if lok418 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok317 = false
+					lok418 = false
 				}
 			}
-			if !lok317 {
-				p.Reset(om316)
+			if !lok418 {
+				p.Reset(om417)
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la318 := p.Mark()
-			lok319 := true
-			if lok319 {
+			la419 := p.Mark()
+			lok420 := true
+			if lok420 {
 				if _, iok := p.ExpectLiteral(")"); !iok {
-					lok319 = false
+					lok420 = false
 				}
 			}
-			p.Reset(la318)
-			ok = lok319
+			p.Reset(la419)
+			ok = lok420
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -15813,13 +19893,16 @@ func (p *PegParser) parseArgumentsBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidArguments any
 		if ok {
-			if _, iok := p.parseInvalidArguments(); !iok {
+			if v, iok := p.parseInvalidArguments(); iok {
+				invalidArguments = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return invalidArguments, true
 		}
 		p.Reset(mark)
 	}
@@ -15845,21 +19928,29 @@ func (p *PegParser) parseArgs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parseGather91(); !iok {
+			if v, iok := p.parseGather91(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om320 := p.Mark()
-			lok321 := true
-			if lok321 {
-				if _, iok := p.parseTmp92(); !iok {
-					lok321 = false
+			om421 := p.Mark()
+			lok422 := true
+			if lok422 {
+				if v, iok := p.parseTmp92(); iok {
+					b = v
+				} else {
+					lok422 = false
 				}
 			}
-			if !lok321 {
-				p.Reset(om320)
+			if !lok422 {
+				p.Reset(om421)
+				var z423 any
+				b = z423
 			}
 			if p.Failed() {
 				ok = false
@@ -15867,7 +19958,12 @@ func (p *PegParser) parseArgs() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("args", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionArgs0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15878,14 +19974,22 @@ func (p *PegParser) parseArgs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseKwargs(); !iok {
+			if v, iok := p.parseKwargs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("args", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionArgs1(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15912,24 +20016,38 @@ func (p *PegParser) parseKwargs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var literal pegenrt.Token
+		var b []any
 		if ok {
-			if _, iok := p.parseGather94(); !iok {
+			if v, iok := p.parseGather94(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather96(); !iok {
+			if v, iok := p.parseGather96(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwargs", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKwargs0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -15940,14 +20058,17 @@ func (p *PegParser) parseKwargs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gather94 []any
 		if ok {
-			if _, iok := p.parseGather94(); !iok {
+			if v, iok := p.parseGather94(); iok {
+				gather94 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwargs", mark, p.Mark())
-			return zero, true
+			return gather94, true
 		}
 		p.Reset(mark)
 	}
@@ -15958,14 +20079,17 @@ func (p *PegParser) parseKwargs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gather96 []any
 		if ok {
-			if _, iok := p.parseGather96(); !iok {
+			if v, iok := p.parseGather96(); iok {
+				gather96 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwargs", mark, p.Mark())
-			return zero, true
+			return gather96, true
 		}
 		p.Reset(mark)
 	}
@@ -15992,14 +20116,17 @@ func (p *PegParser) parseStarredExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidStarredExpressionUnpacking any
 		if ok {
-			if _, iok := p.parseInvalidStarredExpressionUnpacking(); !iok {
+			if v, iok := p.parseInvalidStarredExpressionUnpacking(); iok {
+				invalidStarredExpressionUnpacking = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("starred_expression", mark, p.Mark())
-			return zero, true
+			return invalidStarredExpressionUnpacking, true
 		}
 		p.Reset(mark)
 	}
@@ -16010,19 +20137,30 @@ func (p *PegParser) parseStarredExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("starred_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarredExpression1(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16033,14 +20171,17 @@ func (p *PegParser) parseStarredExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidStarredExpression any
 		if ok {
-			if _, iok := p.parseInvalidStarredExpression(); !iok {
+			if v, iok := p.parseInvalidStarredExpression(); iok {
+				invalidStarredExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("starred_expression", mark, p.Mark())
-			return zero, true
+			return invalidStarredExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -16064,14 +20205,17 @@ func (p *PegParser) parseKwargOrStarred() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidKwarg any
 		if ok {
-			if _, iok := p.parseInvalidKwarg(); !iok {
+			if v, iok := p.parseInvalidKwarg(); iok {
+				invalidKwarg = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwarg_or_starred", mark, p.Mark())
-			return zero, true
+			return invalidKwarg, true
 		}
 		p.Reset(mark)
 	}
@@ -16082,24 +20226,38 @@ func (p *PegParser) parseKwargOrStarred() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwarg_or_starred", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKwargOrStarred1(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16110,14 +20268,22 @@ func (p *PegParser) parseKwargOrStarred() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseStarredExpression(); !iok {
+			if v, iok := p.parseStarredExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwarg_or_starred", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKwargOrStarred2(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16141,14 +20307,17 @@ func (p *PegParser) parseKwargOrDoubleStarred() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidKwarg any
 		if ok {
-			if _, iok := p.parseInvalidKwarg(); !iok {
+			if v, iok := p.parseInvalidKwarg(); iok {
+				invalidKwarg = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwarg_or_double_starred", mark, p.Mark())
-			return zero, true
+			return invalidKwarg, true
 		}
 		p.Reset(mark)
 	}
@@ -16159,24 +20328,38 @@ func (p *PegParser) parseKwargOrDoubleStarred() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwarg_or_double_starred", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKwargOrDoubleStarred1(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16187,19 +20370,30 @@ func (p *PegParser) parseKwargOrDoubleStarred() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("kwarg_or_double_starred", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionKwargOrDoubleStarred2(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16223,28 +20417,31 @@ func (p *PegParser) parseStarTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la322 := p.Mark()
-			lok323 := true
-			if lok323 {
+			la424 := p.Mark()
+			lok425 := true
+			if lok425 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok323 = false
+					lok425 = false
 				}
 			}
-			p.Reset(la322)
-			ok = !lok323
+			p.Reset(la424)
+			ok = !lok425
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_targets", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -16255,26 +20452,37 @@ func (p *PegParser) parseStarTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop097(); !iok {
+			if v, iok := p.parseLoop097(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om324 := p.Mark()
-			lok325 := true
-			if lok325 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok325 = false
+			om426 := p.Mark()
+			lok427 := true
+			if lok427 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok427 = false
 				}
 			}
-			if !lok325 {
-				p.Reset(om324)
+			if !lok427 {
+				p.Reset(om426)
+				var z428 pegenrt.Token
+				opt = z428
 			}
 			if p.Failed() {
 				ok = false
@@ -16282,7 +20490,12 @@ func (p *PegParser) parseStarTargets() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_targets", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarTargets1(p.Parser, a, b, opt)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16306,21 +20519,24 @@ func (p *PegParser) parseStarTargetsListSeq() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather99(); !iok {
+			if v, iok := p.parseGather99(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om326 := p.Mark()
-			lok327 := true
-			if lok327 {
+			om429 := p.Mark()
+			lok430 := true
+			if lok430 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok327 = false
+					lok430 = false
 				}
 			}
-			if !lok327 {
-				p.Reset(om326)
+			if !lok430 {
+				p.Reset(om429)
 			}
 			if p.Failed() {
 				ok = false
@@ -16328,7 +20544,7 @@ func (p *PegParser) parseStarTargetsListSeq() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_targets_list_seq", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -16352,26 +20568,37 @@ func (p *PegParser) parseStarTargetsTupleSeq() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b []any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop1100(); !iok {
+			if v, iok := p.parseLoop1100(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om328 := p.Mark()
-			lok329 := true
-			if lok329 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok329 = false
+			om431 := p.Mark()
+			lok432 := true
+			if lok432 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok432 = false
 				}
 			}
-			if !lok329 {
-				p.Reset(om328)
+			if !lok432 {
+				p.Reset(om431)
+				var z433 pegenrt.Token
+				opt = z433
 			}
 			if p.Failed() {
 				ok = false
@@ -16379,7 +20606,12 @@ func (p *PegParser) parseStarTargetsTupleSeq() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("star_targets_tuple_seq", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarTargetsTupleSeq0(p.Parser, a, b, opt)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16390,19 +20622,30 @@ func (p *PegParser) parseStarTargetsTupleSeq() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_targets_tuple_seq", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarTargetsTupleSeq1(p.Parser, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16453,18 +20696,29 @@ func (p *PegParser) parseStarTargetBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp101(); !iok {
+			if v, iok := p.parseTmp101(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarTarget0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16475,13 +20729,16 @@ func (p *PegParser) parseStarTargetBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var targetWithStarAtom any
 		if ok {
-			if _, iok := p.parseTargetWithStarAtom(); !iok {
+			if v, iok := p.parseTargetWithStarAtom(); iok {
+				targetWithStarAtom = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return targetWithStarAtom, true
 		}
 		p.Reset(mark)
 	}
@@ -16535,37 +20792,51 @@ func (p *PegParser) parseTargetWithStarAtomBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la330 := p.Mark()
-			lok331 := true
-			if lok331 {
+			la434 := p.Mark()
+			lok435 := true
+			if lok435 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok331 = false
+					lok435 = false
 				}
 			}
-			p.Reset(la330)
-			ok = !lok331
+			p.Reset(la434)
+			ok = !lok435
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTargetWithStarAtom0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16576,42 +20847,59 @@ func (p *PegParser) parseTargetWithStarAtomBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSlices(); !iok {
+			if v, iok := p.parseSlices(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la332 := p.Mark()
-			lok333 := true
-			if lok333 {
+			la436 := p.Mark()
+			lok437 := true
+			if lok437 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok333 = false
+					lok437 = false
 				}
 			}
-			p.Reset(la332)
-			ok = !lok333
+			p.Reset(la436)
+			ok = !lok437
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTargetWithStarAtom1(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16622,13 +20910,16 @@ func (p *PegParser) parseTargetWithStarAtomBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starAtom any
 		if ok {
-			if _, iok := p.parseStarAtom(); !iok {
+			if v, iok := p.parseStarAtom(); iok {
+				starAtom = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return starAtom, true
 		}
 		p.Reset(mark)
 	}
@@ -16656,14 +20947,22 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarAtom0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16674,24 +20973,38 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTargetWithStarAtom(); !iok {
+			if v, iok := p.parseTargetWithStarAtom(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarAtom1(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16702,34 +21015,50 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om334 := p.Mark()
-			lok335 := true
-			if lok335 {
-				if _, iok := p.parseStarTargetsTupleSeq(); !iok {
-					lok335 = false
+			om438 := p.Mark()
+			lok439 := true
+			if lok439 {
+				if v, iok := p.parseStarTargetsTupleSeq(); iok {
+					a = v
+				} else {
+					lok439 = false
 				}
 			}
-			if !lok335 {
-				p.Reset(om334)
+			if !lok439 {
+				p.Reset(om438)
+				var z440 any
+				a = z440
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarAtom2(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16740,34 +21069,50 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om336 := p.Mark()
-			lok337 := true
-			if lok337 {
-				if _, iok := p.parseStarTargetsListSeq(); !iok {
-					lok337 = false
+			om441 := p.Mark()
+			lok442 := true
+			if lok442 {
+				if v, iok := p.parseStarTargetsListSeq(); iok {
+					a = v
+				} else {
+					lok442 = false
 				}
 			}
-			if !lok337 {
-				p.Reset(om336)
+			if !lok442 {
+				p.Reset(om441)
+				var z443 any
+				a = z443
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("star_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionStarAtom3(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16791,14 +21136,17 @@ func (p *PegParser) parseSingleTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var singleSubscriptAttributeTarget any
 		if ok {
-			if _, iok := p.parseSingleSubscriptAttributeTarget(); !iok {
+			if v, iok := p.parseSingleSubscriptAttributeTarget(); iok {
+				singleSubscriptAttributeTarget = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("single_target", mark, p.Mark())
-			return zero, true
+			return singleSubscriptAttributeTarget, true
 		}
 		p.Reset(mark)
 	}
@@ -16809,14 +21157,22 @@ func (p *PegParser) parseSingleTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("single_target", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSingleTarget1(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16827,13 +21183,16 @@ func (p *PegParser) parseSingleTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSingleTarget(); !iok {
+			if v, iok := p.parseSingleTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -16844,7 +21203,7 @@ func (p *PegParser) parseSingleTarget() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("single_target", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -16870,38 +21229,52 @@ func (p *PegParser) parseSingleSubscriptAttributeTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la338 := p.Mark()
-			lok339 := true
-			if lok339 {
+			la444 := p.Mark()
+			lok445 := true
+			if lok445 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok339 = false
+					lok445 = false
 				}
 			}
-			p.Reset(la338)
-			ok = !lok339
+			p.Reset(la444)
+			ok = !lok445
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("single_subscript_attribute_target", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSingleSubscriptAttributeTarget0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -16912,43 +21285,60 @@ func (p *PegParser) parseSingleSubscriptAttributeTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSlices(); !iok {
+			if v, iok := p.parseSlices(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la340 := p.Mark()
-			lok341 := true
-			if lok341 {
+			la446 := p.Mark()
+			lok447 := true
+			if lok447 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok341 = false
+					lok447 = false
 				}
 			}
-			p.Reset(la340)
-			ok = !lok341
+			p.Reset(la446)
+			ok = !lok447
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("single_subscript_attribute_target", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionSingleSubscriptAttributeTarget1(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17019,37 +21409,51 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la342 := p.Mark()
-			lok343 := true
-			if lok343 {
+			la448 := p.Mark()
+			lok449 := true
+			if lok449 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok343 = false
+					lok449 = false
 				}
 			}
-			p.Reset(la342)
-			ok = lok343
+			p.Reset(la448)
+			ok = lok449
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTPrimary0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17060,42 +21464,59 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSlices(); !iok {
+			if v, iok := p.parseSlices(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la344 := p.Mark()
-			lok345 := true
-			if lok345 {
+			la450 := p.Mark()
+			lok451 := true
+			if lok451 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok345 = false
+					lok451 = false
 				}
 			}
-			p.Reset(la344)
-			ok = lok345
+			p.Reset(la450)
+			ok = lok451
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTPrimary1(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17106,32 +21527,43 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGenexp(); !iok {
+			if v, iok := p.parseGenexp(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la346 := p.Mark()
-			lok347 := true
-			if lok347 {
+			la452 := p.Mark()
+			lok453 := true
+			if lok453 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok347 = false
+					lok453 = false
 				}
 			}
-			p.Reset(la346)
-			ok = lok347
+			p.Reset(la452)
+			ok = lok453
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTPrimary2(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17142,52 +21574,71 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om348 := p.Mark()
-			lok349 := true
-			if lok349 {
-				if _, iok := p.parseArguments(); !iok {
-					lok349 = false
+			om454 := p.Mark()
+			lok455 := true
+			if lok455 {
+				if v, iok := p.parseArguments(); iok {
+					b = v
+				} else {
+					lok455 = false
 				}
 			}
-			if !lok349 {
-				p.Reset(om348)
+			if !lok455 {
+				p.Reset(om454)
+				var z456 any
+				b = z456
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la350 := p.Mark()
-			lok351 := true
-			if lok351 {
+			la457 := p.Mark()
+			lok458 := true
+			if lok458 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok351 = false
+					lok458 = false
 				}
 			}
-			p.Reset(la350)
-			ok = lok351
+			p.Reset(la457)
+			ok = lok458
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTPrimary3(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17198,27 +21649,30 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseAtom(); !iok {
+			if v, iok := p.parseAtom(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la352 := p.Mark()
-			lok353 := true
-			if lok353 {
+			la459 := p.Mark()
+			lok460 := true
+			if lok460 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok353 = false
+					lok460 = false
 				}
 			}
-			p.Reset(la352)
-			ok = lok353
+			p.Reset(la459)
+			ok = lok460
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -17242,14 +21696,17 @@ func (p *PegParser) parseTLookahead() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("t_lookahead", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -17260,14 +21717,17 @@ func (p *PegParser) parseTLookahead() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("t_lookahead", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -17278,14 +21738,17 @@ func (p *PegParser) parseTLookahead() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("t_lookahead", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -17309,21 +21772,24 @@ func (p *PegParser) parseDelTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather103(); !iok {
+			if v, iok := p.parseGather103(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om354 := p.Mark()
-			lok355 := true
-			if lok355 {
+			om461 := p.Mark()
+			lok462 := true
+			if lok462 {
 				if _, iok := p.ExpectLiteral(","); !iok {
-					lok355 = false
+					lok462 = false
 				}
 			}
-			if !lok355 {
-				p.Reset(om354)
+			if !lok462 {
+				p.Reset(om461)
 			}
 			if p.Failed() {
 				ok = false
@@ -17331,7 +21797,7 @@ func (p *PegParser) parseDelTargets() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("del_targets", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -17385,37 +21851,51 @@ func (p *PegParser) parseDelTargetBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la356 := p.Mark()
-			lok357 := true
-			if lok357 {
+			la463 := p.Mark()
+			lok464 := true
+			if lok464 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok357 = false
+					lok464 = false
 				}
 			}
-			p.Reset(la356)
-			ok = !lok357
+			p.Reset(la463)
+			ok = !lok464
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelTarget0(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17426,42 +21906,59 @@ func (p *PegParser) parseDelTargetBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseTPrimary(); !iok {
+			if v, iok := p.parseTPrimary(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSlices(); !iok {
+			if v, iok := p.parseSlices(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la358 := p.Mark()
-			lok359 := true
-			if lok359 {
+			la465 := p.Mark()
+			lok466 := true
+			if lok466 {
 				if _, iok := p.parseTLookahead(); !iok {
-					lok359 = false
+					lok466 = false
 				}
 			}
-			p.Reset(la358)
-			ok = !lok359
+			p.Reset(la465)
+			ok = !lok466
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelTarget1(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17472,13 +21969,16 @@ func (p *PegParser) parseDelTargetBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var delTAtom any
 		if ok {
-			if _, iok := p.parseDelTAtom(); !iok {
+			if v, iok := p.parseDelTAtom(); iok {
+				delTAtom = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			return delTAtom, true
 		}
 		p.Reset(mark)
 	}
@@ -17502,14 +22002,22 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("del_t_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelTAtom0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17520,24 +22028,38 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDelTarget(); !iok {
+			if v, iok := p.parseDelTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("del_t_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelTAtom1(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17548,34 +22070,50 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om360 := p.Mark()
-			lok361 := true
-			if lok361 {
-				if _, iok := p.parseDelTargets(); !iok {
-					lok361 = false
+			om467 := p.Mark()
+			lok468 := true
+			if lok468 {
+				if v, iok := p.parseDelTargets(); iok {
+					a = v
+				} else {
+					lok468 = false
 				}
 			}
-			if !lok361 {
-				p.Reset(om360)
+			if !lok468 {
+				p.Reset(om467)
+				var z469 any
+				a = z469
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("del_t_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelTAtom2(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17586,34 +22124,50 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om362 := p.Mark()
-			lok363 := true
-			if lok363 {
-				if _, iok := p.parseDelTargets(); !iok {
-					lok363 = false
+			om470 := p.Mark()
+			lok471 := true
+			if lok471 {
+				if v, iok := p.parseDelTargets(); iok {
+					a = v
+				} else {
+					lok471 = false
 				}
 			}
-			if !lok363 {
-				p.Reset(om362)
+			if !lok471 {
+				p.Reset(om470)
+				var z472 any
+				a = z472
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("del_t_atom", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionDelTAtom3(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17644,44 +22198,70 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var b any
+		var literal2 pegenrt.Token
+		var literal3 pegenrt.Token
+		var c any
 		if ok {
-			if _, iok := p.parseGather105(); !iok {
+			if v, iok := p.parseGather105(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeExpressions0(p.Parser, a, literal, literal1, b, literal2, literal3, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17692,29 +22272,46 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseGather105(); !iok {
+			if v, iok := p.parseGather105(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeExpressions1(p.Parser, a, literal, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17725,29 +22322,46 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseGather105(); !iok {
+			if v, iok := p.parseGather105(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeExpressions2(p.Parser, a, literal, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17758,34 +22372,54 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var literal2 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeExpressions3(p.Parser, literal, a, literal1, literal2, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17796,19 +22430,30 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeExpressions4(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17819,19 +22464,30 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTypeExpressions5(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -17842,14 +22498,17 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseGather105(); !iok {
+			if v, iok := p.parseGather105(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("type_expressions", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -17876,33 +22535,36 @@ func (p *PegParser) parseFuncTypeComment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var t pegenrt.Token
 		if ok {
 			if _, iok := p.ExpectKind("NEWLINE"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
+			if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+				t = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la364 := p.Mark()
-			lok365 := true
-			if lok365 {
+			la473 := p.Mark()
+			lok474 := true
+			if lok474 {
 				if _, iok := p.parseTmp106(); !iok {
-					lok365 = false
+					lok474 = false
 				}
 			}
-			p.Reset(la364)
-			ok = lok365
+			p.Reset(la473)
+			ok = lok474
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("func_type_comment", mark, p.Mark())
-			return zero, true
+			return t, true
 		}
 		p.Reset(mark)
 	}
@@ -17913,14 +22575,17 @@ func (p *PegParser) parseFuncTypeComment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidDoubleTypeComments any
 		if ok {
-			if _, iok := p.parseInvalidDoubleTypeComments(); !iok {
+			if v, iok := p.parseInvalidDoubleTypeComments(); iok {
+				invalidDoubleTypeComments = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("func_type_comment", mark, p.Mark())
-			return zero, true
+			return invalidDoubleTypeComments, true
 		}
 		p.Reset(mark)
 	}
@@ -17931,14 +22596,17 @@ func (p *PegParser) parseFuncTypeComment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var typeComment pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
+			if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+				typeComment = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("func_type_comment", mark, p.Mark())
-			return zero, true
+			return typeComment, true
 		}
 		p.Reset(mark)
 	}
@@ -17972,24 +22640,38 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp107 any
+		var a pegenrt.Token
+		var gather109 []any
 		if ok {
-			if _, iok := p.parseTmp107(); !iok {
+			if v, iok := p.parseTmp107(); iok {
+				tmp107 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather109(); !iok {
+			if v, iok := p.parseGather109(); iok {
+				gather109 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments0(p.Parser, tmp107, a, gather109)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18000,31 +22682,45 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
+		var literal pegenrt.Token
+		var opt any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om366 := p.Mark()
-			lok367 := true
-			if lok367 {
-				if _, iok := p.parseTmp110(); !iok {
-					lok367 = false
+			om475 := p.Mark()
+			lok476 := true
+			if lok476 {
+				if v, iok := p.parseTmp110(); iok {
+					opt = v
+				} else {
+					lok476 = false
 				}
 			}
-			if !lok367 {
-				p.Reset(om366)
+			if !lok476 {
+				p.Reset(om475)
+				var z477 any
+				opt = z477
 			}
 			if p.Failed() {
 				ok = false
@@ -18032,7 +22728,12 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments1(p.Parser, a, b, literal, opt)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18043,29 +22744,46 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b pegenrt.Token
+		var expression any
+		var forIfClauses any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments2(p.Parser, a, b, expression, forIfClauses)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18076,48 +22794,64 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt any
+		var a pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			om368 := p.Mark()
-			lok369 := true
-			if lok369 {
-				if _, iok := p.parseTmp111(); !iok {
-					lok369 = false
+			om478 := p.Mark()
+			lok479 := true
+			if lok479 {
+				if v, iok := p.parseTmp111(); iok {
+					opt = v
+				} else {
+					lok479 = false
 				}
 			}
-			if !lok369 {
-				p.Reset(om368)
+			if !lok479 {
+				p.Reset(om478)
+				var z480 any
+				opt = z480
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la370 := p.Mark()
-			lok371 := true
-			if lok371 {
+			la481 := p.Mark()
+			lok482 := true
+			if lok482 {
 				if _, iok := p.parseTmp112(); !iok {
-					lok371 = false
+					lok482 = false
 				}
 			}
-			p.Reset(la370)
-			ok = lok371
+			p.Reset(la481)
+			ok = lok482
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments3(p.Parser, opt, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18128,19 +22862,30 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments4(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18151,29 +22896,46 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var args any
+		var literal pegenrt.Token
+		var a any
+		var b any
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				args = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments5(p.Parser, args, literal, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18184,24 +22946,38 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var args any
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				args = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arguments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArguments6(p.Parser, a, literal, args)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18232,19 +23008,30 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseTmp113(); !iok {
+			if v, iok := p.parseTmp113(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwarg", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwarg0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18255,29 +23042,46 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b pegenrt.Token
+		var expression any
+		var forIfClauses any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwarg", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwarg1(p.Parser, a, b, expression, forIfClauses)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18288,33 +23092,44 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b pegenrt.Token
 		if ok {
-			la372 := p.Mark()
-			lok373 := true
-			if lok373 {
+			la483 := p.Mark()
+			lok484 := true
+			if lok484 {
 				if _, iok := p.parseTmp114(); !iok {
-					lok373 = false
+					lok484 = false
 				}
 			}
-			p.Reset(la372)
-			ok = !lok373
+			p.Reset(la483)
+			ok = !lok484
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwarg", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwarg2(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18325,29 +23140,46 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var expression any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwarg", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwarg3(p.Parser, a, expression, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18374,34 +23206,54 @@ func (p *PegParser) parseExpressionWithoutInvalid() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
+		var c any
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("expression_without_invalid", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionExpressionWithoutInvalid0(p.Parser, a, literal, b, literal1, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18412,14 +23264,17 @@ func (p *PegParser) parseExpressionWithoutInvalid() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var disjunction any
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				disjunction = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("expression_without_invalid", mark, p.Mark())
-			return zero, true
+			return disjunction, true
 		}
 		p.Reset(mark)
 	}
@@ -18430,14 +23285,17 @@ func (p *PegParser) parseExpressionWithoutInvalid() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdef any
 		if ok {
-			if _, iok := p.parseLambdef(); !iok {
+			if v, iok := p.parseLambdef(); iok {
+				lambdef = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("expression_without_invalid", mark, p.Mark())
-			return zero, true
+			return lambdef, true
 		}
 		p.Reset(mark)
 	}
@@ -18464,33 +23322,44 @@ func (p *PegParser) parseInvalidLegacyExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la374 := p.Mark()
-			lok375 := true
-			if lok375 {
+			la485 := p.Mark()
+			lok486 := true
+			if lok486 {
 				if _, iok := p.ExpectLiteral("("); !iok {
-					lok375 = false
+					lok486 = false
 				}
 			}
-			p.Reset(la374)
-			ok = !lok375
+			p.Reset(la485)
+			ok = !lok486
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_legacy_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLegacyExpression0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18517,29 +23386,46 @@ func (p *PegParser) parseInvalidTypeParam() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var colon pegenrt.Token
+		var e any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				colon = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_type_param", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTypeParam0(p.Parser, literal, a, colon, e)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18550,29 +23436,46 @@ func (p *PegParser) parseInvalidTypeParam() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var colon pegenrt.Token
+		var e any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				colon = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				e = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_type_param", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTypeParam1(p.Parser, literal, a, colon, e)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18606,24 +23509,38 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var string pegenrt.Token
+		var a []any
+		var string1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("STRING"); !iok {
+			if v, iok := p.ExpectKind("STRING"); iok {
+				string = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop1115(); !iok {
+			if v, iok := p.parseLoop1115(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("STRING"); !iok {
+			if v, iok := p.ExpectKind("STRING"); iok {
+				string1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression0(p.Parser, string, a, string1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18634,33 +23551,44 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b any
 		if ok {
-			la376 := p.Mark()
-			lok377 := true
-			if lok377 {
+			la487 := p.Mark()
+			lok488 := true
+			if lok488 {
 				if _, iok := p.parseTmp116(); !iok {
-					lok377 = false
+					lok488 = false
 				}
 			}
-			p.Reset(la376)
-			ok = !lok377
+			p.Reset(la487)
+			ok = !lok488
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpressionWithoutInvalid(); !iok {
+			if v, iok := p.parseExpressionWithoutInvalid(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression1(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18671,38 +23599,52 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la378 := p.Mark()
-			lok379 := true
-			if lok379 {
+			la489 := p.Mark()
+			lok490 := true
+			if lok490 {
 				if _, iok := p.parseTmp117(); !iok {
-					lok379 = false
+					lok490 = false
 				}
 			}
-			p.Reset(la378)
-			ok = !lok379
+			p.Reset(la489)
+			ok = !lok490
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression2(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18713,43 +23655,60 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la380 := p.Mark()
-			lok381 := true
-			if lok381 {
+			la491 := p.Mark()
+			lok492 := true
+			if lok492 {
 				if _, iok := p.parseExpression(); !iok {
-					lok381 = false
+					lok492 = false
 				}
 			}
-			p.Reset(la380)
-			ok = !lok381
+			p.Reset(la491)
+			ok = !lok492
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression3(p.Parser, a, literal, b, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18760,34 +23719,54 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
+		var c any
 		if ok {
-			if _, iok := p.parseTmp118(); !iok {
+			if v, iok := p.parseTmp118(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSimpleStmt(); !iok {
+			if v, iok := p.parseSimpleStmt(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression4(p.Parser, a, literal, b, literal1, c)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18798,48 +23777,64 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var opt any
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("lambda"); !iok {
+			if v, iok := p.ExpectKeyword("lambda"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om382 := p.Mark()
-			lok383 := true
-			if lok383 {
-				if _, iok := p.parseLambdaParams(); !iok {
-					lok383 = false
+			om493 := p.Mark()
+			lok494 := true
+			if lok494 {
+				if v, iok := p.parseLambdaParams(); iok {
+					opt = v
+				} else {
+					lok494 = false
 				}
 			}
-			if !lok383 {
-				p.Reset(om382)
+			if !lok494 {
+				p.Reset(om493)
+				var z495 any
+				opt = z495
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la384 := p.Mark()
-			lok385 := true
-			if lok385 {
+			la496 := p.Mark()
+			lok497 := true
+			if lok497 {
 				if _, iok := p.ExpectKind("FSTRING_MIDDLE"); !iok {
-					lok385 = false
+					lok497 = false
 				}
 			}
-			p.Reset(la384)
-			ok = lok385
+			p.Reset(la496)
+			ok = lok497
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression5(p.Parser, a, opt, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18850,48 +23845,64 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var opt any
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("lambda"); !iok {
+			if v, iok := p.ExpectKeyword("lambda"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om386 := p.Mark()
-			lok387 := true
-			if lok387 {
-				if _, iok := p.parseLambdaParams(); !iok {
-					lok387 = false
+			om498 := p.Mark()
+			lok499 := true
+			if lok499 {
+				if v, iok := p.parseLambdaParams(); iok {
+					opt = v
+				} else {
+					lok499 = false
 				}
 			}
-			if !lok387 {
-				p.Reset(om386)
+			if !lok499 {
+				p.Reset(om498)
+				var z500 any
+				opt = z500
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la388 := p.Mark()
-			lok389 := true
-			if lok389 {
+			la501 := p.Mark()
+			lok502 := true
+			if lok502 {
 				if _, iok := p.ExpectKind("TSTRING_MIDDLE"); !iok {
-					lok389 = false
+					lok502 = false
 				}
 			}
-			p.Reset(la388)
-			ok = lok389
+			p.Reset(la501)
+			ok = lok502
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExpression6(p.Parser, a, opt, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18920,34 +23931,54 @@ func (p *PegParser) parseInvalidIfExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var disjunction any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				disjunction = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_if_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidIfExpression0(p.Parser, disjunction, literal, b, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -18958,34 +23989,54 @@ func (p *PegParser) parseInvalidIfExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var disjunction any
+		var literal pegenrt.Token
+		var b any
+		var literal1 pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				disjunction = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_if_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidIfExpression1(p.Parser, disjunction, literal, b, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19042,23 +24093,37 @@ func (p *PegParser) parseInvalidNamedExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":="); !iok {
+			if v, iok := p.ExpectLiteral(":="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidNamedExpression0(p.Parser, a, literal, expression)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19069,37 +24134,51 @@ func (p *PegParser) parseInvalidNamedExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la390 := p.Mark()
-			lok391 := true
-			if lok391 {
+			la503 := p.Mark()
+			lok504 := true
+			if lok504 {
 				if _, iok := p.parseTmp119(); !iok {
-					lok391 = false
+					lok504 = false
 				}
 			}
-			p.Reset(la390)
-			ok = !lok391
+			p.Reset(la503)
+			ok = !lok504
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidNamedExpression1(p.Parser, a, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19110,51 +24189,65 @@ func (p *PegParser) parseInvalidNamedExpressionBody() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var b pegenrt.Token
+		var bitwiseOr any
 		if ok {
-			la392 := p.Mark()
-			lok393 := true
-			if lok393 {
+			la505 := p.Mark()
+			lok506 := true
+			if lok506 {
 				if _, iok := p.parseTmp120(); !iok {
-					lok393 = false
+					lok506 = false
 				}
 			}
-			p.Reset(la392)
-			ok = !lok393
+			p.Reset(la505)
+			ok = !lok506
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la394 := p.Mark()
-			lok395 := true
-			if lok395 {
+			la507 := p.Mark()
+			lok508 := true
+			if lok508 {
 				if _, iok := p.parseTmp119(); !iok {
-					lok395 = false
+					lok508 = false
 				}
 			}
-			p.Reset(la394)
-			ok = !lok395
+			p.Reset(la507)
+			ok = !lok508
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidNamedExpression2(p.Parser, a, b, bitwiseOr)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19187,24 +24280,38 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var expression any
 		if ok {
-			if _, iok := p.parseInvalidAnnAssignTarget(); !iok {
+			if v, iok := p.parseInvalidAnnAssignTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssignment0(p.Parser, a, literal, expression)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19215,34 +24322,54 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var loop0121 []any
+		var literal1 pegenrt.Token
+		var expression any
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0121(); !iok {
+			if v, iok := p.parseLoop0121(); iok {
+				loop0121 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssignment1(p.Parser, a, literal, loop0121, literal1, expression)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19253,24 +24380,38 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var literal pegenrt.Token
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssignment2(p.Parser, a, literal, expression)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19281,24 +24422,38 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop0122 []any
+		var a any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop0122(); !iok {
+			if v, iok := p.parseLoop0122(); iok {
+				loop0122 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssignment3(p.Parser, loop0122, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19309,24 +24464,38 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop0122 []any
+		var a any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop0122(); !iok {
+			if v, iok := p.parseLoop0122(); iok {
+				loop0122 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseYieldExpr(); !iok {
+			if v, iok := p.parseYieldExpr(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssignment4(p.Parser, loop0122, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19337,24 +24506,38 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
+		var augassign any
+		var annotatedRhs any
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAugassign(); !iok {
+			if v, iok := p.parseAugassign(); iok {
+				augassign = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assignment", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssignment5(p.Parser, a, augassign, annotatedRhs)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19381,14 +24564,17 @@ func (p *PegParser) parseInvalidAnnAssignTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var list any
 		if ok {
-			if _, iok := p.parseList(); !iok {
+			if v, iok := p.parseList(); iok {
+				list = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_ann_assign_target", mark, p.Mark())
-			return zero, true
+			return list, true
 		}
 		p.Reset(mark)
 	}
@@ -19399,14 +24585,17 @@ func (p *PegParser) parseInvalidAnnAssignTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tuple any
 		if ok {
-			if _, iok := p.parseTuple(); !iok {
+			if v, iok := p.parseTuple(); iok {
+				tuple = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_ann_assign_target", mark, p.Mark())
-			return zero, true
+			return tuple, true
 		}
 		p.Reset(mark)
 	}
@@ -19417,13 +24606,16 @@ func (p *PegParser) parseInvalidAnnAssignTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidAnnAssignTarget(); !iok {
+			if v, iok := p.parseInvalidAnnAssignTarget(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
@@ -19434,7 +24626,7 @@ func (p *PegParser) parseInvalidAnnAssignTarget() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("invalid_ann_assign_target", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -19461,19 +24653,30 @@ func (p *PegParser) parseInvalidRaiseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("raise"); !iok {
+			if v, iok := p.ExpectKeyword("raise"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_raise_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidRaiseStmt0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19484,24 +24687,38 @@ func (p *PegParser) parseInvalidRaiseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var expression any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("raise"); !iok {
+			if v, iok := p.ExpectKeyword("raise"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_raise_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidRaiseStmt1(p.Parser, literal, expression, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19528,19 +24745,30 @@ func (p *PegParser) parseInvalidDelStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKeyword("del"); !iok {
+			if v, iok := p.ExpectKeyword("del"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_del_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidDelStmt0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19571,29 +24799,46 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("assert"); !iok {
+			if v, iok := p.ExpectKeyword("assert"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assert_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssertStmt0(p.Parser, literal, a, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19604,39 +24849,62 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var expression any
+		var literal1 pegenrt.Token
+		var a any
+		var literal2 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("assert"); !iok {
+			if v, iok := p.ExpectKeyword("assert"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assert_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssertStmt1(p.Parser, literal, expression, literal1, a, literal2, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19647,29 +24915,46 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("assert"); !iok {
+			if v, iok := p.ExpectKeyword("assert"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":="); !iok {
+			if v, iok := p.ExpectLiteral(":="); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assert_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssertStmt2(p.Parser, literal, a, literal1, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19680,39 +24965,62 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var expression any
+		var literal1 pegenrt.Token
+		var a any
+		var literal2 pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectKeyword("assert"); !iok {
+			if v, iok := p.ExpectKeyword("assert"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":="); !iok {
+			if v, iok := p.ExpectLiteral(":="); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_assert_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAssertStmt3(p.Parser, literal, expression, literal1, a, literal2, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19739,28 +25047,36 @@ func (p *PegParser) parseInvalidBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la396 := p.Mark()
-			lok397 := true
-			if lok397 {
+			la509 := p.Mark()
+			lok510 := true
+			if lok510 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok397 = false
+					lok510 = false
 				}
 			}
-			p.Reset(la396)
-			ok = !lok397
+			p.Reset(la509)
+			ok = !lok510
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidBlock0(p.Parser, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19791,29 +25107,46 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var b any
+		var forIfClauses any
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_comprehension", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidComprehension0(p.Parser, literal, a, b, forIfClauses)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19824,29 +25157,46 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var b any
+		var forIfClauses any
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_comprehension", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidComprehension1(p.Parser, literal, a, b, forIfClauses)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19857,34 +25207,54 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp123 any
+		var a any
+		var literal pegenrt.Token
+		var b any
+		var forIfClauses any
 		if ok {
-			if _, iok := p.parseTmp123(); !iok {
+			if v, iok := p.parseTmp123(); iok {
+				tmp123 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpressions(); !iok {
+			if v, iok := p.parseStarNamedExpressions(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_comprehension", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidComprehension2(p.Parser, tmp123, a, literal, b, forIfClauses)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19895,29 +25265,46 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp123 any
+		var a any
+		var b pegenrt.Token
+		var forIfClauses any
 		if ok {
-			if _, iok := p.parseTmp123(); !iok {
+			if v, iok := p.parseTmp123(); iok {
+				tmp123 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_comprehension", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidComprehension3(p.Parser, tmp123, a, b, forIfClauses)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19950,19 +25337,30 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParameters0(p.Parser, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -19973,24 +25371,38 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp124 any
+		var loop031 []any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseTmp124(); !iok {
+			if v, iok := p.parseTmp124(); iok {
+				tmp124 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop031(); !iok {
+			if v, iok := p.parseLoop031(); iok {
+				loop031 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParameters1(p.Parser, tmp124, loop031, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20001,39 +25413,58 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt any
+		var loop027 []any
+		var invalidParametersHelper any
+		var a any
 		if ok {
-			om398 := p.Mark()
-			lok399 := true
-			if lok399 {
-				if _, iok := p.parseSlashNoDefault(); !iok {
-					lok399 = false
+			om511 := p.Mark()
+			lok512 := true
+			if lok512 {
+				if v, iok := p.parseSlashNoDefault(); iok {
+					opt = v
+				} else {
+					lok512 = false
 				}
 			}
-			if !lok399 {
-				p.Reset(om398)
+			if !lok512 {
+				p.Reset(om511)
+				var z513 any
+				opt = z513
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop027(); !iok {
+			if v, iok := p.parseLoop027(); iok {
+				loop027 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidParametersHelper(); !iok {
+			if v, iok := p.parseInvalidParametersHelper(); iok {
+				invalidParametersHelper = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParameters2(p.Parser, opt, loop027, invalidParametersHelper, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20044,44 +25475,66 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop027 []any
+		var a pegenrt.Token
+		var loop129 []any
+		var opt pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop027(); !iok {
+			if v, iok := p.parseLoop027(); iok {
+				loop027 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop129(); !iok {
+			if v, iok := p.parseLoop129(); iok {
+				loop129 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om400 := p.Mark()
-			lok401 := true
-			if lok401 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok401 = false
+			om514 := p.Mark()
+			lok515 := true
+			if lok515 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok515 = false
 				}
 			}
-			if !lok401 {
-				p.Reset(om400)
+			if !lok515 {
+				p.Reset(om514)
+				var z516 pegenrt.Token
+				opt = z516
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParameters3(p.Parser, loop027, a, loop129, opt, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20092,49 +25545,74 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt any
+		var loop031 []any
+		var literal pegenrt.Token
+		var tmp125 any
+		var loop0311 []any
+		var a pegenrt.Token
 		if ok {
-			om402 := p.Mark()
-			lok403 := true
-			if lok403 {
-				if _, iok := p.parseTmp124(); !iok {
-					lok403 = false
+			om517 := p.Mark()
+			lok518 := true
+			if lok518 {
+				if v, iok := p.parseTmp124(); iok {
+					opt = v
+				} else {
+					lok518 = false
 				}
 			}
-			if !lok403 {
-				p.Reset(om402)
+			if !lok518 {
+				p.Reset(om517)
+				var z519 any
+				opt = z519
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop031(); !iok {
+			if v, iok := p.parseLoop031(); iok {
+				loop031 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp125(); !iok {
+			if v, iok := p.parseTmp125(); iok {
+				tmp125 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop031(); !iok {
+			if v, iok := p.parseLoop031(); iok {
+				loop0311 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParameters4(p.Parser, opt, loop031, literal, tmp125, loop0311, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20145,24 +25623,38 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop132 []any
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop132(); !iok {
+			if v, iok := p.parseLoop132(); iok {
+				loop132 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParameters5(p.Parser, loop132, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20189,28 +25681,36 @@ func (p *PegParser) parseInvalidDefault() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la404 := p.Mark()
-			lok405 := true
-			if lok405 {
+			la520 := p.Mark()
+			lok521 := true
+			if lok521 {
 				if _, iok := p.parseTmp126(); !iok {
-					lok405 = false
+					lok521 = false
 				}
 			}
-			p.Reset(la404)
-			ok = lok405
+			p.Reset(la520)
+			ok = lok521
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_default", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidDefault0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20241,19 +25741,30 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var tmp127 any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp127(); !iok {
+			if v, iok := p.parseTmp127(); iok {
+				tmp127 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarEtc0(p.Parser, a, tmp127)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20264,24 +25775,38 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var typeComment pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
+			if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+				typeComment = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarEtc1(p.Parser, literal, literal1, typeComment)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20292,24 +25817,38 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var param any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				param = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarEtc2(p.Parser, literal, param, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20320,34 +25859,54 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var tmp128 any
+		var loop031 []any
+		var a pegenrt.Token
+		var tmp1281 any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp128(); !iok {
+			if v, iok := p.parseTmp128(); iok {
+				tmp128 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop031(); !iok {
+			if v, iok := p.parseLoop031(); iok {
+				loop031 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp128(); !iok {
+			if v, iok := p.parseTmp128(); iok {
+				tmp1281 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarEtc3(p.Parser, literal, tmp128, loop031, a, tmp1281)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20374,24 +25933,38 @@ func (p *PegParser) parseInvalidKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var param any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				param = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwds", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwds0(p.Parser, literal, param, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20402,29 +25975,46 @@ func (p *PegParser) parseInvalidKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var param any
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				param = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwds", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwds1(p.Parser, literal, param, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20435,29 +26025,46 @@ func (p *PegParser) parseInvalidKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var param any
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseParam(); !iok {
+			if v, iok := p.parseParam(); iok {
+				param = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp129(); !iok {
+			if v, iok := p.parseTmp129(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kwds", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKwds2(p.Parser, literal, param, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20484,14 +26091,22 @@ func (p *PegParser) parseInvalidParametersHelper() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseSlashWithDefault(); !iok {
+			if v, iok := p.parseSlashWithDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters_helper", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidParametersHelper0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20502,14 +26117,17 @@ func (p *PegParser) parseInvalidParametersHelper() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop130 []any
 		if ok {
-			if _, iok := p.parseLoop130(); !iok {
+			if v, iok := p.parseLoop130(); iok {
+				loop130 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_parameters_helper", mark, p.Mark())
-			return zero, true
+			return loop130, true
 		}
 		p.Reset(mark)
 	}
@@ -20542,19 +26160,30 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParameters0(p.Parser, a, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20565,24 +26194,38 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp130 any
+		var loop076 []any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseTmp130(); !iok {
+			if v, iok := p.parseTmp130(); iok {
+				tmp130 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop076(); !iok {
+			if v, iok := p.parseLoop076(); iok {
+				loop076 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParameters1(p.Parser, tmp130, loop076, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20593,39 +26236,58 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt any
+		var loop072 []any
+		var invalidLambdaParametersHelper any
+		var a any
 		if ok {
-			om406 := p.Mark()
-			lok407 := true
-			if lok407 {
-				if _, iok := p.parseLambdaSlashNoDefault(); !iok {
-					lok407 = false
+			om522 := p.Mark()
+			lok523 := true
+			if lok523 {
+				if v, iok := p.parseLambdaSlashNoDefault(); iok {
+					opt = v
+				} else {
+					lok523 = false
 				}
 			}
-			if !lok407 {
-				p.Reset(om406)
+			if !lok523 {
+				p.Reset(om522)
+				var z524 any
+				opt = z524
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop072(); !iok {
+			if v, iok := p.parseLoop072(); iok {
+				loop072 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidLambdaParametersHelper(); !iok {
+			if v, iok := p.parseInvalidLambdaParametersHelper(); iok {
+				invalidLambdaParametersHelper = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParameters2(p.Parser, opt, loop072, invalidLambdaParametersHelper, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20636,44 +26298,66 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop072 []any
+		var a pegenrt.Token
+		var gather132 []any
+		var opt pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop072(); !iok {
+			if v, iok := p.parseLoop072(); iok {
+				loop072 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather132(); !iok {
+			if v, iok := p.parseGather132(); iok {
+				gather132 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om408 := p.Mark()
-			lok409 := true
-			if lok409 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok409 = false
+			om525 := p.Mark()
+			lok526 := true
+			if lok526 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok526 = false
 				}
 			}
-			if !lok409 {
-				p.Reset(om408)
+			if !lok526 {
+				p.Reset(om525)
+				var z527 pegenrt.Token
+				opt = z527
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParameters3(p.Parser, loop072, a, gather132, opt, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20684,49 +26368,74 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt any
+		var loop076 []any
+		var literal pegenrt.Token
+		var tmp133 any
+		var loop0761 []any
+		var a pegenrt.Token
 		if ok {
-			om410 := p.Mark()
-			lok411 := true
-			if lok411 {
-				if _, iok := p.parseTmp130(); !iok {
-					lok411 = false
+			om528 := p.Mark()
+			lok529 := true
+			if lok529 {
+				if v, iok := p.parseTmp130(); iok {
+					opt = v
+				} else {
+					lok529 = false
 				}
 			}
-			if !lok411 {
-				p.Reset(om410)
+			if !lok529 {
+				p.Reset(om528)
+				var z530 any
+				opt = z530
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop076(); !iok {
+			if v, iok := p.parseLoop076(); iok {
+				loop076 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp133(); !iok {
+			if v, iok := p.parseTmp133(); iok {
+				tmp133 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop076(); !iok {
+			if v, iok := p.parseLoop076(); iok {
+				loop0761 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParameters4(p.Parser, opt, loop076, literal, tmp133, loop0761, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20737,24 +26446,38 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop177 []any
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseLoop177(); !iok {
+			if v, iok := p.parseLoop177(); iok {
+				loop177 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParameters5(p.Parser, loop177, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20783,14 +26506,22 @@ func (p *PegParser) parseInvalidLambdaParametersHelper() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseLambdaSlashWithDefault(); !iok {
+			if v, iok := p.parseLambdaSlashWithDefault(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters_helper", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaParametersHelper0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20801,14 +26532,17 @@ func (p *PegParser) parseInvalidLambdaParametersHelper() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var loop175 []any
 		if ok {
-			if _, iok := p.parseLoop175(); !iok {
+			if v, iok := p.parseLoop175(); iok {
+				loop175 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_parameters_helper", mark, p.Mark())
-			return zero, true
+			return loop175, true
 		}
 		p.Reset(mark)
 	}
@@ -20838,19 +26572,30 @@ func (p *PegParser) parseInvalidLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var tmp134 any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp134(); !iok {
+			if v, iok := p.parseTmp134(); iok {
+				tmp134 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaStarEtc0(p.Parser, literal, tmp134)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20861,24 +26606,38 @@ func (p *PegParser) parseInvalidLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var lambdaParam any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				lambdaParam = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaStarEtc1(p.Parser, literal, lambdaParam, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20889,34 +26648,54 @@ func (p *PegParser) parseInvalidLambdaStarEtc() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var tmp135 any
+		var loop076 []any
+		var a pegenrt.Token
+		var tmp1351 any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp135(); !iok {
+			if v, iok := p.parseTmp135(); iok {
+				tmp135 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop076(); !iok {
+			if v, iok := p.parseLoop076(); iok {
+				loop076 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp135(); !iok {
+			if v, iok := p.parseTmp135(); iok {
+				tmp1351 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_star_etc", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaStarEtc2(p.Parser, literal, tmp135, loop076, a, tmp1351)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20946,24 +26725,38 @@ func (p *PegParser) parseInvalidLambdaKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var lambdaParam any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				lambdaParam = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_kwds", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaKwds0(p.Parser, literal, lambdaParam, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -20974,29 +26767,46 @@ func (p *PegParser) parseInvalidLambdaKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var lambdaParam any
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				lambdaParam = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_kwds", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaKwds1(p.Parser, literal, lambdaParam, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21007,29 +26817,46 @@ func (p *PegParser) parseInvalidLambdaKwds() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var lambdaParam any
+		var literal1 pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				lambdaParam = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp129(); !iok {
+			if v, iok := p.parseTmp129(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_lambda_kwds", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidLambdaKwds2(p.Parser, literal, lambdaParam, literal1, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21056,34 +26883,54 @@ func (p *PegParser) parseInvalidDoubleTypeComments() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var typeComment pegenrt.Token
+		var newline pegenrt.Token
+		var typeComment1 pegenrt.Token
+		var newline1 pegenrt.Token
+		var indent pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
+			if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+				typeComment = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("TYPE_COMMENT"); !iok {
+			if v, iok := p.ExpectKind("TYPE_COMMENT"); iok {
+				typeComment1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("INDENT"); !iok {
+			if v, iok := p.ExpectKind("INDENT"); iok {
+				indent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_double_type_comments", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidDoubleTypeComments0(p.Parser, typeComment, newline, typeComment1, newline1, indent)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21110,38 +26957,52 @@ func (p *PegParser) parseInvalidWithItem() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la412 := p.Mark()
-			lok413 := true
-			if lok413 {
+			la531 := p.Mark()
+			lok532 := true
+			if lok532 {
 				if _, iok := p.parseTmp35(); !iok {
-					lok413 = false
+					lok532 = false
 				}
 			}
-			p.Reset(la412)
-			ok = lok413
+			p.Reset(la531)
+			ok = lok532
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_with_item", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWithItem0(p.Parser, expression, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21168,48 +27029,64 @@ func (p *PegParser) parseInvalidForIfClause() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var tmp136 any
 		if ok {
-			om414 := p.Mark()
-			lok415 := true
-			if lok415 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok415 = false
+			om533 := p.Mark()
+			lok534 := true
+			if lok534 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok534 = false
 				}
 			}
-			if !lok415 {
-				p.Reset(om414)
+			if !lok534 {
+				p.Reset(om533)
+				var z535 pegenrt.Token
+				opt = z535
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp136(); !iok {
+			if v, iok := p.parseTmp136(); iok {
+				tmp136 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la416 := p.Mark()
-			lok417 := true
-			if lok417 {
+			la536 := p.Mark()
+			lok537 := true
+			if lok537 {
 				if _, iok := p.ExpectKeyword("in"); !iok {
-					lok417 = false
+					lok537 = false
 				}
 			}
-			p.Reset(la416)
-			ok = !lok417
+			p.Reset(la536)
+			ok = !lok537
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_for_if_clause", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidForIfClause0(p.Parser, opt, literal, tmp136)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21236,34 +27113,50 @@ func (p *PegParser) parseInvalidForTarget() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			om418 := p.Mark()
-			lok419 := true
-			if lok419 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok419 = false
+			om538 := p.Mark()
+			lok539 := true
+			if lok539 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok539 = false
 				}
 			}
-			if !lok419 {
-				p.Reset(om418)
+			if !lok539 {
+				p.Reset(om538)
+				var z540 pegenrt.Token
+				opt = z540
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_for_target", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidForTarget0(p.Parser, opt, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21290,24 +27183,38 @@ func (p *PegParser) parseInvalidGroup() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarredExpression(); !iok {
+			if v, iok := p.parseStarredExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_group", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidGroup0(p.Parser, literal, a, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21318,29 +27225,46 @@ func (p *PegParser) parseInvalidGroup() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var expression any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_group", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidGroup1(p.Parser, literal, a, expression, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21367,29 +27291,46 @@ func (p *PegParser) parseInvalidImport() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var gather138 []any
+		var literal pegenrt.Token
+		var dottedName any
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather138(); !iok {
+			if v, iok := p.parseGather138(); iok {
+				gather138 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				dottedName = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_import", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidImport0(p.Parser, a, gather138, literal, dottedName)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21400,19 +27341,30 @@ func (p *PegParser) parseInvalidImport() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var token pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				token = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_import", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidImport1(p.Parser, literal, token)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21439,38 +27391,52 @@ func (p *PegParser) parseInvalidDottedAsName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var dottedName any
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				dottedName = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la420 := p.Mark()
-			lok421 := true
-			if lok421 {
+			la541 := p.Mark()
+			lok542 := true
+			if lok542 {
 				if _, iok := p.parseTmp139(); !iok {
-					lok421 = false
+					lok542 = false
 				}
 			}
-			p.Reset(la420)
-			ok = !lok421
+			p.Reset(la541)
+			ok = !lok542
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_dotted_as_name", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidDottedAsName0(p.Parser, dottedName, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21497,38 +27463,52 @@ func (p *PegParser) parseInvalidImportFromAsName() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la422 := p.Mark()
-			lok423 := true
-			if lok423 {
+			la543 := p.Mark()
+			lok544 := true
+			if lok544 {
 				if _, iok := p.parseTmp139(); !iok {
-					lok423 = false
+					lok544 = false
 				}
 			}
-			p.Reset(la422)
-			ok = !lok423
+			p.Reset(la543)
+			ok = !lok544
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_import_from_as_name", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidImportFromAsName0(p.Parser, name, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21556,39 +27536,62 @@ func (p *PegParser) parseInvalidImportFrom() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var loop017 []any
+		var dottedName any
+		var a pegenrt.Token
+		var literal1 pegenrt.Token
+		var importFromTargets any
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop017(); !iok {
+			if v, iok := p.parseLoop017(); iok {
+				loop017 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				dottedName = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("lazy"); !iok {
+			if v, iok := p.ExpectSoftKeyword("lazy"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImportFromTargets(); !iok {
+			if v, iok := p.parseImportFromTargets(); iok {
+				importFromTargets = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_import_from", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidImportFrom0(p.Parser, literal, loop017, dottedName, a, literal1, importFromTargets)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21615,24 +27618,38 @@ func (p *PegParser) parseInvalidImportFromTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var importFromAsNames any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.parseImportFromAsNames(); !iok {
+			if v, iok := p.parseImportFromAsNames(); iok {
+				importFromAsNames = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_import_from_targets", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidImportFromTargets0(p.Parser, importFromAsNames, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21643,14 +27660,22 @@ func (p *PegParser) parseInvalidImportFromTargets() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var token pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				token = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_import_from_targets", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidImportFromTargets1(p.Parser, token)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21680,44 +27705,66 @@ func (p *PegParser) parseInvalidWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var gather141 []any
+		var trailing pegenrt.Token
+		var literal1 pegenrt.Token
 		if ok {
-			om424 := p.Mark()
-			lok425 := true
-			if lok425 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok425 = false
+			om545 := p.Mark()
+			lok546 := true
+			if lok546 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok546 = false
 				}
 			}
-			if !lok425 {
-				p.Reset(om424)
+			if !lok546 {
+				p.Reset(om545)
+				var z547 pegenrt.Token
+				opt = z547
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather141(); !iok {
+			if v, iok := p.parseGather141(); iok {
+				gather141 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				trailing = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWithStmt0(p.Parser, opt, literal, gather141, trailing, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21728,39 +27775,58 @@ func (p *PegParser) parseInvalidWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var gather141 []any
+		var newline pegenrt.Token
 		if ok {
-			om426 := p.Mark()
-			lok427 := true
-			if lok427 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok427 = false
+			om548 := p.Mark()
+			lok549 := true
+			if lok549 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok549 = false
 				}
 			}
-			if !lok427 {
-				p.Reset(om426)
+			if !lok549 {
+				p.Reset(om548)
+				var z550 pegenrt.Token
+				opt = z550
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather141(); !iok {
+			if v, iok := p.parseGather141(); iok {
+				gather141 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWithStmt1(p.Parser, opt, literal, gather141, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21771,64 +27837,94 @@ func (p *PegParser) parseInvalidWithStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var gather143 []any
+		var opt1 pegenrt.Token
+		var literal2 pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			om428 := p.Mark()
-			lok429 := true
-			if lok429 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok429 = false
+			om551 := p.Mark()
+			lok552 := true
+			if lok552 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok552 = false
 				}
 			}
-			if !lok429 {
-				p.Reset(om428)
+			if !lok552 {
+				p.Reset(om551)
+				var z553 pegenrt.Token
+				opt = z553
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather143(); !iok {
+			if v, iok := p.parseGather143(); iok {
+				gather143 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om430 := p.Mark()
-			lok431 := true
-			if lok431 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok431 = false
+			om554 := p.Mark()
+			lok555 := true
+			if lok555 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt1 = v
+				} else {
+					lok555 = false
 				}
 			}
-			if !lok431 {
-				p.Reset(om430)
+			if !lok555 {
+				p.Reset(om554)
+				var z556 pegenrt.Token
+				opt1 = z556
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_with_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWithStmt2(p.Parser, opt, literal, literal1, gather143, opt1, literal2, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21857,58 +27953,80 @@ func (p *PegParser) parseInvalidWithStmtIndent() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var a pegenrt.Token
+		var gather141 []any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			om432 := p.Mark()
-			lok433 := true
-			if lok433 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok433 = false
+			om557 := p.Mark()
+			lok558 := true
+			if lok558 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok558 = false
 				}
 			}
-			if !lok433 {
-				p.Reset(om432)
+			if !lok558 {
+				p.Reset(om557)
+				var z559 pegenrt.Token
+				opt = z559
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather141(); !iok {
+			if v, iok := p.parseGather141(); iok {
+				gather141 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la434 := p.Mark()
-			lok435 := true
-			if lok435 {
+			la560 := p.Mark()
+			lok561 := true
+			if lok561 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok435 = false
+					lok561 = false
 				}
 			}
-			p.Reset(la434)
-			ok = !lok435
+			p.Reset(la560)
+			ok = !lok561
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_with_stmt_indent", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWithStmtIndent0(p.Parser, opt, a, gather141, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -21919,83 +28037,116 @@ func (p *PegParser) parseInvalidWithStmtIndent() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var gather143 []any
+		var opt1 pegenrt.Token
+		var literal1 pegenrt.Token
+		var literal2 pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			om436 := p.Mark()
-			lok437 := true
-			if lok437 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok437 = false
+			om562 := p.Mark()
+			lok563 := true
+			if lok563 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok563 = false
 				}
 			}
-			if !lok437 {
-				p.Reset(om436)
+			if !lok563 {
+				p.Reset(om562)
+				var z564 pegenrt.Token
+				opt = z564
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseGather143(); !iok {
+			if v, iok := p.parseGather143(); iok {
+				gather143 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om438 := p.Mark()
-			lok439 := true
-			if lok439 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok439 = false
+			om565 := p.Mark()
+			lok566 := true
+			if lok566 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt1 = v
+				} else {
+					lok566 = false
 				}
 			}
-			if !lok439 {
-				p.Reset(om438)
+			if !lok566 {
+				p.Reset(om565)
+				var z567 pegenrt.Token
+				opt1 = z567
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la440 := p.Mark()
-			lok441 := true
-			if lok441 {
+			la568 := p.Mark()
+			lok569 := true
+			if lok569 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok441 = false
+					lok569 = false
 				}
 			}
-			p.Reset(la440)
-			ok = !lok441
+			p.Reset(la568)
+			ok = !lok569
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_with_stmt_indent", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWithStmtIndent1(p.Parser, opt, a, literal, gather143, opt1, literal1, literal2, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22026,38 +28177,52 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la442 := p.Mark()
-			lok443 := true
-			if lok443 {
+			la570 := p.Mark()
+			lok571 := true
+			if lok571 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok443 = false
+					lok571 = false
 				}
 			}
-			p.Reset(la442)
-			ok = !lok443
+			p.Reset(la570)
+			ok = !lok571
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTryStmt0(p.Parser, a, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22068,38 +28233,52 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var block any
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la444 := p.Mark()
-			lok445 := true
-			if lok445 {
+			la572 := p.Mark()
+			lok573 := true
+			if lok573 {
 				if _, iok := p.parseTmp144(); !iok {
-					lok445 = false
+					lok573 = false
 				}
 			}
-			p.Reset(la444)
-			ok = !lok445
+			p.Reset(la572)
+			ok = !lok573
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTryStmt1(p.Parser, literal, literal1, block)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22110,64 +28289,98 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var loop0145 []any
+		var loop136 []any
+		var a pegenrt.Token
+		var b pegenrt.Token
+		var expression any
+		var opt any
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0145(); !iok {
+			if v, iok := p.parseLoop0145(); iok {
+				loop0145 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop136(); !iok {
+			if v, iok := p.parseLoop136(); iok {
+				loop136 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om446 := p.Mark()
-			lok447 := true
-			if lok447 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok447 = false
+			om574 := p.Mark()
+			lok575 := true
+			if lok575 {
+				if v, iok := p.parseTmp21(); iok {
+					opt = v
+				} else {
+					lok575 = false
 				}
 			}
-			if !lok447 {
-				p.Reset(om446)
+			if !lok575 {
+				p.Reset(om574)
+				var z576 any
+				opt = z576
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTryStmt2(p.Parser, literal, literal1, loop0145, loop136, a, b, expression, opt, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22178,54 +28391,82 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var loop0145 []any
+		var loop137 []any
+		var a pegenrt.Token
+		var opt any
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("try"); !iok {
+			if v, iok := p.ExpectKeyword("try"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0145(); !iok {
+			if v, iok := p.parseLoop0145(); iok {
+				loop0145 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop137(); !iok {
+			if v, iok := p.parseLoop137(); iok {
+				loop137 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om448 := p.Mark()
-			lok449 := true
-			if lok449 {
-				if _, iok := p.parseTmp146(); !iok {
-					lok449 = false
+			om577 := p.Mark()
+			lok578 := true
+			if lok578 {
+				if v, iok := p.parseTmp146(); iok {
+					opt = v
+				} else {
+					lok578 = false
 				}
 			}
-			if !lok449 {
-				p.Reset(om448)
+			if !lok578 {
+				p.Reset(om577)
+				var z579 any
+				opt = z579
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_try_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTryStmt3(p.Parser, literal, literal1, loop0145, loop137, a, opt, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22256,44 +28497,70 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a any
+		var literal1 pegenrt.Token
+		var expressions any
+		var literal2 pegenrt.Token
+		var name pegenrt.Token
+		var literal3 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpressions(); !iok {
+			if v, iok := p.parseExpressions(); iok {
+				expressions = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStmt0(p.Parser, literal, a, literal1, expressions, literal2, name, literal3)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22304,39 +28571,58 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var expression any
+		var opt any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om450 := p.Mark()
-			lok451 := true
-			if lok451 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok451 = false
+			om580 := p.Mark()
+			lok581 := true
+			if lok581 {
+				if v, iok := p.parseTmp21(); iok {
+					opt = v
+				} else {
+					lok581 = false
 				}
 			}
-			if !lok451 {
-				p.Reset(om450)
+			if !lok581 {
+				p.Reset(om580)
+				var z582 any
+				opt = z582
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStmt1(p.Parser, a, expression, opt, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22347,19 +28633,30 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStmt2(p.Parser, a, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22370,39 +28667,62 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var expression any
+		var literal1 pegenrt.Token
+		var a any
+		var literal2 pegenrt.Token
+		var block any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStmt3(p.Parser, literal, expression, literal1, a, literal2, block)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22433,49 +28753,78 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var a any
+		var literal2 pegenrt.Token
+		var expressions any
+		var literal3 pegenrt.Token
+		var name pegenrt.Token
+		var literal4 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpressions(); !iok {
+			if v, iok := p.parseExpressions(); iok {
+				expressions = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal4 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_star_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStarStmt0(p.Parser, literal, literal1, a, literal2, expressions, literal3, name, literal4)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22486,44 +28835,66 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var expression any
+		var opt any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om452 := p.Mark()
-			lok453 := true
-			if lok453 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok453 = false
+			om583 := p.Mark()
+			lok584 := true
+			if lok584 {
+				if v, iok := p.parseTmp21(); iok {
+					opt = v
+				} else {
+					lok584 = false
 				}
 			}
-			if !lok453 {
-				p.Reset(om452)
+			if !lok584 {
+				p.Reset(om583)
+				var z585 any
+				opt = z585
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_star_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStarStmt1(p.Parser, a, literal, expression, opt, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22534,24 +28905,38 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var tmp147 any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp147(); !iok {
+			if v, iok := p.parseTmp147(); iok {
+				tmp147 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_star_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStarStmt2(p.Parser, a, literal, tmp147)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22562,44 +28947,70 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var expression any
+		var literal2 pegenrt.Token
+		var a any
+		var literal3 pegenrt.Token
+		var block any
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal3 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_star_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStarStmt3(p.Parser, literal, literal1, expression, literal2, a, literal3, block)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22626,38 +29037,52 @@ func (p *PegParser) parseInvalidFinallyStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("finally"); !iok {
+			if v, iok := p.ExpectKeyword("finally"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la454 := p.Mark()
-			lok455 := true
-			if lok455 {
+			la586 := p.Mark()
+			lok587 := true
+			if lok587 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok455 = false
+					lok587 = false
 				}
 			}
-			p.Reset(la454)
-			ok = !lok455
+			p.Reset(la586)
+			ok = !lok587
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_finally_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFinallyStmt0(p.Parser, a, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22686,58 +29111,80 @@ func (p *PegParser) parseInvalidExceptStmtIndent() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var expression any
+		var opt any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om456 := p.Mark()
-			lok457 := true
-			if lok457 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok457 = false
+			om588 := p.Mark()
+			lok589 := true
+			if lok589 {
+				if v, iok := p.parseTmp21(); iok {
+					opt = v
+				} else {
+					lok589 = false
 				}
 			}
-			if !lok457 {
-				p.Reset(om456)
+			if !lok589 {
+				p.Reset(om588)
+				var z590 any
+				opt = z590
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la458 := p.Mark()
-			lok459 := true
-			if lok459 {
+			la591 := p.Mark()
+			lok592 := true
+			if lok592 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok459 = false
+					lok592 = false
 				}
 			}
-			p.Reset(la458)
-			ok = !lok459
+			p.Reset(la591)
+			ok = !lok592
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_stmt_indent", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStmtIndent0(p.Parser, a, expression, opt, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22748,38 +29195,52 @@ func (p *PegParser) parseInvalidExceptStmtIndent() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la460 := p.Mark()
-			lok461 := true
-			if lok461 {
+			la593 := p.Mark()
+			lok594 := true
+			if lok594 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok461 = false
+					lok594 = false
 				}
 			}
-			p.Reset(la460)
-			ok = !lok461
+			p.Reset(la593)
+			ok = !lok594
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_stmt_indent", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStmtIndent1(p.Parser, a, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22807,63 +29268,88 @@ func (p *PegParser) parseInvalidExceptStarStmtIndent() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var expression any
+		var opt any
+		var literal1 pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om462 := p.Mark()
-			lok463 := true
-			if lok463 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok463 = false
+			om595 := p.Mark()
+			lok596 := true
+			if lok596 {
+				if v, iok := p.parseTmp21(); iok {
+					opt = v
+				} else {
+					lok596 = false
 				}
 			}
-			if !lok463 {
-				p.Reset(om462)
+			if !lok596 {
+				p.Reset(om595)
+				var z597 any
+				opt = z597
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la464 := p.Mark()
-			lok465 := true
-			if lok465 {
+			la598 := p.Mark()
+			lok599 := true
+			if lok599 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok465 = false
+					lok599 = false
 				}
 			}
-			p.Reset(la464)
-			ok = !lok465
+			p.Reset(la598)
+			ok = !lok599
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_except_star_stmt_indent", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidExceptStarStmtIndent0(p.Parser, a, literal, expression, opt, literal1, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22893,24 +29379,38 @@ func (p *PegParser) parseInvalidMatchStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var subjectExpr any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("match"); !iok {
+			if v, iok := p.ExpectSoftKeyword("match"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSubjectExpr(); !iok {
+			if v, iok := p.parseSubjectExpr(); iok {
+				subjectExpr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_match_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidMatchStmt0(p.Parser, literal, subjectExpr, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22921,43 +29421,60 @@ func (p *PegParser) parseInvalidMatchStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var subject any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("match"); !iok {
+			if v, iok := p.ExpectSoftKeyword("match"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSubjectExpr(); !iok {
+			if v, iok := p.parseSubjectExpr(); iok {
+				subject = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la466 := p.Mark()
-			lok467 := true
-			if lok467 {
+			la600 := p.Mark()
+			lok601 := true
+			if lok601 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok467 = false
+					lok601 = false
 				}
 			}
-			p.Reset(la466)
-			ok = !lok467
+			p.Reset(la600)
+			ok = !lok601
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_match_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidMatchStmt1(p.Parser, a, subject, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -22968,44 +29485,66 @@ func (p *PegParser) parseInvalidMatchStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var patterns any
+		var opt any
+		var b pegenrt.Token
+		var block any
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("case"); !iok {
+			if v, iok := p.ExpectSoftKeyword("case"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatterns(); !iok {
+			if v, iok := p.parsePatterns(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om468 := p.Mark()
-			lok469 := true
-			if lok469 {
-				if _, iok := p.parseGuard(); !iok {
-					lok469 = false
+			om602 := p.Mark()
+			lok603 := true
+			if lok603 {
+				if v, iok := p.parseGuard(); iok {
+					opt = v
+				} else {
+					lok603 = false
 				}
 			}
-			if !lok469 {
-				p.Reset(om468)
+			if !lok603 {
+				p.Reset(om602)
+				var z604 any
+				opt = z604
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_match_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidMatchStmt2(p.Parser, a, patterns, opt, b, block)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23034,39 +29573,58 @@ func (p *PegParser) parseInvalidCaseBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var patterns any
+		var opt any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("case"); !iok {
+			if v, iok := p.ExpectSoftKeyword("case"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatterns(); !iok {
+			if v, iok := p.parsePatterns(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om470 := p.Mark()
-			lok471 := true
-			if lok471 {
-				if _, iok := p.parseGuard(); !iok {
-					lok471 = false
+			om605 := p.Mark()
+			lok606 := true
+			if lok606 {
+				if v, iok := p.parseGuard(); iok {
+					opt = v
+				} else {
+					lok606 = false
 				}
 			}
-			if !lok471 {
-				p.Reset(om470)
+			if !lok606 {
+				p.Reset(om605)
+				var z607 any
+				opt = z607
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_case_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidCaseBlock0(p.Parser, literal, patterns, opt, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23077,58 +29635,80 @@ func (p *PegParser) parseInvalidCaseBlock() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var patterns any
+		var opt any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("case"); !iok {
+			if v, iok := p.ExpectSoftKeyword("case"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePatterns(); !iok {
+			if v, iok := p.parsePatterns(); iok {
+				patterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om472 := p.Mark()
-			lok473 := true
-			if lok473 {
-				if _, iok := p.parseGuard(); !iok {
-					lok473 = false
+			om608 := p.Mark()
+			lok609 := true
+			if lok609 {
+				if v, iok := p.parseGuard(); iok {
+					opt = v
+				} else {
+					lok609 = false
 				}
 			}
-			if !lok473 {
-				p.Reset(om472)
+			if !lok609 {
+				p.Reset(om608)
+				var z610 any
+				opt = z610
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la474 := p.Mark()
-			lok475 := true
-			if lok475 {
+			la611 := p.Mark()
+			lok612 := true
+			if lok612 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok475 = false
+					lok612 = false
 				}
 			}
-			p.Reset(la474)
-			ok = !lok475
+			p.Reset(la611)
+			ok = !lok612
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_case_block", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidCaseBlock1(p.Parser, a, patterns, opt, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23155,24 +29735,38 @@ func (p *PegParser) parseInvalidAsPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var orPattern any
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseOrPattern(); !iok {
+			if v, iok := p.parseOrPattern(); iok {
+				orPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("_"); !iok {
+			if v, iok := p.ExpectSoftKeyword("_"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_as_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAsPattern0(p.Parser, orPattern, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23183,24 +29777,38 @@ func (p *PegParser) parseInvalidAsPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var orPattern any
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.parseOrPattern(); !iok {
+			if v, iok := p.parseOrPattern(); iok {
+				orPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_as_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidAsPattern1(p.Parser, orPattern, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23227,24 +29835,38 @@ func (p *PegParser) parseInvalidClassPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var nameOrAttr any
+		var literal pegenrt.Token
+		var a any
 		if ok {
-			if _, iok := p.parseNameOrAttr(); !iok {
+			if v, iok := p.parseNameOrAttr(); iok {
+				nameOrAttr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidClassArgumentPattern(); !iok {
+			if v, iok := p.parseInvalidClassArgumentPattern(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_class_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidClassPattern0(p.Parser, nameOrAttr, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23272,64 +29894,94 @@ func (p *PegParser) parseInvalidMappingPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var opt any
+		var rest any
+		var literal1 pegenrt.Token
+		var itemsPattern any
+		var opt1 pegenrt.Token
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om476 := p.Mark()
-			lok477 := true
-			if lok477 {
-				if _, iok := p.parseTmp148(); !iok {
-					lok477 = false
+			om613 := p.Mark()
+			lok614 := true
+			if lok614 {
+				if v, iok := p.parseTmp148(); iok {
+					opt = v
+				} else {
+					lok614 = false
 				}
 			}
-			if !lok477 {
-				p.Reset(om476)
+			if !lok614 {
+				p.Reset(om613)
+				var z615 any
+				opt = z615
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDoubleStarPattern(); !iok {
+			if v, iok := p.parseDoubleStarPattern(); iok {
+				rest = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseItemsPattern(); !iok {
+			if v, iok := p.parseItemsPattern(); iok {
+				itemsPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om478 := p.Mark()
-			lok479 := true
-			if lok479 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok479 = false
+			om616 := p.Mark()
+			lok617 := true
+			if lok617 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt1 = v
+				} else {
+					lok617 = false
 				}
 			}
-			if !lok479 {
-				p.Reset(om478)
+			if !lok617 {
+				p.Reset(om616)
+				var z618 pegenrt.Token
+				opt1 = z618
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_mapping_pattern", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidMappingPattern0(p.Parser, literal, opt, rest, literal1, itemsPattern, opt1, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23357,16 +30009,17 @@ func (p *PegParser) parseInvalidClassArgumentPattern() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			om480 := p.Mark()
-			lok481 := true
-			if lok481 {
+			om619 := p.Mark()
+			lok620 := true
+			if lok620 {
 				if _, iok := p.parseTmp149(); !iok {
-					lok481 = false
+					lok620 = false
 				}
 			}
-			if !lok481 {
-				p.Reset(om480)
+			if !lok620 {
+				p.Reset(om619)
 			}
 			if p.Failed() {
 				ok = false
@@ -23383,13 +30036,15 @@ func (p *PegParser) parseInvalidClassArgumentPattern() (any, bool) {
 			}
 		}
 		if ok {
-			if _, iok := p.parsePositionalPatterns(); !iok {
+			if v, iok := p.parsePositionalPatterns(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_class_argument_pattern", mark, p.Mark())
-			return zero, true
+			return a, true
 		}
 		p.Reset(mark)
 	}
@@ -23418,24 +30073,38 @@ func (p *PegParser) parseInvalidIfStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var namedExpression any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_if_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidIfStmt0(p.Parser, literal, namedExpression, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23446,43 +30115,60 @@ func (p *PegParser) parseInvalidIfStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var a1 any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("if"); !iok {
+			if v, iok := p.ExpectKeyword("if"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				a1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la482 := p.Mark()
-			lok483 := true
-			if lok483 {
+			la621 := p.Mark()
+			lok622 := true
+			if lok622 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok483 = false
+					lok622 = false
 				}
 			}
-			p.Reset(la482)
-			ok = !lok483
+			p.Reset(la621)
+			ok = !lok622
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_if_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidIfStmt1(p.Parser, a, a1, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23511,24 +30197,38 @@ func (p *PegParser) parseInvalidElifStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var namedExpression any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("elif"); !iok {
+			if v, iok := p.ExpectKeyword("elif"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_elif_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidElifStmt0(p.Parser, literal, namedExpression, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23539,43 +30239,60 @@ func (p *PegParser) parseInvalidElifStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var namedExpression any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("elif"); !iok {
+			if v, iok := p.ExpectKeyword("elif"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la484 := p.Mark()
-			lok485 := true
-			if lok485 {
+			la623 := p.Mark()
+			lok624 := true
+			if lok624 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok485 = false
+					lok624 = false
 				}
 			}
-			p.Reset(la484)
-			ok = !lok485
+			p.Reset(la623)
+			ok = !lok624
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_elif_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidElifStmt1(p.Parser, a, namedExpression, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23602,38 +30319,52 @@ func (p *PegParser) parseInvalidElseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la486 := p.Mark()
-			lok487 := true
-			if lok487 {
+			la625 := p.Mark()
+			lok626 := true
+			if lok626 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok487 = false
+					lok626 = false
 				}
 			}
-			p.Reset(la486)
-			ok = !lok487
+			p.Reset(la625)
+			ok = !lok626
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_else_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidElseStmt0(p.Parser, a, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23644,29 +30375,46 @@ func (p *PegParser) parseInvalidElseStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var literal1 pegenrt.Token
+		var block any
+		var literal2 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("elif"); !iok {
+			if v, iok := p.ExpectKeyword("elif"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_else_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidElseStmt1(p.Parser, literal, literal1, block, literal2)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23695,24 +30443,38 @@ func (p *PegParser) parseInvalidWhileStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var namedExpression any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("while"); !iok {
+			if v, iok := p.ExpectKeyword("while"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_while_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWhileStmt0(p.Parser, literal, namedExpression, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23723,43 +30485,60 @@ func (p *PegParser) parseInvalidWhileStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var namedExpression any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("while"); !iok {
+			if v, iok := p.ExpectKeyword("while"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la488 := p.Mark()
-			lok489 := true
-			if lok489 {
+			la627 := p.Mark()
+			lok628 := true
+			if lok628 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok489 = false
+					lok628 = false
 				}
 			}
-			p.Reset(la488)
-			ok = !lok489
+			p.Reset(la627)
+			ok = !lok628
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_while_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidWhileStmt1(p.Parser, a, namedExpression, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23788,49 +30567,74 @@ func (p *PegParser) parseInvalidForStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var starTargets any
+		var literal1 pegenrt.Token
+		var starExpressions any
+		var newline pegenrt.Token
 		if ok {
-			om490 := p.Mark()
-			lok491 := true
-			if lok491 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok491 = false
+			om629 := p.Mark()
+			lok630 := true
+			if lok630 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok630 = false
 				}
 			}
-			if !lok491 {
-				p.Reset(om490)
+			if !lok630 {
+				p.Reset(om629)
+				var z631 pegenrt.Token
+				opt = z631
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				starTargets = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				starExpressions = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_for_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidForStmt0(p.Parser, opt, literal, starTargets, literal1, starExpressions, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23841,68 +30645,96 @@ func (p *PegParser) parseInvalidForStmt() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var a pegenrt.Token
+		var starTargets any
+		var literal pegenrt.Token
+		var starExpressions any
+		var literal1 pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			om492 := p.Mark()
-			lok493 := true
-			if lok493 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok493 = false
+			om632 := p.Mark()
+			lok633 := true
+			if lok633 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok633 = false
 				}
 			}
-			if !lok493 {
-				p.Reset(om492)
+			if !lok633 {
+				p.Reset(om632)
+				var z634 pegenrt.Token
+				opt = z634
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				starTargets = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("in"); !iok {
+			if v, iok := p.ExpectKeyword("in"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpressions(); !iok {
+			if v, iok := p.parseStarExpressions(); iok {
+				starExpressions = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la494 := p.Mark()
-			lok495 := true
-			if lok495 {
+			la635 := p.Mark()
+			lok636 := true
+			if lok636 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok495 = false
+					lok636 = false
 				}
 			}
-			p.Reset(la494)
-			ok = !lok495
+			p.Reset(la635)
+			ok = !lok636
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_for_stmt", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidForStmt1(p.Parser, opt, a, starTargets, literal, starExpressions, literal1, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -23931,113 +30763,156 @@ func (p *PegParser) parseInvalidDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var a pegenrt.Token
+		var name pegenrt.Token
+		var opt1 any
+		var literal pegenrt.Token
+		var opt2 any
+		var literal1 pegenrt.Token
+		var opt3 any
+		var literal2 pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			om496 := p.Mark()
-			lok497 := true
-			if lok497 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok497 = false
+			om637 := p.Mark()
+			lok638 := true
+			if lok638 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok638 = false
 				}
 			}
-			if !lok497 {
-				p.Reset(om496)
+			if !lok638 {
+				p.Reset(om637)
+				var z639 pegenrt.Token
+				opt = z639
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("def"); !iok {
+			if v, iok := p.ExpectKeyword("def"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om498 := p.Mark()
-			lok499 := true
-			if lok499 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok499 = false
+			om640 := p.Mark()
+			lok641 := true
+			if lok641 {
+				if v, iok := p.parseTypeParams(); iok {
+					opt1 = v
+				} else {
+					lok641 = false
 				}
 			}
-			if !lok499 {
-				p.Reset(om498)
+			if !lok641 {
+				p.Reset(om640)
+				var z642 any
+				opt1 = z642
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om500 := p.Mark()
-			lok501 := true
-			if lok501 {
-				if _, iok := p.parseParams(); !iok {
-					lok501 = false
+			om643 := p.Mark()
+			lok644 := true
+			if lok644 {
+				if v, iok := p.parseParams(); iok {
+					opt2 = v
+				} else {
+					lok644 = false
 				}
 			}
-			if !lok501 {
-				p.Reset(om500)
+			if !lok644 {
+				p.Reset(om643)
+				var z645 any
+				opt2 = z645
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om502 := p.Mark()
-			lok503 := true
-			if lok503 {
-				if _, iok := p.parseTmp26(); !iok {
-					lok503 = false
+			om646 := p.Mark()
+			lok647 := true
+			if lok647 {
+				if v, iok := p.parseTmp26(); iok {
+					opt3 = v
+				} else {
+					lok647 = false
 				}
 			}
-			if !lok503 {
-				p.Reset(om502)
+			if !lok647 {
+				p.Reset(om646)
+				var z648 any
+				opt3 = z648
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal2 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la504 := p.Mark()
-			lok505 := true
-			if lok505 {
+			la649 := p.Mark()
+			lok650 := true
+			if lok650 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok505 = false
+					lok650 = false
 				}
 			}
-			p.Reset(la504)
-			ok = !lok505
+			p.Reset(la649)
+			ok = !lok650
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_def_raw", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidDefRaw0(p.Parser, opt, a, name, opt1, literal, opt2, literal1, opt3, literal2, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24048,128 +30923,171 @@ func (p *PegParser) parseInvalidDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var opt pegenrt.Token
+		var literal pegenrt.Token
+		var name pegenrt.Token
+		var opt1 any
+		var forced pegenrt.Token
+		var opt2 any
+		var literal1 pegenrt.Token
+		var opt3 any
+		var forced1 pegenrt.Token
+		var opt4 any
+		var block any
 		if ok {
-			om506 := p.Mark()
-			lok507 := true
-			if lok507 {
-				if _, iok := p.ExpectKeyword("async"); !iok {
-					lok507 = false
+			om651 := p.Mark()
+			lok652 := true
+			if lok652 {
+				if v, iok := p.ExpectKeyword("async"); iok {
+					opt = v
+				} else {
+					lok652 = false
 				}
 			}
-			if !lok507 {
-				p.Reset(om506)
+			if !lok652 {
+				p.Reset(om651)
+				var z653 pegenrt.Token
+				opt = z653
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("def"); !iok {
+			if v, iok := p.ExpectKeyword("def"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om508 := p.Mark()
-			lok509 := true
-			if lok509 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok509 = false
+			om654 := p.Mark()
+			lok655 := true
+			if lok655 {
+				if v, iok := p.parseTypeParams(); iok {
+					opt1 = v
+				} else {
+					lok655 = false
 				}
 			}
-			if !lok509 {
-				p.Reset(om508)
+			if !lok655 {
+				p.Reset(om654)
+				var z656 any
+				opt1 = z656
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			lok510 := true
-			if lok510 {
-				if _, iok := p.ExpectLiteral("("); !iok {
-					lok510 = false
+			lok657 := true
+			if lok657 {
+				if v, iok := p.ExpectLiteral("("); iok {
+					forced = v
+				} else {
+					lok657 = false
 				}
 			}
-			if !lok510 {
+			if !lok657 {
 				p.ForcedError("'('")
 				ok = false
 			}
 		}
 		if ok {
-			om511 := p.Mark()
-			lok512 := true
-			if lok512 {
-				if _, iok := p.parseParams(); !iok {
-					lok512 = false
+			om658 := p.Mark()
+			lok659 := true
+			if lok659 {
+				if v, iok := p.parseParams(); iok {
+					opt2 = v
+				} else {
+					lok659 = false
 				}
 			}
-			if !lok512 {
-				p.Reset(om511)
+			if !lok659 {
+				p.Reset(om658)
+				var z660 any
+				opt2 = z660
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om513 := p.Mark()
-			lok514 := true
-			if lok514 {
-				if _, iok := p.parseTmp26(); !iok {
-					lok514 = false
+			om661 := p.Mark()
+			lok662 := true
+			if lok662 {
+				if v, iok := p.parseTmp26(); iok {
+					opt3 = v
+				} else {
+					lok662 = false
 				}
 			}
-			if !lok514 {
-				p.Reset(om513)
+			if !lok662 {
+				p.Reset(om661)
+				var z663 any
+				opt3 = z663
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			lok515 := true
-			if lok515 {
-				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok515 = false
+			lok664 := true
+			if lok664 {
+				if v, iok := p.ExpectLiteral(":"); iok {
+					forced1 = v
+				} else {
+					lok664 = false
 				}
 			}
-			if !lok515 {
+			if !lok664 {
 				p.ForcedError("':'")
 				ok = false
 			}
 		}
 		if ok {
-			om516 := p.Mark()
-			lok517 := true
-			if lok517 {
-				if _, iok := p.parseFuncTypeComment(); !iok {
-					lok517 = false
+			om665 := p.Mark()
+			lok666 := true
+			if lok666 {
+				if v, iok := p.parseFuncTypeComment(); iok {
+					opt4 = v
+				} else {
+					lok666 = false
 				}
 			}
-			if !lok517 {
-				p.Reset(om516)
+			if !lok666 {
+				p.Reset(om665)
+				var z667 any
+				opt4 = z667
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_def_raw", mark, p.Mark())
-			return zero, true
+			return []any{opt, literal, name, opt1, forced, opt2, literal1, opt3, forced1, opt4, block}, true
 		}
 		p.Reset(mark)
 	}
@@ -24198,54 +31116,78 @@ func (p *PegParser) parseInvalidClassDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var name pegenrt.Token
+		var opt any
+		var opt1 any
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("class"); !iok {
+			if v, iok := p.ExpectKeyword("class"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om518 := p.Mark()
-			lok519 := true
-			if lok519 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok519 = false
+			om668 := p.Mark()
+			lok669 := true
+			if lok669 {
+				if v, iok := p.parseTypeParams(); iok {
+					opt = v
+				} else {
+					lok669 = false
 				}
 			}
-			if !lok519 {
-				p.Reset(om518)
+			if !lok669 {
+				p.Reset(om668)
+				var z670 any
+				opt = z670
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om520 := p.Mark()
-			lok521 := true
-			if lok521 {
-				if _, iok := p.parseTmp25(); !iok {
-					lok521 = false
+			om671 := p.Mark()
+			lok672 := true
+			if lok672 {
+				if v, iok := p.parseTmp25(); iok {
+					opt1 = v
+				} else {
+					lok672 = false
 				}
 			}
-			if !lok521 {
-				p.Reset(om520)
+			if !lok672 {
+				p.Reset(om671)
+				var z673 any
+				opt1 = z673
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_class_def_raw", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidClassDefRaw0(p.Parser, literal, name, opt, opt1, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24256,73 +31198,100 @@ func (p *PegParser) parseInvalidClassDefRaw() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var name pegenrt.Token
+		var opt any
+		var opt1 any
+		var literal pegenrt.Token
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("class"); !iok {
+			if v, iok := p.ExpectKeyword("class"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om522 := p.Mark()
-			lok523 := true
-			if lok523 {
-				if _, iok := p.parseTypeParams(); !iok {
-					lok523 = false
+			om674 := p.Mark()
+			lok675 := true
+			if lok675 {
+				if v, iok := p.parseTypeParams(); iok {
+					opt = v
+				} else {
+					lok675 = false
 				}
 			}
-			if !lok523 {
-				p.Reset(om522)
+			if !lok675 {
+				p.Reset(om674)
+				var z676 any
+				opt = z676
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om524 := p.Mark()
-			lok525 := true
-			if lok525 {
-				if _, iok := p.parseTmp25(); !iok {
-					lok525 = false
+			om677 := p.Mark()
+			lok678 := true
+			if lok678 {
+				if v, iok := p.parseTmp25(); iok {
+					opt1 = v
+				} else {
+					lok678 = false
 				}
 			}
-			if !lok525 {
-				p.Reset(om524)
+			if !lok678 {
+				p.Reset(om677)
+				var z679 any
+				opt1 = z679
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la526 := p.Mark()
-			lok527 := true
-			if lok527 {
+			la680 := p.Mark()
+			lok681 := true
+			if lok681 {
 				if _, iok := p.ExpectKind("INDENT"); !iok {
-					lok527 = false
+					lok681 = false
 				}
 			}
-			p.Reset(la526)
-			ok = !lok527
+			p.Reset(la680)
+			ok = !lok681
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_class_def_raw", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidClassDefRaw1(p.Parser, a, name, opt, opt1, literal, newline)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24352,21 +31321,29 @@ func (p *PegParser) parseInvalidDoubleStarredKvpairs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidKvpairUnpacking any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseInvalidKvpairUnpacking(); !iok {
+			if v, iok := p.parseInvalidKvpairUnpacking(); iok {
+				invalidKvpairUnpacking = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om528 := p.Mark()
-			lok529 := true
-			if lok529 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok529 = false
+			om682 := p.Mark()
+			lok683 := true
+			if lok683 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok683 = false
 				}
 			}
-			if !lok529 {
-				p.Reset(om528)
+			if !lok683 {
+				p.Reset(om682)
+				var z684 pegenrt.Token
+				opt = z684
 			}
 			if p.Failed() {
 				ok = false
@@ -24374,7 +31351,7 @@ func (p *PegParser) parseInvalidDoubleStarredKvpairs() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("invalid_double_starred_kvpairs", mark, p.Mark())
-			return zero, true
+			return []any{invalidKvpairUnpacking, opt}, true
 		}
 		p.Reset(mark)
 	}
@@ -24385,24 +31362,33 @@ func (p *PegParser) parseInvalidDoubleStarredKvpairs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gather86 []any
+		var literal pegenrt.Token
+		var tmp150 any
 		if ok {
-			if _, iok := p.parseGather86(); !iok {
+			if v, iok := p.parseGather86(); iok {
+				gather86 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp150(); !iok {
+			if v, iok := p.parseTmp150(); iok {
+				tmp150 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_double_starred_kvpairs", mark, p.Mark())
-			return zero, true
+			return []any{gather86, literal, tmp150}, true
 		}
 		p.Reset(mark)
 	}
@@ -24413,33 +31399,44 @@ func (p *PegParser) parseInvalidDoubleStarredKvpairs() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la530 := p.Mark()
-			lok531 := true
-			if lok531 {
+			la685 := p.Mark()
+			lok686 := true
+			if lok686 {
 				if _, iok := p.parseTmp151(); !iok {
-					lok531 = false
+					lok686 = false
 				}
 			}
-			p.Reset(la530)
-			ok = lok531
+			p.Reset(la685)
+			ok = lok686
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_double_starred_kvpairs", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidDoubleStarredKvpairs2(p.Parser, expression, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24471,19 +31468,30 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseIfExpression(); !iok {
+			if v, iok := p.parseIfExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpairUnpacking0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24494,29 +31502,46 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
+		var literal pegenrt.Token
+		var expression any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpairUnpacking1(p.Parser, a, b, literal, expression)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24527,29 +31552,46 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
+		var literal pegenrt.Token
+		var expression any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpairUnpacking2(p.Parser, a, b, literal, expression)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24560,29 +31602,46 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpairUnpacking3(p.Parser, expression, literal, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24593,29 +31652,46 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpairUnpacking4(p.Parser, expression, literal, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24646,28 +31722,36 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la532 := p.Mark()
-			lok533 := true
-			if lok533 {
+			la687 := p.Mark()
+			lok688 := true
+			if lok688 {
 				if _, iok := p.ExpectLiteral(":"); !iok {
-					lok533 = false
+					lok688 = false
 				}
 			}
-			p.Reset(la532)
-			ok = !lok533
+			p.Reset(la687)
+			ok = !lok688
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpair0(p.Parser, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24678,29 +31762,46 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var bitwiseOr any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpair1(p.Parser, expression, literal, a, bitwiseOr)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24711,29 +31812,46 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var literal pegenrt.Token
+		var a pegenrt.Token
+		var bitwiseOr any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpair2(p.Parser, expression, literal, a, bitwiseOr)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24744,33 +31862,44 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la534 := p.Mark()
-			lok535 := true
-			if lok535 {
+			la689 := p.Mark()
+			lok690 := true
+			if lok690 {
 				if _, iok := p.parseTmp151(); !iok {
-					lok535 = false
+					lok690 = false
 				}
 			}
-			p.Reset(la534)
-			ok = lok535
+			p.Reset(la689)
+			ok = lok690
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_kvpair", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidKvpair3(p.Parser, expression, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24797,19 +31926,30 @@ func (p *PegParser) parseInvalidStarredExpressionUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseIfExpression(); !iok {
+			if v, iok := p.parseIfExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_starred_expression_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarredExpressionUnpacking0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24820,29 +31960,46 @@ func (p *PegParser) parseInvalidStarredExpressionUnpacking() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var expression any
+		var literal pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_starred_expression_unpacking", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarredExpressionUnpacking1(p.Parser, a, expression, literal, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24871,19 +32028,30 @@ func (p *PegParser) parseInvalidStarredExpressionUnpackingSequence() (any, bool)
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var bitwiseOr any
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_starred_expression_unpacking_sequence", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarredExpressionUnpackingSequence0(p.Parser, a, bitwiseOr)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24894,14 +32062,17 @@ func (p *PegParser) parseInvalidStarredExpressionUnpackingSequence() (any, bool)
 			return zero, false
 		}
 		ok := true
+		var invalidStarredExpressionUnpacking any
 		if ok {
-			if _, iok := p.parseInvalidStarredExpressionUnpacking(); !iok {
+			if v, iok := p.parseInvalidStarredExpressionUnpacking(); iok {
+				invalidStarredExpressionUnpacking = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_starred_expression_unpacking_sequence", mark, p.Mark())
-			return zero, true
+			return invalidStarredExpressionUnpacking, true
 		}
 		p.Reset(mark)
 	}
@@ -24928,14 +32099,22 @@ func (p *PegParser) parseInvalidStarredExpression() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_starred_expression", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStarredExpression0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24973,19 +32152,30 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -24996,19 +32186,30 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField1(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25019,19 +32220,30 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField2(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25042,19 +32254,30 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField3(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25065,28 +32288,36 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la536 := p.Mark()
-			lok537 := true
-			if lok537 {
+			la691 := p.Mark()
+			lok692 := true
+			if lok692 {
 				if _, iok := p.parseAnnotatedRhs(); !iok {
-					lok537 = false
+					lok692 = false
 				}
 			}
-			p.Reset(la536)
-			ok = !lok537
+			p.Reset(la691)
+			ok = !lok692
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField4(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25097,33 +32328,44 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la538 := p.Mark()
-			lok539 := true
-			if lok539 {
+			la693 := p.Mark()
+			lok694 := true
+			if lok694 {
 				if _, iok := p.parseTmp152(); !iok {
-					lok539 = false
+					lok694 = false
 				}
 			}
-			p.Reset(la538)
-			ok = !lok539
+			p.Reset(la693)
+			ok = !lok694
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField5(p.Parser, literal, annotatedRhs)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25134,38 +32376,52 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la540 := p.Mark()
-			lok541 := true
-			if lok541 {
+			la695 := p.Mark()
+			lok696 := true
+			if lok696 {
 				if _, iok := p.parseTmp153(); !iok {
-					lok541 = false
+					lok696 = false
 				}
 			}
-			p.Reset(la540)
-			ok = !lok541
+			p.Reset(la695)
+			ok = !lok696
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField6(p.Parser, literal, annotatedRhs, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25176,39 +32432,53 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var invalidFstringConversionCharacter any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om542 := p.Mark()
-			lok543 := true
-			if lok543 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok543 = false
+			om697 := p.Mark()
+			lok698 := true
+			if lok698 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok698 = false
 				}
 			}
-			if !lok543 {
-				p.Reset(om542)
+			if !lok698 {
+				p.Reset(om697)
+				var z699 pegenrt.Token
+				opt = z699
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidFstringConversionCharacter(); !iok {
+			if v, iok := p.parseInvalidFstringConversionCharacter(); iok {
+				invalidFstringConversionCharacter = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			return []any{literal, annotatedRhs, opt, invalidFstringConversionCharacter}, true
 		}
 		p.Reset(mark)
 	}
@@ -25219,63 +32489,84 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var opt1 any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om544 := p.Mark()
-			lok545 := true
-			if lok545 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok545 = false
+			om700 := p.Mark()
+			lok701 := true
+			if lok701 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok701 = false
 				}
 			}
-			if !lok545 {
-				p.Reset(om544)
+			if !lok701 {
+				p.Reset(om700)
+				var z702 pegenrt.Token
+				opt = z702
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om546 := p.Mark()
-			lok547 := true
-			if lok547 {
-				if _, iok := p.parseTmp154(); !iok {
-					lok547 = false
+			om703 := p.Mark()
+			lok704 := true
+			if lok704 {
+				if v, iok := p.parseTmp154(); iok {
+					opt1 = v
+				} else {
+					lok704 = false
 				}
 			}
-			if !lok547 {
-				p.Reset(om546)
+			if !lok704 {
+				p.Reset(om703)
+				var z705 any
+				opt1 = z705
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la548 := p.Mark()
-			lok549 := true
-			if lok549 {
+			la706 := p.Mark()
+			lok707 := true
+			if lok707 {
 				if _, iok := p.parseTmp155(); !iok {
-					lok549 = false
+					lok707 = false
 				}
 			}
-			p.Reset(la548)
-			ok = !lok549
+			p.Reset(la706)
+			ok = !lok707
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField8(p.Parser, literal, annotatedRhs, opt, opt1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25286,73 +32577,100 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var opt1 any
+		var literal1 pegenrt.Token
+		var loop078 []any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om550 := p.Mark()
-			lok551 := true
-			if lok551 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok551 = false
+			om708 := p.Mark()
+			lok709 := true
+			if lok709 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok709 = false
 				}
 			}
-			if !lok551 {
-				p.Reset(om550)
+			if !lok709 {
+				p.Reset(om708)
+				var z710 pegenrt.Token
+				opt = z710
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om552 := p.Mark()
-			lok553 := true
-			if lok553 {
-				if _, iok := p.parseTmp154(); !iok {
-					lok553 = false
+			om711 := p.Mark()
+			lok712 := true
+			if lok712 {
+				if v, iok := p.parseTmp154(); iok {
+					opt1 = v
+				} else {
+					lok712 = false
 				}
 			}
-			if !lok553 {
-				p.Reset(om552)
+			if !lok712 {
+				p.Reset(om711)
+				var z713 any
+				opt1 = z713
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop078(); !iok {
+			if v, iok := p.parseLoop078(); iok {
+				loop078 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la554 := p.Mark()
-			lok555 := true
-			if lok555 {
+			la714 := p.Mark()
+			lok715 := true
+			if lok715 {
 				if _, iok := p.ExpectLiteral("}"); !iok {
-					lok555 = false
+					lok715 = false
 				}
 			}
-			p.Reset(la554)
-			ok = !lok555
+			p.Reset(la714)
+			ok = !lok715
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField9(p.Parser, literal, annotatedRhs, opt, opt1, literal1, loop078)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25363,63 +32681,84 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var opt1 any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om556 := p.Mark()
-			lok557 := true
-			if lok557 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok557 = false
+			om716 := p.Mark()
+			lok717 := true
+			if lok717 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok717 = false
 				}
 			}
-			if !lok557 {
-				p.Reset(om556)
+			if !lok717 {
+				p.Reset(om716)
+				var z718 pegenrt.Token
+				opt = z718
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om558 := p.Mark()
-			lok559 := true
-			if lok559 {
-				if _, iok := p.parseTmp154(); !iok {
-					lok559 = false
+			om719 := p.Mark()
+			lok720 := true
+			if lok720 {
+				if v, iok := p.parseTmp154(); iok {
+					opt1 = v
+				} else {
+					lok720 = false
 				}
 			}
-			if !lok559 {
-				p.Reset(om558)
+			if !lok720 {
+				p.Reset(om719)
+				var z721 any
+				opt1 = z721
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la560 := p.Mark()
-			lok561 := true
-			if lok561 {
+			la722 := p.Mark()
+			lok723 := true
+			if lok723 {
 				if _, iok := p.ExpectLiteral("}"); !iok {
-					lok561 = false
+					lok723 = false
 				}
 			}
-			p.Reset(la560)
-			ok = !lok561
+			p.Reset(la722)
+			ok = !lok723
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringReplacementField10(p.Parser, literal, annotatedRhs, opt, opt1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25446,28 +32785,36 @@ func (p *PegParser) parseInvalidFstringConversionCharacter() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la562 := p.Mark()
-			lok563 := true
-			if lok563 {
+			la724 := p.Mark()
+			lok725 := true
+			if lok725 {
 				if _, iok := p.parseTmp155(); !iok {
-					lok563 = false
+					lok725 = false
 				}
 			}
-			p.Reset(la562)
-			ok = lok563
+			p.Reset(la724)
+			ok = lok725
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_conversion_character", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringConversionCharacter0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25478,28 +32825,36 @@ func (p *PegParser) parseInvalidFstringConversionCharacter() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la564 := p.Mark()
-			lok565 := true
-			if lok565 {
+			la726 := p.Mark()
+			lok727 := true
+			if lok727 {
 				if _, iok := p.ExpectKind("NAME"); !iok {
-					lok565 = false
+					lok727 = false
 				}
 			}
-			p.Reset(la564)
-			ok = !lok565
+			p.Reset(la726)
+			ok = !lok727
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_fstring_conversion_character", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFstringConversionCharacter1(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25537,19 +32892,30 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField0(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25560,19 +32926,30 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField1(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25583,19 +32960,30 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField2(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25606,19 +32994,30 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var a pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField3(p.Parser, literal, a)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25629,28 +33028,36 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la566 := p.Mark()
-			lok567 := true
-			if lok567 {
+			la728 := p.Mark()
+			lok729 := true
+			if lok729 {
 				if _, iok := p.parseAnnotatedRhs(); !iok {
-					lok567 = false
+					lok729 = false
 				}
 			}
-			p.Reset(la566)
-			ok = !lok567
+			p.Reset(la728)
+			ok = !lok729
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField4(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25661,33 +33068,44 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la568 := p.Mark()
-			lok569 := true
-			if lok569 {
+			la730 := p.Mark()
+			lok731 := true
+			if lok731 {
 				if _, iok := p.parseTmp152(); !iok {
-					lok569 = false
+					lok731 = false
 				}
 			}
-			p.Reset(la568)
-			ok = !lok569
+			p.Reset(la730)
+			ok = !lok731
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField5(p.Parser, literal, annotatedRhs)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25698,38 +33116,52 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var literal1 pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la570 := p.Mark()
-			lok571 := true
-			if lok571 {
+			la732 := p.Mark()
+			lok733 := true
+			if lok733 {
 				if _, iok := p.parseTmp153(); !iok {
-					lok571 = false
+					lok733 = false
 				}
 			}
-			p.Reset(la570)
-			ok = !lok571
+			p.Reset(la732)
+			ok = !lok733
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField6(p.Parser, literal, annotatedRhs, literal1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25740,39 +33172,53 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var invalidTstringConversionCharacter any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om572 := p.Mark()
-			lok573 := true
-			if lok573 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok573 = false
+			om734 := p.Mark()
+			lok735 := true
+			if lok735 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok735 = false
 				}
 			}
-			if !lok573 {
-				p.Reset(om572)
+			if !lok735 {
+				p.Reset(om734)
+				var z736 pegenrt.Token
+				opt = z736
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInvalidTstringConversionCharacter(); !iok {
+			if v, iok := p.parseInvalidTstringConversionCharacter(); iok {
+				invalidTstringConversionCharacter = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			return []any{literal, annotatedRhs, opt, invalidTstringConversionCharacter}, true
 		}
 		p.Reset(mark)
 	}
@@ -25783,63 +33229,84 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var opt1 any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om574 := p.Mark()
-			lok575 := true
-			if lok575 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok575 = false
+			om737 := p.Mark()
+			lok738 := true
+			if lok738 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok738 = false
 				}
 			}
-			if !lok575 {
-				p.Reset(om574)
+			if !lok738 {
+				p.Reset(om737)
+				var z739 pegenrt.Token
+				opt = z739
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om576 := p.Mark()
-			lok577 := true
-			if lok577 {
-				if _, iok := p.parseTmp154(); !iok {
-					lok577 = false
+			om740 := p.Mark()
+			lok741 := true
+			if lok741 {
+				if v, iok := p.parseTmp154(); iok {
+					opt1 = v
+				} else {
+					lok741 = false
 				}
 			}
-			if !lok577 {
-				p.Reset(om576)
+			if !lok741 {
+				p.Reset(om740)
+				var z742 any
+				opt1 = z742
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la578 := p.Mark()
-			lok579 := true
-			if lok579 {
+			la743 := p.Mark()
+			lok744 := true
+			if lok744 {
 				if _, iok := p.parseTmp155(); !iok {
-					lok579 = false
+					lok744 = false
 				}
 			}
-			p.Reset(la578)
-			ok = !lok579
+			p.Reset(la743)
+			ok = !lok744
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField8(p.Parser, literal, annotatedRhs, opt, opt1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25850,73 +33317,100 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var opt1 any
+		var literal1 pegenrt.Token
+		var loop078 []any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om580 := p.Mark()
-			lok581 := true
-			if lok581 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok581 = false
+			om745 := p.Mark()
+			lok746 := true
+			if lok746 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok746 = false
 				}
 			}
-			if !lok581 {
-				p.Reset(om580)
+			if !lok746 {
+				p.Reset(om745)
+				var z747 pegenrt.Token
+				opt = z747
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om582 := p.Mark()
-			lok583 := true
-			if lok583 {
-				if _, iok := p.parseTmp154(); !iok {
-					lok583 = false
+			om748 := p.Mark()
+			lok749 := true
+			if lok749 {
+				if v, iok := p.parseTmp154(); iok {
+					opt1 = v
+				} else {
+					lok749 = false
 				}
 			}
-			if !lok583 {
-				p.Reset(om582)
+			if !lok749 {
+				p.Reset(om748)
+				var z750 any
+				opt1 = z750
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal1 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop078(); !iok {
+			if v, iok := p.parseLoop078(); iok {
+				loop078 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la584 := p.Mark()
-			lok585 := true
-			if lok585 {
+			la751 := p.Mark()
+			lok752 := true
+			if lok752 {
 				if _, iok := p.ExpectLiteral("}"); !iok {
-					lok585 = false
+					lok752 = false
 				}
 			}
-			p.Reset(la584)
-			ok = !lok585
+			p.Reset(la751)
+			ok = !lok752
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField9(p.Parser, literal, annotatedRhs, opt, opt1, literal1, loop078)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -25927,63 +33421,84 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var annotatedRhs any
+		var opt pegenrt.Token
+		var opt1 any
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				annotatedRhs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om586 := p.Mark()
-			lok587 := true
-			if lok587 {
-				if _, iok := p.ExpectLiteral("="); !iok {
-					lok587 = false
+			om753 := p.Mark()
+			lok754 := true
+			if lok754 {
+				if v, iok := p.ExpectLiteral("="); iok {
+					opt = v
+				} else {
+					lok754 = false
 				}
 			}
-			if !lok587 {
-				p.Reset(om586)
+			if !lok754 {
+				p.Reset(om753)
+				var z755 pegenrt.Token
+				opt = z755
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			om588 := p.Mark()
-			lok589 := true
-			if lok589 {
-				if _, iok := p.parseTmp154(); !iok {
-					lok589 = false
+			om756 := p.Mark()
+			lok757 := true
+			if lok757 {
+				if v, iok := p.parseTmp154(); iok {
+					opt1 = v
+				} else {
+					lok757 = false
 				}
 			}
-			if !lok589 {
-				p.Reset(om588)
+			if !lok757 {
+				p.Reset(om756)
+				var z758 any
+				opt1 = z758
 			}
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			la590 := p.Mark()
-			lok591 := true
-			if lok591 {
+			la759 := p.Mark()
+			lok760 := true
+			if lok760 {
 				if _, iok := p.ExpectLiteral("}"); !iok {
-					lok591 = false
+					lok760 = false
 				}
 			}
-			p.Reset(la590)
-			ok = !lok591
+			p.Reset(la759)
+			ok = !lok760
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_replacement_field", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringReplacementField10(p.Parser, literal, annotatedRhs, opt, opt1)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26010,28 +33525,36 @@ func (p *PegParser) parseInvalidTstringConversionCharacter() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la592 := p.Mark()
-			lok593 := true
-			if lok593 {
+			la761 := p.Mark()
+			lok762 := true
+			if lok762 {
 				if _, iok := p.parseTmp155(); !iok {
-					lok593 = false
+					lok762 = false
 				}
 			}
-			p.Reset(la592)
-			ok = lok593
+			p.Reset(la761)
+			ok = lok762
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_conversion_character", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringConversionCharacter0(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26042,28 +33565,36 @@ func (p *PegParser) parseInvalidTstringConversionCharacter() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la594 := p.Mark()
-			lok595 := true
-			if lok595 {
+			la763 := p.Mark()
+			lok764 := true
+			if lok764 {
 				if _, iok := p.ExpectKind("NAME"); !iok {
-					lok595 = false
+					lok764 = false
 				}
 			}
-			p.Reset(la594)
-			ok = !lok595
+			p.Reset(la763)
+			ok = !lok764
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_tstring_conversion_character", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTstringConversionCharacter1(p.Parser, literal)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26092,19 +33623,30 @@ func (p *PegParser) parseInvalidStringTstringConcat() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b any
 		if ok {
-			if _, iok := p.parseLoop182(); !iok {
+			if v, iok := p.parseLoop182(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTstring(); !iok {
+			if v, iok := p.parseTstring(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_string_tstring_concat", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStringTstringConcat0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26115,19 +33657,30 @@ func (p *PegParser) parseInvalidStringTstringConcat() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a []any
+		var b any
 		if ok {
-			if _, iok := p.parseLoop183(); !iok {
+			if v, iok := p.parseLoop183(); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp156(); !iok {
+			if v, iok := p.parseTmp156(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_string_tstring_concat", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidStringTstringConcat1(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26154,29 +33707,46 @@ func (p *PegParser) parseInvalidArithmetic() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var sum any
+		var tmp157 any
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseSum(); !iok {
+			if v, iok := p.parseSum(); iok {
+				sum = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp157(); !iok {
+			if v, iok := p.parseTmp157(); iok {
+				tmp157 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("not"); !iok {
+			if v, iok := p.ExpectKeyword("not"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInversion(); !iok {
+			if v, iok := p.parseInversion(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_arithmetic", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidArithmetic0(p.Parser, sum, tmp157, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26203,24 +33773,38 @@ func (p *PegParser) parseInvalidFactor() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp158 any
+		var a pegenrt.Token
+		var b any
 		if ok {
-			if _, iok := p.parseTmp158(); !iok {
+			if v, iok := p.parseTmp158(); iok {
+				tmp158 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKeyword("not"); !iok {
+			if v, iok := p.ExpectKeyword("not"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseFactor(); !iok {
+			if v, iok := p.parseFactor(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_factor", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidFactor0(p.Parser, tmp158, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26247,19 +33831,30 @@ func (p *PegParser) parseInvalidTypeParams() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var token pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("]"); !iok {
+			if v, iok := p.ExpectLiteral("]"); iok {
+				token = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_type_params", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidTypeParams0(p.Parser, literal, token)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26286,19 +33881,30 @@ func (p *PegParser) parseInvalidNoteq() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var a pegenrt.Token
+		var b pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("<"); !iok {
+			if v, iok := p.ExpectLiteral("<"); iok {
+				a = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(">"); !iok {
+			if v, iok := p.ExpectLiteral(">"); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("invalid_noteq", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionInvalidNoteq0(p.Parser, a, b)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26321,8 +33927,11 @@ func (p *PegParser) parseLoop01() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
@@ -26330,7 +33939,7 @@ func (p *PegParser) parseLoop01() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, newline)
 	}
 	p.NoteRule("_loop0_1", start, p.Mark())
 	return children, true
@@ -26351,8 +33960,11 @@ func (p *PegParser) parseLoop12() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var statement any
 		if ok {
-			if _, iok := p.parseStatement(); !iok {
+			if v, iok := p.parseStatement(); iok {
+				statement = v
+			} else {
 				ok = false
 			}
 		}
@@ -26360,7 +33972,7 @@ func (p *PegParser) parseLoop12() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, statement)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -26384,13 +33996,16 @@ func (p *PegParser) parseLoop03() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(";"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSimpleStmt(); !iok {
+			if v, iok := p.parseSimpleStmt(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -26398,7 +34013,7 @@ func (p *PegParser) parseLoop03() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_3", start, p.Mark())
 	return children, true
@@ -26420,19 +34035,26 @@ func (p *PegParser) parseGather4() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseSimpleStmt(); !iok {
+			if v, iok := p.parseSimpleStmt(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop03(); !iok {
+			if v, iok := p.parseLoop03(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_4", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26456,14 +34078,17 @@ func (p *PegParser) parseTmp5() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("import"); !iok {
+			if v, iok := p.ExpectKeyword("import"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_5", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26474,14 +34099,17 @@ func (p *PegParser) parseTmp5() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("from"); !iok {
+			if v, iok := p.ExpectKeyword("from"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_5", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26492,14 +34120,17 @@ func (p *PegParser) parseTmp5() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeyword("lazy"); !iok {
+			if v, iok := p.ExpectSoftKeyword("lazy"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_5", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26523,14 +34154,17 @@ func (p *PegParser) parseTmp6() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("def"); !iok {
+			if v, iok := p.ExpectKeyword("def"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_6", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26541,14 +34175,17 @@ func (p *PegParser) parseTmp6() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("@"); !iok {
+			if v, iok := p.ExpectLiteral("@"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_6", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26559,14 +34196,17 @@ func (p *PegParser) parseTmp6() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_6", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26590,14 +34230,17 @@ func (p *PegParser) parseTmp7() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("class"); !iok {
+			if v, iok := p.ExpectKeyword("class"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_7", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26608,14 +34251,17 @@ func (p *PegParser) parseTmp7() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("@"); !iok {
+			if v, iok := p.ExpectLiteral("@"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_7", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26639,14 +34285,17 @@ func (p *PegParser) parseTmp8() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("with"); !iok {
+			if v, iok := p.ExpectKeyword("with"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_8", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26657,14 +34306,17 @@ func (p *PegParser) parseTmp8() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_8", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26688,14 +34340,17 @@ func (p *PegParser) parseTmp9() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("for"); !iok {
+			if v, iok := p.ExpectKeyword("for"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_9", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26706,14 +34361,17 @@ func (p *PegParser) parseTmp9() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("async"); !iok {
+			if v, iok := p.ExpectKeyword("async"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_9", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26737,19 +34395,22 @@ func (p *PegParser) parseTmp10() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var d any
 		if ok {
 			if _, iok := p.ExpectLiteral("="); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseAnnotatedRhs(); !iok {
+			if v, iok := p.parseAnnotatedRhs(); iok {
+				d = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_10", mark, p.Mark())
-			return zero, true
+			return d, true
 		}
 		p.Reset(mark)
 	}
@@ -26773,13 +34434,16 @@ func (p *PegParser) parseTmp11() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var b any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseSingleTarget(); !iok {
+			if v, iok := p.parseSingleTarget(); iok {
+				b = v
+			} else {
 				ok = false
 			}
 		}
@@ -26790,7 +34454,7 @@ func (p *PegParser) parseTmp11() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_11", mark, p.Mark())
-			return zero, true
+			return b, true
 		}
 		p.Reset(mark)
 	}
@@ -26801,14 +34465,17 @@ func (p *PegParser) parseTmp11() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var singleSubscriptAttributeTarget any
 		if ok {
-			if _, iok := p.parseSingleSubscriptAttributeTarget(); !iok {
+			if v, iok := p.parseSingleSubscriptAttributeTarget(); iok {
+				singleSubscriptAttributeTarget = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_11", mark, p.Mark())
-			return zero, true
+			return singleSubscriptAttributeTarget, true
 		}
 		p.Reset(mark)
 	}
@@ -26831,8 +34498,11 @@ func (p *PegParser) parseLoop112() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp159 any
 		if ok {
-			if _, iok := p.parseTmp159(); !iok {
+			if v, iok := p.parseTmp159(); iok {
+				tmp159 = v
+			} else {
 				ok = false
 			}
 		}
@@ -26840,7 +34510,7 @@ func (p *PegParser) parseLoop112() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp159)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -26864,13 +34534,16 @@ func (p *PegParser) parseLoop013() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem pegenrt.Token
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -26878,7 +34551,7 @@ func (p *PegParser) parseLoop013() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_13", start, p.Mark())
 	return children, true
@@ -26900,19 +34573,26 @@ func (p *PegParser) parseGather14() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem pegenrt.Token
+		var seq []any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop013(); !iok {
+			if v, iok := p.parseLoop013(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_14", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -26936,14 +34616,17 @@ func (p *PegParser) parseTmp15() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(";"); !iok {
+			if v, iok := p.ExpectLiteral(";"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_15", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -26954,14 +34637,17 @@ func (p *PegParser) parseTmp15() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_15", mark, p.Mark())
-			return zero, true
+			return newline, true
 		}
 		p.Reset(mark)
 	}
@@ -26985,19 +34671,22 @@ func (p *PegParser) parseTmp16() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var z any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				z = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_16", mark, p.Mark())
-			return zero, true
+			return z, true
 		}
 		p.Reset(mark)
 	}
@@ -27020,8 +34709,11 @@ func (p *PegParser) parseLoop017() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp160 any
 		if ok {
-			if _, iok := p.parseTmp160(); !iok {
+			if v, iok := p.parseTmp160(); iok {
+				tmp160 = v
+			} else {
 				ok = false
 			}
 		}
@@ -27029,7 +34721,7 @@ func (p *PegParser) parseLoop017() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp160)
 	}
 	p.NoteRule("_loop0_17", start, p.Mark())
 	return children, true
@@ -27050,8 +34742,11 @@ func (p *PegParser) parseLoop118() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp160 any
 		if ok {
-			if _, iok := p.parseTmp160(); !iok {
+			if v, iok := p.parseTmp160(); iok {
+				tmp160 = v
+			} else {
 				ok = false
 			}
 		}
@@ -27059,7 +34754,7 @@ func (p *PegParser) parseLoop118() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp160)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27083,13 +34778,16 @@ func (p *PegParser) parseLoop019() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseImportFromAsName(); !iok {
+			if v, iok := p.parseImportFromAsName(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -27097,7 +34795,7 @@ func (p *PegParser) parseLoop019() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_19", start, p.Mark())
 	return children, true
@@ -27119,19 +34817,26 @@ func (p *PegParser) parseGather20() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseImportFromAsName(); !iok {
+			if v, iok := p.parseImportFromAsName(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop019(); !iok {
+			if v, iok := p.parseLoop019(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_20", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -27155,19 +34860,22 @@ func (p *PegParser) parseTmp21() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var z pegenrt.Token
 		if ok {
 			if _, iok := p.ExpectKeyword("as"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				z = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_21", mark, p.Mark())
-			return zero, true
+			return z, true
 		}
 		p.Reset(mark)
 	}
@@ -27190,13 +34898,16 @@ func (p *PegParser) parseLoop022() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDottedAsName(); !iok {
+			if v, iok := p.parseDottedAsName(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -27204,7 +34915,7 @@ func (p *PegParser) parseLoop022() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_22", start, p.Mark())
 	return children, true
@@ -27226,19 +34937,26 @@ func (p *PegParser) parseGather23() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseDottedAsName(); !iok {
+			if v, iok := p.parseDottedAsName(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop022(); !iok {
+			if v, iok := p.parseLoop022(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_23", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -27261,8 +34979,11 @@ func (p *PegParser) parseLoop124() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp161 any
 		if ok {
-			if _, iok := p.parseTmp161(); !iok {
+			if v, iok := p.parseTmp161(); iok {
+				tmp161 = v
+			} else {
 				ok = false
 			}
 		}
@@ -27270,7 +34991,7 @@ func (p *PegParser) parseLoop124() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp161)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27295,21 +35016,26 @@ func (p *PegParser) parseTmp25() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var z any
 		if ok {
 			if _, iok := p.ExpectLiteral("("); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			om596 := p.Mark()
-			lok597 := true
-			if lok597 {
-				if _, iok := p.parseArguments(); !iok {
-					lok597 = false
+			om765 := p.Mark()
+			lok766 := true
+			if lok766 {
+				if v, iok := p.parseArguments(); iok {
+					z = v
+				} else {
+					lok766 = false
 				}
 			}
-			if !lok597 {
-				p.Reset(om596)
+			if !lok766 {
+				p.Reset(om765)
+				var z767 any
+				z = z767
 			}
 			if p.Failed() {
 				ok = false
@@ -27322,7 +35048,7 @@ func (p *PegParser) parseTmp25() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_25", mark, p.Mark())
-			return zero, true
+			return z, true
 		}
 		p.Reset(mark)
 	}
@@ -27346,19 +35072,22 @@ func (p *PegParser) parseTmp26() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var z any
 		if ok {
 			if _, iok := p.ExpectLiteral("->"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				z = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_26", mark, p.Mark())
-			return zero, true
+			return z, true
 		}
 		p.Reset(mark)
 	}
@@ -27381,8 +35110,11 @@ func (p *PegParser) parseLoop027() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var paramNoDefault any
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				paramNoDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -27390,7 +35122,7 @@ func (p *PegParser) parseLoop027() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, paramNoDefault)
 	}
 	p.NoteRule("_loop0_27", start, p.Mark())
 	return children, true
@@ -27411,8 +35143,11 @@ func (p *PegParser) parseLoop028() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var paramWithDefault any
 		if ok {
-			if _, iok := p.parseParamWithDefault(); !iok {
+			if v, iok := p.parseParamWithDefault(); iok {
+				paramWithDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -27420,7 +35155,7 @@ func (p *PegParser) parseLoop028() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, paramWithDefault)
 	}
 	p.NoteRule("_loop0_28", start, p.Mark())
 	return children, true
@@ -27441,8 +35176,11 @@ func (p *PegParser) parseLoop129() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var paramNoDefault any
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				paramNoDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -27450,7 +35188,7 @@ func (p *PegParser) parseLoop129() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, paramNoDefault)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27474,8 +35212,11 @@ func (p *PegParser) parseLoop130() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var paramWithDefault any
 		if ok {
-			if _, iok := p.parseParamWithDefault(); !iok {
+			if v, iok := p.parseParamWithDefault(); iok {
+				paramWithDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -27483,7 +35224,7 @@ func (p *PegParser) parseLoop130() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, paramWithDefault)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27507,8 +35248,11 @@ func (p *PegParser) parseLoop031() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var paramMaybeDefault any
 		if ok {
-			if _, iok := p.parseParamMaybeDefault(); !iok {
+			if v, iok := p.parseParamMaybeDefault(); iok {
+				paramMaybeDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -27516,7 +35260,7 @@ func (p *PegParser) parseLoop031() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, paramMaybeDefault)
 	}
 	p.NoteRule("_loop0_31", start, p.Mark())
 	return children, true
@@ -27537,8 +35281,11 @@ func (p *PegParser) parseLoop132() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var paramMaybeDefault any
 		if ok {
-			if _, iok := p.parseParamMaybeDefault(); !iok {
+			if v, iok := p.parseParamMaybeDefault(); iok {
+				paramMaybeDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -27546,7 +35293,7 @@ func (p *PegParser) parseLoop132() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, paramMaybeDefault)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27570,13 +35317,16 @@ func (p *PegParser) parseLoop033() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseWithItem(); !iok {
+			if v, iok := p.parseWithItem(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -27584,7 +35334,7 @@ func (p *PegParser) parseLoop033() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_33", start, p.Mark())
 	return children, true
@@ -27606,19 +35356,26 @@ func (p *PegParser) parseGather34() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseWithItem(); !iok {
+			if v, iok := p.parseWithItem(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop033(); !iok {
+			if v, iok := p.parseLoop033(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_34", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -27642,14 +35399,17 @@ func (p *PegParser) parseTmp35() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_35", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -27660,14 +35420,17 @@ func (p *PegParser) parseTmp35() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_35", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -27678,14 +35441,17 @@ func (p *PegParser) parseTmp35() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_35", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -27708,8 +35474,11 @@ func (p *PegParser) parseLoop136() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var exceptBlock any
 		if ok {
-			if _, iok := p.parseExceptBlock(); !iok {
+			if v, iok := p.parseExceptBlock(); iok {
+				exceptBlock = v
+			} else {
 				ok = false
 			}
 		}
@@ -27717,7 +35486,7 @@ func (p *PegParser) parseLoop136() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, exceptBlock)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27741,8 +35510,11 @@ func (p *PegParser) parseLoop137() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var exceptStarBlock any
 		if ok {
-			if _, iok := p.parseExceptStarBlock(); !iok {
+			if v, iok := p.parseExceptStarBlock(); iok {
+				exceptStarBlock = v
+			} else {
 				ok = false
 			}
 		}
@@ -27750,7 +35522,7 @@ func (p *PegParser) parseLoop137() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, exceptStarBlock)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27774,8 +35546,11 @@ func (p *PegParser) parseLoop138() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var caseBlock any
 		if ok {
-			if _, iok := p.parseCaseBlock(); !iok {
+			if v, iok := p.parseCaseBlock(); iok {
+				caseBlock = v
+			} else {
 				ok = false
 			}
 		}
@@ -27783,7 +35558,7 @@ func (p *PegParser) parseLoop138() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, caseBlock)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -27807,13 +35582,16 @@ func (p *PegParser) parseLoop039() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral("|"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseClosedPattern(); !iok {
+			if v, iok := p.parseClosedPattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -27821,7 +35599,7 @@ func (p *PegParser) parseLoop039() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_39", start, p.Mark())
 	return children, true
@@ -27843,19 +35621,26 @@ func (p *PegParser) parseGather40() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseClosedPattern(); !iok {
+			if v, iok := p.parseClosedPattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop039(); !iok {
+			if v, iok := p.parseLoop039(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_40", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -27879,14 +35664,17 @@ func (p *PegParser) parseTmp41() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_41", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -27897,14 +35685,17 @@ func (p *PegParser) parseTmp41() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_41", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -27928,14 +35719,17 @@ func (p *PegParser) parseTmp42() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var string pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("STRING"); !iok {
+			if v, iok := p.ExpectKind("STRING"); iok {
+				string = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_42", mark, p.Mark())
-			return zero, true
+			return string, true
 		}
 		p.Reset(mark)
 	}
@@ -27946,14 +35740,17 @@ func (p *PegParser) parseTmp42() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var fstringStart pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("FSTRING_START"); !iok {
+			if v, iok := p.ExpectKind("FSTRING_START"); iok {
+				fstringStart = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_42", mark, p.Mark())
-			return zero, true
+			return fstringStart, true
 		}
 		p.Reset(mark)
 	}
@@ -27964,14 +35761,17 @@ func (p *PegParser) parseTmp42() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tstringStart pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("TSTRING_START"); !iok {
+			if v, iok := p.ExpectKind("TSTRING_START"); iok {
+				tstringStart = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_42", mark, p.Mark())
-			return zero, true
+			return tstringStart, true
 		}
 		p.Reset(mark)
 	}
@@ -27995,14 +35795,17 @@ func (p *PegParser) parseTmp43() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_43", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -28013,14 +35816,17 @@ func (p *PegParser) parseTmp43() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("("); !iok {
+			if v, iok := p.ExpectLiteral("("); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_43", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -28031,14 +35837,17 @@ func (p *PegParser) parseTmp43() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_43", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -28061,13 +35870,16 @@ func (p *PegParser) parseLoop044() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseMaybeStarPattern(); !iok {
+			if v, iok := p.parseMaybeStarPattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28075,7 +35887,7 @@ func (p *PegParser) parseLoop044() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_44", start, p.Mark())
 	return children, true
@@ -28097,19 +35909,26 @@ func (p *PegParser) parseGather45() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseMaybeStarPattern(); !iok {
+			if v, iok := p.parseMaybeStarPattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop044(); !iok {
+			if v, iok := p.parseLoop044(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_45", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28132,13 +35951,16 @@ func (p *PegParser) parseLoop046() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKeyValuePattern(); !iok {
+			if v, iok := p.parseKeyValuePattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28146,7 +35968,7 @@ func (p *PegParser) parseLoop046() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_46", start, p.Mark())
 	return children, true
@@ -28168,19 +35990,26 @@ func (p *PegParser) parseGather47() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseKeyValuePattern(); !iok {
+			if v, iok := p.parseKeyValuePattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop046(); !iok {
+			if v, iok := p.parseLoop046(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_47", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28204,14 +36033,17 @@ func (p *PegParser) parseTmp48() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literalExpr any
 		if ok {
-			if _, iok := p.parseLiteralExpr(); !iok {
+			if v, iok := p.parseLiteralExpr(); iok {
+				literalExpr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_48", mark, p.Mark())
-			return zero, true
+			return literalExpr, true
 		}
 		p.Reset(mark)
 	}
@@ -28222,14 +36054,17 @@ func (p *PegParser) parseTmp48() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var attr any
 		if ok {
-			if _, iok := p.parseAttr(); !iok {
+			if v, iok := p.parseAttr(); iok {
+				attr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_48", mark, p.Mark())
-			return zero, true
+			return attr, true
 		}
 		p.Reset(mark)
 	}
@@ -28252,13 +36087,16 @@ func (p *PegParser) parseLoop049() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28266,7 +36104,7 @@ func (p *PegParser) parseLoop049() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_49", start, p.Mark())
 	return children, true
@@ -28288,19 +36126,26 @@ func (p *PegParser) parseGather50() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parsePattern(); !iok {
+			if v, iok := p.parsePattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop049(); !iok {
+			if v, iok := p.parseLoop049(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_50", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28323,13 +36168,16 @@ func (p *PegParser) parseLoop051() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKeywordPattern(); !iok {
+			if v, iok := p.parseKeywordPattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28337,7 +36185,7 @@ func (p *PegParser) parseLoop051() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_51", start, p.Mark())
 	return children, true
@@ -28359,19 +36207,26 @@ func (p *PegParser) parseGather52() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseKeywordPattern(); !iok {
+			if v, iok := p.parseKeywordPattern(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop051(); !iok {
+			if v, iok := p.parseLoop051(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_52", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28394,13 +36249,16 @@ func (p *PegParser) parseLoop053() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTypeParam(); !iok {
+			if v, iok := p.parseTypeParam(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28408,7 +36266,7 @@ func (p *PegParser) parseLoop053() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_53", start, p.Mark())
 	return children, true
@@ -28430,19 +36288,26 @@ func (p *PegParser) parseGather54() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseTypeParam(); !iok {
+			if v, iok := p.parseTypeParam(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop053(); !iok {
+			if v, iok := p.parseLoop053(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_54", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28465,8 +36330,11 @@ func (p *PegParser) parseLoop155() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp16 any
 		if ok {
-			if _, iok := p.parseTmp16(); !iok {
+			if v, iok := p.parseTmp16(); iok {
+				tmp16 = v
+			} else {
 				ok = false
 			}
 		}
@@ -28474,7 +36342,7 @@ func (p *PegParser) parseLoop155() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp16)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -28498,8 +36366,11 @@ func (p *PegParser) parseLoop156() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp162 any
 		if ok {
-			if _, iok := p.parseTmp162(); !iok {
+			if v, iok := p.parseTmp162(); iok {
+				tmp162 = v
+			} else {
 				ok = false
 			}
 		}
@@ -28507,7 +36378,7 @@ func (p *PegParser) parseLoop156() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp162)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -28531,13 +36402,16 @@ func (p *PegParser) parseLoop057() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28545,7 +36419,7 @@ func (p *PegParser) parseLoop057() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_57", start, p.Mark())
 	return children, true
@@ -28567,19 +36441,26 @@ func (p *PegParser) parseGather58() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseStarNamedExpression(); !iok {
+			if v, iok := p.parseStarNamedExpression(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop057(); !iok {
+			if v, iok := p.parseLoop057(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_58", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28602,13 +36483,16 @@ func (p *PegParser) parseLoop059() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarNamedExpressionSequence(); !iok {
+			if v, iok := p.parseStarNamedExpressionSequence(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28616,7 +36500,7 @@ func (p *PegParser) parseLoop059() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_59", start, p.Mark())
 	return children, true
@@ -28638,19 +36522,26 @@ func (p *PegParser) parseGather60() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseStarNamedExpressionSequence(); !iok {
+			if v, iok := p.parseStarNamedExpressionSequence(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop059(); !iok {
+			if v, iok := p.parseLoop059(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_60", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28673,8 +36564,11 @@ func (p *PegParser) parseLoop161() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp163 any
 		if ok {
-			if _, iok := p.parseTmp163(); !iok {
+			if v, iok := p.parseTmp163(); iok {
+				tmp163 = v
+			} else {
 				ok = false
 			}
 		}
@@ -28682,7 +36576,7 @@ func (p *PegParser) parseLoop161() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp163)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -28706,8 +36600,11 @@ func (p *PegParser) parseLoop162() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp164 any
 		if ok {
-			if _, iok := p.parseTmp164(); !iok {
+			if v, iok := p.parseTmp164(); iok {
+				tmp164 = v
+			} else {
 				ok = false
 			}
 		}
@@ -28715,7 +36612,7 @@ func (p *PegParser) parseLoop162() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp164)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -28739,8 +36636,11 @@ func (p *PegParser) parseLoop163() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var compareOpBitwiseOrPair any
 		if ok {
-			if _, iok := p.parseCompareOpBitwiseOrPair(); !iok {
+			if v, iok := p.parseCompareOpBitwiseOrPair(); iok {
+				compareOpBitwiseOrPair = v
+			} else {
 				ok = false
 			}
 		}
@@ -28748,7 +36648,7 @@ func (p *PegParser) parseLoop163() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, compareOpBitwiseOrPair)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -28773,14 +36673,22 @@ func (p *PegParser) parseTmp64() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tok pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!="); !iok {
+			if v, iok := p.ExpectLiteral("!="); iok {
+				tok = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_64", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTmp640(p.Parser, tok)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28803,13 +36711,16 @@ func (p *PegParser) parseLoop065() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp165(); !iok {
+			if v, iok := p.parseTmp165(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -28817,7 +36728,7 @@ func (p *PegParser) parseLoop065() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_65", start, p.Mark())
 	return children, true
@@ -28839,19 +36750,26 @@ func (p *PegParser) parseGather66() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseTmp165(); !iok {
+			if v, iok := p.parseTmp165(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop065(); !iok {
+			if v, iok := p.parseLoop065(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_66", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -28875,21 +36793,26 @@ func (p *PegParser) parseTmp67() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var d any
 		if ok {
 			if _, iok := p.ExpectLiteral(":"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			om598 := p.Mark()
-			lok599 := true
-			if lok599 {
-				if _, iok := p.parseExpression(); !iok {
-					lok599 = false
+			om768 := p.Mark()
+			lok769 := true
+			if lok769 {
+				if v, iok := p.parseExpression(); iok {
+					d = v
+				} else {
+					lok769 = false
 				}
 			}
-			if !lok599 {
-				p.Reset(om598)
+			if !lok769 {
+				p.Reset(om768)
+				var z770 any
+				d = z770
 			}
 			if p.Failed() {
 				ok = false
@@ -28897,7 +36820,7 @@ func (p *PegParser) parseTmp67() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_67", mark, p.Mark())
-			return zero, true
+			return d, true
 		}
 		p.Reset(mark)
 	}
@@ -28921,14 +36844,17 @@ func (p *PegParser) parseTmp68() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var genexp any
 		if ok {
-			if _, iok := p.parseGenexp(); !iok {
+			if v, iok := p.parseGenexp(); iok {
+				genexp = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_68", mark, p.Mark())
-			return zero, true
+			return genexp, true
 		}
 		p.Reset(mark)
 	}
@@ -28939,14 +36865,17 @@ func (p *PegParser) parseTmp68() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tuple any
 		if ok {
-			if _, iok := p.parseTuple(); !iok {
+			if v, iok := p.parseTuple(); iok {
+				tuple = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_68", mark, p.Mark())
-			return zero, true
+			return tuple, true
 		}
 		p.Reset(mark)
 	}
@@ -28957,14 +36886,17 @@ func (p *PegParser) parseTmp68() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var group any
 		if ok {
-			if _, iok := p.parseGroup(); !iok {
+			if v, iok := p.parseGroup(); iok {
+				group = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_68", mark, p.Mark())
-			return zero, true
+			return group, true
 		}
 		p.Reset(mark)
 	}
@@ -28988,14 +36920,17 @@ func (p *PegParser) parseTmp69() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var listcomp any
 		if ok {
-			if _, iok := p.parseListcomp(); !iok {
+			if v, iok := p.parseListcomp(); iok {
+				listcomp = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_69", mark, p.Mark())
-			return zero, true
+			return listcomp, true
 		}
 		p.Reset(mark)
 	}
@@ -29006,14 +36941,17 @@ func (p *PegParser) parseTmp69() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var list any
 		if ok {
-			if _, iok := p.parseList(); !iok {
+			if v, iok := p.parseList(); iok {
+				list = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_69", mark, p.Mark())
-			return zero, true
+			return list, true
 		}
 		p.Reset(mark)
 	}
@@ -29037,14 +36975,17 @@ func (p *PegParser) parseTmp70() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var dictcomp any
 		if ok {
-			if _, iok := p.parseDictcomp(); !iok {
+			if v, iok := p.parseDictcomp(); iok {
+				dictcomp = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_70", mark, p.Mark())
-			return zero, true
+			return dictcomp, true
 		}
 		p.Reset(mark)
 	}
@@ -29055,14 +36996,17 @@ func (p *PegParser) parseTmp70() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var setcomp any
 		if ok {
-			if _, iok := p.parseSetcomp(); !iok {
+			if v, iok := p.parseSetcomp(); iok {
+				setcomp = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_70", mark, p.Mark())
-			return zero, true
+			return setcomp, true
 		}
 		p.Reset(mark)
 	}
@@ -29073,14 +37017,17 @@ func (p *PegParser) parseTmp70() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var dict any
 		if ok {
-			if _, iok := p.parseDict(); !iok {
+			if v, iok := p.parseDict(); iok {
+				dict = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_70", mark, p.Mark())
-			return zero, true
+			return dict, true
 		}
 		p.Reset(mark)
 	}
@@ -29091,14 +37038,17 @@ func (p *PegParser) parseTmp70() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var set any
 		if ok {
-			if _, iok := p.parseSet(); !iok {
+			if v, iok := p.parseSet(); iok {
+				set = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_70", mark, p.Mark())
-			return zero, true
+			return set, true
 		}
 		p.Reset(mark)
 	}
@@ -29122,14 +37072,17 @@ func (p *PegParser) parseTmp71() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var yieldExpr any
 		if ok {
-			if _, iok := p.parseYieldExpr(); !iok {
+			if v, iok := p.parseYieldExpr(); iok {
+				yieldExpr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_71", mark, p.Mark())
-			return zero, true
+			return yieldExpr, true
 		}
 		p.Reset(mark)
 	}
@@ -29140,14 +37093,17 @@ func (p *PegParser) parseTmp71() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var namedExpression any
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				namedExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_71", mark, p.Mark())
-			return zero, true
+			return namedExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -29170,8 +37126,11 @@ func (p *PegParser) parseLoop072() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var lambdaParamNoDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				lambdaParamNoDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -29179,7 +37138,7 @@ func (p *PegParser) parseLoop072() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, lambdaParamNoDefault)
 	}
 	p.NoteRule("_loop0_72", start, p.Mark())
 	return children, true
@@ -29200,8 +37159,11 @@ func (p *PegParser) parseLoop073() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var lambdaParamWithDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamWithDefault(); !iok {
+			if v, iok := p.parseLambdaParamWithDefault(); iok {
+				lambdaParamWithDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -29209,7 +37171,7 @@ func (p *PegParser) parseLoop073() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, lambdaParamWithDefault)
 	}
 	p.NoteRule("_loop0_73", start, p.Mark())
 	return children, true
@@ -29230,8 +37192,11 @@ func (p *PegParser) parseLoop174() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var lambdaParamNoDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				lambdaParamNoDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -29239,7 +37204,7 @@ func (p *PegParser) parseLoop174() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, lambdaParamNoDefault)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -29263,8 +37228,11 @@ func (p *PegParser) parseLoop175() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var lambdaParamWithDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamWithDefault(); !iok {
+			if v, iok := p.parseLambdaParamWithDefault(); iok {
+				lambdaParamWithDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -29272,7 +37240,7 @@ func (p *PegParser) parseLoop175() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, lambdaParamWithDefault)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -29296,8 +37264,11 @@ func (p *PegParser) parseLoop076() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var lambdaParamMaybeDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamMaybeDefault(); !iok {
+			if v, iok := p.parseLambdaParamMaybeDefault(); iok {
+				lambdaParamMaybeDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -29305,7 +37276,7 @@ func (p *PegParser) parseLoop076() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, lambdaParamMaybeDefault)
 	}
 	p.NoteRule("_loop0_76", start, p.Mark())
 	return children, true
@@ -29326,8 +37297,11 @@ func (p *PegParser) parseLoop177() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var lambdaParamMaybeDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamMaybeDefault(); !iok {
+			if v, iok := p.parseLambdaParamMaybeDefault(); iok {
+				lambdaParamMaybeDefault = v
+			} else {
 				ok = false
 			}
 		}
@@ -29335,7 +37309,7 @@ func (p *PegParser) parseLoop177() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, lambdaParamMaybeDefault)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -29359,8 +37333,11 @@ func (p *PegParser) parseLoop078() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var fstringFormatSpec any
 		if ok {
-			if _, iok := p.parseFstringFormatSpec(); !iok {
+			if v, iok := p.parseFstringFormatSpec(); iok {
+				fstringFormatSpec = v
+			} else {
 				ok = false
 			}
 		}
@@ -29368,7 +37345,7 @@ func (p *PegParser) parseLoop078() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, fstringFormatSpec)
 	}
 	p.NoteRule("_loop0_78", start, p.Mark())
 	return children, true
@@ -29389,8 +37366,11 @@ func (p *PegParser) parseLoop079() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var fstringMiddle any
 		if ok {
-			if _, iok := p.parseFstringMiddle(); !iok {
+			if v, iok := p.parseFstringMiddle(); iok {
+				fstringMiddle = v
+			} else {
 				ok = false
 			}
 		}
@@ -29398,7 +37378,7 @@ func (p *PegParser) parseLoop079() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, fstringMiddle)
 	}
 	p.NoteRule("_loop0_79", start, p.Mark())
 	return children, true
@@ -29419,8 +37399,11 @@ func (p *PegParser) parseLoop080() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tstringFormatSpec any
 		if ok {
-			if _, iok := p.parseTstringFormatSpec(); !iok {
+			if v, iok := p.parseTstringFormatSpec(); iok {
+				tstringFormatSpec = v
+			} else {
 				ok = false
 			}
 		}
@@ -29428,7 +37411,7 @@ func (p *PegParser) parseLoop080() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tstringFormatSpec)
 	}
 	p.NoteRule("_loop0_80", start, p.Mark())
 	return children, true
@@ -29449,8 +37432,11 @@ func (p *PegParser) parseLoop081() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tstringMiddle any
 		if ok {
-			if _, iok := p.parseTstringMiddle(); !iok {
+			if v, iok := p.parseTstringMiddle(); iok {
+				tstringMiddle = v
+			} else {
 				ok = false
 			}
 		}
@@ -29458,7 +37444,7 @@ func (p *PegParser) parseLoop081() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tstringMiddle)
 	}
 	p.NoteRule("_loop0_81", start, p.Mark())
 	return children, true
@@ -29479,8 +37465,11 @@ func (p *PegParser) parseLoop182() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp156 any
 		if ok {
-			if _, iok := p.parseTmp156(); !iok {
+			if v, iok := p.parseTmp156(); iok {
+				tmp156 = v
+			} else {
 				ok = false
 			}
 		}
@@ -29488,7 +37477,7 @@ func (p *PegParser) parseLoop182() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp156)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -29512,8 +37501,11 @@ func (p *PegParser) parseLoop183() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tstring any
 		if ok {
-			if _, iok := p.parseTstring(); !iok {
+			if v, iok := p.parseTstring(); iok {
+				tstring = v
+			} else {
 				ok = false
 			}
 		}
@@ -29521,7 +37513,7 @@ func (p *PegParser) parseLoop183() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tstring)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -29546,26 +37538,37 @@ func (p *PegParser) parseTmp84() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var y any
+		var literal pegenrt.Token
+		var z any
 		if ok {
-			if _, iok := p.parseStarNamedExpressionSequence(); !iok {
+			if v, iok := p.parseStarNamedExpressionSequence(); iok {
+				y = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om600 := p.Mark()
-			lok601 := true
-			if lok601 {
-				if _, iok := p.parseStarNamedExpressionsSequence(); !iok {
-					lok601 = false
+			om771 := p.Mark()
+			lok772 := true
+			if lok772 {
+				if v, iok := p.parseStarNamedExpressionsSequence(); iok {
+					z = v
+				} else {
+					lok772 = false
 				}
 			}
-			if !lok601 {
-				p.Reset(om600)
+			if !lok772 {
+				p.Reset(om771)
+				var z773 any
+				z = z773
 			}
 			if p.Failed() {
 				ok = false
@@ -29573,7 +37576,12 @@ func (p *PegParser) parseTmp84() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_84", mark, p.Mark())
-			return zero, true
+			p.SetAltSpan(mark, p.Mark())
+			res := actionTmp840(p.Parser, y, literal, z)
+			if p.Failed() {
+				return zero, false
+			}
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -29596,13 +37604,16 @@ func (p *PegParser) parseLoop085() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDoubleStarredKvpair(); !iok {
+			if v, iok := p.parseDoubleStarredKvpair(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -29610,7 +37621,7 @@ func (p *PegParser) parseLoop085() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_85", start, p.Mark())
 	return children, true
@@ -29632,19 +37643,26 @@ func (p *PegParser) parseGather86() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseDoubleStarredKvpair(); !iok {
+			if v, iok := p.parseDoubleStarredKvpair(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop085(); !iok {
+			if v, iok := p.parseLoop085(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_86", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -29667,8 +37685,11 @@ func (p *PegParser) parseLoop187() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var forIfClause any
 		if ok {
-			if _, iok := p.parseForIfClause(); !iok {
+			if v, iok := p.parseForIfClause(); iok {
+				forIfClause = v
+			} else {
 				ok = false
 			}
 		}
@@ -29676,7 +37697,7 @@ func (p *PegParser) parseLoop187() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, forIfClause)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -29700,8 +37721,11 @@ func (p *PegParser) parseLoop088() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp166 any
 		if ok {
-			if _, iok := p.parseTmp166(); !iok {
+			if v, iok := p.parseTmp166(); iok {
+				tmp166 = v
+			} else {
 				ok = false
 			}
 		}
@@ -29709,7 +37733,7 @@ func (p *PegParser) parseLoop088() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp166)
 	}
 	p.NoteRule("_loop0_88", start, p.Mark())
 	return children, true
@@ -29731,14 +37755,17 @@ func (p *PegParser) parseTmp89() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var assignmentExpression any
 		if ok {
-			if _, iok := p.parseAssignmentExpression(); !iok {
+			if v, iok := p.parseAssignmentExpression(); iok {
+				assignmentExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_89", mark, p.Mark())
-			return zero, true
+			return assignmentExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -29749,28 +37776,31 @@ func (p *PegParser) parseTmp89() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la602 := p.Mark()
-			lok603 := true
-			if lok603 {
+			la774 := p.Mark()
+			lok775 := true
+			if lok775 {
 				if _, iok := p.ExpectLiteral(":="); !iok {
-					lok603 = false
+					lok775 = false
 				}
 			}
-			p.Reset(la602)
-			ok = !lok603
+			p.Reset(la774)
+			ok = !lok775
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_89", mark, p.Mark())
-			return zero, true
+			return expression, true
 		}
 		p.Reset(mark)
 	}
@@ -29781,14 +37811,17 @@ func (p *PegParser) parseTmp89() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starredExpression any
 		if ok {
-			if _, iok := p.parseStarredExpression(); !iok {
+			if v, iok := p.parseStarredExpression(); iok {
+				starredExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_89", mark, p.Mark())
-			return zero, true
+			return starredExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -29811,13 +37844,16 @@ func (p *PegParser) parseLoop090() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp167(); !iok {
+			if v, iok := p.parseTmp167(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -29825,7 +37861,7 @@ func (p *PegParser) parseLoop090() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_90", start, p.Mark())
 	return children, true
@@ -29848,19 +37884,26 @@ func (p *PegParser) parseGather91() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseTmp167(); !iok {
+			if v, iok := p.parseTmp167(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop090(); !iok {
+			if v, iok := p.parseLoop090(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_91", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -29884,19 +37927,22 @@ func (p *PegParser) parseTmp92() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var k any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKwargs(); !iok {
+			if v, iok := p.parseKwargs(); iok {
+				k = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_92", mark, p.Mark())
-			return zero, true
+			return k, true
 		}
 		p.Reset(mark)
 	}
@@ -29919,13 +37965,16 @@ func (p *PegParser) parseLoop093() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKwargOrStarred(); !iok {
+			if v, iok := p.parseKwargOrStarred(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -29933,7 +37982,7 @@ func (p *PegParser) parseLoop093() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_93", start, p.Mark())
 	return children, true
@@ -29955,19 +38004,26 @@ func (p *PegParser) parseGather94() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseKwargOrStarred(); !iok {
+			if v, iok := p.parseKwargOrStarred(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop093(); !iok {
+			if v, iok := p.parseLoop093(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_94", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -29990,13 +38046,16 @@ func (p *PegParser) parseLoop095() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKwargOrDoubleStarred(); !iok {
+			if v, iok := p.parseKwargOrDoubleStarred(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -30004,7 +38063,7 @@ func (p *PegParser) parseLoop095() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_95", start, p.Mark())
 	return children, true
@@ -30026,19 +38085,26 @@ func (p *PegParser) parseGather96() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseKwargOrDoubleStarred(); !iok {
+			if v, iok := p.parseKwargOrDoubleStarred(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop095(); !iok {
+			if v, iok := p.parseLoop095(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_96", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -30061,8 +38127,11 @@ func (p *PegParser) parseLoop097() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp168 any
 		if ok {
-			if _, iok := p.parseTmp168(); !iok {
+			if v, iok := p.parseTmp168(); iok {
+				tmp168 = v
+			} else {
 				ok = false
 			}
 		}
@@ -30070,7 +38139,7 @@ func (p *PegParser) parseLoop097() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp168)
 	}
 	p.NoteRule("_loop0_97", start, p.Mark())
 	return children, true
@@ -30091,13 +38160,16 @@ func (p *PegParser) parseLoop098() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -30105,7 +38177,7 @@ func (p *PegParser) parseLoop098() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_98", start, p.Mark())
 	return children, true
@@ -30127,19 +38199,26 @@ func (p *PegParser) parseGather99() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop098(); !iok {
+			if v, iok := p.parseLoop098(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_99", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -30162,8 +38241,11 @@ func (p *PegParser) parseLoop1100() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp168 any
 		if ok {
-			if _, iok := p.parseTmp168(); !iok {
+			if v, iok := p.parseTmp168(); iok {
+				tmp168 = v
+			} else {
 				ok = false
 			}
 		}
@@ -30171,7 +38253,7 @@ func (p *PegParser) parseLoop1100() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp168)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -30196,28 +38278,31 @@ func (p *PegParser) parseTmp101() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starTarget any
 		if ok {
-			la604 := p.Mark()
-			lok605 := true
-			if lok605 {
+			la776 := p.Mark()
+			lok777 := true
+			if lok777 {
 				if _, iok := p.ExpectLiteral("*"); !iok {
-					lok605 = false
+					lok777 = false
 				}
 			}
-			p.Reset(la604)
-			ok = !lok605
+			p.Reset(la776)
+			ok = !lok777
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				starTarget = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_101", mark, p.Mark())
-			return zero, true
+			return starTarget, true
 		}
 		p.Reset(mark)
 	}
@@ -30240,13 +38325,16 @@ func (p *PegParser) parseLoop0102() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDelTarget(); !iok {
+			if v, iok := p.parseDelTarget(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -30254,7 +38342,7 @@ func (p *PegParser) parseLoop0102() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_102", start, p.Mark())
 	return children, true
@@ -30276,19 +38364,26 @@ func (p *PegParser) parseGather103() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseDelTarget(); !iok {
+			if v, iok := p.parseDelTarget(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0102(); !iok {
+			if v, iok := p.parseLoop0102(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_103", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -30311,13 +38406,16 @@ func (p *PegParser) parseLoop0104() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -30325,7 +38423,7 @@ func (p *PegParser) parseLoop0104() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_104", start, p.Mark())
 	return children, true
@@ -30347,19 +38445,26 @@ func (p *PegParser) parseGather105() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0104(); !iok {
+			if v, iok := p.parseLoop0104(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_105", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -30383,19 +38488,25 @@ func (p *PegParser) parseTmp106() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var newline pegenrt.Token
+		var indent pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("INDENT"); !iok {
+			if v, iok := p.ExpectKind("INDENT"); iok {
+				indent = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_106", mark, p.Mark())
-			return zero, true
+			return []any{newline, indent}, true
 		}
 		p.Reset(mark)
 	}
@@ -30421,14 +38532,17 @@ func (p *PegParser) parseTmp107() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp169 any
 		if ok {
-			if _, iok := p.parseTmp169(); !iok {
+			if v, iok := p.parseTmp169(); iok {
+				tmp169 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_107", mark, p.Mark())
-			return zero, true
+			return tmp169, true
 		}
 		p.Reset(mark)
 	}
@@ -30439,14 +38553,17 @@ func (p *PegParser) parseTmp107() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var kwargs any
 		if ok {
-			if _, iok := p.parseKwargs(); !iok {
+			if v, iok := p.parseKwargs(); iok {
+				kwargs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_107", mark, p.Mark())
-			return zero, true
+			return kwargs, true
 		}
 		p.Reset(mark)
 	}
@@ -30469,13 +38586,16 @@ func (p *PegParser) parseLoop0108() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp170(); !iok {
+			if v, iok := p.parseTmp170(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -30483,7 +38603,7 @@ func (p *PegParser) parseLoop0108() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_108", start, p.Mark())
 	return children, true
@@ -30505,19 +38625,26 @@ func (p *PegParser) parseGather109() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseTmp170(); !iok {
+			if v, iok := p.parseTmp170(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0108(); !iok {
+			if v, iok := p.parseLoop0108(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_109", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -30541,14 +38668,17 @@ func (p *PegParser) parseTmp110() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var args any
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				args = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_110", mark, p.Mark())
-			return zero, true
+			return args, true
 		}
 		p.Reset(mark)
 	}
@@ -30559,19 +38689,25 @@ func (p *PegParser) parseTmp110() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var forIfClauses any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseForIfClauses(); !iok {
+			if v, iok := p.parseForIfClauses(); iok {
+				forIfClauses = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_110", mark, p.Mark())
-			return zero, true
+			return []any{expression, forIfClauses}, true
 		}
 		p.Reset(mark)
 	}
@@ -30595,19 +38731,25 @@ func (p *PegParser) parseTmp111() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var args any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseArgs(); !iok {
+			if v, iok := p.parseArgs(); iok {
+				args = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_111", mark, p.Mark())
-			return zero, true
+			return []any{args, literal}, true
 		}
 		p.Reset(mark)
 	}
@@ -30631,14 +38773,17 @@ func (p *PegParser) parseTmp112() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_112", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30649,14 +38794,17 @@ func (p *PegParser) parseTmp112() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_112", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30680,14 +38828,17 @@ func (p *PegParser) parseTmp113() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("True"); !iok {
+			if v, iok := p.ExpectKeyword("True"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_113", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30698,14 +38849,17 @@ func (p *PegParser) parseTmp113() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("False"); !iok {
+			if v, iok := p.ExpectKeyword("False"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_113", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30716,14 +38870,17 @@ func (p *PegParser) parseTmp113() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("None"); !iok {
+			if v, iok := p.ExpectKeyword("None"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_113", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30747,19 +38904,25 @@ func (p *PegParser) parseTmp114() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_114", mark, p.Mark())
-			return zero, true
+			return []any{name, literal}, true
 		}
 		p.Reset(mark)
 	}
@@ -30782,8 +38945,11 @@ func (p *PegParser) parseLoop1115() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp171 any
 		if ok {
-			if _, iok := p.parseTmp171(); !iok {
+			if v, iok := p.parseTmp171(); iok {
+				tmp171 = v
+			} else {
 				ok = false
 			}
 		}
@@ -30791,7 +38957,7 @@ func (p *PegParser) parseLoop1115() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp171)
 	}
 	if len(children) == 0 {
 		return nil, false
@@ -30816,19 +38982,25 @@ func (p *PegParser) parseTmp116() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
+		var string pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("STRING"); !iok {
+			if v, iok := p.ExpectKind("STRING"); iok {
+				string = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_116", mark, p.Mark())
-			return zero, true
+			return []any{name, string}, true
 		}
 		p.Reset(mark)
 	}
@@ -30839,14 +39011,17 @@ func (p *PegParser) parseTmp116() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var softKeyword pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectSoftKeywordSet(pegenSoftKeywords); !iok {
+			if v, iok := p.ExpectSoftKeywordSet(pegenSoftKeywords); iok {
+				softKeyword = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_116", mark, p.Mark())
-			return zero, true
+			return softKeyword, true
 		}
 		p.Reset(mark)
 	}
@@ -30870,14 +39045,17 @@ func (p *PegParser) parseTmp117() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("else"); !iok {
+			if v, iok := p.ExpectKeyword("else"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_117", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30888,14 +39066,17 @@ func (p *PegParser) parseTmp117() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_117", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -30919,14 +39100,17 @@ func (p *PegParser) parseTmp118() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var passStmt any
 		if ok {
-			if _, iok := p.parsePassStmt(); !iok {
+			if v, iok := p.parsePassStmt(); iok {
+				passStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_118", mark, p.Mark())
-			return zero, true
+			return passStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -30937,14 +39121,17 @@ func (p *PegParser) parseTmp118() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var breakStmt any
 		if ok {
-			if _, iok := p.parseBreakStmt(); !iok {
+			if v, iok := p.parseBreakStmt(); iok {
+				breakStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_118", mark, p.Mark())
-			return zero, true
+			return breakStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -30955,14 +39142,17 @@ func (p *PegParser) parseTmp118() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var continueStmt any
 		if ok {
-			if _, iok := p.parseContinueStmt(); !iok {
+			if v, iok := p.parseContinueStmt(); iok {
+				continueStmt = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_118", mark, p.Mark())
-			return zero, true
+			return continueStmt, true
 		}
 		p.Reset(mark)
 	}
@@ -30986,14 +39176,17 @@ func (p *PegParser) parseTmp119() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_119", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31004,14 +39197,17 @@ func (p *PegParser) parseTmp119() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":="); !iok {
+			if v, iok := p.ExpectLiteral(":="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_119", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31035,14 +39231,17 @@ func (p *PegParser) parseTmp120() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var list any
 		if ok {
-			if _, iok := p.parseList(); !iok {
+			if v, iok := p.parseList(); iok {
+				list = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_120", mark, p.Mark())
-			return zero, true
+			return list, true
 		}
 		p.Reset(mark)
 	}
@@ -31053,14 +39252,17 @@ func (p *PegParser) parseTmp120() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tuple any
 		if ok {
-			if _, iok := p.parseTuple(); !iok {
+			if v, iok := p.parseTuple(); iok {
+				tuple = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_120", mark, p.Mark())
-			return zero, true
+			return tuple, true
 		}
 		p.Reset(mark)
 	}
@@ -31071,14 +39273,17 @@ func (p *PegParser) parseTmp120() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var genexp any
 		if ok {
-			if _, iok := p.parseGenexp(); !iok {
+			if v, iok := p.parseGenexp(); iok {
+				genexp = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_120", mark, p.Mark())
-			return zero, true
+			return genexp, true
 		}
 		p.Reset(mark)
 	}
@@ -31089,14 +39294,17 @@ func (p *PegParser) parseTmp120() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("True"); !iok {
+			if v, iok := p.ExpectKeyword("True"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_120", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31107,14 +39315,17 @@ func (p *PegParser) parseTmp120() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("None"); !iok {
+			if v, iok := p.ExpectKeyword("None"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_120", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31125,14 +39336,17 @@ func (p *PegParser) parseTmp120() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("False"); !iok {
+			if v, iok := p.ExpectKeyword("False"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_120", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31155,8 +39369,11 @@ func (p *PegParser) parseLoop0121() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var starNamedExpressions any
 		if ok {
-			if _, iok := p.parseStarNamedExpressions(); !iok {
+			if v, iok := p.parseStarNamedExpressions(); iok {
+				starNamedExpressions = v
+			} else {
 				ok = false
 			}
 		}
@@ -31164,7 +39381,7 @@ func (p *PegParser) parseLoop0121() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, starNamedExpressions)
 	}
 	p.NoteRule("_loop0_121", start, p.Mark())
 	return children, true
@@ -31185,8 +39402,11 @@ func (p *PegParser) parseLoop0122() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp159 any
 		if ok {
-			if _, iok := p.parseTmp159(); !iok {
+			if v, iok := p.parseTmp159(); iok {
+				tmp159 = v
+			} else {
 				ok = false
 			}
 		}
@@ -31194,7 +39414,7 @@ func (p *PegParser) parseLoop0122() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp159)
 	}
 	p.NoteRule("_loop0_122", start, p.Mark())
 	return children, true
@@ -31216,14 +39436,17 @@ func (p *PegParser) parseTmp123() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("["); !iok {
+			if v, iok := p.ExpectLiteral("["); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_123", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31234,14 +39457,17 @@ func (p *PegParser) parseTmp123() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("{"); !iok {
+			if v, iok := p.ExpectLiteral("{"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_123", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31265,14 +39491,17 @@ func (p *PegParser) parseTmp124() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var slashNoDefault any
 		if ok {
-			if _, iok := p.parseSlashNoDefault(); !iok {
+			if v, iok := p.parseSlashNoDefault(); iok {
+				slashNoDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_124", mark, p.Mark())
-			return zero, true
+			return slashNoDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31283,14 +39512,17 @@ func (p *PegParser) parseTmp124() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var slashWithDefault any
 		if ok {
-			if _, iok := p.parseSlashWithDefault(); !iok {
+			if v, iok := p.parseSlashWithDefault(); iok {
+				slashWithDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_124", mark, p.Mark())
-			return zero, true
+			return slashWithDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31314,14 +39546,17 @@ func (p *PegParser) parseTmp125() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_125", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31332,14 +39567,17 @@ func (p *PegParser) parseTmp125() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var paramNoDefault any
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				paramNoDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_125", mark, p.Mark())
-			return zero, true
+			return paramNoDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31363,14 +39601,17 @@ func (p *PegParser) parseTmp126() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_126", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31381,14 +39622,17 @@ func (p *PegParser) parseTmp126() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_126", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31412,14 +39656,17 @@ func (p *PegParser) parseTmp127() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_127", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31430,19 +39677,25 @@ func (p *PegParser) parseTmp127() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var tmp172 any
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp172(); !iok {
+			if v, iok := p.parseTmp172(); iok {
+				tmp172 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_127", mark, p.Mark())
-			return zero, true
+			return []any{literal, tmp172}, true
 		}
 		p.Reset(mark)
 	}
@@ -31466,14 +39719,17 @@ func (p *PegParser) parseTmp128() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var paramNoDefault any
 		if ok {
-			if _, iok := p.parseParamNoDefault(); !iok {
+			if v, iok := p.parseParamNoDefault(); iok {
+				paramNoDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_128", mark, p.Mark())
-			return zero, true
+			return paramNoDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31484,14 +39740,17 @@ func (p *PegParser) parseTmp128() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_128", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31515,14 +39774,17 @@ func (p *PegParser) parseTmp129() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_129", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31533,14 +39795,17 @@ func (p *PegParser) parseTmp129() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_129", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31551,14 +39816,17 @@ func (p *PegParser) parseTmp129() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_129", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31582,14 +39850,17 @@ func (p *PegParser) parseTmp130() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdaSlashNoDefault any
 		if ok {
-			if _, iok := p.parseLambdaSlashNoDefault(); !iok {
+			if v, iok := p.parseLambdaSlashNoDefault(); iok {
+				lambdaSlashNoDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_130", mark, p.Mark())
-			return zero, true
+			return lambdaSlashNoDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31600,14 +39871,17 @@ func (p *PegParser) parseTmp130() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdaSlashWithDefault any
 		if ok {
-			if _, iok := p.parseLambdaSlashWithDefault(); !iok {
+			if v, iok := p.parseLambdaSlashWithDefault(); iok {
+				lambdaSlashWithDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_130", mark, p.Mark())
-			return zero, true
+			return lambdaSlashWithDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31630,13 +39904,16 @@ func (p *PegParser) parseLoop0131() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -31644,7 +39921,7 @@ func (p *PegParser) parseLoop0131() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_131", start, p.Mark())
 	return children, true
@@ -31666,19 +39943,26 @@ func (p *PegParser) parseGather132() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseLambdaParam(); !iok {
+			if v, iok := p.parseLambdaParam(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0131(); !iok {
+			if v, iok := p.parseLoop0131(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_132", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -31702,14 +39986,17 @@ func (p *PegParser) parseTmp133() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_133", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31720,14 +40007,17 @@ func (p *PegParser) parseTmp133() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdaParamNoDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				lambdaParamNoDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_133", mark, p.Mark())
-			return zero, true
+			return lambdaParamNoDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31751,14 +40041,17 @@ func (p *PegParser) parseTmp134() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_134", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31769,19 +40062,25 @@ func (p *PegParser) parseTmp134() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var tmp173 any
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp173(); !iok {
+			if v, iok := p.parseTmp173(); iok {
+				tmp173 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_134", mark, p.Mark())
-			return zero, true
+			return []any{literal, tmp173}, true
 		}
 		p.Reset(mark)
 	}
@@ -31805,14 +40104,17 @@ func (p *PegParser) parseTmp135() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var lambdaParamNoDefault any
 		if ok {
-			if _, iok := p.parseLambdaParamNoDefault(); !iok {
+			if v, iok := p.parseLambdaParamNoDefault(); iok {
+				lambdaParamNoDefault = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_135", mark, p.Mark())
-			return zero, true
+			return lambdaParamNoDefault, true
 		}
 		p.Reset(mark)
 	}
@@ -31823,14 +40125,17 @@ func (p *PegParser) parseTmp135() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_135", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -31854,26 +40159,37 @@ func (p *PegParser) parseTmp136() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var bitwiseOr any
+		var loop0174 []any
+		var opt pegenrt.Token
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0174(); !iok {
+			if v, iok := p.parseLoop0174(); iok {
+				loop0174 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om606 := p.Mark()
-			lok607 := true
-			if lok607 {
-				if _, iok := p.ExpectLiteral(","); !iok {
-					lok607 = false
+			om778 := p.Mark()
+			lok779 := true
+			if lok779 {
+				if v, iok := p.ExpectLiteral(","); iok {
+					opt = v
+				} else {
+					lok779 = false
 				}
 			}
-			if !lok607 {
-				p.Reset(om606)
+			if !lok779 {
+				p.Reset(om778)
+				var z780 pegenrt.Token
+				opt = z780
 			}
 			if p.Failed() {
 				ok = false
@@ -31881,7 +40197,7 @@ func (p *PegParser) parseTmp136() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_136", mark, p.Mark())
-			return zero, true
+			return []any{bitwiseOr, loop0174, opt}, true
 		}
 		p.Reset(mark)
 	}
@@ -31904,13 +40220,16 @@ func (p *PegParser) parseLoop0137() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -31918,7 +40237,7 @@ func (p *PegParser) parseLoop0137() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_137", start, p.Mark())
 	return children, true
@@ -31940,19 +40259,26 @@ func (p *PegParser) parseGather138() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseDottedName(); !iok {
+			if v, iok := p.parseDottedName(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0137(); !iok {
+			if v, iok := p.parseLoop0137(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_138", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -31976,19 +40302,25 @@ func (p *PegParser) parseTmp139() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var name pegenrt.Token
+		var tmp175 any
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp175(); !iok {
+			if v, iok := p.parseTmp175(); iok {
+				tmp175 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_139", mark, p.Mark())
-			return zero, true
+			return []any{name, tmp175}, true
 		}
 		p.Reset(mark)
 	}
@@ -32011,13 +40343,16 @@ func (p *PegParser) parseLoop0140() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp176(); !iok {
+			if v, iok := p.parseTmp176(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -32025,7 +40360,7 @@ func (p *PegParser) parseLoop0140() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_140", start, p.Mark())
 	return children, true
@@ -32047,19 +40382,26 @@ func (p *PegParser) parseGather141() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseTmp176(); !iok {
+			if v, iok := p.parseTmp176(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0140(); !iok {
+			if v, iok := p.parseLoop0140(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_141", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -32082,13 +40424,16 @@ func (p *PegParser) parseLoop0142() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var elem any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseTmp177(); !iok {
+			if v, iok := p.parseTmp177(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
@@ -32096,7 +40441,7 @@ func (p *PegParser) parseLoop0142() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, elem)
 	}
 	p.NoteRule("_loop0_142", start, p.Mark())
 	return children, true
@@ -32118,19 +40463,26 @@ func (p *PegParser) parseGather143() ([]any, bool) {
 			return zero, false
 		}
 		ok := true
+		var elem any
+		var seq []any
 		if ok {
-			if _, iok := p.parseTmp177(); !iok {
+			if v, iok := p.parseTmp177(); iok {
+				elem = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseLoop0142(); !iok {
+			if v, iok := p.parseLoop0142(); iok {
+				seq = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_gather_143", mark, p.Mark())
-			return zero, true
+			res := append([]any{elem}, seq...)
+			return res, true
 		}
 		p.Reset(mark)
 	}
@@ -32154,14 +40506,17 @@ func (p *PegParser) parseTmp144() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("except"); !iok {
+			if v, iok := p.ExpectKeyword("except"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_144", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32172,14 +40527,17 @@ func (p *PegParser) parseTmp144() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKeyword("finally"); !iok {
+			if v, iok := p.ExpectKeyword("finally"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_144", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32202,8 +40560,11 @@ func (p *PegParser) parseLoop0145() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var block any
 		if ok {
-			if _, iok := p.parseBlock(); !iok {
+			if v, iok := p.parseBlock(); iok {
+				block = v
+			} else {
 				ok = false
 			}
 		}
@@ -32211,7 +40572,7 @@ func (p *PegParser) parseLoop0145() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, block)
 	}
 	p.NoteRule("_loop0_145", start, p.Mark())
 	return children, true
@@ -32233,21 +40594,29 @@ func (p *PegParser) parseTmp146() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var opt any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om608 := p.Mark()
-			lok609 := true
-			if lok609 {
-				if _, iok := p.parseTmp21(); !iok {
-					lok609 = false
+			om781 := p.Mark()
+			lok782 := true
+			if lok782 {
+				if v, iok := p.parseTmp21(); iok {
+					opt = v
+				} else {
+					lok782 = false
 				}
 			}
-			if !lok609 {
-				p.Reset(om608)
+			if !lok782 {
+				p.Reset(om781)
+				var z783 any
+				opt = z783
 			}
 			if p.Failed() {
 				ok = false
@@ -32255,7 +40624,7 @@ func (p *PegParser) parseTmp146() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_146", mark, p.Mark())
-			return zero, true
+			return []any{expression, opt}, true
 		}
 		p.Reset(mark)
 	}
@@ -32279,14 +40648,17 @@ func (p *PegParser) parseTmp147() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_147", mark, p.Mark())
-			return zero, true
+			return newline, true
 		}
 		p.Reset(mark)
 	}
@@ -32297,14 +40669,17 @@ func (p *PegParser) parseTmp147() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_147", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32328,19 +40703,25 @@ func (p *PegParser) parseTmp148() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var itemsPattern any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parseItemsPattern(); !iok {
+			if v, iok := p.parseItemsPattern(); iok {
+				itemsPattern = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_148", mark, p.Mark())
-			return zero, true
+			return []any{itemsPattern, literal}, true
 		}
 		p.Reset(mark)
 	}
@@ -32364,19 +40745,25 @@ func (p *PegParser) parseTmp149() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var positionalPatterns any
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.parsePositionalPatterns(); !iok {
+			if v, iok := p.parsePositionalPatterns(); iok {
+				positionalPatterns = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_149", mark, p.Mark())
-			return zero, true
+			return []any{positionalPatterns, literal}, true
 		}
 		p.Reset(mark)
 	}
@@ -32400,14 +40787,17 @@ func (p *PegParser) parseTmp150() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidKvpair any
 		if ok {
-			if _, iok := p.parseInvalidKvpair(); !iok {
+			if v, iok := p.parseInvalidKvpair(); iok {
+				invalidKvpair = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_150", mark, p.Mark())
-			return zero, true
+			return invalidKvpair, true
 		}
 		p.Reset(mark)
 	}
@@ -32418,14 +40808,17 @@ func (p *PegParser) parseTmp150() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var invalidKvpairUnpacking any
 		if ok {
-			if _, iok := p.parseInvalidKvpairUnpacking(); !iok {
+			if v, iok := p.parseInvalidKvpairUnpacking(); iok {
+				invalidKvpairUnpacking = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_150", mark, p.Mark())
-			return zero, true
+			return invalidKvpairUnpacking, true
 		}
 		p.Reset(mark)
 	}
@@ -32449,14 +40842,17 @@ func (p *PegParser) parseTmp151() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_151", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32467,14 +40863,17 @@ func (p *PegParser) parseTmp151() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_151", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32498,14 +40897,17 @@ func (p *PegParser) parseTmp152() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("="); !iok {
+			if v, iok := p.ExpectLiteral("="); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_152", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32516,14 +40918,17 @@ func (p *PegParser) parseTmp152() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_152", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32534,14 +40939,17 @@ func (p *PegParser) parseTmp152() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_152", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32552,14 +40960,17 @@ func (p *PegParser) parseTmp152() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_152", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32583,14 +40994,17 @@ func (p *PegParser) parseTmp153() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_153", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32601,14 +41015,17 @@ func (p *PegParser) parseTmp153() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_153", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32619,14 +41036,17 @@ func (p *PegParser) parseTmp153() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_153", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32650,19 +41070,25 @@ func (p *PegParser) parseTmp154() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var name pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("!"); !iok {
+			if v, iok := p.ExpectLiteral("!"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectKind("NAME"); !iok {
+			if v, iok := p.ExpectKind("NAME"); iok {
+				name = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_154", mark, p.Mark())
-			return zero, true
+			return []any{literal, name}, true
 		}
 		p.Reset(mark)
 	}
@@ -32686,14 +41112,17 @@ func (p *PegParser) parseTmp155() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_155", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32704,14 +41133,17 @@ func (p *PegParser) parseTmp155() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("}"); !iok {
+			if v, iok := p.ExpectLiteral("}"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_155", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32735,14 +41167,17 @@ func (p *PegParser) parseTmp156() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var fstring any
 		if ok {
-			if _, iok := p.parseFstring(); !iok {
+			if v, iok := p.parseFstring(); iok {
+				fstring = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_156", mark, p.Mark())
-			return zero, true
+			return fstring, true
 		}
 		p.Reset(mark)
 	}
@@ -32753,14 +41188,17 @@ func (p *PegParser) parseTmp156() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var string any
 		if ok {
-			if _, iok := p.parseString(); !iok {
+			if v, iok := p.parseString(); iok {
+				string = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_156", mark, p.Mark())
-			return zero, true
+			return string, true
 		}
 		p.Reset(mark)
 	}
@@ -32784,14 +41222,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32802,14 +41243,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32820,14 +41264,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("*"); !iok {
+			if v, iok := p.ExpectLiteral("*"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32838,14 +41285,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("/"); !iok {
+			if v, iok := p.ExpectLiteral("/"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32856,14 +41306,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("%"); !iok {
+			if v, iok := p.ExpectLiteral("%"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32874,14 +41327,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("//"); !iok {
+			if v, iok := p.ExpectLiteral("//"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32892,14 +41348,17 @@ func (p *PegParser) parseTmp157() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("@"); !iok {
+			if v, iok := p.ExpectLiteral("@"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_157", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32923,14 +41382,17 @@ func (p *PegParser) parseTmp158() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("+"); !iok {
+			if v, iok := p.ExpectLiteral("+"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_158", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32941,14 +41403,17 @@ func (p *PegParser) parseTmp158() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("-"); !iok {
+			if v, iok := p.ExpectLiteral("-"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_158", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32959,14 +41424,17 @@ func (p *PegParser) parseTmp158() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("~"); !iok {
+			if v, iok := p.ExpectLiteral("~"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_158", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -32990,8 +41458,11 @@ func (p *PegParser) parseTmp159() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var z any
 		if ok {
-			if _, iok := p.parseStarTargets(); !iok {
+			if v, iok := p.parseStarTargets(); iok {
+				z = v
+			} else {
 				ok = false
 			}
 		}
@@ -33002,7 +41473,7 @@ func (p *PegParser) parseTmp159() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_159", mark, p.Mark())
-			return zero, true
+			return z, true
 		}
 		p.Reset(mark)
 	}
@@ -33026,14 +41497,17 @@ func (p *PegParser) parseTmp160() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("."); !iok {
+			if v, iok := p.ExpectLiteral("."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_160", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33044,14 +41518,17 @@ func (p *PegParser) parseTmp160() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("..."); !iok {
+			if v, iok := p.ExpectLiteral("..."); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_160", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33075,13 +41552,16 @@ func (p *PegParser) parseTmp161() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var f any
 		if ok {
 			if _, iok := p.ExpectLiteral("@"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseNamedExpression(); !iok {
+			if v, iok := p.parseNamedExpression(); iok {
+				f = v
+			} else {
 				ok = false
 			}
 		}
@@ -33092,7 +41572,7 @@ func (p *PegParser) parseTmp161() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_161", mark, p.Mark())
-			return zero, true
+			return f, true
 		}
 		p.Reset(mark)
 	}
@@ -33116,19 +41596,22 @@ func (p *PegParser) parseTmp162() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var c any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarExpression(); !iok {
+			if v, iok := p.parseStarExpression(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_162", mark, p.Mark())
-			return zero, true
+			return c, true
 		}
 		p.Reset(mark)
 	}
@@ -33152,19 +41635,22 @@ func (p *PegParser) parseTmp163() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var c any
 		if ok {
 			if _, iok := p.ExpectKeyword("or"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseConjunction(); !iok {
+			if v, iok := p.parseConjunction(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_163", mark, p.Mark())
-			return zero, true
+			return c, true
 		}
 		p.Reset(mark)
 	}
@@ -33188,19 +41674,22 @@ func (p *PegParser) parseTmp164() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var c any
 		if ok {
 			if _, iok := p.ExpectKeyword("and"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseInversion(); !iok {
+			if v, iok := p.parseInversion(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_164", mark, p.Mark())
-			return zero, true
+			return c, true
 		}
 		p.Reset(mark)
 	}
@@ -33224,14 +41713,17 @@ func (p *PegParser) parseTmp165() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var slice any
 		if ok {
-			if _, iok := p.parseSlice(); !iok {
+			if v, iok := p.parseSlice(); iok {
+				slice = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_165", mark, p.Mark())
-			return zero, true
+			return slice, true
 		}
 		p.Reset(mark)
 	}
@@ -33242,14 +41734,17 @@ func (p *PegParser) parseTmp165() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starredExpression any
 		if ok {
-			if _, iok := p.parseStarredExpression(); !iok {
+			if v, iok := p.parseStarredExpression(); iok {
+				starredExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_165", mark, p.Mark())
-			return zero, true
+			return starredExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -33273,19 +41768,22 @@ func (p *PegParser) parseTmp166() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var z any
 		if ok {
 			if _, iok := p.ExpectKeyword("if"); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseDisjunction(); !iok {
+			if v, iok := p.parseDisjunction(); iok {
+				z = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_166", mark, p.Mark())
-			return zero, true
+			return z, true
 		}
 		p.Reset(mark)
 	}
@@ -33309,14 +41807,17 @@ func (p *PegParser) parseTmp167() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starredExpression any
 		if ok {
-			if _, iok := p.parseStarredExpression(); !iok {
+			if v, iok := p.parseStarredExpression(); iok {
+				starredExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_167", mark, p.Mark())
-			return zero, true
+			return starredExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -33327,28 +41828,31 @@ func (p *PegParser) parseTmp167() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var tmp178 any
 		if ok {
-			if _, iok := p.parseTmp178(); !iok {
+			if v, iok := p.parseTmp178(); iok {
+				tmp178 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la610 := p.Mark()
-			lok611 := true
-			if lok611 {
+			la784 := p.Mark()
+			lok785 := true
+			if lok785 {
 				if _, iok := p.ExpectLiteral("="); !iok {
-					lok611 = false
+					lok785 = false
 				}
 			}
-			p.Reset(la610)
-			ok = !lok611
+			p.Reset(la784)
+			ok = !lok785
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_167", mark, p.Mark())
-			return zero, true
+			return tmp178, true
 		}
 		p.Reset(mark)
 	}
@@ -33372,19 +41876,22 @@ func (p *PegParser) parseTmp168() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var c any
 		if ok {
 			if _, iok := p.ExpectLiteral(","); !iok {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				c = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_168", mark, p.Mark())
-			return zero, true
+			return c, true
 		}
 		p.Reset(mark)
 	}
@@ -33409,24 +41916,33 @@ func (p *PegParser) parseTmp169() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var gather91 []any
+		var literal pegenrt.Token
+		var kwargs any
 		if ok {
-			if _, iok := p.parseGather91(); !iok {
+			if v, iok := p.parseGather91(); iok {
+				gather91 = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseKwargs(); !iok {
+			if v, iok := p.parseKwargs(); iok {
+				kwargs = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_169", mark, p.Mark())
-			return zero, true
+			return []any{gather91, literal, kwargs}, true
 		}
 		p.Reset(mark)
 	}
@@ -33450,28 +41966,31 @@ func (p *PegParser) parseTmp170() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var starredExpression any
 		if ok {
-			if _, iok := p.parseStarredExpression(); !iok {
+			if v, iok := p.parseStarredExpression(); iok {
+				starredExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la612 := p.Mark()
-			lok613 := true
-			if lok613 {
+			la786 := p.Mark()
+			lok787 := true
+			if lok787 {
 				if _, iok := p.ExpectLiteral("="); !iok {
-					lok613 = false
+					lok787 = false
 				}
 			}
-			p.Reset(la612)
-			ok = !lok613
+			p.Reset(la786)
+			ok = !lok787
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_170", mark, p.Mark())
-			return zero, true
+			return starredExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -33495,28 +42014,31 @@ func (p *PegParser) parseTmp171() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expressionWithoutInvalid any
 		if ok {
-			la614 := p.Mark()
-			lok615 := true
-			if lok615 {
+			la788 := p.Mark()
+			lok789 := true
+			if lok789 {
 				if _, iok := p.ExpectKind("STRING"); !iok {
-					lok615 = false
+					lok789 = false
 				}
 			}
-			p.Reset(la614)
-			ok = !lok615
+			p.Reset(la788)
+			ok = !lok789
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseExpressionWithoutInvalid(); !iok {
+			if v, iok := p.parseExpressionWithoutInvalid(); iok {
+				expressionWithoutInvalid = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_171", mark, p.Mark())
-			return zero, true
+			return expressionWithoutInvalid, true
 		}
 		p.Reset(mark)
 	}
@@ -33540,14 +42062,17 @@ func (p *PegParser) parseTmp172() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_172", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33558,14 +42083,17 @@ func (p *PegParser) parseTmp172() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_172", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33589,14 +42117,17 @@ func (p *PegParser) parseTmp173() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(":"); !iok {
+			if v, iok := p.ExpectLiteral(":"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_173", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33607,14 +42138,17 @@ func (p *PegParser) parseTmp173() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral("**"); !iok {
+			if v, iok := p.ExpectLiteral("**"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_173", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33637,8 +42171,11 @@ func (p *PegParser) parseLoop0174() ([]any, bool) {
 			return nil, false
 		}
 		ok := true
+		var tmp179 any
 		if ok {
-			if _, iok := p.parseTmp179(); !iok {
+			if v, iok := p.parseTmp179(); iok {
+				tmp179 = v
+			} else {
 				ok = false
 			}
 		}
@@ -33646,7 +42183,7 @@ func (p *PegParser) parseLoop0174() ([]any, bool) {
 			p.Reset(amark)
 			break
 		}
-		children = append(children, nil)
+		children = append(children, tmp179)
 	}
 	p.NoteRule("_loop0_174", start, p.Mark())
 	return children, true
@@ -33668,14 +42205,17 @@ func (p *PegParser) parseTmp175() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_175", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33686,14 +42226,17 @@ func (p *PegParser) parseTmp175() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(")"); !iok {
+			if v, iok := p.ExpectLiteral(")"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_175", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33704,14 +42247,17 @@ func (p *PegParser) parseTmp175() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectLiteral(";"); !iok {
+			if v, iok := p.ExpectLiteral(";"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_175", mark, p.Mark())
-			return zero, true
+			return literal, true
 		}
 		p.Reset(mark)
 	}
@@ -33722,14 +42268,17 @@ func (p *PegParser) parseTmp175() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var newline pegenrt.Token
 		if ok {
-			if _, iok := p.ExpectKind("NEWLINE"); !iok {
+			if v, iok := p.ExpectKind("NEWLINE"); iok {
+				newline = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_175", mark, p.Mark())
-			return zero, true
+			return newline, true
 		}
 		p.Reset(mark)
 	}
@@ -33753,21 +42302,29 @@ func (p *PegParser) parseTmp176() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
+		var opt any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om616 := p.Mark()
-			lok617 := true
-			if lok617 {
-				if _, iok := p.parseTmp180(); !iok {
-					lok617 = false
+			om790 := p.Mark()
+			lok791 := true
+			if lok791 {
+				if v, iok := p.parseTmp180(); iok {
+					opt = v
+				} else {
+					lok791 = false
 				}
 			}
-			if !lok617 {
-				p.Reset(om616)
+			if !lok791 {
+				p.Reset(om790)
+				var z792 any
+				opt = z792
 			}
 			if p.Failed() {
 				ok = false
@@ -33775,7 +42332,7 @@ func (p *PegParser) parseTmp176() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_176", mark, p.Mark())
-			return zero, true
+			return []any{expression, opt}, true
 		}
 		p.Reset(mark)
 	}
@@ -33799,21 +42356,29 @@ func (p *PegParser) parseTmp177() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expressions any
+		var opt any
 		if ok {
-			if _, iok := p.parseExpressions(); !iok {
+			if v, iok := p.parseExpressions(); iok {
+				expressions = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			om618 := p.Mark()
-			lok619 := true
-			if lok619 {
-				if _, iok := p.parseTmp180(); !iok {
-					lok619 = false
+			om793 := p.Mark()
+			lok794 := true
+			if lok794 {
+				if v, iok := p.parseTmp180(); iok {
+					opt = v
+				} else {
+					lok794 = false
 				}
 			}
-			if !lok619 {
-				p.Reset(om618)
+			if !lok794 {
+				p.Reset(om793)
+				var z795 any
+				opt = z795
 			}
 			if p.Failed() {
 				ok = false
@@ -33821,7 +42386,7 @@ func (p *PegParser) parseTmp177() (any, bool) {
 		}
 		if ok {
 			p.NoteRule("_tmp_177", mark, p.Mark())
-			return zero, true
+			return []any{expressions, opt}, true
 		}
 		p.Reset(mark)
 	}
@@ -33845,14 +42410,17 @@ func (p *PegParser) parseTmp178() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var assignmentExpression any
 		if ok {
-			if _, iok := p.parseAssignmentExpression(); !iok {
+			if v, iok := p.parseAssignmentExpression(); iok {
+				assignmentExpression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_178", mark, p.Mark())
-			return zero, true
+			return assignmentExpression, true
 		}
 		p.Reset(mark)
 	}
@@ -33863,28 +42431,31 @@ func (p *PegParser) parseTmp178() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var expression any
 		if ok {
-			if _, iok := p.parseExpression(); !iok {
+			if v, iok := p.parseExpression(); iok {
+				expression = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			la620 := p.Mark()
-			lok621 := true
-			if lok621 {
+			la796 := p.Mark()
+			lok797 := true
+			if lok797 {
 				if _, iok := p.ExpectLiteral(":="); !iok {
-					lok621 = false
+					lok797 = false
 				}
 			}
-			p.Reset(la620)
-			ok = !lok621
+			p.Reset(la796)
+			ok = !lok797
 			if p.Failed() {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_178", mark, p.Mark())
-			return zero, true
+			return expression, true
 		}
 		p.Reset(mark)
 	}
@@ -33908,19 +42479,25 @@ func (p *PegParser) parseTmp179() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var bitwiseOr any
 		if ok {
-			if _, iok := p.ExpectLiteral(","); !iok {
+			if v, iok := p.ExpectLiteral(","); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseBitwiseOr(); !iok {
+			if v, iok := p.parseBitwiseOr(); iok {
+				bitwiseOr = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_179", mark, p.Mark())
-			return zero, true
+			return []any{literal, bitwiseOr}, true
 		}
 		p.Reset(mark)
 	}
@@ -33944,19 +42521,25 @@ func (p *PegParser) parseTmp180() (any, bool) {
 			return zero, false
 		}
 		ok := true
+		var literal pegenrt.Token
+		var starTarget any
 		if ok {
-			if _, iok := p.ExpectKeyword("as"); !iok {
+			if v, iok := p.ExpectKeyword("as"); iok {
+				literal = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
-			if _, iok := p.parseStarTarget(); !iok {
+			if v, iok := p.parseStarTarget(); iok {
+				starTarget = v
+			} else {
 				ok = false
 			}
 		}
 		if ok {
 			p.NoteRule("_tmp_180", mark, p.Mark())
-			return zero, true
+			return []any{literal, starTarget}, true
 		}
 		p.Reset(mark)
 	}

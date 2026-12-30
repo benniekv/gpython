@@ -37,6 +37,53 @@ type Token struct {
 	Col int
 }
 
+// AltSpan is the source range of the grammar alternative currently being
+// reduced, the counterpart of pegen's EXTRA: the start position of the
+// alternative's first token and the start position of its last consumed token.
+// Line and Col are 1-based, matching Token.
+type AltSpan struct {
+	// StartLine is the 1-based line of the alternative's first token.
+	StartLine int
+	// StartCol is the 1-based column of the alternative's first token.
+	StartCol int
+	// EndLine is the 1-based line of the alternative's last token.
+	EndLine int
+	// EndCol is the 1-based column of the alternative's last token.
+	EndCol int
+}
+
+// span returns the AltSpan of the token range [start, end) of a matched
+// alternative.  The end position is the start position of the range's last
+// token because Token carries no end offset; an empty range reports the start
+// token for both ends.
+func (p *Parser) span(start, end int) AltSpan {
+	first := p.TokenAt(start)
+	last := first
+	if end > start {
+		last = p.TokenAt(end - 1)
+	}
+	return AltSpan{
+		StartLine: first.Line,
+		StartCol:  first.Col,
+		EndLine:   last.Line,
+		EndCol:    last.Col,
+	}
+}
+
+// SetAltSpan records the token range [start, end) of the alternative whose
+// action is about to run.  Generated code calls it just before an action call
+// so the action can read EXTRA through AltSpan without changing the action
+// call signature.
+func (p *Parser) SetAltSpan(start, end int) {
+	p.altSpan = p.span(start, end)
+}
+
+// AltSpan returns the source range recorded by the most recent SetAltSpan.
+// It is the zero value before the first call.
+func (p *Parser) AltSpan() AltSpan {
+	return p.altSpan
+}
+
 // memoKey identifies one memo entry: a generated rule id and the token index
 // where the rule started.
 type memoKey struct {
@@ -70,8 +117,11 @@ type Parser struct {
 	// hardKeywords holds the words a NAME token must not match.  It is nil
 	// for a grammar with no hard keywords and is shared read-only.
 	hardKeywords map[string]struct{}
-	// trace holds the rule spans recorded in --skip-actions mode.
+	// trace holds the rule spans recorded by NoteRule.
 	trace []RuleSpan
+	// altSpan is the source range of the alternative whose action is about
+	// to run, set by SetAltSpan and read through AltSpan.
+	altSpan AltSpan
 }
 
 // New returns a parser reading the complete token slice toks.  The stream is

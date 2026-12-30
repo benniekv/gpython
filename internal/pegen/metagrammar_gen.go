@@ -180,6 +180,7 @@ func (p *PegParser) parseStart() (*Grammar, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("start", entry, end)
 		res, _ := v.(*Grammar)
 		return res, true
 	}
@@ -188,6 +189,9 @@ func (p *PegParser) parseStart() (*Grammar, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("start", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -242,6 +246,7 @@ func (p *PegParser) parseGrammar() (*Grammar, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("grammar", entry, end)
 		res, _ := v.(*Grammar)
 		return res, true
 	}
@@ -250,6 +255,9 @@ func (p *PegParser) parseGrammar() (*Grammar, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("grammar", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -284,6 +292,7 @@ func (p *PegParser) parseGrammarBody() (*Grammar, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionGrammar0(p.Parser, metas, rules)
 			if p.Failed() {
 				return zero, false
@@ -308,6 +317,7 @@ func (p *PegParser) parseGrammarBody() (*Grammar, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionGrammar1(p.Parser, rules)
 			if p.Failed() {
 				return zero, false
@@ -335,6 +345,7 @@ func (p *PegParser) parseMetas() ([]Meta, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("metas", entry, end)
 		res, _ := v.([]Meta)
 		return res, true
 	}
@@ -343,6 +354,9 @@ func (p *PegParser) parseMetas() ([]Meta, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("metas", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -377,6 +391,7 @@ func (p *PegParser) parseMetasBody() ([]Meta, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMetas0(p.Parser, meta, metas)
 			if p.Failed() {
 				return zero, false
@@ -401,6 +416,7 @@ func (p *PegParser) parseMetasBody() ([]Meta, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMetas1(p.Parser, meta)
 			if p.Failed() {
 				return zero, false
@@ -428,6 +444,7 @@ func (p *PegParser) parseMeta() (Meta, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("meta", entry, end)
 		res, _ := v.(Meta)
 		return res, true
 	}
@@ -436,6 +453,9 @@ func (p *PegParser) parseMeta() (Meta, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("meta", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -478,6 +498,7 @@ func (p *PegParser) parseMetaBody() (Meta, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMeta0(p.Parser, literal, name, newline)
 			if p.Failed() {
 				return zero, false
@@ -526,6 +547,7 @@ func (p *PegParser) parseMetaBody() (Meta, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMeta1(p.Parser, literal, a, b, newline)
 			if p.Failed() {
 				return zero, false
@@ -574,6 +596,7 @@ func (p *PegParser) parseMetaBody() (Meta, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMeta2(p.Parser, literal, name, string, newline)
 			if p.Failed() {
 				return zero, false
@@ -601,6 +624,7 @@ func (p *PegParser) parseRules() ([]*Rule, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("rules", entry, end)
 		res, _ := v.([]*Rule)
 		return res, true
 	}
@@ -609,6 +633,9 @@ func (p *PegParser) parseRules() ([]*Rule, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("rules", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -643,6 +670,7 @@ func (p *PegParser) parseRulesBody() ([]*Rule, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRules0(p.Parser, rule, rules)
 			if p.Failed() {
 				return zero, false
@@ -667,6 +695,7 @@ func (p *PegParser) parseRulesBody() ([]*Rule, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRules1(p.Parser, rule)
 			if p.Failed() {
 				return zero, false
@@ -697,6 +726,7 @@ func (p *PegParser) parseRule() (*Rule, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("rule", entry, end)
 		res, _ := v.(*Rule)
 		return res, true
 	}
@@ -705,6 +735,9 @@ func (p *PegParser) parseRule() (*Rule, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("rule", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -799,6 +832,7 @@ func (p *PegParser) parseRuleBody() (*Rule, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRule0(p.Parser, rulename, flags, literal, alts, newline, indent, moreAlts, dedent)
 			if p.Failed() {
 				return zero, false
@@ -883,6 +917,7 @@ func (p *PegParser) parseRuleBody() (*Rule, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRule1(p.Parser, rulename, flags, literal, newline, indent, moreAlts, dedent)
 			if p.Failed() {
 				return zero, false
@@ -951,6 +986,7 @@ func (p *PegParser) parseRuleBody() (*Rule, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRule2(p.Parser, rulename, flags, literal, alts, newline)
 			if p.Failed() {
 				return zero, false
@@ -978,6 +1014,7 @@ func (p *PegParser) parseRulename() (ruleName, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("rulename", entry, end)
 		res, _ := v.(ruleName)
 		return res, true
 	}
@@ -986,6 +1023,9 @@ func (p *PegParser) parseRulename() (ruleName, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("rulename", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1020,6 +1060,7 @@ func (p *PegParser) parseRulenameBody() (ruleName, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRulename0(p.Parser, name, annotation)
 			if p.Failed() {
 				return zero, false
@@ -1044,6 +1085,7 @@ func (p *PegParser) parseRulenameBody() (ruleName, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionRulename1(p.Parser, name)
 			if p.Failed() {
 				return zero, false
@@ -1071,6 +1113,7 @@ func (p *PegParser) parseFlags() ([]string, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("flags", entry, end)
 		res, _ := v.([]string)
 		return res, true
 	}
@@ -1079,6 +1122,9 @@ func (p *PegParser) parseFlags() ([]string, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("flags", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1121,6 +1167,7 @@ func (p *PegParser) parseFlagsBody() ([]string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionFlags0(p.Parser, literal, a, literal1)
 			if p.Failed() {
 				return zero, false
@@ -1148,6 +1195,7 @@ func (p *PegParser) parseFlag() (string, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("flag", entry, end)
 		res, _ := v.(string)
 		return res, true
 	}
@@ -1156,6 +1204,9 @@ func (p *PegParser) parseFlag() (string, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("flag", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1182,6 +1233,7 @@ func (p *PegParser) parseFlagBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionFlag0(p.Parser, name)
 			if p.Failed() {
 				return zero, false
@@ -1209,6 +1261,7 @@ func (p *PegParser) parseAlts() (*Rhs, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("alts", entry, end)
 		res, _ := v.(*Rhs)
 		return res, true
 	}
@@ -1217,6 +1270,9 @@ func (p *PegParser) parseAlts() (*Rhs, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("alts", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1259,6 +1315,7 @@ func (p *PegParser) parseAltsBody() (*Rhs, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAlts0(p.Parser, alt, literal, alts)
 			if p.Failed() {
 				return zero, false
@@ -1283,6 +1340,7 @@ func (p *PegParser) parseAltsBody() (*Rhs, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAlts1(p.Parser, alt)
 			if p.Failed() {
 				return zero, false
@@ -1310,6 +1368,7 @@ func (p *PegParser) parseMoreAlts() (*Rhs, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("more_alts", entry, end)
 		res, _ := v.(*Rhs)
 		return res, true
 	}
@@ -1318,6 +1377,9 @@ func (p *PegParser) parseMoreAlts() (*Rhs, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("more_alts", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1368,6 +1430,7 @@ func (p *PegParser) parseMoreAltsBody() (*Rhs, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMoreAlts0(p.Parser, literal, alts, newline, moreAlts)
 			if p.Failed() {
 				return zero, false
@@ -1408,6 +1471,7 @@ func (p *PegParser) parseMoreAltsBody() (*Rhs, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionMoreAlts1(p.Parser, literal, alts, newline)
 			if p.Failed() {
 				return zero, false
@@ -1435,6 +1499,7 @@ func (p *PegParser) parseAlt() (*Alt, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("alt", entry, end)
 		res, _ := v.(*Alt)
 		return res, true
 	}
@@ -1443,6 +1508,9 @@ func (p *PegParser) parseAlt() (*Alt, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("alt", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1485,6 +1553,7 @@ func (p *PegParser) parseAltBody() (*Alt, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAlt0(p.Parser, items, literal, action)
 			if p.Failed() {
 				return zero, false
@@ -1517,6 +1586,7 @@ func (p *PegParser) parseAltBody() (*Alt, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAlt1(p.Parser, items, literal)
 			if p.Failed() {
 				return zero, false
@@ -1549,6 +1619,7 @@ func (p *PegParser) parseAltBody() (*Alt, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAlt2(p.Parser, items, action)
 			if p.Failed() {
 				return zero, false
@@ -1573,6 +1644,7 @@ func (p *PegParser) parseAltBody() (*Alt, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAlt3(p.Parser, items)
 			if p.Failed() {
 				return zero, false
@@ -1600,6 +1672,7 @@ func (p *PegParser) parseItems() ([]*NamedItem, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("items", entry, end)
 		res, _ := v.([]*NamedItem)
 		return res, true
 	}
@@ -1608,6 +1681,9 @@ func (p *PegParser) parseItems() ([]*NamedItem, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("items", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1642,6 +1718,7 @@ func (p *PegParser) parseItemsBody() ([]*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItems0(p.Parser, namedItem, items)
 			if p.Failed() {
 				return zero, false
@@ -1666,6 +1743,7 @@ func (p *PegParser) parseItemsBody() ([]*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItems1(p.Parser, namedItem)
 			if p.Failed() {
 				return zero, false
@@ -1698,6 +1776,7 @@ func (p *PegParser) parseNamedItem() (*NamedItem, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("named_item", entry, end)
 		res, _ := v.(*NamedItem)
 		return res, true
 	}
@@ -1706,6 +1785,9 @@ func (p *PegParser) parseNamedItem() (*NamedItem, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("named_item", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1761,6 +1843,7 @@ func (p *PegParser) parseNamedItemBody() (*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionNamedItem0(p.Parser, name, annotation, literal, item)
 			if p.Failed() {
 				return zero, false
@@ -1808,6 +1891,7 @@ func (p *PegParser) parseNamedItemBody() (*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionNamedItem1(p.Parser, name, literal, item)
 			if p.Failed() {
 				return zero, false
@@ -1836,6 +1920,7 @@ func (p *PegParser) parseNamedItemBody() (*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionNamedItem2(p.Parser, item)
 			if p.Failed() {
 				return zero, false
@@ -1864,6 +1949,7 @@ func (p *PegParser) parseNamedItemBody() (*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionNamedItem3(p.Parser, forced)
 			if p.Failed() {
 				return zero, false
@@ -1892,6 +1978,7 @@ func (p *PegParser) parseNamedItemBody() (*NamedItem, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionNamedItem4(p.Parser, it)
 			if p.Failed() {
 				return zero, false
@@ -1922,6 +2009,7 @@ func (p *PegParser) parseForcedAtom() (*Forced, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("forced_atom", entry, end)
 		res, _ := v.(*Forced)
 		return res, true
 	}
@@ -1930,6 +2018,9 @@ func (p *PegParser) parseForcedAtom() (*Forced, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("forced_atom", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -1977,6 +2068,7 @@ func (p *PegParser) parseForcedAtomBody() (*Forced, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionForcedAtom0(p.Parser, literal, literal1, atom)
 			if p.Failed() {
 				return zero, false
@@ -2007,6 +2099,7 @@ func (p *PegParser) parseLookahead() (Item, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("lookahead", entry, end)
 		res, _ := v.(Item)
 		return res, true
 	}
@@ -2015,6 +2108,9 @@ func (p *PegParser) parseLookahead() (Item, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("lookahead", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2054,6 +2150,7 @@ func (p *PegParser) parseLookaheadBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionLookahead0(p.Parser, literal, atom)
 			if p.Failed() {
 				return zero, false
@@ -2093,6 +2190,7 @@ func (p *PegParser) parseLookaheadBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionLookahead1(p.Parser, literal, atom)
 			if p.Failed() {
 				return zero, false
@@ -2121,6 +2219,7 @@ func (p *PegParser) parseLookaheadBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionLookahead2(p.Parser, literal)
 			if p.Failed() {
 				return zero, false
@@ -2151,6 +2250,7 @@ func (p *PegParser) parseItem() (Item, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("item", entry, end)
 		res, _ := v.(Item)
 		return res, true
 	}
@@ -2159,6 +2259,9 @@ func (p *PegParser) parseItem() (Item, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("item", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2206,6 +2309,7 @@ func (p *PegParser) parseItemBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItem0(p.Parser, literal, alts, literal1)
 			if p.Failed() {
 				return zero, false
@@ -2242,6 +2346,7 @@ func (p *PegParser) parseItemBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItem1(p.Parser, atom, literal)
 			if p.Failed() {
 				return zero, false
@@ -2278,6 +2383,7 @@ func (p *PegParser) parseItemBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItem2(p.Parser, atom, literal)
 			if p.Failed() {
 				return zero, false
@@ -2314,6 +2420,7 @@ func (p *PegParser) parseItemBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItem3(p.Parser, atom, literal)
 			if p.Failed() {
 				return zero, false
@@ -2366,6 +2473,7 @@ func (p *PegParser) parseItemBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItem4(p.Parser, sep, literal, node, literal1)
 			if p.Failed() {
 				return zero, false
@@ -2394,6 +2502,7 @@ func (p *PegParser) parseItemBody() (Item, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionItem5(p.Parser, atom)
 			if p.Failed() {
 				return zero, false
@@ -2424,6 +2533,7 @@ func (p *PegParser) parseAtom() (Plain, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("atom", entry, end)
 		res, _ := v.(Plain)
 		return res, true
 	}
@@ -2432,6 +2542,9 @@ func (p *PegParser) parseAtom() (Plain, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("atom", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2479,6 +2592,7 @@ func (p *PegParser) parseAtomBody() (Plain, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAtom0(p.Parser, literal, alts, literal1)
 			if p.Failed() {
 				return zero, false
@@ -2507,6 +2621,7 @@ func (p *PegParser) parseAtomBody() (Plain, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAtom1(p.Parser, name)
 			if p.Failed() {
 				return zero, false
@@ -2535,6 +2650,7 @@ func (p *PegParser) parseAtomBody() (Plain, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAtom2(p.Parser, string)
 			if p.Failed() {
 				return zero, false
@@ -2565,6 +2681,7 @@ func (p *PegParser) parseAction() (*Action, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("action", entry, end)
 		res, _ := v.(*Action)
 		return res, true
 	}
@@ -2573,6 +2690,9 @@ func (p *PegParser) parseAction() (*Action, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("action", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2620,6 +2740,7 @@ func (p *PegParser) parseActionBody() (*Action, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionAction0(p.Parser, literal, targetAtoms, literal1)
 			if p.Failed() {
 				return zero, false
@@ -2650,6 +2771,7 @@ func (p *PegParser) parseAnnotation() (string, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("annotation", entry, end)
 		res, _ := v.(string)
 		return res, true
 	}
@@ -2658,6 +2780,9 @@ func (p *PegParser) parseAnnotation() (string, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("annotation", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2725,6 +2850,7 @@ func (p *PegParser) parseTargetAtoms() (string, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("target_atoms", entry, end)
 		res, _ := v.(string)
 		return res, true
 	}
@@ -2733,6 +2859,9 @@ func (p *PegParser) parseTargetAtoms() (string, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("target_atoms", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2767,6 +2896,7 @@ func (p *PegParser) parseTargetAtomsBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtoms0(p.Parser, targetAtom, targetAtoms)
 			if p.Failed() {
 				return zero, false
@@ -2826,6 +2956,7 @@ func (p *PegParser) parseTargetAtom() (string, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("target_atom", entry, end)
 		res, _ := v.(string)
 		return res, true
 	}
@@ -2834,6 +2965,9 @@ func (p *PegParser) parseTargetAtom() (string, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("target_atom", entry, p.Mark())
+	}
 	return res, ok
 }
 
@@ -2893,6 +3027,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom0(p.Parser, literal, atoms, literal1)
 			if p.Failed() {
 				return zero, false
@@ -2952,6 +3087,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom1(p.Parser, literal, atoms, literal1)
 			if p.Failed() {
 				return zero, false
@@ -2988,6 +3124,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom2(p.Parser, name, literal)
 			if p.Failed() {
 				return zero, false
@@ -3016,6 +3153,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom3(p.Parser, name)
 			if p.Failed() {
 				return zero, false
@@ -3044,6 +3182,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom4(p.Parser, number)
 			if p.Failed() {
 				return zero, false
@@ -3072,6 +3211,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom5(p.Parser, string)
 			if p.Failed() {
 				return zero, false
@@ -3100,6 +3240,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom6(p.Parser, fstringStart)
 			if p.Failed() {
 				return zero, false
@@ -3128,6 +3269,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom7(p.Parser, fstringMiddle)
 			if p.Failed() {
 				return zero, false
@@ -3156,6 +3298,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom8(p.Parser, fstringEnd)
 			if p.Failed() {
 				return zero, false
@@ -3184,6 +3327,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom9(p.Parser, literal)
 			if p.Failed() {
 				return zero, false
@@ -3212,6 +3356,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom10(p.Parser, literal)
 			if p.Failed() {
 				return zero, false
@@ -3268,6 +3413,7 @@ func (p *PegParser) parseTargetAtomBody() (string, bool) {
 			}
 		}
 		if ok {
+			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetAtom11(p.Parser, op)
 			if p.Failed() {
 				return zero, false
@@ -3290,6 +3436,7 @@ func (p *PegParser) parseLoop01() ([]any, bool) {
 	if p.Failed() {
 		return nil, false
 	}
+	start := p.Mark()
 	var children []any
 	for {
 		amark := p.Mark()
@@ -3316,6 +3463,7 @@ func (p *PegParser) parseLoop01() ([]any, bool) {
 		}
 		children = append(children, elem)
 	}
+	p.NoteRule("_loop0_1", start, p.Mark())
 	return children, true
 }
 
@@ -3334,6 +3482,7 @@ func (p *PegParser) parseGather2() ([]any, bool) {
 		if !ok {
 			return zero, false
 		}
+		p.NoteRule("_gather_2", entry, end)
 		res, _ := v.([]any)
 		return res, true
 	}
@@ -3342,6 +3491,9 @@ func (p *PegParser) parseGather2() ([]any, bool) {
 		return zero, false
 	}
 	p.MemoStore(ruleID, entry, res, ok, p.Mark())
+	if ok {
+		p.NoteRule("_gather_2", entry, p.Mark())
+	}
 	return res, ok
 }
 
