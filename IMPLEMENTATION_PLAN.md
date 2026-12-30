@@ -136,7 +136,7 @@ D must be done, and the language features its modules need must be present.
 | 13 | Meta path, path finders, loaders and sys.path | 12 | Done |
 | 14 | Import bytecodes | 12 | Done |
 | 15 | Lazy import runtime (PEP 810) | 12, 14 | Done |
-| 16 | The 3.15 importlib bootstrap | 10-15 | Not started |
+| 16 | The 3.15 importlib bootstrap | 10-15 | In progress |
 
 ### Part D - Language and runtime upgrade (workstream B)
 
@@ -721,13 +721,91 @@ the specs' Verification sections.
   3.15 API surface the spec lists.
 - Spec: `05-code-gap-analysis.md` Gaps 1 and 10;
   `02-module-object-model.md`, "The module creation sequence".
-- BLOCKED and carried after phase 22 (measured 2026-12-29): CPython 3.15.2's
-  importlib keeps 136 lines in `__init__.py` and 1558 in `_bootstrap.py`, and
-  its source uses f-strings (phase 20) and the walrus operator (phase 22), which
-  gpython's parser rejects today. `compile()` on the 3.15 files gives
-  SyntaxError for `__init__.py`, `_bootstrap.py`, `_bootstrap_external.py` and
-  `util.py`, while `abc.py`, `readers.py`, `simple.py` and `_abc.py` parse. The
-  phase lands once those two syntaxes exist; phase 33 waits for it.
+- Carried after phase 22: CPython 3.15's importlib source uses f-strings
+  (phase 20) and the walrus operator (phase 22); both landed, so the 3.15
+  files compile now.
+- State: implemented (measured 2026-12-30), not marked Done because make
+  difftest has 1 disagreement and make test adds two failures, both recorded
+  below. `importlib/importlib.go` registers the carried CPython 3.15 source
+  modules (importlib, _abc, abc, machinery, util) with
+  `py.RegisterSourceModule`; `importlib/gen_importlib.go` reads the
+  interpreter's importlib directory and writes `importlib/sources.go` (the
+  `generate-importlib` target, part of `make generate`); readers.py, simple.py,
+  resources/ and metadata/ stay out (phase 51). `py/frozen_importlib.go`
+  carries the Go shims for `_frozen_importlib` and
+  `_frozen_importlib_external` plus the minimal `abc` and `types` modules;
+  `py/imp.go` adds the `_imp` builtin module; `py/module.go` registers
+  embedded source modules, makes `ModuleType` subclassable and builds their
+  specs; `py/finder.go` and `py/import.go` route embedded source through the
+  source loader; `py/property.go` and `stdlib/builtin/builtin.go` enable
+  `property()`. `_LoaderBasics` (is_package, create_module, exec_module) and
+  its `shimFunction` descriptor were added for importlib.abc. A pre-existing
+  compiler bug found while loading abc.py is fixed in `compile/compile.go`:
+  decorators are loaded before a function's defaults and annotations so
+  MAKE_FUNCTION pops the right values (`@staticmethod` on a function with
+  defaults used to call the default value as the decorator). The temporary Go
+  import_module and invalidate_caches methods and the frozen 3.4 blob are
+  gone; `RegisterFrozenModule` remains only for the frozen-table tests.
+- PEP 614 pulled forward from phase 37: `parser/grammar.y` changes decorator
+  to `'@' named_expr NEWLINE`; `parser/y.go` and `parser/y.output` were
+  regenerated with `make generate-grammar` (still the same pre-existing 1
+  shift/reduce conflict). importlib's abc.py and util.py use only dotted
+  decorators, but the approved relaxed form stays and phase 37's entry records
+  that PEP 614 landed here.
+- Measured exit (2026-12-30): `go build ./...` and `go vet ./...` are clean;
+  `gofmt -l -s .` lists only `parser/tokcmp/corpus.go`. The phase probe matches
+  python3.15 (3.15.3) for `importlib.__all__`, `import_module('sys')`,
+  `invalidate_caches()`, `util.find_spec('sys')`,
+  `machinery.SourceFileLoader.__name__`, `abc.Loader.__name__` and
+  `__spec__` name/has_location/loader class. The origin is the virtual path
+  `/lib/python3.15/importlib/__init__.py` and `__file__` exists with the same
+  value, closing the phase 10 frozen-origin deviation. `make difftest` is 62
+  files: 55 pass on both, 0 fail on both, 1 disagree, 6 oracle failures (the
+  new py/tests/importlib_315.py passes on both; baseline was 61 files, 54
+  passing, 0 disagreeing, 7 oracle failures). The disagreement is
+  vm/tests/decorators.py: CPython 3.15 fails at line 107 because staticmethod
+  is callable since 3.10 while gpython keeps the 3.4 StaticMethod, and gpython
+  fails at line 186 because PEP 614 accepts `@1+2`. `make test`: gpytest is
+  555 failing detail lines (unchanged); parser has the 4 TestScannerTokens
+  subtests plus the recorded TestGrammar golden cases; compile has the
+  recorded TestCompile golden cases; new red gates are
+  py TestImportPipelineErrorTexts/cannot_import_name_frozen_module and
+  vm TestVm/decorators.py test_errors (PEP 614); all other packages are ok.
+- Recorded deviations: each carried module's `__file__` is a virtual path
+  under `/lib/python3.15/importlib` found by the path finder's embedded-source
+  branch, not a directory on disk, and importlib is not a builtin; the
+  bootstrap halves are Go shims, not the 3.15 pure-Python sources, report
+  origin builtin and appear in sys.builtin_module_names; `_frozen_importlib`
+  implements only the entry points the 3.15 source calls and the Go pipeline
+  still performs find/load/exec; `_frozen_importlib_external`'s
+  ExtensionFileLoader, AppleFrameworkLoader, NamespaceLoader, NamespacePath,
+  FileLoader, SourceLoader and WindowsRegistryFinder are placeholders (no C
+  extension loading), EXTENSION_SUFFIXES is [], PathFinder is resolved
+  dynamically to sys.meta_path, module_from_spec builds a plain py.Module
+  without create_module, decode_source decodes UTF-8/BOM only (no tokenize),
+  and _get_cached handles .py only; the `_imp` deviations are
+  extension_suffixes empty, create_dynamic/exec_dynamic stubs, is_builtin
+  returning 1 (not -1) for sys and builtins, find_frozen returning bytes
+  instead of a memoryview, _override_multi_interp_extensions_check always
+  raising RuntimeError, _override_frozen_modules_for_tests having no effect and
+  get_frozen_object unmarshalling through Context.PrepareModuleImpl;
+  abc.ABCMeta is aliased to type with a no-op register, abstractmethod only
+  marks, and types is a minimal ModuleType/FunctionType/CodeType/MethodType/
+  NoneType shim; `_LoaderBasics` is a Go class whose exec_module needs a
+  Context-bound py.Module and whose is_package uses filepath.Ext;
+  InspectLoader.source_to_code calls `compile(..., module=fullname)`, which
+  gpython's builtins do not accept yet; machinery's deprecated
+  DEBUG_BYTECODE_SUFFIXES lookups import warnings (phase 56); readers.py,
+  simple.py, resources/ and metadata/ are phase 51.
+- Existing expectations this phase changes (not edited):
+  `py/import_pipeline_test.go` "cannot import name frozen module" (around line
+  242) still expects `(unknown location)` and path None; the error is now
+  `cannot import name 'nosuchattr' from 'importlib'
+  (/lib/python3.15/importlib/__init__.py)` with that path. `py/tests/module_spec.py`
+  still passes, and its comment that origin and loader differ can now be
+  tightened to assert the virtual origin and __file__.
+  `py/tests/import_pipeline.py` still passes. `vm/tests/decorators.py`
+  test_errors is the new PEP 614 failure.
 
 ## Part D - Language and runtime upgrade
 
@@ -1044,6 +1122,12 @@ tests comes from CPython 3.15.2.
 - Touches: the seven layers.
 - Exit: each construct's probes match CPython 3.15.2.
 - Spec: `01-language-gap.md`, workstream G2.
+- State: not started except PEP 614, which landed early in phase 16
+  (`parser/grammar.y` decorator is `'@' named_expr NEWLINE`, `parser/y.go`
+  and `parser/y.output` regenerated; see the phase 16 entry for the approved
+  pull-forward and its vm/tests/decorators.py disagreement). Phase 37 still
+  owes parenthesised context managers (3.10), bracketless `except` (PEP 758),
+  type parameter defaults (PEP 696) and unpacking in comprehensions (PEP 798).
 
 ## Part E - Hand-written parser
 
