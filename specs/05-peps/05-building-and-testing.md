@@ -81,7 +81,7 @@ The build rules are the Makefile's (`make check` is the gate; CI passes
 
 | Check | What it proves |
 |---|---|
-| `make fmt-check` | `gofmt -l -s` is clean except the recorded baseline file `parser/tokcmp/corpus.go`. |
+| `make fmt-check` | `gofmt -l -s` is clean except the recorded baseline file `cmd/tokcmp/corpus.go`. |
 | `make vet` | `go vet ./...` is clean. |
 | `make staticcheck` | `staticcheck` has no new findings; the recorded baseline findings are in the phase entries. |
 | `make test` | `go test -tags=ci ./...`; the recorded baseline failures are listed in the plan's phase entries (gpytest detail lines, parser golden drift, compile golden drift). |

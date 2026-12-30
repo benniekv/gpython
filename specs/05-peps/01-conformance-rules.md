@@ -116,12 +116,12 @@ Each group has a default test style, from `04-code-style-and-testing.md`:
 
 | Group | Default test | Oracle |
 |---|---|---|
-| L language and compiler | style 4 (parser, symtable, compile golden data) plus a differential case under `vm/tests/` or `py/tests/` | CPython 3.15.2 generated golden data; `make difftest` over `python3.15` |
+| L language and compiler | style 4 (parser, symtable, compile golden data) plus a differential case under `internal/vm/tests/` or `py/tests/` | CPython 3.15.2 generated golden data; `make difftest` over `python3.15` |
 | I import system | Go unit tests in `py/` (style 2) plus differential cases in `py/tests/import_pipeline.py` and `py/tests/module_spec.py` | `python3.15` for the probe values |
 | R runtime and stdlib | style 1 for `py`, style 3 for a stdlib module (`testdata/test_golden.txt`), recreated cases from `04-cpython-testing/` | CPython 3.15 test suite and `python3.15` |
 | B building and testing | `make check` (fmt, vet, staticcheck, test) | the Makefile and CI, not CPython |
 
-A differential case is added to `py/tests/` or `vm/tests/` and must print the
+A differential case is added to `py/tests/` or `internal/vm/tests/` and must print the
 same stdout under `python3.15` and `bin/gpython`; the harness is `make difftest`.
 A case whose output differs because of a recorded deviation asserts the
 deviation explicitly and does not print the CPython-only value.

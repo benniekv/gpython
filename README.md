@@ -33,7 +33,7 @@ Download directly from the [releases page](https://github.com/go-python/gpython/
 
 Or if you have Go installed:
 
-    go install github.com/go-python/gpython
+    go install github.com/go-python/gpython/cmd/gpython
 
 ## Objectives
 

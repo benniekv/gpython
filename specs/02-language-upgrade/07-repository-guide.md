@@ -24,51 +24,71 @@ Every claim was measured against the gpython checkout:
 
 ### The layout
 
-| Path | Contents | Lines |
-|---|---|---|
-| `py/` | Runtime object model: types, values, exceptions, frames, generators. The core. | 48 files |
-| `parser/` | Hand-written lexer plus a goyacc grammar (`grammar.y`, `y.go`). | 3 files |
-| `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. | 4 files |
-| `symtable/` | Symbol table construction and scope analysis. | 3 files |
-| `compile/` | AST to bytecode compiler, instruction set (`instructions.go`). | 4 files |
-| `vm/` | The virtual machine, opcodes, evaluator. `vm/benchmarks/` holds benchmarks. | 8 files |
-| `stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`. | 11 modules |
-| `repl/` | Interactive mode: `repl/cli` for the terminal REPL, `repl/web` for the web REPL. | 4 files |
-| `pytest/` | Test harness that runs Python test files and compares against golden output. | 2 files |
-| `importlib/` | Import machinery. A frozen blob of CPython 3.4's `_bootstrap.py`. | 1 file |
-| `ci/` | `run-tests.go`, the CI test driver. | 1 file |
-| `examples/` | `embedding/` and `multi-context/` show how to host gpython in a Go program. | 2 files |
-| `specs/` | The specification set. Read `specs/README.md` for the index. | - |
+| Path | Contents |
+|---|---|
+| `py/` | Runtime object model: types, values, exceptions, frames, generators. The core public package. |
+| `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The other public package. |
+| `Grammar/` | Carried CPython v3.15.2 grammars: `python.gram`, `Tokens`, `metagrammar.gram` and the provenance in `README.md`. |
+| `internal/parser/` | Hand-written lexer, goyacc grammar (`grammar.y`, `y.go`) and the pegen-generated structural parser (`parser_gen.go`). `Grammar` is the legacy 3.4 grammar file. |
+| `internal/pegen/` | Go port of pegen: grammar scanner, metagrammar parser, model, analysis, generator, Go backend (`metagrammar_gen.go` is generated). `testdata/` holds the CPython-generated goldens. |
+| `internal/pegenrt/` | PEG runtime for pegen-generated parsers: cursor, mark/reset, expect, lookahead, memo, errors. |
+| `internal/symtable/` | Symbol table construction and scope analysis. |
+| `internal/compile/` | AST to bytecode compiler, instruction set (`instructions.go`). |
+| `internal/vm/` | The virtual machine, opcodes, evaluator. `tests/` and `benchmarks/` live here. |
+| `internal/stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`. |
+| `internal/repl/` | Interactive mode: `internal/repl/cli` for the terminal REPL. |
+| `internal/pytest/` | Test harness that runs Python test files and compares against golden output. |
+| `internal/gpytest/` | The recreated CPython test-suite harness (`gen/` generators, `testdata/`). |
+| `internal/importlib/` | Import machinery as carried CPython 3.15 source (`sources.go` is generated). |
+| `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. |
+| `cmd/pegen/` | The pegen CLI. |
+| `cmd/testparser/` | Parser tester command, shell driver and Python compile helper. |
+| `cmd/tokcmp/` | Scanner comparison tool. |
+| `cmd/web/` | The wasm web REPL and its Makefile. |
+| `cmd/ci/` | `main.go`, the CI test driver. |
+| `examples/` | `embedding/` and `multi-context/` show how to host gpython in a Go program. |
+| `specs/` | The specification set. Read `specs/README.md` for the index. |
 
 ### The package dependency graph
 
 Measured from the non-test imports:
 
 ```
-py            (base: no internal package imports)
-ast   -> py
-parser-> py
-symtable -> ast, parser, py
-vm     -> py
-compile-> ast, parser, symtable, py, vm
-stdlib -> compile, py
-repl   -> py, stdlib, vm
+py                 (base: no internal package imports)
+ast          -> py
+internal/parser    -> ast, internal/pegenrt, py
+internal/pegen     -> internal/pegenrt
+internal/pegenrt   -> (no internal imports)
+internal/vm        -> py
+internal/symtable  -> ast, py
+internal/compile   -> ast, internal/parser, internal/stdlib/marshal, internal/symtable, internal/vm, py
+internal/stdlib    -> internal/importlib, internal/stdlib/*, internal/vm, py
+internal/importlib -> py
+internal/repl      -> internal/vm, py
+internal/pytest    -> internal/compile, internal/stdlib, py
+internal/gpytest   -> internal/compile, internal/stdlib, py
 ```
 
 **`py` is the base.** It imports no other internal package. A new import that
-points the other way, for example `py` importing `compile`, is a design
-error. `compile` and `stdlib` are the two places where a cycle is most
+points the other way, for example `py` importing `internal/compile`, is a design
+error. `internal/compile` and `internal/stdlib` are the two places where a cycle is most
 tempting.
 
-### The four code generators
+### The code generators
 
 | Generator | `go:generate` directive | Input | Output | Tool |
 |---|---|---|---|---|
 | Arithmetic | `py/py.go:9` `go run gen.go` | a table in `py/gen.go` | `py/arithmetic.go` | none, just `go run` |
-| Grammar | `parser/parser.go:10` | `parser/grammar.y` | `parser/y.go`, `parser/y.output` | `goyacc` |
-| Stringer | `symtable/symtable.go:27` | `symtable/symtable.go` | `symtable/stringer.go` | `stringer` |
-| Stringer | `vm/vm.go:12` | `vm/vm.go`, `vm/opcodes.go` | `vm/stringer.go` | `stringer` |
+| Grammar | `internal/parser/parser.go:15` | `internal/parser/grammar.y` | `internal/parser/y.go`, `internal/parser/y.output` | `goyacc` |
+| Stringer | `internal/symtable/symtable.go:27` | `internal/symtable/symtable.go` | `internal/symtable/stringer.go` | `stringer` |
+| Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
+| pegen metagrammar | `internal/pegen/meta.go:12` | `Grammar/metagrammar.gram` | `internal/pegen/metagrammar_gen.go` | `go run ../../cmd/pegen` |
+| pegen Python parser | `internal/parser/parser.go:16` | `Grammar/python.gram`, `Grammar/Tokens` | `internal/parser/parser_gen.go` | `go run ../../cmd/pegen` |
 | ASDL | none | `ast/Python.asdl` | `ast/Python-ast.go` | `ast/asdl_go.py` |
+
+The two pegen directives run through `make generate-pegen-parser`;
+`internal/parser/parser_gen.go` is generated with `-skip-actions` until the
+phase 92 switch, so `make generate` does not touch it.
 
 **The `stringer` invocation must run from inside the package directory.**
 The directive says `stringer -type=Scope,BlockType -output stringer.go`,
@@ -90,8 +110,8 @@ package. The Go test file calls `pytest.RunTests(t, "tests")` to run them.
 
 ```
 py/tests/string.py              -> run by py/py_test.go
-stdlib/builtin/tests/builtin.py -> run by stdlib/builtin/builtin_test.go
-vm/tests/*.py                   -> run by vm/vm_test.go
+internal/stdlib/builtin/tests/builtin.py -> run by internal/stdlib/builtin/builtin_test.go
+internal/vm/tests/*.py                   -> run by internal/vm/vm_test.go
 ```
 
 Adding a Python test means dropping the `.py` file into the right `tests/`
@@ -102,8 +122,8 @@ golden files in `testdata/`. There are two kinds, and they are different:
 
 | Kind | Files | Generated by |
 |---|---|---|
-| Stdlib module goldens | `stdlib/*/testdata/test_golden.txt` | gpython itself, with `-regen` |
-| Compiler goldens | `compile/compile_data_test.go`, `symtable/symtable_data_test.go`, `parser/grammar_data_test.go` | **CPython**, with the Python scripts |
+| Stdlib module goldens | `internal/stdlib/*/testdata/test_golden.txt` | gpython itself, with `-regen` |
+| Compiler goldens | `internal/compile/compile_data_test.go`, `internal/symtable/symtable_data_test.go`, `internal/parser/grammar_data_test.go` | **CPython**, with the Python scripts |
 
 **The compiler goldens are the test oracle.** They are generated from
 CPython's own `compile()`, `symtable.symtable()` and `ast.dump()`, so they
@@ -121,9 +141,9 @@ and only when the module's correct output changed on purpose.
 
 | Script | Needs |
 |---|---|
-| `compile/make_compile_test.py` | CPython 3.4 to reproduce the tracked data; CPython 3.15 to produce the target data |
-| `symtable/make_symtable_test.py` | CPython 3.4, plus a rebuilt `readsymtab` C extension for 3.15 |
-| `parser/make_grammar_test.py` | CPython 3.4, or CPython 3.15 for the target |
+| `internal/compile/make_compile_test.py` | CPython 3.4 to reproduce the tracked data; CPython 3.15 to produce the target data |
+| `internal/symtable/make_symtable_test.py` | CPython 3.4, plus a rebuilt `readsymtab` C extension for 3.15 |
+| `internal/parser/make_grammar_test.py` | CPython 3.4, or CPython 3.15 for the target |
 
 The `symtable` script has a `ctypes` fallback that reads CPython's
 `PySTEntryObject` **by offset**. That layout changed between 3.4 and 3.15,
@@ -189,7 +209,7 @@ After the Go 1.27 upgrade, all of these are clean:
 | Test | `go test -tags=ci ./...` | 19 packages pass |
 | Format | `gofmt -l -s .` | no output |
 | Static analysis | `bin/tools/staticcheck ./...` | 0 findings |
-| wasm | `GOOS=js GOARCH=wasm go build .` | builds, but on an archived dependency |
+| wasm | `GOOS=js GOARCH=wasm go build ./cmd/web` | builds, but on an archived dependency |
 
 **Before the Go 1.27 upgrade**, vet reported 14 findings and staticcheck
 reported one. All are fixed. The details are in
@@ -200,7 +220,7 @@ reported one. All are fixed. The details are in
 **1. Confirm the layout table matches the tree.**
 
 ```bash
-ls py/ ast/ parser/ symtable/ compile/ vm/ stdlib/ repl/ pytest/ importlib/ ci/
+ls py/ ast/ Grammar/ cmd/ internal/ examples/ specs/
 ```
 
 Expect the directories listed in the table.
@@ -217,7 +237,7 @@ go list -deps ./... | grep go-python/gpython | sort -u
 grep -rn 'go:generate' --include=*.go . | grep -v _test
 ```
 
-Expect four directives.
+Expect six directives.
 
 **4. Confirm the golden files are tracked and the stdlib goldens are not
 mixed in.**
@@ -246,8 +266,8 @@ package. The Go test file calls `pytest.RunTests(t, "tests")` to run them.
 
 ```
 py/tests/string.py              -> run by py/py_test.go
-stdlib/builtin/tests/builtin.py -> run by stdlib/builtin/builtin_test.go
-vm/tests/*.py                   -> run by vm/vm_test.go
+internal/stdlib/builtin/tests/builtin.py -> run by internal/stdlib/builtin/builtin_test.go
+internal/vm/tests/*.py                   -> run by internal/vm/vm_test.go
 ```
 
 Adding a Python test means dropping the `.py` file into the right `tests/`
@@ -258,8 +278,8 @@ golden files in `testdata/`. There are two kinds, and they are different:
 
 | Kind | Files | Generated by |
 |---|---|---|
-| Stdlib module goldens | `stdlib/*/testdata/test_golden.txt` | gpython itself, with `-regen` |
-| Compiler goldens | `compile/compile_data_test.go`, `symtable/symtable_data_test.go`, `parser/grammar_data_test.go` | **CPython**, with the Python scripts |
+| Stdlib module goldens | `internal/stdlib/*/testdata/test_golden.txt` | gpython itself, with `-regen` |
+| Compiler goldens | `internal/compile/compile_data_test.go`, `internal/symtable/symtable_data_test.go`, `internal/parser/grammar_data_test.go` | **CPython**, with the Python scripts |
 
 **The compiler goldens are the test oracle.** They are generated from
 CPython's own `compile()`, `symtable.symtable()` and `ast.dump()`, so they
@@ -277,9 +297,9 @@ and only when the module's correct output changed on purpose.
 
 | Script | Needs |
 |---|---|
-| `compile/make_compile_test.py` | CPython 3.4 to reproduce the tracked data; CPython 3.15 to produce the target data |
-| `symtable/make_symtable_test.py` | CPython 3.4, plus a rebuilt `readsymtab` C extension for 3.15 |
-| `parser/make_grammar_test.py` | CPython 3.4, or CPython 3.15 for the target |
+| `internal/compile/make_compile_test.py` | CPython 3.4 to reproduce the tracked data; CPython 3.15 to produce the target data |
+| `internal/symtable/make_symtable_test.py` | CPython 3.4, plus a rebuilt `readsymtab` C extension for 3.15 |
+| `internal/parser/make_grammar_test.py` | CPython 3.4, or CPython 3.15 for the target |
 
 The `symtable` script has a `ctypes` fallback that reads CPython's
 `PySTEntryObject` **by offset**. That layout changed between 3.4 and 3.15,

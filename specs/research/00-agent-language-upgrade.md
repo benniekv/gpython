@@ -233,7 +233,7 @@ That is **19 modules** removed in 3.13. CPython also removed `asynchat`, `asynco
 
 ## 4. Stdlib module inventory: 3.4 vs 3.15
 
-gpython's own 3.4-era module list (from `stdlib/`): array, binascii, builtin, glob, marshal, math, os, string, sys, tempfile, time. The complete 3.15 module index is enumerated at [docs.python.org/3.15/library/index.html](https://docs.python.org/3.15/library/index.html) (verified). Below is the delta needed to move from 3.4 to 3.15.
+gpython's own 3.4-era module list (from `internal/stdlib/`): array, binascii, builtin, glob, marshal, math, os, string, sys, tempfile, time. The complete 3.15 module index is enumerated at [docs.python.org/3.15/library/index.html](https://docs.python.org/3.15/library/index.html) (verified). Below is the delta needed to move from 3.4 to 3.15.
 
 ### A. New top-level modules/packages since 3.4
 

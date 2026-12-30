@@ -607,8 +607,8 @@ outer function and using the non-offset (varnames) storage location for it.
 This is how function arguments that are also cells are currently handled, so we
 just piggyback on that handling."
 
-**What this means for gpython.** gpython's `symtable/` currently creates a
-real scope for every comprehension, and `compile/compile.go` emits a nested
+**What this means for gpython.** gpython's `internal/symtable/` currently creates a
+real scope for every comprehension, and `internal/compile/compile.go` emits a nested
 function. Both have to change. The design is: keep a lexical subscope in the
 symtable, but emit the code inline. gpython does not need the `CO_FAST_HIDDEN`
 flag machinery if it does not optimise, but it does need the save/restore

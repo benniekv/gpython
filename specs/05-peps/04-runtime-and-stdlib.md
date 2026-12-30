@@ -97,7 +97,7 @@ The stdlib port order and per-module inventories are in
 
 ### Verification
 
-- `go test -tags=ci ./stdlib/... ./py/`: the stdlib golden-file style 3 tests
+- `go test -tags=ci ./internal/stdlib/... ./py/`: the stdlib golden-file style 3 tests
   and the `py` unit tests.
 - `make difftest`: the differential stdlib cases; `make test` runs the
   recreated cases of `04-cpython-testing/` via `gpytest`.

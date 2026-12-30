@@ -76,21 +76,21 @@ Measured package layout:
 |---|---|---|
 | `py/` | Runtime object model: types, values, exceptions, frames, generators | none (base) |
 | `ast/` | AST node types, walker, dumper | `py` |
-| `parser/` | Hand-written lexer plus goyacc grammar (`grammar.y`) | `py` |
-| `symtable/` | Symbol table construction and scope analysis | `ast`, `parser`, `py` |
-| `vm/` | The virtual machine, opcodes, evaluator | `py` |
-| `compile/` | AST to bytecode compiler, instruction set | `ast`, `parser`, `symtable`, `py`, `vm` |
-| `stdlib/` | Python standard modules | `compile`, `py` |
-| `repl/` | Terminal REPL (`repl/cli`) and web REPL (`repl/web`) | `py`, `stdlib`, `vm` |
-| `pytest/` | Test harness running Python files against golden output | `compile`, `py`, `stdlib` |
-| `importlib/` | Import machinery | `py` |
+| `internal/parser/` | Hand-written lexer plus goyacc grammar (`grammar.y`) | `py` |
+| `internal/symtable/` | Symbol table construction and scope analysis | `ast`, `parser`, `py` |
+| `internal/vm/` | The virtual machine, opcodes, evaluator | `py` |
+| `internal/compile/` | AST to bytecode compiler, instruction set | `ast`, `parser`, `symtable`, `py`, `vm` |
+| `internal/stdlib/` | Python standard modules | `compile`, `py` |
+| `internal/repl/` | Terminal REPL (`internal/repl/cli`) and web REPL (`cmd/web`) | `py`, `stdlib`, `vm` |
+| `internal/pytest/` | Test harness running Python files against golden output | `compile`, `py`, `stdlib` |
+| `internal/importlib/` | Import machinery | `py` |
 
 `py` is the **base** package. It imports no other internal package. `ast` and
 `parser` both import `py` (for `py.String` and friends), not the reverse.
 
 ### The gpython stdlib today
 
-gpython ships **11** stdlib modules. Measured from `stdlib/` at `8c979bc`:
+gpython ships **11** stdlib modules. Measured from `internal/stdlib/` at `8c979bc`:
 
 | Module | C counterpart | gpython status |
 |---|---|---|
@@ -191,7 +191,7 @@ Expect `PY_VERSION "3.15.2"` and `PY_RELEASE_LEVEL PY_RELEASE_LEVEL_FINAL`.
 
 ```bash
 cd /home/bennie/Desktop/ansible/gpython
-ls stdlib/ | grep -v '^stdlib.go$' | grep -v '\.go$' | sort
+ls internal/stdlib/ | grep -v '^stdlib.go$' | grep -v '\.go$' | sort
 ```
 
 Expect exactly: `array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`,
@@ -224,7 +224,7 @@ Expect `top-level .py: 150  packages: 56  total: 206`.
 
 ```bash
 cd /home/bennie/Desktop/ansible/gpython
-for f in $(find . -name "*.go" -not -name "*_test.go" -not -path "./pytest/*"); do
+for f in $(find . -name "*.go" -not -name "*_test.go" -not -path "./internal/pytest/*"); do
   grep -o "go-python/gpython/[a-z]*" "$f" 2>/dev/null
 done | sort | uniq -c | sort -rn
 ```

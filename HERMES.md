@@ -11,10 +11,10 @@ named artifact first and mention the alternative in one line. Do not stop at a p
 gpython is a Python 3.4 interpreter written in Go. It parses Python, compiles it to a
 bytecode-like instruction set, and runs it in a multi-context VM. It embeds into Go
 applications. Module path: `github.com/go-python/gpython`. Go 1.27 in `go.mod` (CI runs
-1.27.x and 1.26.x). Packages: `py` (the runtime object model, the base package), `ast`,
-`parser`, `symtable`, `compile`, `vm`, `stdlib`, `repl`, `pytest`, `importlib`, `ci`.
-**Layout, dependency graph, code generators and the full style rules:
-`specs/02-language-upgrade/07-repository-guide.md`.**
+1.27.x and 1.26.x). Public packages: `py` (the runtime object model, the base package) and
+`ast`; implementation packages live under `internal/`; commands under `cmd/`; the carried
+CPython grammars are in `Grammar/`. **Layout, dependency graph, code generators and the
+full style rules: `specs/02-language-upgrade/07-repository-guide.md`.**
 ## Commands
 Use the Makefile. `make help` lists every target. Every binary lands in `bin/`, which is
 never committed.
@@ -65,7 +65,7 @@ a commit message. Both the author and the committer must be
   commit, then push to `origin HEAD`. Never force push. Do not rewrite published
   history.
 - Do not commit generated files unless the repository already tracks them.
-- `parser/y.go` and `parser/y.output` come from goyacc. Never hand-edit them; use
+- `internal/parser/y.go` and `internal/parser/y.output` come from goyacc. Never hand-edit them; use
   `make generate-grammar`.
 - The `*_data_test.go` golden files need the right CPython version. Treat them as
   read-only unless the task is about changing the expected output.

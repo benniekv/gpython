@@ -196,7 +196,7 @@ to a codebase with a strict oracle.
 |---|---|
 | Implementing PEP 634 pattern matching | One commit: the AST, grammar, compiler, VM changes, plus the new golden-file cases. The grammar and compile golden data are **regenerated from CPython 3.15** in a **separate commit**. |
 | The compile golden data changes 400 lines because `ast.dump` changed | That is a test-only commit. It must say "regenerated from CPython 3.15.2". |
-| A new stdlib module needs a test | `stdlib/<mod>/testdata/test.py` and `test_golden.txt`, the golden file generated from CPython 3.15. |
+| A new stdlib module needs a test | `internal/stdlib/<mod>/testdata/test.py` and `test_golden.txt`, the golden file generated from CPython 3.15. |
 | A `py/` object method needs a test | A case in `py/tests/<feature>.py`. |
 | gpython cannot yet parse CPython 3.15 source | Document it, and say so in the commit message. Do not weaken the test that caught it. |
 | A PEP turns out to be infeasible in the time available | Raise it with the person. Do not silently narrow the test. |

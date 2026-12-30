@@ -232,13 +232,13 @@ claimed content. 65 checks, 0 failures.
 | gpython stdlib modules is 11, of which 4 match a CPython top-level name | Yes |
 | stdlib modules missing from gpython is 202 | Yes |
 | gpython `ast/ast.go` has 82 node types | Yes |
-| gpython `parser/lexer.go` has 70 token constants | Yes |
-| gpython `parser/grammar.y` is 1,987 lines | Yes |
-| gpython `symtable/symtable.go` is 828 lines | Yes |
-| gpython `compile/compile.go` is 1,933 lines | Yes |
-| gpython `vm/opcodes.go` defines 102 opcodes, highest number 148 | Yes |
-| gpython `vm/opcodes.go` uses CPython 3.4's numbers (`IMPORT_STAR` 84, `PRINT_EXPR` 70) | Yes |
-| gpython `vm/vm.go` is 46 lines | Yes |
+| gpython `internal/parser/lexer.go` has 70 token constants | Yes |
+| gpython `internal/parser/grammar.y` is 1,987 lines | Yes |
+| gpython `internal/symtable/symtable.go` is 828 lines | Yes |
+| gpython `internal/compile/compile.go` is 1,933 lines | Yes |
+| gpython `internal/vm/opcodes.go` defines 102 opcodes, highest number 148 | Yes |
+| gpython `internal/vm/opcodes.go` uses CPython 3.4's numbers (`IMPORT_STAR` 84, `PRINT_EXPR` 70) | Yes |
+| gpython `internal/vm/vm.go` is 46 lines | Yes |
 | All 30 removed modules are absent from the 3.15.2 `Lib/` tree | Yes |
 | All key 3.15 additions are present in the 3.15.2 `Lib/` tree | Yes, 17/17 |
 | `Grammar/Tokens` has `TSTRING_START`/`MIDDLE`/`END` | Yes |

@@ -132,7 +132,7 @@ defaults these three PEPs patched no longer decide gpython's behaviour.
 
 | PEP | Title | Why not applicable |
 |---:|---|---|
-| 776 | Emscripten Support | A CPython platform port; gpython's web target is its own `repl/web` work (phase 79). |
+| 776 | Emscripten Support | A CPython platform port; gpython's web target is its own `cmd/web` work (phase 79). |
 
 ### Not accepted (3)
 

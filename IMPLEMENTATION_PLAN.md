@@ -68,6 +68,46 @@ every phase and are not repeated in the phase entries.
    Author and committer are the same identity. Each phase is pushed to
    `origin HEAD`. No force push.
 
+## Project layout (2026-12-30)
+
+The repository uses the standard Go layout decided on 2026-12-30:
+
+- `cmd/` holds every command: `cmd/gpython` (the main binary), `cmd/pegen`,
+  `cmd/testparser`, `cmd/tokcmp`, `cmd/web` and `cmd/ci`.
+- `internal/` holds every implementation package: `internal/parser`,
+  `internal/pegen`, `internal/pegenrt`, `internal/symtable`,
+  `internal/compile`, `internal/vm`, `internal/stdlib`, `internal/repl`,
+  `internal/pytest`, `internal/gpytest` and `internal/importlib`.
+- `py/` and `ast/` stay at the repository root. They are the public embedder
+  API documented in `HERMES.md` and `README.md` and keep the import paths
+  `github.com/go-python/gpython/py` and `github.com/go-python/gpython/ast`.
+- `Grammar/` at the repository root carries CPython v3.15.2's `python.gram`,
+  `Tokens`, `metagrammar.gram` and `README.md` (moved from
+  `parser/pegen/Grammar/`). `internal/parser/Grammar` is the legacy 3.4
+  grammar file.
+
+| Old path | New path |
+|---|---|
+| `main.go`, `version.go`, `main_test.go` | `cmd/gpython/` |
+| `parser/pegen/cmd/pegen/` | `cmd/pegen/` |
+| `parser/testparser/` | `cmd/testparser/` |
+| `parser/tokcmp/` | `cmd/tokcmp/` |
+| `repl/web/` | `cmd/web/` |
+| `ci/run-tests.go` | `cmd/ci/main.go` |
+| `parser/pegen/Grammar/` | `Grammar/` |
+| `parser/pegen/` (library) | `internal/pegen/` |
+| `parser/pegenrt/` | `internal/pegenrt/` |
+| `parser/` | `internal/parser/` |
+| `symtable/`, `compile/`, `vm/` | `internal/symtable/`, `internal/compile/`, `internal/vm/` |
+| `stdlib/` | `internal/stdlib/` |
+| `importlib/`, `pytest/`, `gpytest/` | `internal/importlib/`, `internal/pytest/`, `internal/gpytest/` |
+| `repl/` and `repl/cli/` | `internal/repl/` and `internal/repl/cli/` |
+
+The moved packages import and are imported as
+`github.com/go-python/gpython/internal/...`; `py` and `ast` keep their root
+import paths. Earlier phase entries in this file, including the phase 87 to 89
+pegen entries, keep their historical paths as recorded when the phase landed.
+
 ## The state today
 
 Measured on 2026-12-29 at the commit this file was added to, plus the numbers

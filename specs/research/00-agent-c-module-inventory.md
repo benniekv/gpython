@@ -774,7 +774,7 @@ A Go port that wants full 3.15 compatibility should at minimum bundle-or-reimple
 
 ### 9.1 What gpython currently has
 
-From the live filesystem of `/home/bennie/Desktop/ansible/gpython/stdlib/`:
+From the live filesystem of `/home/bennie/Desktop/ansible/gpython/internal/stdlib/`:
 
 | Directory | Likely module | Notes |
 |---|---|---|

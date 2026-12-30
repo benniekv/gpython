@@ -33,7 +33,7 @@ specification is `01-module-system/`, which reads CPython v3.15.2's
 | 489 | Multi-phase extension module initialisation (`PyModuleDef_Slot`, `create_module`/`exec_module` for C extensions). gpython has no C extensions; PEP 489's *Python-visible* part (`create_module` returning a module object, `exec_module` mutating it) is required for Python loaders. | `02-module-object-model.md` | 13 | `meta_path_test.go` |
 | 552 | Deterministic bytecode caches (hash-based `.pyc`). gpython recognises `.pyc` in the finder suffix list but writes no bytecode cache and leaves `spec.cached` as `None` (recorded in `py/finder.go`). Deviation, tested as such. | `01-import-pipeline.md` | recorded in 13 | deviation test |
 | 562 | Module-level `__getattr__` and `__dir__` (PEP 562). | `02-module-object-model.md` | 11 | `py/tests/module_getattr.py` |
-| 810 | Explicit lazy imports: the `lazy` soft keyword, `Import.is_lazy`, `LazyImport` objects in `sys.lazy_modules`, reification on first attribute access. | `03-import-bytecodes.md`, `03-web-research-language-semantics.md` | 15, 32 | `vm/tests/lazy_import.py` |
+| 810 | Explicit lazy imports: the `lazy` soft keyword, `Import.is_lazy`, `LazyImport` objects in `sys.lazy_modules`, reification on first attribute access. | `03-import-bytecodes.md`, `03-web-research-language-semantics.md` | 15, 32 | `internal/vm/tests/lazy_import.py` |
 | 829 | `.start` package startup files: an entry-point specification (`pkg.mod:callable`) in a `.start` file next to a `.pth` file replaces the `import` lines of that `.pth`; `sys.path` extension of `.pth` is retained; until 3.17 import lines in `.pth` stay active unless a matching `.start` exists. | `01-import-pipeline.md` (the `.pth` rules) | not named; the `.pth` base is phase 13 | difftest case with a `site-packages` fixture |
 
 ### Phase coverage
@@ -48,15 +48,15 @@ specification is `01-module-system/`, which reads CPython v3.15.2's
   cache, so `spec.cached` is `None` and every import compiles the source. The
   deviation is tested by asserting that behaviour.
 - The importlib package itself is CPython source carried by phase 16
-  (`importlib/sources.go`); phase 51 adds `importlib.resources` and
+  (`internal/importlib/sources.go`); phase 51 adds `importlib.resources` and
   `importlib.metadata`.
 
 ### Verification
 
-- `go test -tags=ci ./py/ ./stdlib/`: the import pipeline, spec, meta path and
+- `go test -tags=ci ./py/ ./internal/stdlib/`: the import pipeline, spec, meta path and
   loader unit tests.
 - `make difftest`: `py/tests/import_pipeline.py`, `py/tests/module_spec.py`,
-  `py/tests/module_getattr.py`, `vm/tests/lazy_import.py` and the
+  `py/tests/module_getattr.py`, `internal/vm/tests/lazy_import.py` and the
   `importlib_315.py` case added by phase 16.
 - The phase 16 probe compares `importlib.__spec__` with `python3.15`; the same
   style of probe is the exit check for PEP 829 and any later import change.

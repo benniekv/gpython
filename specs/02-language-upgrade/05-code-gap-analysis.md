@@ -11,7 +11,7 @@ command that produced it is given in the Verification section.
 
 **The headline finding is not a missing feature. It is a broken one.**
 
-`import importlib` fails in gpython today. The `gpython/importlib` package
+`import importlib` fails in gpython today. The `gpython/internal/importlib` package
 exists, contains a 70,830-byte frozen blob of CPython 3.4's
 `importlib/_bootstrap.py`, and is **never imported by any other package in
 the repository**. Its `init()` never runs, so the module is never registered,
@@ -33,7 +33,7 @@ All measurements taken on 2026-11-18 against the gpython checkout at
 | `go test -tags=ci -coverpkg=... -coverprofile` | The coverage numbers |
 | Running gpython on probe scripts | The behavioural findings |
 | Running CPython 3.14.9 on the same scripts | The reference behaviour |
-| Reading every file in `py/`, `stdlib/`, `vm/`, `compile/`, `parser/`, `symtable/`, `ast/`, `importlib/` | The structural findings |
+| Reading every file in `py/`, `internal/stdlib/`, `internal/vm/`, `internal/compile/`, `internal/parser/`, `internal/symtable/`, `ast/`, `internal/importlib/` | The structural findings |
 
 ## Spec
 
@@ -48,7 +48,7 @@ Traceback (most recent call last):
 FileNotFoundError: 'Failed to resolve "importlib"'
 ```
 
-**Root cause.** `importlib/importlib.go` has an `init()` that registers the
+**Root cause.** `internal/importlib/importlib.go` has an `init()` that registers the
 module:
 
 ```go
@@ -62,14 +62,14 @@ func init() {
 }
 ```
 
-but **nothing imports the `gpython/importlib` package**:
+but **nothing imports the `gpython/internal/importlib` package**:
 
 ```
-$ grep -rn 'gpython/importlib' --include=*.go .
+$ grep -rn 'gpython/internal/importlib' --include=*.go .
 (no output)
 ```
 
-`stdlib/stdlib.go` imports ten stdlib packages by blank import. `importlib`
+`internal/stdlib/stdlib.go` imports ten stdlib packages by blank import. `importlib`
 is not among them. So the `init()` never runs, `py.RegisterModule` is never
 called, and `py.GetModuleImpl("importlib")` returns nil.
 
@@ -95,15 +95,15 @@ Without the registration, **every** import falls through to the filesystem
 search. That is why only the 11 embedded stdlib modules are importable and
 nothing else.
 
-**The fix** is one line in `stdlib/stdlib.go`:
+**The fix** is one line in `internal/stdlib/stdlib.go`:
 
 ```go
-	_ "github.com/go-python/gpython/importlib"
+	_ "github.com/go-python/gpython/internal/importlib"
 ```
 
 **But that alone is not enough**, and this is the important part. The blob
 is CPython **3.4**'s `_bootstrap.py`. Unmarshalling it succeeds - gpython has
-a `marshal` implementation in `stdlib/marshal/` - and it produces a working
+a `marshal` implementation in `internal/stdlib/marshal/` - and it produces a working
 3.4-era importlib. It will not have:
 
 - `importlib.util`, `importlib.machinery`, `importlib.resources`,
@@ -232,7 +232,7 @@ the first missing method.
 
 ### Gap 4 - 17 missing builtins
 
-**Measured** by comparing `stdlib/builtin/builtin.go`'s 44 registrations
+**Measured** by comparing `internal/stdlib/builtin/builtin.go`'s 44 registrations
 against `dir(__builtins__)` on CPython, excluding the types and exceptions
 defined elsewhere in `py/`:
 
@@ -293,18 +293,18 @@ field from PEP 696. Neither exists in gpython.
 
 | Feature | PEP | Grep result |
 |---|---|---|
-| `__annotate__` | 649 | absent from `py/` and `compile/` |
+| `__annotate__` | 649 | absent from `py/` and `internal/compile/` |
 | `frozendict` | 814 | absent from `py/` |
-| `ExceptionGroup` / `TryStar` | 654 | absent from `py/`, `ast/`, `compile/` |
-| `TypeVar` / `ParamSpec` / `TypeVarTuple` | 695 | absent from `ast/`, `py/`, `compile/` |
-| `TypeAlias` | 695 | absent from `ast/`, `compile/` |
-| `Match*` (nine nodes) | 634 | absent from `ast/`, `compile/` |
+| `ExceptionGroup` / `TryStar` | 654 | absent from `py/`, `ast/`, `internal/compile/` |
+| `TypeVar` / `ParamSpec` / `TypeVarTuple` | 695 | absent from `ast/`, `py/`, `internal/compile/` |
+| `TypeAlias` | 695 | absent from `ast/`, `internal/compile/` |
+| `Match*` (nine nodes) | 634 | absent from `ast/`, `internal/compile/` |
 | Coroutines (`Await`, `AsyncFunctionDef`) | 492 | absent from `py/`, `ast/` |
 | Module `__getattr__` | 562 | absent from `py/module.go` |
-| `annotationlib` | 749 | absent from `stdlib/` |
-| Lazy imports (`is_lazy`, `LazyImport`) | 810 | absent from `py/`, `compile/`, `ast/` |
+| `annotationlib` | 749 | absent from `internal/stdlib/` |
+| Lazy imports (`is_lazy`, `LazyImport`) | 810 | absent from `py/`, `internal/compile/`, `ast/` |
 | t-strings (`Template`, `Interpolation`) | 750 | absent from `ast/`, `py/` |
-| `__static_attributes__`, `__firstlineno__` | 699 | absent from `py/`, `compile/` |
+| `__static_attributes__`, `__firstlineno__` | 699 | absent from `py/`, `internal/compile/` |
 
 **Two apparent positives are false positives**, and they are worth calling
 out because a grep would mislead:
@@ -312,7 +312,7 @@ out because a grep would mislead:
 - **`sentinel`** matches `py/call_iterator.go`, but that is an unrelated
   internal field named `sentinel Object`. PEP 661's `sentinel` builtin type
   does not exist.
-- **`exceptiontable`** appears in `compile/compile.go`, but only in the
+- **`exceptiontable`** appears in `internal/compile/compile.go`, but only in the
   generated golden-data file. `py/code.go` has **`Lnotab` only**, with no
   `co_exceptiontable`, so the 3.11 exception machinery is absent.
 
@@ -330,7 +330,7 @@ the measured detail:
 |---|---|---|
 | Opcodes | 102 | 248 |
 | Opcode names in common | 53 | 53 |
-| `vm/opcodes.go` uses 3.4's exact numbering | Yes (`IMPORT_STAR` = 84, `PRINT_EXPR` = 70) | n/a |
+| `internal/vm/opcodes.go` uses 3.4's exact numbering | Yes (`IMPORT_STAR` = 84, `PRINT_EXPR` = 70) | n/a |
 | `py/code.go` has `co_exceptiontable` | **No**, `Lnotab` only | Yes |
 | `py/code.go` has `co_posonlyargcount` | No | Yes |
 | `py/code.go` has `co_qualname` | No | Yes |
@@ -340,7 +340,7 @@ the measured detail:
 `MAKE_CELL`/`COPY_FREE_VARS` opcode and no cell-variable handling in the
 compiler. Cells exist as a type but not as a scoping mechanism.
 
-`vm/` has **25% statement coverage** (3,221 of 12,692).
+`internal/vm/` has **25% statement coverage** (3,221 of 12,692).
 
 ### Gap 8 - Test coverage is 22%, and concentrated on the wrong code
 
@@ -361,8 +361,8 @@ compiler. Cells exist as a type but not as a scoping mechanism.
 
 | File | Statements | Covered | % |
 |---|---|---|---|
-| `stdlib/marshal/marshal.go` | 3,040 | 48 | **1%** |
-| `stdlib/builtin/builtin.go` | 6,992 | 640 | **9%** |
+| `internal/stdlib/marshal/marshal.go` | 3,040 | 48 | **1%** |
+| `internal/stdlib/builtin/builtin.go` | 6,992 | 640 | **9%** |
 | `py/util.go` | 1,596 | 34 | **2%** |
 | `py/complex.go` | 1,919 | 83 | **4%** |
 | `py/math.go` | 6,194 | 304 | **4%** |
@@ -376,7 +376,7 @@ compiler. Cells exist as a type but not as a scoping mechanism.
 
 **The problem is structural, not incidental.** The test suite exercises the
 *language* well (the parser, symtable and compile golden files are 40-49%
-covered) and the *runtime* badly (17% for `py/`, 8% for `stdlib/`).
+covered) and the *runtime* badly (17% for `py/`, 8% for `internal/stdlib/`).
 
 **This is exactly backwards for the 3.15 work**, which is mostly runtime and
 stdlib work: the new AST nodes and opcodes will be covered by the golden
@@ -524,7 +524,7 @@ Expect `FileNotFoundError: 'Failed to resolve "importlib"'`.
 **2. Confirm the package is never imported.**
 
 ```bash
-grep -rn 'gpython/importlib' --include=*.go .
+grep -rn 'gpython/internal/importlib' --include=*.go .
 ```
 
 Expect **no output**. This is the root cause.
@@ -532,8 +532,8 @@ Expect **no output**. This is the root cause.
 **3. Confirm the blob is CPython 3.4's.**
 
 ```bash
-head -8 importlib/importlib.go
-grep -c '' importlib/importlib.go
+head -8 internal/importlib/importlib.go
+grep -c '' internal/importlib/importlib.go
 ```
 
 Expect the "Frozen version of importlib/_bootstrap.py" comment and a
@@ -599,7 +599,7 @@ Expect all 22 reported.
 
 ```bash
 go test -tags=ci \
-  -coverpkg=./py/...,./stdlib/...,./vm/...,./compile/...,./parser/...,./symtable/...,./ast/... \
+  -coverpkg=./py/...,./internal/stdlib/...,./internal/vm/...,./internal/compile/...,./internal/parser/...,./internal/symtable/...,./ast/... \
   -coverprofile=/tmp/cov.out ./...
 go tool cover -func=/tmp/cov.out | tail -1
 ```

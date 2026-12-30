@@ -127,7 +127,7 @@ turns a leaked environment variable into a failure.
 | docs build and doctest | documentation for the port is in the spec tree | later, with a doc build |
 | buildbots | local `make check`, CI on push | adopted as `make check` + CI |
 | Windows/macOS matrix | the repo's CI matrix (Linux, macOS, Windows) | adopted |
-| wasm targets (Emscripten, WASI, Android, iOS) | the `repl/web` wasm target (phase 79) | narrower: browser wasm only |
+| wasm targets (Emscripten, WASI, Android, iOS) | the `cmd/web` wasm target (phase 79) | narrower: browser wasm only |
 | JIT, tail-call interpreter, free-threaded build | out of scope by `IMPLEMENTATION_PLAN.md` | not adopted |
 
 ## Verification

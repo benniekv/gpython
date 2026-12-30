@@ -11,11 +11,15 @@ three areas:
    string rule, which found **twelve real bugs** in the production code.
 2. **The build system.** There was no Makefile. There is now one, and every
    binary it produces lands in `bin/`, which is never committed.
-3. **The web target.** `repl/web` depends on `gopherjs/gopherwasm`, which is
+3. **The web target.** `cmd/web` depends on `gopherjs/gopherwasm`, which is
    **archived and deprecated**. The wasm build still works, but on a
    dependency that upstream has abandoned.
 
 **Item 3 is the open porting work.** Items 1 and 2 are done.
+
+Paths below use the current `cmd/` and `internal/` layout described in
+`07-repository-guide.md`; the commit references and the failed `repl/web2`
+attempt are historical records.
 
 ## Sources
 
@@ -24,13 +28,13 @@ three areas:
 | Path | Used for |
 |---|---|
 | `go.mod` | The `go` directive, the dependency set |
-| `py/file.go`, `stdlib/os/os.go` | The 12 non-constant format string sites |
-| `stdlib/array/array.go` | The unreachable `panic("impossible")` and the two missing `default` branches |
-| `parser/lexer_test.go` | 180 unkeyed `ast.Pos` struct literals |
-| `vm/eval.go` | The dead `i++` that staticcheck found |
-| `repl/web/main.go` | The gopherwasm dependency |
+| `py/file.go`, `internal/stdlib/os/os.go` | The 12 non-constant format string sites |
+| `internal/stdlib/array/array.go` | The unreachable `panic("impossible")` and the two missing `default` branches |
+| `internal/parser/lexer_test.go` | 180 unkeyed `ast.Pos` struct literals |
+| `internal/vm/eval.go` | The dead `i++` that staticcheck found |
+| `cmd/web/main.go` | The gopherwasm dependency |
 | `.github/workflows/ci.yml` | The Go version matrix |
-| `py/gen.go`, `parser/grammar.y`, `symtable/`, `vm/` | The four code generators |
+| `py/gen.go`, `internal/parser/grammar.y`, `internal/symtable/`, `internal/vm/` | The four code generators |
 
 ### Web, fetched 2026-11-19
 
@@ -102,15 +106,15 @@ return nil, py.ExceptionNewf(py.TypeError, "str expected, not %s", args[0].Type(
 | `py/file.go` | 241 | `ExceptionNewf(FileExistsError, err.Error())` |
 | `py/file.go` | 244 | `ExceptionNewf(FileNotFoundError, err.Error())` |
 | `py/file.go` | 247 | `ExceptionNewf(OSError, err.Error())` |
-| `stdlib/os/os.go` | 204 | `"str expected, not " + ...` |
-| `stdlib/os/os.go` | 208 | `"Couldn't change cwd; " + err.Error()` |
-| `stdlib/os/os.go` | 221 | `"str expected (pos 1), not " + ...` |
-| `stdlib/os/os.go` | 400 | `"str expected (pos 1), not " + ...` |
-| `stdlib/os/os.go` | 404 | `"str expected (pos 2), not " + ...` |
-| `stdlib/os/os.go` | 420 | `"str expected (pos 1), not " + ...` |
-| `stdlib/os/os.go` | 436 | `"expected int (pos 1), not " + ...` |
-| `stdlib/os/os.go` | 557 | `"str expected (pos 1), not " + ...` |
-| `stdlib/os/os.go` | 568 | `py.ExceptionNewf(py.OSError, err.Error())` |
+| `internal/stdlib/os/os.go` | 204 | `"str expected, not " + ...` |
+| `internal/stdlib/os/os.go` | 208 | `"Couldn't change cwd; " + err.Error()` |
+| `internal/stdlib/os/os.go` | 221 | `"str expected (pos 1), not " + ...` |
+| `internal/stdlib/os/os.go` | 400 | `"str expected (pos 1), not " + ...` |
+| `internal/stdlib/os/os.go` | 404 | `"str expected (pos 2), not " + ...` |
+| `internal/stdlib/os/os.go` | 420 | `"str expected (pos 1), not " + ...` |
+| `internal/stdlib/os/os.go` | 436 | `"expected int (pos 1), not " + ...` |
+| `internal/stdlib/os/os.go` | 557 | `"str expected (pos 1), not " + ...` |
+| `internal/stdlib/os/os.go` | 568 | `py.ExceptionNewf(py.OSError, err.Error())` |
 
 **This is a real class of bug, not a lint nit.** A Python program that
 triggers an OS error whose message contains a percent sign would get a
@@ -121,9 +125,9 @@ CPython, and every one of them must use the argument form.
 
 | Finding | Sites | Fix |
 |---|---|---|
-| `unkeyed fields` in `py.File` | `stdlib/os/os.go:176` | `&py.File{File: f, FileMode: perm}` |
-| `unreachable code` | `stdlib/array/array.go:422` | See below |
-| `unkeyed fields` in `ast.Pos` | `parser/lexer_test.go`, 180 sites | `ast.Pos{Lineno: 1, ColOffset: 0}` |
+| `unkeyed fields` in `py.File` | `internal/stdlib/os/os.go:176` | `&py.File{File: f, FileMode: perm}` |
+| `unreachable code` | `internal/stdlib/array/array.go:422` | See below |
+| `unkeyed fields` in `ast.Pos` | `internal/parser/lexer_test.go`, 180 sites | `ast.Pos{Lineno: 1, ColOffset: 0}` |
 
 **The `array.go` case was a genuine latent bug.** The `panic("impossible")`
 was the outer switch's fallthrough guard, but the outer switch has a
@@ -148,7 +152,7 @@ unrecognised typecode would panic or return garbage. Now it raises a
 staticcheck found one issue:
 
 ```
-vm/eval.go:526:2: this value of i is never used (SA4006)
+internal/vm/eval.go:526:2: this value of i is never used (SA4006)
 ```
 
 In `unpack_iterable`, `i` was declared outside the loop and incremented
@@ -220,8 +224,8 @@ There was no Makefile. There is now one, with these properties:
 | `tools-list` | Shows which tools are installed |
 | `generate` | All four generators |
 | `generate-arithmetic` | `py/arithmetic.go` |
-| `generate-grammar` | `parser/y.go` |
-| `generate-stringer` | `symtable/stringer.go` and `vm/stringer.go` |
+| `generate-grammar` | `internal/parser/y.go` |
+| `generate-stringer` | `internal/symtable/stringer.go` and `internal/vm/stringer.go` |
 | `generate-asdl` | `ast/Python-ast.go` from `ast/Python.asdl` |
 | `generate-testdata` | The golden test data, **from CPython** |
 | `generate-check` | Regenerates and shows the diff |
@@ -233,9 +237,9 @@ There was no Makefile. There is now one, with these properties:
 | Generator | Directive | Input | Output | Tool |
 |---|---|---|---|---|
 | Arithmetic | `py/py.go:9` `go run gen.go` | a table in `py/gen.go` | `py/arithmetic.go` | none, just `go run` |
-| Grammar | `parser/parser.go:10` | `parser/grammar.y` | `parser/y.go`, `parser/y.output` | `goyacc` |
-| Stringer | `symtable/symtable.go:27` | `symtable/symtable.go` | `symtable/stringer.go` | `stringer` |
-| Stringer | `vm/vm.go:12` | `vm/vm.go`, `vm/opcodes.go` | `vm/stringer.go` | `stringer` |
+| Grammar | `internal/parser/parser.go:15` | `internal/parser/grammar.y` | `internal/parser/y.go`, `internal/parser/y.output` | `goyacc` |
+| Stringer | `internal/symtable/symtable.go:27` | `internal/symtable/symtable.go` | `internal/symtable/stringer.go` | `stringer` |
+| Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
 | ASDL | none | `ast/Python.asdl` | `ast/Python-ast.go` | `ast/asdl_go.py` |
 
 **The licence header problem.** The generators do not emit the licence
@@ -256,7 +260,7 @@ name.
 **`py/arithmetic.go` is byte-identical.** The only difference is the
 licence header, which the Makefile restores. That generator is stable.
 
-**`parser/y.go` changes substantially.** The tracked file was generated by a
+**`internal/parser/y.go` changes substantially.** The tracked file was generated by a
 2018-era goyacc:
 
 | | Tracked | Modern goyacc |
@@ -293,9 +297,9 @@ require the right CPython version:
 
 | Script | Requires |
 |---|---|
-| `compile/make_compile_test.py` | CPython 3.4 to reproduce the tracked data; CPython 3.15 to produce the target data |
-| `symtable/make_symtable_test.py` | CPython 3.4, plus a rebuilt `readsymtab` C extension for 3.15 |
-| `parser/make_grammar_test.py` | CPython 3.4, or CPython 3.15 for the target |
+| `internal/compile/make_compile_test.py` | CPython 3.4 to reproduce the tracked data; CPython 3.15 to produce the target data |
+| `internal/symtable/make_symtable_test.py` | CPython 3.4, plus a rebuilt `readsymtab` C extension for 3.15 |
+| `internal/parser/make_grammar_test.py` | CPython 3.4, or CPython 3.15 for the target |
 
 The `symtable` generator has a `ctypes` fallback that reads CPython's
 `PySTEntryObject` **by offset**. That layout changed between 3.4 and 3.15,
@@ -304,7 +308,7 @@ on 3.15.
 
 ### Part 3 - The web target (OPEN, this is the porting work)
 
-`repl/web/main.go` is the online REPL. It builds for `GOOS=js GOARCH=wasm`
+`cmd/web/main.go` is the online REPL. It builds for `GOOS=js GOARCH=wasm`
 and it imports:
 
 ```go
@@ -321,12 +325,12 @@ that will not track the Go standard library.
 **The wasm build still works today:**
 
 ```
-$ GOOS=js GOARCH=wasm go build -o /tmp/gpython.wasm .
+$ GOOS=js GOARCH=wasm go build -o /tmp/gpython.wasm ./cmd/web
 exit 0
 ```
 
 **But the shim is not a drop-in replacement for `syscall/js`.** Porting
-`repl/web/main.go` to `syscall/js` was attempted and failed with two
+`cmd/web/main.go` to `syscall/js` was attempted and failed with two
 errors:
 
 ```
@@ -344,7 +348,7 @@ The two API differences:
 `js.FuncOf` has a **lifecycle contract** that `js.NewCallback` does not:
 the returned `js.Func` holds a Go function alive, and it must be released
 with `Release()` or the JavaScript side leaks a reference. The callbacks in
-`repl/web/main.go` are long-lived (the REPL input handler), so they should
+`cmd/web/main.go` are long-lived (the REPL input handler), so they should
 be created once and released on shutdown.
 
 **The API surface used is small.** Eleven uses:
@@ -374,11 +378,11 @@ guidance is now:
 
 | Option | Work | Result |
 |---|---|---|
-| **A. Port `repl/web` to `syscall/js`** | Small: two API changes plus the `js.Func` lifecycle | The wasm build uses only the standard library. The GopherJS path is dropped. **Recommended.** |
+| **A. Port `cmd/web` to `syscall/js`** | Small: two API changes plus the `js.Func` lifecycle | The wasm build uses only the standard library. The GopherJS path is dropped. **Recommended.** |
 | **B. Keep the shim** | None | The build keeps working on an archived dependency that no longer tracks Go. |
 | **C. Port to `syscall/js` and keep a GopherJS build** | Large: a second toolchain, a second CI job, and the `syscall/js` differences between the two runtimes | Two web targets, twice the maintenance. |
 
-**Option A is recommended.** The `repl/web` binary is the only consumer of
+**Option A is recommended.** The `cmd/web` binary is the only consumer of
 the dependency, the API surface is eleven uses, and dropping GopherJS costs
 one rarely used build target.
 
@@ -422,7 +426,7 @@ non-constant format string errors, one unkeyed literal, one unreachable
 **4. Confirm the format-string fix took.**
 
 ```bash
-grep -n 'ExceptionNewf' py/file.go stdlib/os/os.go | grep -v '"%s"' | grep -v '"%'
+grep -n 'ExceptionNewf' py/file.go internal/stdlib/os/os.go | grep -v '"%s"' | grep -v '"%'
 ```
 
 Expect no output.
@@ -430,7 +434,7 @@ Expect no output.
 **5. Confirm the array typecode bug is fixed.**
 
 ```bash
-grep -n 'bad array typecode' stdlib/array/array.go
+grep -n 'bad array typecode' internal/stdlib/array/array.go
 ```
 
 Expect two occurrences, one in `M__getitem__` and one in `M__setitem__`.
@@ -485,7 +489,7 @@ Expect the first to report the ignore rule, and the second to list only
 **11. Confirm the wasm build still works.**
 
 ```bash
-GOOS=js GOARCH=wasm go build -o /tmp/gpython.wasm .
+GOOS=js GOARCH=wasm go build -o /tmp/gpython.wasm ./cmd/web
 ```
 
 Expect exit 0. **This documents the current state, not the target.** The
@@ -494,7 +498,7 @@ target is a wasm build with no gopherwasm dependency.
 **12. Confirm the gopherwasm port failure is real.**
 
 ```bash
-grep -n 'gopherwasm\|syscall/js' repl/web/main.go
+grep -n 'gopherwasm\|syscall/js' cmd/web/main.go
 ```
 
 Expect `gopherwasm`, and the two `syscall/js` incompatibilities are

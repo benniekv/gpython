@@ -37,7 +37,7 @@ this tree was produced from that source with that interpreter.
 
 ## What the suite is
 
-Measured by `gpytest/gen/extract.py` on the v3.15.2 tree, the full census is
+Measured by `internal/gpytest/gen/extract.py` on the v3.15.2 tree, the full census is
 in `05-test-suite-inventory.md`:
 
 | Measure | Value |
@@ -82,11 +82,11 @@ checked against them.
    (`gpytest.Case`): the assertion's operands are Python expressions taken
    from the CPython case, the expected value or the exception is the one the
    CPython case asserts, and `gpytest.RunCase` evaluates them in a fresh
-   gpython context. `gpytest/gen/make_go_cases.py` generates the Go table
-   `gpytest/cases_<module>_test.go` per module from the manifest.
+   gpython context. `internal/gpytest/gen/make_go_cases.py` generates the Go table
+   `internal/gpytest/cases_<module>_test.go` per module from the manifest.
 3. A case whose route is `unmodified` is run as CPython runs it, once the
    `unittest` and `test.support` shims exist: the vendored reference source
-   under `gpytest/testdata/cpython/v3.15.2` is compiled and executed under
+   under `internal/gpytest/testdata/cpython/v3.15.2` is compiled and executed under
    gpython with those shims registered by the harness.
 4. The case outcome is compared with the oracle outcome. A mismatch is a
    failure of the port, reported with the module, class, method and CPython
@@ -96,12 +96,12 @@ The recreated assertions in this pass: 1,298 assertions across 287 of the
 3,832 cases of the 23 selected modules. A recreated case has `State: Done`
 in its module's spec table; the rest stay `Not started`.
 
-Measured on 2026-12-29: `go test ./gpytest/ -run TestRecreated -count=1`
+Measured on 2026-12-29: `go test ./internal/gpytest/ -run TestRecreated -count=1`
 completes in 10.6 seconds with 547 passing subtests and 751 failing. Two of
 the failures are timeouts of `list(zip())` style expressions, which loop
 forever in the VM.
 
-The vendored Python files under `gpytest/testdata/cpython/v3.15.2` are the
+The vendored Python files under `internal/gpytest/testdata/cpython/v3.15.2` are the
 CPython v3.15.2 test sources kept as the reference originals, with the
 CPython licence file as it ships. The Go code never copies CPython code and
 carries only the repository's BSD licence header.
@@ -116,7 +116,7 @@ case. A blocked outcome never matches a CPython pass.
 The generator runs under the oracle interpreter, from the repo root:
 
 ```
-python3.15 gpytest/gen/extract.py \
+python3.15 internal/gpytest/gen/extract.py \
     --cpython-root /path/to/cpython-v3.15.2 \
     --python /path/to/python3.15 \
     --out specs/04-cpython-testing

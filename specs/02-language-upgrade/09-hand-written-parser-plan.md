@@ -50,11 +50,11 @@ This file is the plan. The research that led to it is in
 
 | Path | Measured |
 |---|---|
-| `parser/lexer.go` | 993 lines, hand-written already |
-| `parser/grammar.y` | 1,987 lines, 129 rules |
-| `parser/y.go` | 3,155 lines, generated |
-| `parser/lexer_test.go` | 708 lines |
-| `parser/grammar_data_test.go` | 334 lines, the CPython oracle |
+| `internal/parser/lexer.go` | 993 lines, hand-written already |
+| `internal/parser/grammar.y` | 1,987 lines, 129 rules |
+| `internal/parser/y.go` | 3,155 lines, generated |
+| `internal/parser/lexer_test.go` | 708 lines |
+| `internal/parser/grammar_data_test.go` | 334 lines, the CPython oracle |
 
 ## Spec
 
@@ -64,7 +64,7 @@ This file is the plan. The research that led to it is in
 distinct names.**
 
 ```
-parser/
+internal/parser/
   lexer.go        the current hand-written lexer, used by goyacc
   grammar.y       the current grammar
   y.go            the current generated parser
@@ -225,8 +225,8 @@ existing lexer has the `illegalDecimalInteger` regexp for exactly this.
 
 #### The string scanner
 
-The existing `parser/stringescape.go` (147 lines) handles the escape
-sequences, and `parser/lexer.go` has `readString`. The new scanner
+The existing `internal/parser/stringescape.go` (147 lines) handles the escape
+sequences, and `internal/parser/lexer.go` has `readString`. The new scanner
 reuses `stringescape.go` unchanged.
 
 **The 3.15 additions:** f-strings (PEP 701, already in 3.12 but
@@ -345,10 +345,10 @@ Python source files to parse:
 
 | Source | Count | Use |
 |---|---|---|
-| `parser/tests/*.py` | - | The parser's own test files |
-| `stdlib/*/tests/*.py` | - | The stdlib module tests |
+| `internal/parser/tests/*.py` | - | The parser's own test files |
+| `internal/stdlib/*/tests/*.py` | - | The stdlib module tests |
 | `py/tests/*.py` | - | The runtime tests |
-| `vm/tests/*.py` | - | The VM tests |
+| `internal/vm/tests/*.py` | - | The VM tests |
 | `testdata/` | - | The golden data |
 | `Grammar/python.gram` | - | **Not Python source**, but a stress case |
 
@@ -385,7 +385,7 @@ equivalence test passes on the whole corpus.
 ```make
 .PHONY: test-parser-equivalence
 test-parser-equivalence: ## Compare the two parsers on the whole corpus
-	$(GO) test $(TAGS) -run TestParserEquivalence ./parser/...
+	$(GO) test $(TAGS) -run TestParserEquivalence ./internal/parser/...
 ```
 
 ### Part 8 - The order of work
@@ -532,7 +532,7 @@ CPU governor.
 profiler answers where the time goes:
 
 ```bash
-go test -tags=ci -run XXX -bench BenchmarkParseBoth -cpuprofile /tmp/parse.prof ./parser/...
+go test -tags=ci -run XXX -bench BenchmarkParseBoth -cpuprofile /tmp/parse.prof ./internal/parser/...
 go tool pprof -top /tmp/parse.prof
 ```
 
@@ -604,14 +604,14 @@ abstract, but never measured, has not shown that it is faster.
 **1. Confirm the old parser still works.**
 
 ```bash
-go test -tags=ci ./parser/...
+go test -tags=ci ./internal/parser/...
 make test
 ```
 
 **2. Confirm the two parsers are both reachable.**
 
 ```bash
-grep -n 'func Parse' parser/lexer.go parser/parser_new.go
+grep -n 'func Parse' internal/parser/lexer.go internal/parser/parser_new.go
 ```
 
 **3. Confirm the equivalence test exists and passes.**
@@ -623,19 +623,19 @@ make test-parser-equivalence
 **4. Confirm the scanner handles the number forms.**
 
 ```bash
-go test -tags=ci -run TestScannerNumber ./parser/...
+go test -tags=ci -run TestScannerNumber ./internal/parser/...
 ```
 
 **5. Confirm the equivalence test covers the corpus.**
 
 ```bash
-go test -tags=ci -run TestParserEquivalence -v ./parser/... | grep -c PASS
+go test -tags=ci -run TestParserEquivalence -v ./internal/parser/... | grep -c PASS
 ```
 
 **6. Confirm the hand-written parser handles the grammar file.**
 
 ```bash
-go test -tags=ci -run TestParserEquivalence ./parser/...
+go test -tags=ci -run TestParserEquivalence ./internal/parser/...
 ```
 
 The grammar file must be in the corpus.
@@ -643,7 +643,7 @@ The grammar file must be in the corpus.
 **7. Confirm the old parser is untouched.**
 
 ```bash
-git diff --stat parser/lexer.go parser/grammar.y parser/y.go
+git diff --stat internal/parser/lexer.go internal/parser/grammar.y internal/parser/y.go
 ```
 
 Expect no output.
@@ -651,7 +651,7 @@ Expect no output.
 **8. Confirm the parser benchmarks exist and both parsers are measured.**
 
 ```bash
-go test -tags=ci -run XXX -bench 'BenchmarkParse' ./parser/...
+go test -tags=ci -run XXX -bench 'BenchmarkParse' ./internal/parser/...
 ```
 
 Expect three benchmark families: `BenchmarkParseGoyacc`,
@@ -660,7 +660,7 @@ Expect three benchmark families: `BenchmarkParseGoyacc`,
 **9. Confirm the benchmark reports per file, not only a total.**
 
 ```bash
-go test -tags=ci -run XXX -bench 'BenchmarkParseBoth' -v ./parser/... | grep -c 'ns/op'
+go test -tags=ci -run XXX -bench 'BenchmarkParseBoth' -v ./internal/parser/... | grep -c 'ns/op'
 ```
 
 The count must be at least twice the number of corpus files, because
@@ -669,7 +669,7 @@ each file is measured once per parser.
 **10. Confirm the profiler runs on the benchmark.**
 
 ```bash
-go test -tags=ci -run XXX -bench BenchmarkParseBoth -cpuprofile /tmp/parse.prof ./parser/...
+go test -tags=ci -run XXX -bench BenchmarkParseBoth -cpuprofile /tmp/parse.prof ./internal/parser/...
 go tool pprof -top /tmp/parse.prof | head -20
 ```
 
@@ -684,7 +684,7 @@ cannot fail is not a gate.
 **12. Confirm the golden data was not regenerated after the switch.**
 
 ```bash
-git diff --stat testdata/ parser/testdata/ symtable/testdata/ compile/testdata/
+git diff --stat testdata/ internal/parser/testdata/ internal/symtable/testdata/ internal/compile/testdata/
 ```
 
 Expect no output. The golden data comes from CPython, never from

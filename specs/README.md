@@ -61,11 +61,11 @@ Two defects in gpython's code that the CPython-side research could not find,
 because they only show up when you run the interpreter. Both are in
 `02-language-upgrade/05-code-gap-analysis.md`.
 
-1. **`import importlib` fails.** The `gpython/importlib` package exists and
+1. **`import importlib` fails.** The `gpython/internal/importlib` package exists and
    holds a frozen blob of CPython 3.4's `_bootstrap.py`, but **nothing
    imports the package**, so its `init()` never runs and the module is never
    registered. Every import falls through to the filesystem. The fix is one
-   blank import in `stdlib/stdlib.go`, plus replacing the 3.4 blob.
+   blank import in `internal/stdlib/stdlib.go`, plus replacing the 3.4 blob.
 
 2. **`dict` iteration order is random.** `py/dict.go` declares
    `type StringDict map[string]Object`, and Go maps randomise iteration
@@ -78,7 +78,7 @@ because they only show up when you run the interpreter. Both are in
 One decision is waiting on the person. It is recorded in full in the
 spec files.
 
-1. **The web target.** `repl/web` imports `github.com/gopherjs/gopherwasm`,
+1. **The web target.** `cmd/web` imports `github.com/gopherjs/gopherwasm`,
    which upstream has **archived**. The wasm build still works, but on a
    dependency nobody maintains. Porting it to `syscall/js` is a contained
    job: two API changes and the `js.Func` lifecycle. The GopherJS path
@@ -107,18 +107,18 @@ All measured, not estimated.
 | `Lib/` top-level `.py` modules | 150 | GitHub trees API |
 | `Lib/` packages (excluding `Lib/test/`, `Lib/lib2to3/`) | 56 | GitHub trees API |
 | CPython top-level importable names | 206 | 150 `.py` + 56 packages |
-| gpython stdlib modules | 11 | `ls stdlib/` in the gpython checkout |
+| gpython stdlib modules | 11 | `ls internal/stdlib/` in the gpython checkout |
 | stdlib modules missing from gpython | 202 | 206 minus the 4 matched by name |
 | gpython internal packages | 13 | Source tree |
 | Language versions spanned | 11 (3.4 → 3.15) | - |
 | PEPs in the feature list | ~55 | Per-file tables |
 | CPython 3.15.2 opcodes | 248 | `Include/opcode_ids.h` |
-| gpython opcodes | 102 | `vm/opcodes.go` |
+| gpython opcodes | 102 | `internal/vm/opcodes.go` |
 | Opcode names common to both | 53 | Set intersection |
 | Modules removed between 3.4 and 3.15 | 30 | Verified absent from the 3.15.2 `Lib/` tree |
 | gpython statement coverage | 22% | `go test -coverpkg` over 154,049 statements |
 | Missing public methods on core types | 127 | `str` 35, `bytes` 41, `set` 16, `int` 11, `list` 8, `dict` 7, `float` 7, `tuple` 2 |
-| Missing builtins | 17 | `stdlib/builtin/builtin.go` vs `dir(__builtins__)` |
+| Missing builtins | 17 | `internal/stdlib/builtin/builtin.go` vs `dir(__builtins__)` |
 | Missing AST node types | 22 | `ast/ast.go` vs the 3.5-3.15 node set |
 
 ## Source pin

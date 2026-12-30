@@ -30,9 +30,9 @@ opcode changes), `02-language-upgrade/03-web-research-language-semantics.md`
 | PEP | Requirement for gpython | Detailed spec | Phase | Test |
 |---:|---|---|---|---|
 | 263 | Honour a source encoding cookie on line 1 or 2 (`# coding: ...`); the default stays UTF-8 (3120). | `01-language-gap.md` (lexer) | not named | parser token test with a latin-1 cookie |
-| 3120 | Source with no cookie is UTF-8. | `01-language-gap.md` | 33 for the 3.15 default | parser/difftest case |
+| 3120 | Source with no cookie is UTF-8. | `01-language-gap.md` | 33 for the 3.15 default | parser difftest case |
 | 3131 | Identifiers accept Unicode XID_Start/XID_Continue, NFKC-normalised. | `01-language-gap.md` | not named | parser and symtable case |
-| 448 | `*` and `**` in calls, assignments, displays and subscripts, with the invalid orders rejected. | `01-language-gap.md` G2 | 18 (done) | compile golden + `vm/tests/` |
+| 448 | `*` and `**` in calls, assignments, displays and subscripts, with the invalid orders rejected. | `01-language-gap.md` G2 | 18 (done) | compile golden + `internal/vm/tests/` |
 | 465 | `@` operator: `BINARY_MATRIX_MULTIPLY` and `__matmul__`/`__rmatmul__`/`__imatmul__`. | `01-language-gap.md` | not named | difftest case |
 | 468 | `**kwargs` preserves insertion order of the call's keywords. | `01-language-gap.md` | 2 (ordered dict) | unit test in `py/` |
 | 479 | A `StopIteration` raised inside a generator becomes `RuntimeError` (3.7 default). | `01-language-gap.md` | not named | difftest case |
@@ -100,9 +100,9 @@ oracle is CPython 3.15.2 (Rule 2).
 
 The group is checked by:
 
-- `make difftest`: every differential file under `vm/tests/` and `py/tests/`
+- `make difftest`: every differential file under `internal/vm/tests/` and `py/tests/`
   gives identical stdout under `python3.15` and `bin/gpython`.
-- `go test -tags=ci ./parser/ ./compile/ ./symtable/ ./vm/`: the golden-data
+- `go test -tags=ci ./internal/parser/ ./internal/compile/ ./internal/symtable/ ./internal/vm/`: the golden-data
   style 4 tests. Known golden drift is recorded in the phase entries (hard rule
   3).
 - A probe script per PEP in the phase that lands it, with its measured output

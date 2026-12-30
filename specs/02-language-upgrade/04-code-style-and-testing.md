@@ -26,20 +26,20 @@ The findings that matter most for a port:
 
 | Path | Used for |
 |---|---|
-| `pytest/pytest.go` | The whole test harness: `RunTests`, `RunScript`, `RunTestTasks`, the golden-file comparison, the `-regen` flag |
-| `pytest/pytest_test.go` | The harness's own test |
-| `compile/make_compile_test.py` | The compile golden-file generator, and its 250-case input list |
-| `compile/compile_data_test.go` | The generated compile golden data |
-| `symtable/make_symtable_test.py` | The symtable golden-file generator, and its 90-case input list |
-| `symtable/symtable_data_test.go` | The generated symtable golden data |
-| `parser/make_grammar_test.py` | The grammar golden-file generator, and its 400-case input list |
-| `parser/grammar_data_test.go` | The generated grammar golden data |
+| `internal/pytest/pytest.go` | The whole test harness: `RunTests`, `RunScript`, `RunTestTasks`, the golden-file comparison, the `-regen` flag |
+| `internal/pytest/pytest_test.go` | The harness's own test |
+| `internal/compile/make_compile_test.py` | The compile golden-file generator, and its 250-case input list |
+| `internal/compile/compile_data_test.go` | The generated compile golden data |
+| `internal/symtable/make_symtable_test.py` | The symtable golden-file generator, and its 90-case input list |
+| `internal/symtable/symtable_data_test.go` | The generated symtable golden data |
+| `internal/parser/make_grammar_test.py` | The grammar golden-file generator, and its 400-case input list |
+| `internal/parser/grammar_data_test.go` | The generated grammar golden data |
 | `py/tests/*.py` | The `py` package's Python-level tests |
 | `py/tests/libtest.py` | The Python-level assertion helpers |
-| `stdlib/*/testdata/test.py` and `test_golden.txt` | The stdlib module test pattern |
-| `stdlib/math/tests/` | The one stdlib module with a multi-file test suite |
+| `internal/stdlib/*/testdata/test.py` and `test_golden.txt` | The stdlib module test pattern |
+| `internal/stdlib/math/tests/` | The one stdlib module with a multi-file test suite |
 | `.github/workflows/ci.yml` | The CI matrix and the commands CI runs |
-| `ci/run-tests.go` | The CI test driver |
+| `cmd/ci/main.go` | The CI test driver |
 | `CONTRIBUTE.md` | The contributor guidance |
 | All 91 non-test `.go` files | The code style measurements |
 
@@ -92,11 +92,11 @@ exceptions, not the rule:
 
 | File | Deviation |
 |---|---|
-| `ci/run-tests.go` | Uses `// Copyright ©2018 The go-python Authors. All rights reserved.` - a copyright symbol and a **single** space. |
-| `repl/web/serve.go` | Has **no** header. It is behind `//go:build none`, so it is disabled dead code. |
+| `cmd/ci/main.go` | Uses `// Copyright ©2018 The go-python Authors. All rights reserved.` - a copyright symbol and a **single** space. |
+| `cmd/web/serve.go` | Has **no** header. It is behind `//go:build none`, so it is disabled dead code. |
 
 Every other non-test file uses the two-space form. Do not follow the
-`ci/run-tests.go` variant.
+`cmd/ci/main.go` variant.
 
 The Python test files carry the same header, but as a `#` comment:
 
@@ -133,7 +133,7 @@ Measured across the 91 non-test `.go` files:
 - **Exported functions are documented.** Of 206 exported `func`s, 189 have a
   preceding comment, which is 92%.
 
-Example of the house style, from `pytest/pytest.go`:
+Example of the house style, from `internal/pytest/pytest.go`:
 
 ```go
 // Compile the program in the file prog to code in the module that is returned
@@ -187,7 +187,7 @@ the interpreter is a closed system where an internal inconsistency is a bug,
 not a runtime condition. Python-level exceptions are raised through the
 `py` package's exception machinery, not through Go error returns.
 
-**The exception to the rule is the test harness.** `pytest/pytest.go` returns
+**The exception to the rule is the test harness.** `internal/pytest/pytest.go` returns
 `error` values rather than panicking, because `testing.T` needs the error
 reported rather than the process killed.
 
@@ -206,7 +206,7 @@ The commands CI runs:
 
 ```bash
 GOARCH=386   go test $TAGS ./...
-GOARCH=amd64 go run ./ci/run-tests.go $TAGS -race $COVERAGE
+GOARCH=amd64 go run ./cmd/ci $TAGS -race $COVERAGE
 GOARCH=amd64 go install -v $TAGS ./...
 ```
 
@@ -298,8 +298,8 @@ def assertRaisesText(expecting, text, fn, *args, **kwargs):
 
 #### Style 2: Go unit tests for the runtime internals
 
-`py/args_test.go`, `py/py_test.go`, `parser/lexer_test.go`,
-`parser/stringescape_test.go`, `compile/instructions_test.go`. These are
+`py/args_test.go`, `py/py_test.go`, `internal/parser/lexer_test.go`,
+`internal/parser/stringescape_test.go`, `internal/compile/instructions_test.go`. These are
 ordinary Go tests with `testing.T`, and they use `github.com/google/go-cmp/cmp`
 for structural comparison.
 
@@ -310,12 +310,12 @@ for structural comparison.
 `time`.
 
 `math` is the exception: it has no `testdata/` directory. Its tests live in
-`stdlib/math/tests/` as a multi-file suite in CPython's own style.
+`internal/stdlib/math/tests/` as a multi-file suite in CPython's own style.
 
 The layout:
 
 ```
-stdlib/<module>/
+internal/stdlib/<module>/
     <module>.go          the implementation
     <module>_test.go     the Go test, usually 13 lines
     testdata/
@@ -335,7 +335,7 @@ package string_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/pytest"
+	"github.com/go-python/gpython/internal/pytest"
 )
 
 func TestString(t *testing.T) {
@@ -403,9 +403,9 @@ Three generators, three data files:
 
 | Generator | Data file | Oracle |
 |---|---|---|
-| `compile/make_compile_test.py` | `compile/compile_data_test.go` | CPython's `compile()` output: the full `py.Code` struct |
-| `symtable/make_symtable_test.py` | `symtable/symtable_data_test.go` | CPython's `symtable.symtable()` output |
-| `parser/make_grammar_test.py` | `parser/grammar_data_test.go` | CPython's `ast.parse()` + `ast.dump()` output |
+| `internal/compile/make_compile_test.py` | `internal/compile/compile_data_test.go` | CPython's `compile()` output: the full `py.Code` struct |
+| `internal/symtable/make_symtable_test.py` | `internal/symtable/symtable_data_test.go` | CPython's `symtable.symtable()` output |
+| `internal/parser/make_grammar_test.py` | `internal/parser/grammar_data_test.go` | CPython's `ast.parse()` + `ast.dump()` output |
 
 **All three generators start with `#!/usr/bin/env python3.4`.** They must be
 run with a CPython **3.4** interpreter to reproduce the existing data, and
@@ -501,7 +501,7 @@ the `type_params` field on `FunctionDef` and `ClassDef`, and nine new
 #### Style 5: The benchmark harness
 
 `pytest.RunBenchmarks` runs a directory of Python files under `testing.B`.
-The `stdlib/math/tests/` directory shows the larger form: a multi-file test
+The `internal/stdlib/math/tests/` directory shows the larger form: a multi-file test
 suite with `libtest.py`, `testcases.py` and `mathtests.py` in the style of
 CPython's own `Lib/test/test_math.py`.
 
@@ -512,11 +512,11 @@ CPython's own `Lib/test/test_math.py`.
 | Location | Files | Source |
 |---|---|---|
 | `py/tests/*.py` | 23 | Hand-written, one per `py` package feature |
-| `stdlib/*/testdata/test.py` | 7 | Hand-written, one per tested stdlib module |
-| `stdlib/math/tests/*.py` | 4 | Ported from CPython's `Lib/test/test_math.py` style |
-| `compile/compile_data_test.go` | ~250 cases | **Generated by CPython 3.4** |
-| `symtable/symtable_data_test.go` | ~90 cases | **Generated by CPython 3.4** |
-| `parser/grammar_data_test.go` | ~400 cases | **Generated by CPython 3.4** |
+| `internal/stdlib/*/testdata/test.py` | 7 | Hand-written, one per tested stdlib module |
+| `internal/stdlib/math/tests/*.py` | 4 | Ported from CPython's `Lib/test/test_math.py` style |
+| `internal/compile/compile_data_test.go` | ~250 cases | **Generated by CPython 3.4** |
+| `internal/symtable/symtable_data_test.go` | ~90 cases | **Generated by CPython 3.4** |
+| `internal/parser/grammar_data_test.go` | ~400 cases | **Generated by CPython 3.4** |
 | `testdata/hello.py` + `hello_golden.txt` | 2 | The smoke test |
 
 **So the data is in two categories: hand-written tests, and CPython-generated
@@ -594,7 +594,7 @@ serialised form.
 
 **The second recommendation is to use CPython's test *modules*, not just its
 data.** `Lib/test/test_<module>.py` is the specification of what the module
-must do, with the expected values inline. gpython's `stdlib/math/tests/`
+must do, with the expected values inline. gpython's `internal/stdlib/math/tests/`
 already follows this pattern.
 
 #### External datasets, when they are the right answer
@@ -622,7 +622,7 @@ multi-megabyte Kaggle download does not belong in the tree. The pattern
 that works:
 
 1. Take a **small, curated slice** of the dataset (a few KB).
-2. Commit it under `stdlib/<module>/testdata/`.
+2. Commit it under `internal/stdlib/<module>/testdata/`.
 3. Generate the golden file from CPython 3.15.
 
 This gives a deterministic, offline, licence-clean test.
@@ -722,11 +722,11 @@ already does, in a simpler form.
 
 ### The checklist for adding a new stdlib module's tests
 
-1. Create `stdlib/<module>/<module>_test.go` with the standard 13-line
+1. Create `internal/stdlib/<module>/<module>_test.go` with the standard 13-line
    body, in `package <module>_test`.
-2. Create `stdlib/<module>/testdata/test.py` with the licence header, then
+2. Create `internal/stdlib/<module>/testdata/test.py` with the licence header, then
    a `doc` marker, then prints and asserts.
-3. Generate `stdlib/<module>/testdata/test_golden.txt` **from CPython
+3. Generate `internal/stdlib/<module>/testdata/test_golden.txt` **from CPython
    3.15**, not from gpython.
 4. If the module needs a data file, put it in `testdata/` and reference it
    with a path relative to the test's working directory.
@@ -744,7 +744,7 @@ for f in $(git ls-files '*.go' | grep -v _test.go); do
 done
 ```
 
-Expect exactly one: `repl/web/serve.go`, which is behind `//go:build none`.
+Expect exactly one: `cmd/web/serve.go`, which is behind `//go:build none`.
 
 **2. Confirm the two-space style in the header.**
 
@@ -753,7 +753,7 @@ git ls-files '*.go' | grep -v _test.go | xargs grep -l "Authors\. All rights"
 git ls-files '*.go' | grep -v _test.go | xargs grep -l "Authors\.  All rights" | wc -l
 ```
 
-Expect the first to list only `ci/run-tests.go`, and the second to report 89
+Expect the first to list only `cmd/ci/main.go`, and the second to report 89
 of the 91 files.
 
 **3. Confirm the exported-function documentation rate.**
@@ -767,7 +767,7 @@ Compare against the 92% figure.
 **4. Confirm the golden-file generators pin Python 3.4.**
 
 ```bash
-head -1 compile/make_compile_test.py symtable/make_symtable_test.py parser/make_grammar_test.py
+head -1 internal/compile/make_compile_test.py internal/symtable/make_symtable_test.py internal/parser/make_grammar_test.py
 ```
 
 Expect `#!/usr/bin/env python3.4` on all three.
@@ -775,7 +775,7 @@ Expect `#!/usr/bin/env python3.4` on all three.
 **5. Confirm the golden files are generated, not hand-written.**
 
 ```bash
-head -3 compile/compile_data_test.go symtable/symtable_data_test.go parser/grammar_data_test.go
+head -3 internal/compile/compile_data_test.go internal/symtable/symtable_data_test.go internal/parser/grammar_data_test.go
 ```
 
 Expect "Test data generated by make_*_test.py - do not edit".
@@ -783,8 +783,8 @@ Expect "Test data generated by make_*_test.py - do not edit".
 **6. Confirm the stdlib module test pattern.**
 
 ```bash
-ls stdlib/*/testdata/test.py | wc -l
-ls stdlib/*/testdata/test_golden.txt | wc -l
+ls internal/stdlib/*/testdata/test.py | wc -l
+ls internal/stdlib/*/testdata/test_golden.txt | wc -l
 ```
 
 Expect `7` for both - one pair per tested module. The modules are `array`,
@@ -793,7 +793,7 @@ Expect `7` for both - one pair per tested module. The modules are `array`,
 **7. Confirm the `-regen` trap is documented and the flag exists.**
 
 ```bash
-grep -n "regen" pytest/pytest.go
+grep -n "regen" internal/pytest/pytest.go
 ```
 
 **8. Confirm the CPython data directories are reachable.**

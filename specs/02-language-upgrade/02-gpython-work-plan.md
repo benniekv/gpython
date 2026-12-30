@@ -11,8 +11,8 @@ gpython's own source at commit `9b1d059`.
 
 The distinction matters. A reader who knows the PEP list still cannot start
 work, because "implement PEP 634 pattern matching" does not say whether to
-touch `ast/ast.go`, `parser/grammar.y`, `compile/compile.go`, `vm/opcodes.go`,
-`symtable/symtable.go`, or all five. For most PEPs it is all five, in a
+touch `ast/ast.go`, `internal/parser/grammar.y`, `internal/compile/compile.go`, `internal/vm/opcodes.go`,
+`internal/symtable/symtable.go`, or all five. For most PEPs it is all five, in a
 specific order, because the layers are strictly stacked.
 
 The one-line summary of where gpython stands:
@@ -20,12 +20,12 @@ The one-line summary of where gpython stands:
 | Layer | gpython's state | Target |
 |---|---|---|
 | `ast/ast.go` | 82 node types, Python 3.4 shape | +25 node types |
-| `parser/lexer.go` | 70 token constants, Python 3.4 shape | +12 token kinds |
-| `parser/grammar.y` | 1,987 lines, goyacc | extend, or replace with PEG |
-| `symtable/symtable.go` | 828 lines, 3.4 scope rules | +PEP 695 type params, +cell-var rework |
-| `compile/compile.go` | 1,933 lines, 3.4 codegen | rewrite for 3.15 semantics |
-| `vm/opcodes.go` | **102 opcodes, Python 3.4 numbering** | ~200 opcodes |
-| `vm/jumptable.go` | hand-written dispatch | +~100 new cases |
+| `internal/parser/lexer.go` | 70 token constants, Python 3.4 shape | +12 token kinds |
+| `internal/parser/grammar.y` | 1,987 lines, goyacc | extend, or replace with PEG |
+| `internal/symtable/symtable.go` | 828 lines, 3.4 scope rules | +PEP 695 type params, +cell-var rework |
+| `internal/compile/compile.go` | 1,933 lines, 3.4 codegen | rewrite for 3.15 semantics |
+| `internal/vm/opcodes.go` | **102 opcodes, Python 3.4 numbering** | ~200 opcodes |
+| `internal/vm/jumptable.go` | hand-written dispatch | +~100 new cases |
 
 The VM is the deepest problem: gpython's opcode set is byte-for-byte CPython
 3.4's, including `IMPORT_STAR = 84` and `PRINT_EXPR`.
@@ -33,8 +33,8 @@ The VM is the deepest problem: gpython's opcode set is byte-for-byte CPython
 ## Sources
 
 - `/home/bennie/Desktop/ansible/gpython` at `9b1d059`, read directly.
-- `ast/ast.go`, `parser/lexer.go`, `parser/grammar.y`, `symtable/symtable.go`,
-  `compile/compile.go`, `vm/opcodes.go`, `vm/jumptable.go`, `vm/vm.go`.
+- `ast/ast.go`, `internal/parser/lexer.go`, `internal/parser/grammar.y`, `internal/symtable/symtable.go`,
+  `internal/compile/compile.go`, `internal/vm/opcodes.go`, `internal/vm/jumptable.go`, `internal/vm/vm.go`.
 - `01-language-gap.md` in this directory, for the PEP list and the CPython
   side of each change.
 - `01-module-system/03-import-bytecodes.md`, for the `IMPORT_NAME` and
@@ -52,27 +52,27 @@ usually has to be made in every layer, in this order:
 ```
   source text
       |
-  parser/lexer.go      tokenise
+  internal/parser/lexer.go      tokenise
       |
-  parser/grammar.y     parse to AST (goyacc)
+  internal/parser/grammar.y     parse to AST (goyacc)
       |
   ast/ast.go           AST node types
       |
-  symtable/symtable.go scope analysis
+  internal/symtable/symtable.go scope analysis
       |
-  compile/compile.go   AST to bytecode
+  internal/compile/compile.go   AST to bytecode
       |
-  vm/opcodes.go        opcode definitions
+  internal/vm/opcodes.go        opcode definitions
       |
-  vm/jumptable.go      opcode dispatch
+  internal/vm/jumptable.go      opcode dispatch
       |
-  vm/vm.go             the evaluator loop
+  internal/vm/vm.go             the evaluator loop
 ```
 
 **The rule that follows:** adding a syntax feature without its AST node, its
 symtable handling, its opcodes and its dispatch cases produces a compiler that
-compiles but crashes at run time. gpython's existing test harness (`pytest/`,
-`compile/compile_test.go`, `parser/grammar_test.go`) catches this, but only
+compiles but crashes at run time. gpython's existing test harness (`internal/pytest/`,
+`internal/compile/compile_test.go`, `internal/parser/grammar_test.go`) catches this, but only
 if the new feature has a test file.
 
 ### Layer 1 - `ast/ast.go`
@@ -131,7 +131,7 @@ plain bool.
 `String()` method, a `NewNode()` constructor, and registration in whatever
 visitor interface `ast/` defines. This is mechanical but large.
 
-### Layer 2 - `parser/lexer.go`
+### Layer 2 - `internal/parser/lexer.go`
 
 **Current state:** 70 token constants. Present: `AND`, `ASSERT`, `BREAK`,
 `CLASS`, `CONTINUE`, `DEF`, `DEL`, `DEDENT`, `ELIF`, `ELSE`, `EXCEPT`,
@@ -187,7 +187,7 @@ precisely so the lexer can do this.
 **Work estimate:** 6 keyword tokens, 6 f/t-string tokens, a soft-keyword
 context tracker, and a brace-nesting f-string scanner.
 
-### Layer 3 - `parser/grammar.y`
+### Layer 3 - `internal/parser/grammar.y`
 
 **Current state:** 1,987 lines of goyacc grammar. Verified absent from it:
 `async`, `await`, `match` (as a keyword), `lazy`, `fstring`, `walrus`.
@@ -212,11 +212,11 @@ in `01-language-gap.md`. The features that need the largest grammar changes:
 two options:
 
 - **Extend the goyacc grammar.** Lower cost, keeps the existing toolchain
-  (`go generate ./parser/`), keeps `parser/grammar_test.go` working. The cost
+  (`go generate ./internal/parser/`), keeps `internal/parser/grammar_test.go` working. The cost
   is that PEP 701's f-string grammar and the soft keywords are harder.
 - **Port CPython's PEG generator.** `Tools/peg_generator/` is a few thousand
   lines of Python. Porting it to Go is a project in itself, and the
-  generator's output would replace `parser/y.go` entirely.
+  generator's output would replace `internal/parser/y.go` entirely.
 
 **Recommendation: extend the goyacc grammar.** The reason is the soft
 keywords. A goyacc grammar has one-token lookahead, so a soft keyword must be
@@ -233,10 +233,10 @@ goyacc, a targeted lexer change (a dedicated f-string scanner that produces
 a token stream of expressions) is the fallback, not a full PEG port.
 
 **Work estimate:** the grammar roughly doubles in size. Every new grammar
-rule needs a matching test in `parser/grammar_test.go`, which uses golden
-files in `parser/testparser/`.
+rule needs a matching test in `internal/parser/grammar_test.go`, which uses golden
+files in `cmd/testparser/`.
 
-### Layer 4 - `symtable/symtable.go`
+### Layer 4 - `internal/symtable/symtable.go`
 
 **Current state:** 828 lines. Has cell and free variable handling
 (`Cell`, `Free`, `ScopeCell`, `ScopeFree`, `ChildFree`, `DefFree`,
@@ -256,14 +256,14 @@ files in `parser/testparser/`.
 **The comprehension-scope change (PEP 709) is the subtle one.** Before 3.12 a
 comprehension compiles to a nested function, so it has its own scope and
 `locals()` inside it returns the comprehension's locals. After 3.12 it
-compiles inline and does not. gpython's `symtable/` currently creates a scope
+compiles inline and does not. gpython's `internal/symtable/` currently creates a scope
 for comprehensions; that code has to go away, and the closure handling that
 depends on it has to be replaced.
 
 **Work estimate:** moderate. The scope machinery is sound; it needs new scope
 kinds and one removal.
 
-### Layer 5 - `compile/compile.go`
+### Layer 5 - `internal/compile/compile.go`
 
 **Current state:** 1,933 lines. Handles annotations (8 mentions of
 `Annotation`) and comprehensions (27 mentions, 12 of them the exact word
@@ -295,13 +295,13 @@ bytecode shape of every comprehension in the language. It also removes the
 tests will notice.
 
 **Work estimate:** this is the largest single-file change in the upgrade.
-Roughly a doubling of `compile/compile.go`.
+Roughly a doubling of `internal/compile/compile.go`.
 
-### Layer 6 - `vm/opcodes.go` and `vm/jumptable.go`
+### Layer 6 - `internal/vm/opcodes.go` and `internal/vm/jumptable.go`
 
 **This is the deepest problem, and it is not optional.**
 
-**Current state:** gpython's `vm/opcodes.go` defines **102 opcodes** with
+**Current state:** gpython's `internal/vm/opcodes.go` defines **102 opcodes** with
 CPython 3.4's exact numeric values. Verified markers: `IMPORT_STAR OpCode = 84`,
 `PRINT_EXPR OpCode = 70`, `HAVE_ARGUMENT OpCode = 90`. The highest opcode
 number is 148.
@@ -379,7 +379,7 @@ similar), which gpython does not need.
 
 **The choice:** keep gpython's expanded opcode set, or collapse it to match
 3.15. Keeping the expanded set is fine for a Go implementation with its own
-bytecode, and it avoids rewriting `vm/jumptable.go` for the collapse. But it
+bytecode, and it avoids rewriting `internal/vm/jumptable.go` for the collapse. But it
 means gpython's opcode set diverges further from CPython's, which matters for
 any `.pyc` compatibility goal.
 
@@ -392,8 +392,8 @@ leave the rest. Document the divergence so nobody assumes gpython bytecode is
 CPython bytecode.
 
 **Work estimate:** 12 new opcodes for the new features, plus 7 for the
-`except*` machinery. `vm/jumptable.go` grows by roughly the same number of
-cases, and `vm/vm.go` (currently 46 lines, dispatching into `jumptable.go`)
+`except*` machinery. `internal/vm/jumptable.go` grows by roughly the same number of
+cases, and `internal/vm/vm.go` (currently 46 lines, dispatching into `jumptable.go`)
 needs the new stack-manipulation ops.
 
 ### Layer 7 - `py/`
@@ -455,10 +455,10 @@ than step 9 does. Async can come last.
 
 gpython has two test styles, and a feature needs both:
 
-1. **Python source files** under `py/tests/` and `stdlib/*/test_*.py`, run
-   through the `pytest/` harness against golden output.
-2. **Go unit tests**, and golden files in `parser/testparser/`,
-   `compile/` and `symtable/`.
+1. **Python source files** under `py/tests/` and `internal/stdlib/*/test_*.py`, run
+   through the `internal/pytest/` harness against golden output.
+2. **Go unit tests**, and golden files in `cmd/testparser/`,
+   `internal/compile/` and `internal/symtable/`.
 
 **Every new feature needs all three:**
 
@@ -470,7 +470,7 @@ gpython has two test styles, and a feature needs both:
 | PEP 695 types | yes | yes | yes | yes | yes |
 
 The golden-file tests are the ones that catch a wrong implementation early.
-`compile/make_compile_test.py` and `symtable/make_symtable_test.py` generate
+`internal/compile/make_compile_test.py` and `internal/symtable/make_symtable_test.py` generate
 the expected output from CPython, so **the reference output must come from
 CPython 3.15**, not from gpython's current output. Regenerating golden files
 from gpython's own output would bake in the 3.4 behaviour.
@@ -507,7 +507,7 @@ Expect `0` for every one of them, at the 3.4 baseline.
 **2. Confirm the lexer gap.**
 
 ```bash
-grep -cE '\b(ASYNC|AWAIT|MATCH|CASE|TYPE|LAZY|FSTRING|TSTRING)\b' parser/lexer.go
+grep -cE '\b(ASYNC|AWAIT|MATCH|CASE|TYPE|LAZY|FSTRING|TSTRING)\b' internal/parser/lexer.go
 ```
 
 Expect `0`.
@@ -515,8 +515,8 @@ Expect `0`.
 **3. Confirm the opcode set is 3.4's.**
 
 ```bash
-grep -cE '^\t[A-Z][A-Z_0-9]*\s+OpCode\s*=\s*[0-9]+' vm/opcodes.go
-grep -E 'IMPORT_STAR|PRINT_EXPR' vm/opcodes.go
+grep -cE '^\t[A-Z][A-Z_0-9]*\s+OpCode\s*=\s*[0-9]+' internal/vm/opcodes.go
+grep -E 'IMPORT_STAR|PRINT_EXPR' internal/vm/opcodes.go
 ```
 
 Expect 102 opcodes, and expect `IMPORT_STAR OpCode = 84` and
@@ -528,7 +528,7 @@ Expect 102 opcodes, and expect `IMPORT_STAR OpCode = 84` and
 for o in FORMAT_VALUE BUILD_STRING CALL_FUNCTION_EX CALL_KW KW_NAMES \
          LIST_EXTEND DICT_MERGE MAKE_CELL COPY_FREE_VARS RESUME \
          CHECK_EXC_MATCH JUMP_IF_NOT_EXC_MATCH SET_FUNCTION_ATTRIBUTE; do
-  grep -q "$o" vm/opcodes.go || echo "absent: $o"
+  grep -q "$o" internal/vm/opcodes.go || echo "absent: $o"
 done
 ```
 
@@ -537,7 +537,7 @@ Expect all twelve reported as absent.
 **5. Confirm the compiler gap.**
 
 ```bash
-grep -cE 'KwOnly|PositionalOnly|Async|Match|NamedExpr|fstring|FString' compile/compile.go
+grep -cE 'KwOnly|PositionalOnly|Async|Match|NamedExpr|fstring|FString' internal/compile/compile.go
 ```
 
 Expect `0`.
@@ -545,8 +545,8 @@ Expect `0`.
 **6. Confirm the symtable gap.**
 
 ```bash
-grep -ci 'annotation' symtable/symtable.go
-grep -cE 'TypeParam|type_param' symtable/symtable.go
+grep -ci 'annotation' internal/symtable/symtable.go
+grep -cE 'TypeParam|type_param' internal/symtable/symtable.go
 ```
 
 Expect `0` for both.
@@ -554,7 +554,7 @@ Expect `0` for both.
 **7. Confirm the grammar gap.**
 
 ```bash
-grep -cE '\basync\b|\bawait\b|\bmatch\b|\blazy\b|fstring' parser/grammar.y
+grep -cE '\basync\b|\bawait\b|\bmatch\b|\blazy\b|fstring' internal/parser/grammar.y
 ```
 
 Expect `0`.
