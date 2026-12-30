@@ -413,13 +413,16 @@ From 3.14 (PEP 649), annotations are evaluated **lazily**:
 - Accessing `__annotations__` triggers the evaluation.
 - `annotationlib.get_annotations(obj, format=...)` is the explicit API.
 
-The three annotation formats:
+The four annotation formats, with the numeric values measured from CPython
+3.15.2 and 3.15.3's `annotationlib.Format` IntEnum (`VALUE=1`,
+`VALUE_WITH_FAKE_GLOBALS=2`, `FORWARDREF=3`, `STRING=4`):
 
 | Format | Meaning |
 |---|---|
-| `annotationlib.Format.VALUE` | The evaluated object (the old behaviour) |
-| `annotationlib.Format.STRING` | The source text as a string |
-| `annotationlib.Format.FORWARDREF` | A `ForwardRef` that resolves on use |
+| `annotationlib.Format.VALUE` (1) | The evaluated object (the old behaviour) |
+| `annotationlib.Format.VALUE_WITH_FAKE_GLOBALS` (2) | The value evaluated in a restricted globals environment (PEP 749; no code flag) |
+| `annotationlib.Format.FORWARDREF` (3) | A `ForwardRef` that resolves on use |
+| `annotationlib.Format.STRING` (4) | The source text as a string |
 
 PEP 563 (`from __future__ import annotations`) is **superseded** by PEP 649.
 The `__future__` import still works but the mechanism is different.

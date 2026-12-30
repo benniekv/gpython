@@ -229,7 +229,7 @@ D must be done, and the language features its modules need must be present.
 | 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Done |
 | 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Done (code 73d97ab, tests 6a4fb68) |
 | 29 | f-string formalisation (PEP 701) | 20 | Done (code 1e82389, tests 71668a3) |
-| 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Not started |
+| 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Done (code f2f71f9, tests 8d99148) |
 | 31 | t-strings (PEP 750) | 20 | Not started |
 | 32 | `lazy import` syntax (PEP 810) | 15, 17 | Not started |
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Not started |
@@ -2683,6 +2683,253 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
   `__annotate__`, match CPython 3.15.2 in the 3.14 semantics.
 - Spec: `02-gpython-work-plan.md` step 12; `01-language-gap.md`, "The
   annotation model change (PEP 649/749)".
+- State: done on 2026-12-30 (code f2f71f9, tests 8d99148; no new opcode,
+  next free 201). Production files: `py/annotations.go`
+  (new), `py/function.go`, `py/type.go`, `py/module.go`,
+  `internal/vm/annotation_ops.go` (new), `internal/vm/jumptable.go`,
+  `internal/vm/opcodes.go`, `internal/compile/compile.go`,
+  `internal/compile/instructions.go`, `internal/symtable/symtable.go`; spec
+  correction in `specs/02-language-upgrade/01-language-gap.md`. No parser,
+  grammar, AST or `parser_gen.go` change (`ast` tests confirm the AST shape is
+  unchanged).
+  - Oracle measurements (2026-12-30; CPython 3.15.2
+    `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15` and 3.15.3
+    `/home/linuxbrew/.linuxbrew/bin/python3.15` agree byte-for-byte on every
+    value/error text and on the differential golden, modulo object addresses):
+    `annotationlib.Format` is `VALUE=1`, `VALUE_WITH_FAKE_GLOBALS=2`,
+    `FORWARDREF=3`, `STRING=4`. A compiler-generated `__annotate__` is an
+    ordinary `function` named `__annotate__` with qualname `f.__annotate__`,
+    `C.__annotate__`, `K.m.__annotate__`, `outer.<locals>.f.__annotate__`,
+    `__annotate__` for a module, and (measured quirk) `__annotate__` for a
+    module-level generic function. It has one positional-only parameter
+    `format` (`co_argcount=1`, `co_posonlyargcount=1`,
+    `co_varnames=('format',)`); formats 1, 2, 0, -1 and `True` return the dict,
+    formats 3, 4 and 5 raise `NotImplementedError` (the compiler implements
+    only `<= 2`), a string/None operand raises a `>` comparison `TypeError`,
+    `__annotate__(format=1)` raises the positional-only `TypeError`, and a
+    non-dict result raises `TypeError: __annotate__() must return a dict, not
+    int`. Modules and classes keep `__annotate_func__` /
+    `__annotations_cache__` in the class dictionary and `__annotate__` /
+    `__conditional_annotations__` in module globals; `__annotations__` is a
+    getset descriptor on function/module/type. Reading
+    `__annotations__` returns the cached value if present, otherwise calls
+    `__annotate__(1)`, validates the dict and caches it; setting
+    `__annotations__` clears `__annotate__`/`__annotate_func__` and stores the
+    value (a class and module accept any value, including 5 and None; a
+    function accepts a dict or None, otherwise `TypeError: __annotations__
+    must be set to a dict object`); setting `__annotate__` to a callable
+    clears the cache while setting None keeps it; deleting `__annotate__`
+    raises `TypeError: __annotate__ cannot be deleted` (function) or
+    `TypeError: cannot delete __annotate__ attribute` (class/module); deleting
+    `__annotations__` clears both keys and otherwise raises
+    `AttributeError: __annotations__` (class/module) or is a no-op yielding
+    `{}` (function); reading `__annotate__` on a class/module inserts
+    `__annotate_func__`/`__annotate__` as None when absent. Functions/lambdas
+    with no annotations and empty classes have `__annotate__`/`__annotate_func__`
+    None; every `def` has an annotation symtable scope even with no
+    annotations, while a lambda has none; class bodies capture `__classdict__`
+    only when an annotation scope needs it, and a class whose annotations can
+    run conditionally (inside if/for/while/try/with/match) gets a hidden
+    `__conditional_annotations__` cell; modules always guard every simple
+    annotation with a module-global `__conditional_annotations__` set so a
+    partially executed module reports only annotations it reached (PEP 749).
+    Annotation functions see module globals at access time, class namespace
+    via classdict (including later class-body assignments), enclosing function
+    cells, PEP 695 type parameters, and `...` annotations evaluate to
+    Ellipsis. `from __future__ import annotations` still returns strings in
+    CPython 3.15; gpython ignores it (recorded deviation). `type(f.__annotate__)`
+    is `function`; note gpython's `type(function).__name__` returns the
+    function `__name__` property object (pre-existing class-dict lookup bug),
+    while `repr(type(...))` agrees.
+  - Symtable design (`internal/symtable/symtable.go`): new exported fields
+    `AnnotateScopes map[ast.Ast]*SymTable` (function def to its
+    `__annotate__` AnnotationBlock), `OwnAnnotate *SymTable` (module/class
+    own annotations), `ConditionalAnnotations bool` (class needing the hidden
+    conditional set). Helpers `newAnnotationScope` creates an AnnotationBlock
+    named `__annotate__` with `.format` = `DefParam|DefUse`; it is a classdict
+    scope only when `argumentAnnotationsPresent(args, returns)` says there is
+    an annotation (or for class own annotations) so unannotated methods do not
+    mark the class `NeedsClassDict`. Every FunctionDef/AsyncFunctionDef gets an
+    annotation child (generic functions' child is under TypeParamsBlock);
+    lambdas do not. Simple module/class AnnAssign targets bind in the
+    declaring block and values walk there; annotation expressions walk only in
+    the block's OwnAnnotate scope; function-local and non-simple annotation
+    expressions are not walked (CPython 3.15 measured). Module blocks add the
+    `__conditional_annotations__` DefUse symbol; a class block with a
+    conditional annotation (detected by `stmtsHaveConditionalAnnotation`,
+    covering if/for/async for/while/with/async with/try/try*/match and
+    stopping at nested defs/classes) sets `ConditionalAnnotations` and adds
+    the same reported symbol while the compiler keeps it in a hidden cell.
+    `newSymTable` now marks children of TypeParamsBlock as nested, matching
+    CPython's generic class/function/annotation scopes. Existing
+    TestTypeParamsClassScope now passes because the unannotated method no
+    longer sets `NeedsClassDict`.
+  - Compile design (`internal/compile/compile.go`, `instructions.go`):
+    `collectStmtAnnotations` collects simple AnnAssign entries in source
+    order with a conditional flag (module forces every entry conditional);
+    `collectFunctionAnnotations` orders parameter/return annotations
+    posonly, args, *args, kwonly, **kwargs, return. `compileAnnotateScope`
+    emits a generated function `__annotate__` with
+    `Argcount=1, Posonlyargcount=1, Varnames=["format"]`: prologue
+    `LOAD_FAST 0; LOAD_CONST 2; COMPARE_OP >; POP_JUMP_IF_FALSE;
+    LOAD_GLOBAL NotImplementedError; RAISE_VARARGS 1`, then `BUILD_MAP 0` and
+    for each entry (conditional entries guarded by
+    `index in __conditional_annotations__` using `COMPARE_OP IN`) a
+    `DUP_TOP; <expr>; ROT_TWO; LOAD_CONST key; STORE_SUBSCR` sequence in
+    gpython's stack order, then `RETURN_VALUE`. Module code emits the
+    `__annotate__` function and `__conditional_annotations__` set at scope
+    start and each simple AnnAssign adds its index with `SET_ADD`; classes
+    emit the hidden `__classdict__` cell (already phase 28) and conditional
+    set init, add only conditional indexes, and create `__annotate_func__` at
+    the end of the class body via `STORE_NAME` (raw name, no symtable
+    symbol); method annotations create a classdict closure attached in the
+    class body; non-generic function annotations create a sibling closure
+    pushed below defaults and attached with `SET_FUNCTION_ATTRIBUTE 16`;
+    generic function annotations are created in the type parameter wrapper
+    closing over `T` and attached before `SET_FUNCTION_TYPE_PARAMS`.
+    `MAKE_FUNCTION`/`MAKE_CLOSURE` keep gpython's packed defaults/kwdefaults
+    encoding but no annotation-name tuple (high bits 0). Class body no longer
+    stores eager `__annotations__`; `setupAnnotations` is removed. New
+    compiler fields `annotationEntries`/`annotationIndex` are set per
+    module/class block.
+  - VM design (`internal/vm/annotation_ops.go`, `jumptable.go`):
+    `SET_FUNCTION_ATTRIBUTE` (existing opcode 174, phase 17 stub) is now
+    implemented for flags 1 defaults, 2 kwdefaults, 4 annotations, 8 closure
+    and 16 annotate with CPython 3.15's stack shape (function on TOS, value
+    below; pops both and pushes the function back), TypeErrors for bad value
+    types, `SetAnnotate` callable/None validation and unknown-flag
+    SystemError. No new opcode was added; the next free gpython opcode remains
+    201. `instructions.go` adds the `SET_FUNCTION_ATTRIBUTE` stack effect
+    (-1). No MAKE_CELL/COPY_FREE_VARS change was needed (gpython closure
+    cells already work for generated scopes).
+  - Runtime design (`py/annotations.go`, `function.go`, `type.go`,
+    `module.go`): exported `AnnotationFormatValue=1`,
+    `AnnotationFormatValueWithFakeGlobals=2`, `AnnotationFormatForwardRef=3`,
+    `AnnotationFormatString=4`; `annotationIsCallable`,
+    `validateAnnotateValue`, `callAnnotate` (calls with `Int(1)`, validates
+    `StringDict`, normalises a zero dict, propagates errors). `Function` gains
+    `Annotate Object` and exported `SetAnnotate`; its `__annotations__`
+    getter/setter/deleter and new `__annotate__` property implement the
+    measured cache/replace/delete semantics. `Type.Annotations` is removed;
+    `TypeType.__annotations__` and new `TypeType.__annotate__` use
+    `Type.Dict["__annotate_func__"]` and `["__annotations_cache__"]`; module
+    `ModuleType.__annotations__` and `__annotate__` properties use
+    `Globals["__annotate__"]`, `["__conditional_annotations__"]` and
+    `["__annotations__"]`; the old `moduleGetattr` `__annotations__`
+    special-case is removed (descriptors now resolve before the PEP 562 hook).
+    gpython uses `Property` (the type `property` descriptor) rather than
+    CPython's `getset_descriptor`.
+  - Tests: `ast/annotations_pep649_test.go` (AST unchanged, Walk visits
+    annotations), `internal/parser/annotations_pep649_test.go` (production
+    parser annotation AST unchanged and the existing annotation syntax error
+    texts), `internal/symtable/annotations_pep649_test.go` (11 tests:
+    module/class/function/method/conditional/generic/nested annotation
+    scopes, `.format`, classdict/cell, helper branches),
+    `internal/compile/annotations_pep649_test.go` (11 tests: generated
+    annotate code shape/prologue/guards/keys, module/class conditional sets,
+    SET_FUNCTION_ATTRIBUTE 16, generic, defensive panics, helper branches),
+    `internal/vm/annotation_ops_test.go` (SET_FUNCTION_ATTRIBUTE flags,
+    stack, errors), `internal/vm/annotations_pep649_test.go` (runtime program,
+    module partial execution, class dictionary keys, module/function
+    descriptor errors), `py/annotations_pep649_internal_test.go` (format
+    constants, callable predicate, validate/call helpers, SetAnnotate),
+    `py/annotations_pep649_test.go` + `py/tests/annotations_pep649.py` +
+    `py/tests/annotations_pep649_golden.txt` (116-line differential golden
+    generated from CPython 3.15.2, verified byte-identical under 3.15.3 and
+    bin/gpython, ending with `doc = "finished"` for the TestPy harness).
+    The three test files that reached the 500-line limit were split without
+    changing a test, per the HERMES.md rule: compile class/method/generic
+    tests into `annotations_pep649_class_test.go`, symtable nested/generic
+    tests into `annotations_pep649_nested_test.go`, and the vm descriptor
+    tests into `annotations_pep649_descriptor_test.go`.
+  - Coverage (`go test -tags=ci -cover`): ast 71.5%, py 78.2% (was 77.9%),
+    internal/symtable 92.3% (new helper functions 100%),
+    internal/compile 92.4% (was 92.3%; new `collectStmtAnnotations`,
+    `compileAnnotateScope`, `annAssign` 100%), internal/vm 84.9% (was 85.4%;
+    `do_SET_FUNCTION_ATTRIBUTE` 100%), internal/pegenrt 86.3% unchanged.
+  - Smoke (2026-12-30): `go build ./...` and `go vet ./...` clean;
+    `gofmt -l -s .` at baseline (`cmd/tokcmp/corpus.go` only); staticcheck on
+    touched packages clean (only baseline py SA4023 `py/lazy_import.go`,
+    SA4006 `py/string.go`); `go generate -run pegen ./internal/parser/
+    ./internal/pegen/` leaves `parser_gen.go`/`metagrammar_gen.go`
+    unchanged. `go test -tags=ci` on touched packages plus
+    `./internal/parser/ ./py/ ./internal/repl/ ./cmd/gpython/`: new tests pass;
+    baseline failures remain (parser TestGrammar, TestScannerTokens,
+    TestActionTypeParamsUnsupported, comparators, TestParseBench..., and the
+    pre-existing TestParserGeneratorIsReproducible; compile TestCompile +
+    walrus; vm TestNewOpcodeStubs + TestVm/decorators; repl TestREPL; py
+    TestImportPipelineErrorTexts; stdlib/builtin TestPhase4Aiter) plus the
+    changed existing outcomes listed below. `make test`: 603 `--- FAIL:` lines
+    (was 590) and the same 567 `TestRecreated` failing detail lines as the
+    phase 29 HEAD; the 13 extra `--- FAIL:` lines are the new phase 30
+    changed-outcome tests below. `make difftest`: 70 files, 63 pass both,
+    0 fail both, 1 disagree (baseline vm/tests/decorators.py), 6 oracle
+    failures (baseline); was 69/62, the +1/+1 is
+    `py/tests/annotations_pep649.py`. `bin/gpython` matches CPython 3.15.2
+    and 3.15.3 byte-for-byte on the new differential file and on the
+    `__annotate__`/descriptor probe scripts.
+  - Changed existing test outcomes (causes): `internal/symtable`
+    `TestSymTable` (baseline failing; additionally every function now has an
+    `__annotate__` child and annotation expressions moved out of the
+    enclosing scope vs the 3.4 golden data),
+    `TestSymTableInlinedComprehensionHasNoChild`,
+    `TestSymTableNestedComprehensionsMerge`, `TestMatchClosureCell` (assert
+    exact child lists; a function now has a sibling/child `__annotate__`
+    scope), `TestTypeParamsDefaultsOuter` (T is `ScopeCell` and lacks the old
+    `DefUse` flag because the annotation child references it),
+    `TestTypeParamsVariadicAndAnnotations` (same T flags), `TestTypeParamsInClass`
+    (A is now in the child annotation scope, not the type parameter scope);
+    `TestTypeParamsClassScope` now passes. `internal/compile`
+    `TestAnnAssignCompileModule`, `TestAnnAssignCompileModuleBare`,
+    `TestAnnAssignCompileClass`, `TestFunctionAnnotationsCompile`,
+    `TestGenericAliasUnionCompileModuleAnnotations`,
+    `TestGenericAliasUnionCompileFunctionAnnotations`,
+    `TestGenericAliasUnionCompileClassAnnotations` fail because they assert
+    the phase 21 eager model (module/class `STORE_SUBSCR`, annotation names in
+    module code, annotation-name tuple in `MAKE_FUNCTION` and eager
+    `BINARY_OR`/`BINARY_SUBSCR`); phase 30 moves annotation code into
+    `__annotate__` code objects and uses `SET_FUNCTION_ATTRIBUTE 16`.
+    `TestCompile` code differences grow from 31 to 32: the extra
+    `def fn(a:"a",...,**kwargs:"kw") -> "ret": pass` case differs because the
+    CPython 3.4 golden expects the old annotation tuple shape.
+    `internal/vm` `TestNewOpcodeStubs` (already baseline failing) now reports
+    SET_FUNCTION_ATTRIBUTE's stack-underflow `SystemError` instead of the
+    phase-30 stub message; `TestVm/decorators.py` is unchanged baseline.
+    `py` only `TestImportPipelineErrorTexts` baseline; `TestPy` gains the
+    passing `annotations_pep649.py` case. Parser, repl, cmd and gpytest
+    TestRecreated counts are unchanged. No existing test expectation was
+    edited.
+  - Deviations left/owned elsewhere: no `annotationlib` module yet (phase 75
+    owns it; Go constants record the Format values; no `ForwardRef` or
+    PEP 749 stringifier, so `__annotate__` raises `NotImplementedError` for
+    formats 3 and 4 like CPython's compiler-generated functions);
+    `from __future__ import annotations` is still a gpython no-op and
+    annotations evaluate instead of returning strings (no
+    `CO_FUTURE_ANNOTATIONS` flag); gpython's comparison TypeError text for a
+    bad format type is "unsupported operand type(s) for >" instead of
+    CPython's "'>' not supported between instances of ..."; function call
+    TypeError prefixes omit the qualname (`__annotate__()` vs
+    `f.__annotate__()`); function `__module__` is not exposed; descriptors are
+    `property` not `getset_descriptor`; `type(function).__name__` is a
+    pre-existing gpython bug; no `__dict__` on types/modules and no
+    `types.ModuleType()` constructor, so the differential test uses
+    `repr(type(...))` and Go tests for class dictionary keys/partial modules.
+    Compiler-generated `__annotate__` uses `LOAD_GLOBAL NotImplementedError`
+    and DUP_TOP/ROT_TWO/STORE_SUBSCR rather than CPython's
+    `LOAD_COMMON_CONSTANT`/`COPY 2`; MAKE_FUNCTION keeps packed
+    defaults/kwdefaults/closure (only flag 16 is emitted; flags 1/2/4/8 are
+    implemented and tested for the opcode shape); symtable has no
+    `is_annotated` symbol flag, records a class's conditional-set symbol as a
+    reported global while the compiler uses a hidden cell, and keeps
+    TypeAliasBlock/TypeVariableBlock without `.format`; a module-level generic
+    function's annotation qualname is deliberately `__annotate__` to match the
+    measured CPython quirk; gpython's parser accepts a named expression inside
+    an annotation (`def f(x: (y := 1)): pass`) where CPython 3.15 raises
+    `SyntaxError: named expression cannot be used within an annotation` (the
+    parser was not modified in phase 30); no new opcode (next free remains
+    201). Phase 31 can proceed unchanged from the phase 29 scanner/fstring
+    state; phase 30 did not touch the parser, AST, grammar, or
+    `parser_gen.go`.
 
 ### Phase 31 - t-strings (PEP 750)
 
