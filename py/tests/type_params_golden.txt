@@ -1,0 +1,149 @@
+X_repr => 'X'
+X_name => 'X'
+X_qualname => 'X'
+X_module => '__main__'
+X_value_is_int => True
+X_type_params => ()
+X_parameters => ()
+X_type_name => 'TypeAliasType'
+X_type_module => 'typing'
+X_eq => (True, False, True)
+Y_calls_before => 0
+Y_value => list[int]
+Y_calls_one => 1
+Y_value_again => list[int]
+Y_calls_still_one => 1
+Z_lazy_global => 20
+L_lazy_cell => 2
+L_qualname => 'outer_local.<locals>.L'
+KY_qualname => 'K.KY'
+KY_classdict_value => 2
+KY_module => '__main__'
+K4_bound => <class 'int'>
+E_first !! ValueError | boom
+E_second !! ValueError | boom
+E_boom_calls => 2
+A_repr => 'A'
+A_type_params => (T,)
+A_parameters_eq_type_params => True
+T_name => 'T'
+T_repr => 'T'
+T_type_name => 'TypeVar'
+T_type_module => 'typing'
+T_attrs => (None, (), False, False, True)
+T_default => 'typing.NoDefault'
+T_module => 'typing'
+T_has_default => False
+A_value => list[T]
+A_value_params => (T,)
+A_int_repr => '__main__.A[int]'
+A_int_type_name => 'GenericAlias'
+A_int_type_module => 'types'
+A_int_origin_is_A => True
+A_int_args => (<class 'int'>,)
+A_int_params => ()
+A_int_str_args => (<class 'int'>, <class 'str'>)
+A_empty_args => ()
+A_T_params => (T,)
+A_T_int => ((<class 'int'>,), ())
+X_subscript_error !! TypeError | Only generic type aliases are subscriptable
+D_kinds => [('T', 'TypeVar'), ('Ts', 'TypeVarTuple'), ('P', 'ParamSpec')]
+DT_bound => <class 'int'>
+DTs_bound => None
+DP_bound => None
+D_reprs => ('T', 'Ts', 'P')
+D_infer => [True, True, True]
+Con_bound => None
+Con_constraints => (<class 'int'>, <class 'str'>)
+Def_T_default => (<class 'int'>, True)
+Def_P_default => Ellipsis
+Def_Ts_default_repr => '*tuple[int, ...]'
+Def_Ts_unpacked => True
+Def_Ts_type_name => 'GenericAlias'
+BE_first !! ValueError | bound boom
+BE_second !! ValueError | bound boom
+BE_calls => 2
+LD_default => True
+LD_default_again => True
+LD_calls => 1
+CB_lazy_bound => <class 'str'>
+gf_name => 'gf'
+gf_qualname => 'gf'
+gf_type_params => (T,)
+gf_annotation_keys => ['x', 'return']
+gf_annotation_same_tv => True
+gf_call => 1
+gd_defaults => ('outer',)
+gd_call => ('outer', 3)
+gd_call2 => (1, 4)
+inner_qualname => 'gouter.<locals>.inner'
+inner_call => True
+decorated => (1, 'T', 2)
+shadow => (4, 'T')
+af_type_params => (T,)
+af_result => 7
+C_type_params => (T,)
+C_parameters => (T,)
+C_origin_is_C => True
+C_args => (<class 'int'>,)
+C_params => ()
+C_repr_int => '__main__.C[int]'
+C_class_getitem => True
+C_call => True
+CBody_attr => True
+CBody_method => True
+Sub_type_params => 'T'
+Sub_int => ('__main__.Sub[int]', (<class 'int'>,))
+DecClass => (2, True)
+ListSub_bases => True
+KF_annotations => {'x': <class 'int'>, 'return': <class 'int'>}
+KF_type_params => (T,)
+list_LT_repr => 'list[T]'
+list_LT_params => (T,)
+list_LT_int => (<class 'int'>,)
+u_type => ('Union', 'typing')
+u_args => (T, <class 'NoneType'>)
+u_params => (T,)
+u_repr => 'T | None'
+none_u_repr => 'None | T'
+int_u_repr => 'int | T'
+u_self => True
+typing_TypeVar => ('TypeVar', 'typing')
+NoDefault => ('typing.NoDefault', 'NoDefaultType', 'builtins')
+v => ('~V', 'V', None, (), False, False, False, 'typing.NoDefault', False)
+v_covariant => '+V'
+v_contravariant => '-V'
+v_infer => ('V', True)
+v_constraints => (None, (<class 'int'>, <class 'str'>))
+v_bound => <class 'int'>
+v_default => (<class 'int'>, True)
+v_both_error_msg => 'TypeError: A single constraint is not allowed'
+p => ('~P', 'P', None, False)
+ts => ('~Ts', 'Ts', None, False)
+ps_infer => 'P'
+tst_infer => 'Ts'
+ps_default => <class 'int'>
+zt => ('Z', 'Z', 'Z', <class 'int'>, (~V,), (~V,), (<class 'int'>,), True)
+soft_type => (42, True)
+builtin_type => True
+type_param_name => 3
+err_dup_type ERR duplicate type parameter 'T' 1 11
+err_dup_def ERR duplicate type parameter 'T' 1 10
+err_dup_class ERR duplicate type parameter 'T' 1 12
+err_default_order_type ERR non-default type parameter 'U' follows default type parameter 1 15
+err_default_order_def ERR non-default type parameter 'U' follows default type parameter 1 14
+err_default_order_class ERR non-default type parameter 'U' follows default type parameter 1 16
+err_nonlocal ERR nonlocal binding not allowed for type parameter 'T' 3 9
+err_ts_bound ERR cannot use bound with TypeVarTuple 1 11
+err_ts_constraints ERR cannot use constraints with TypeVarTuple 1 11
+err_ps_bound ERR cannot use bound with ParamSpec 1 11
+err_ps_constraints ERR cannot use constraints with ParamSpec 1 11
+err_empty_params_def ERR Type parameter list cannot be empty 1 7
+err_empty_params_type ERR Type parameter list cannot be empty 1 8
+err_empty_params_class ERR Type parameter list cannot be empty 1 9
+err_type_missing_eq ERR invalid syntax 1 7
+err_type_colon ERR invalid syntax 1 10
+err_soft_type_ok OK
+err_defaults_ok OK
+err_kinds_ok OK
+Q_no_module => ('Q', 'Q', None)

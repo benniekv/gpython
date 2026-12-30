@@ -184,6 +184,15 @@ var definedOpcodes = []opcodeName{
 	{ASYNC_GEN_WRAP, "ASYNC_GEN_WRAP"},
 	{ASYNC_WITH_CLEANUP, "ASYNC_WITH_CLEANUP"},
 	{ASYNC_WITH_CLEANUP_FINISH, "ASYNC_WITH_CLEANUP_FINISH"},
+	// Phase 28 additions (mechanical opcode-list entries for the PEP 695
+	// type parameter and type statement opcodes appended above the phase 26
+	// block).
+	{LOAD_LOCALS, "LOAD_LOCALS"},
+	{LOAD_FROM_DICT_OR_GLOBALS, "LOAD_FROM_DICT_OR_GLOBALS"},
+	{BUILD_TYPE_PARAM, "BUILD_TYPE_PARAM"},
+	{MAKE_TYPE_ALIAS, "MAKE_TYPE_ALIAS"},
+	{SET_FUNCTION_TYPE_PARAMS, "SET_FUNCTION_TYPE_PARAMS"},
+	{UNPACKED_ALIAS, "UNPACKED_ALIAS"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -268,9 +277,14 @@ func TestOpcodeHasArg(t *testing.T) {
 		ASYNC_GEN_WRAP:            true,
 		ASYNC_WITH_CLEANUP:        true,
 		ASYNC_WITH_CLEANUP_FINISH: true,
+		// Phase 28 PEP 695 opcodes with no argument.
+		LOAD_LOCALS:              true,
+		MAKE_TYPE_ALIAS:          true,
+		SET_FUNCTION_TYPE_PARAMS: true,
+		UNPACKED_ALIAS:           true,
 	}
-	if len(arglessNew) != 23 {
-		t.Fatalf("test table has %d argless new opcodes, want 23", len(arglessNew))
+	if len(arglessNew) != 27 {
+		t.Fatalf("test table has %d argless new opcodes, want 27", len(arglessNew))
 	}
 	for _, entry := range definedOpcodes {
 		want := entry.op >= HAVE_ARGUMENT
