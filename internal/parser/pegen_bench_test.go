@@ -92,7 +92,7 @@ func parseBenchCorpus(tb testing.TB) []parseBenchFile {
 // for a corpus file.
 func parseBenchGoyacc(tb testing.TB, f parseBenchFile) {
 	tb.Helper()
-	if _, err := Parse(bytes.NewReader(f.src), f.rel, py.ExecMode); err != nil {
+	if _, err := ParseGoyacc(bytes.NewReader(f.src), f.rel, py.ExecMode); err != nil {
 		tb.Fatalf("goyacc parse %s: %v", f.rel, err)
 	}
 }
@@ -257,7 +257,7 @@ func parsePerFileStressTimings(tb testing.TB, f parseBenchFile) (goyacc, pegen t
 	const reps = 200
 	t0 := time.Now()
 	for i := 0; i < reps; i++ {
-		_, _ = Parse(bytes.NewReader(f.src), f.rel, py.ExecMode)
+		_, _ = ParseGoyacc(bytes.NewReader(f.src), f.rel, py.ExecMode)
 	}
 	goyacc = time.Since(t0) / reps
 	t0 = time.Now()

@@ -185,7 +185,7 @@ func isSyntheticKind(kind string) bool {
 // compareOne compares both parsers on src and updates sum.
 func compareOne(name string, src []byte, sum *compareSummary) {
 	sum.files++
-	_, gerr := ParseString(string(src), py.ExecMode)
+	_, gerr := ParseStringGoyacc(string(src), py.ExecMode)
 	gok := gerr == nil
 	ok, p, perr := ParsePeg(src)
 	pok := ok && perr == nil
@@ -338,7 +338,7 @@ func compareOne(name string, src []byte, sum *compareSummary) {
 	// of the pegen scanner, so the two parsers agree on where the source
 	// tokens are.  goyacc's AST carries no end positions; the rule end
 	// positions are checked against the token stream above.
-	mod, err := ParseString(string(src), py.ExecMode)
+	mod, err := ParseStringGoyacc(string(src), py.ExecMode)
 	if err != nil {
 		sum.disagreements++
 		if sum.firstDisagreement == "" {

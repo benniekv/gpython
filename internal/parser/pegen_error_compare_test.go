@@ -43,25 +43,25 @@ var classifiedErrorDeviations = map[string]string{
 	"invalid_type_param_constraints":    "ast package has no TypeParam nodes",
 	"invalid_type_param_ps_bound":       "ast package has no TypeParam nodes",
 	"invalid_type_param_ps_constraints": "ast package has no TypeParam nodes",
-	// The phase 87/90 scanner emits an f-string or t-string as one STRING
-	// token, so the fstring_*/tstring_* invalid rules never run and the
-	// expression inside the braces is not parsed.
-	"invalid_expression_lambda_fstring":          "scanner emits an f-string as one STRING token",
+	// The scanner reports a malformed f-string itself, at the scanner
+	// position and without CPython's end range, so the message matches
+	// but the offsets/end offsets do not; a t-string is still emitted as
+	// one STRING token, so the tstring_* invalid rules do not run.
+	"invalid_expression_lambda_fstring":          "f-string scanner reports the error without CPython's end range",
 	"invalid_expression_lambda_tstring":          "scanner emits a t-string as one STRING token",
-	"invalid_fstring_replacement_field_empty":    "scanner emits an f-string as one STRING token",
-	"invalid_fstring_replacement_field_x":        "scanner emits an f-string as one STRING token",
-	"invalid_fstring_replacement_field_unclosed": "scanner emits an f-string as one STRING token",
-	"invalid_fstring_single_rbrace":              "scanner emits an f-string as one STRING token",
-	"invalid_fstring_missing_conversion":         "scanner emits an f-string as one STRING token",
-	"invalid_fstring_valid_before_bang":          "scanner emits an f-string as one STRING token",
-	"invalid_fstring_valid_before_colon":         "scanner emits an f-string as one STRING token",
-	"invalid_fstring_expect_colon_or_brace":      "scanner emits an f-string as one STRING token",
-	"invalid_fstring_unterminated":               "scanner emits an f-string as one STRING token",
+	"invalid_fstring_replacement_field_empty":    "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_replacement_field_x":        "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_replacement_field_unclosed": "f-string scanner reports the error at a different position",
+	"invalid_fstring_single_rbrace":              "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_missing_conversion":         "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_valid_before_bang":          "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_valid_before_colon":         "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_expect_colon_or_brace":      "f-string scanner reports the error without CPython's end range",
+	"invalid_fstring_unterminated":               "f-string scanner reports the error at a different position",
 	"invalid_tstring_replacement_field_empty":    "scanner emits a t-string as one STRING token",
 	"invalid_tstring_replacement_field_x":        "scanner emits a t-string as one STRING token",
 	"invalid_string_tstring_concat0":             "scanner emits a t-string as one STRING token",
 	"invalid_string_tstring_concat1":             "scanner emits a t-string as one STRING token",
-	"phase47_walrus_30":                          "scanner emits an f-string as one STRING token",
 	// The ast package has no match/pattern nodes, so a literal pattern
 	// action errors before the invalid pattern rule can produce its message.
 	"invalid_match_stmt2":     "ast package has no match/pattern nodes",

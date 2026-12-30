@@ -19,13 +19,10 @@ import (
 )
 
 // classifiedASTDeviations lists the corpus files where python.gram's action
-// layer and the goyacc grammar differ for a recorded reason.
-var classifiedASTDeviations = map[string]string{
-	"py/tests/fstrings.py": "phase 38/87 scanner emits an f-string as one STRING token: " +
-		"the pegen action layer builds Str while goyacc builds JoinedStr/FormattedValue",
-	"py/tests/walrus.py": "the file contains f\"{(fx := 4)}\"; the phase 38/87 scanner emits " +
-		"the f-string as one STRING token, so pegen builds Str while goyacc builds JoinedStr",
-}
+// layer and the goyacc grammar differ for a recorded reason.  The f-string
+// tokenisation in the scanner adapter now gives the pegen path AST parity for
+// every corpus file, so the list is empty.
+var classifiedASTDeviations = map[string]string{}
 
 // astCompareSummary is the result of comparing both parsers' ASTs over the
 // corpus.
@@ -67,7 +64,7 @@ func astDiffKind(gd, pd string) string {
 // compareASTOne compares both parsers' ASTs on one corpus file.
 func compareASTOne(path string, src []byte, sum *astCompareSummary) {
 	sum.files++
-	gmod, gerr := ParseString(string(src), py.ExecMode)
+	gmod, gerr := ParseStringGoyacc(string(src), py.ExecMode)
 	pmod, _, pok, perr := ParsePegAST(src)
 	if gerr != nil || !pok || perr != nil {
 		if gerr != nil && (perr != nil || !pok) {
