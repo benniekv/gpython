@@ -30,6 +30,16 @@ is normalized so both produce byte-identical output. Where a 3.15.2 and 3.15.3
 behaviour was compared and differs, that is called out. Claims that could not
 be confirmed against the source or a probe are marked as unconfirmed.
 
+**Implementation status (2026-12-30, fourth decision).** The refactor this
+spec designs landed after the 8ceff31 measurement: the Go import pipeline is
+now `internal/importbootstrap`, `_imp` is in `internal/stdlib/imp`, and
+`_frozen_importlib`/`_frozen_importlib_external` plus the minimal `abc`,
+`types` and `typing` shims are in `internal/stdlib/frozenimportlib` (code
+commit `8eeb0d7`, test commit `2435ff5`). The component map in section 4.1 and
+the deviation list in section 5 preserve the pre-refactor file names and line
+references as the evidence for the split; the target package column names the
+post-refactor locations.
+
 ## Sources
 
 - Local CPython v3.15.2 tarball, extracted to
@@ -255,7 +265,9 @@ those ABCs (`Lib/importlib/abc.py:24-28`).
 the C accelerator; in gpython `abc` is a minimal builtin shim whose `ABCMeta`
 is `type` and whose `register` is a no-op, which is the smallest surface the
 carried 3.15 `importlib` source needs. `types` and `typing` in gpython are
-likewise minimal builtin shims (see `internal/python/frozen_importlib.go`).
+likewise minimal builtin shims (they are in
+`internal/stdlib/frozenimportlib` after the refactor; see the implementation
+status note above).
 
 #### 1.6 What lives in C and why
 
@@ -799,8 +811,9 @@ probe measures `builtins.__import__ is importlib._bootstrap.__import__` is
 `False`), so both names remain, with a comment saying which layer each stands
 for. `XImportModuleLevelObject` is a gpython-only legacy Go entry point; keep
 it as a thin wrapper for existing callers and mark it deprecated, or remove it
-if the refactor updates all callers (`internal/python/import.go:196` is its
-only caller today).
+if the refactor updates all callers (before the refactor
+`internal/python/import.go:196` was its only caller; it is now at
+`internal/importbootstrap/import.go`).
 
 Core `internal/python` must expose these narrow hooks (it must not import
 `importbootstrap`):
@@ -948,7 +961,7 @@ plus the measurements in section 6.
 | Warnings | No `DeprecationWarning` for `__package__ != __spec__.parent`, no `ImportWarning` for a package fallback, empty `sys.meta_path`, or an unsettable child attribute. | `import.go:39-44` |
 | `IMPORT_FROM` shadowing | The stdlib-shadowing and non-stdlib "consider renaming" variants need `sys.stdlib_module_names` and `_PyModule_IsPossiblyShadowing`; not implemented. The three ordinary error shapes match. | `import.go:45-53`; phase 14 |
 | `fromlist` conversion | `BuiltinImport` converts `fromlist` eagerly, so a non-iterable raises `TypeError` even for a non-package module; CPython only iterates it for a package. | `import.go:54-58` |
-| `_imp` location | `_imp` is in `internal/python/imp.go` today; planned move to `internal/stdlib/imp`. | `import.go:59-62`; draft |
+| `_imp` location | Before the fourth decision `_imp` was in `internal/python/imp.go`; it is now in `internal/stdlib/imp`. | `internal/importbootstrap/import.go`; fourth decision (code commit `8eeb0d7`) |
 | Lazy `from` timing | A `from a import b` lazy projection is resolved at `IMPORT_FROM`, whereas CPython keeps a proxy until first use; final results match, intermediate `sys.modules`/`sys.lazy_modules` state differs. | `import.go:63-70`; phase 15 |
 | Lazy diagnostics | No `import` declaration-location exception cause, no `ImportCycleError` (a cycle raises `ImportError`), no `-X lazy_imports` or `PYTHON_LAZY_IMPORTS`. | `import.go:67-70`; phase 15 |
 | `sys.modules` keys | `sys.modules` is a `StringDict`: keys are strings only, and a non-Module value is refused with `TypeError` instead of being returned by the machinery. | `import.go:71-74` |

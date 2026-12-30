@@ -74,7 +74,10 @@ Measured package layout:
 
 | Package | Role | Internal imports (non-test) |
 |---|---|---|
-| `internal/python/` | Common runtime core: types, values, exceptions, callables/descriptors, frames, protocol/arithmetic, modules/import machinery, typing objects, annotations | `internal/stdlib/unicodedata` (below the core) |
+| `internal/python/` | Common runtime core: types, values, exceptions, callables/descriptors, frames, protocol/arithmetic, module object model and registries (`Module`, `ModuleStore`, `ModuleImpl`, `ImportState`, `LazyResolve` hook), embedding mounts, typing objects, annotations | `internal/stdlib/unicodedata` (below the core) |
+| `internal/importbootstrap/` | Go import pipeline (counterpart of CPython 3.15's `_bootstrap`/`_bootstrap_external` and the `Python/import.c` algorithm): import entry points, finders, loaders, `ModuleSpec`, PEP 810 lazy runtime, facade and `LazyResolve` hook | `internal/python` only |
+| `internal/stdlib/imp/` | Go shim for the `_imp` builtin module (module table, frozen/builtin helpers, siphash) | `internal/importbootstrap`, `internal/python` |
+| `internal/stdlib/frozenimportlib/` | Go shims for `_frozen_importlib`, `_frozen_importlib_external` and the minimal `abc`, `types`, `typing` modules | `internal/importbootstrap`, `internal/python` |
 | `internal/pycodec/` | Process-wide UTF-8 mode and encoding defaults | none (below the core) |
 | `internal/pyio/` | File object and text-mode transcoding | `internal/python`, `internal/pycodec` |
 | `internal/pyrange/` | `range` object and iterator | `internal/python` |
@@ -87,21 +90,29 @@ Measured package layout:
 | `ast/` | AST node types, walker, dumper | `python` |
 | `internal/parser/` | Hand-written lexer plus goyacc grammar (`grammar.y`) | `python` |
 | `internal/symtable/` | Symbol table construction and scope analysis | `ast`, `parser`, `python` |
-| `internal/vm/` | The virtual machine, opcodes, evaluator | `python`, `pyexec`, `pyformat`, `pyintrospect`, `pyrange`, `internal/stdlib/templatelib` |
+| `internal/vm/` | The virtual machine, opcodes, evaluator | `importbootstrap`, `python`, `pyexec`, `pyformat`, `pyintrospect`, `pyrange`, `internal/stdlib/templatelib` |
 | `internal/compile/` | AST to bytecode compiler, instruction set | `ast`, `parser`, `symtable`, `python`, `vm` |
-| `internal/stdlib/` | Python standard modules; `builtin` also holds the iterator objects (`call_iterator.go`, `enumerate.go`, `filter.go`, `map.go`, `zip.go`) | `compile`, `python`, `pycodec`, `pyexec`, `pyio`, `pyrange` |
+| `internal/stdlib/` | Python standard modules; `builtin` also holds the iterator objects (`call_iterator.go`, `enumerate.go`, `filter.go`, `map.go`, `zip.go`); blank-imports the two bootstrap shim packages | `compile`, `python`, `pycodec`, `pyexec`, `pyio`, `pyrange`, `importbootstrap`, `importlib`, `vm` |
 | `internal/repl/` | Terminal REPL (`internal/repl/cli`) and web REPL (`cmd/web`) | `python`, `stdlib`, `vm` |
-| `internal/gpytest/` | Test harness running Python files against golden output (merged from the former pytest package) | `compile`, `python`, `pyio`, `stdlib` |
+| `internal/gpytest/` | Test harness running Python files against golden output (merged from the former pytest package) | `compile`, `python`, `pyio`, `stdlib`, `importbootstrap` |
 | `internal/importlib/` | Import machinery | `python` |
 
 `internal/pycodec` and `internal/stdlib/unicodedata` sit below the core and
 import no internal package. `internal/python` is the common core and imports only
 `internal/stdlib/unicodedata`; the other `internal/py*` packages import
-`internal/python`. `ast` and `parser` both import `internal/python` (for `python.String`
-and friends), not the reverse. The measured 47-file strongly connected core is
-why `internal/python` stays one package. Code implementing a stdlib module lives
-under `internal/stdlib/` beside that module; runtime/language code lives under
-`internal/python` or a `internal/py*` package.
+`internal/python`. `internal/importbootstrap` is the Go import pipeline and
+imports only `internal/python`; the two bootstrap shim packages
+`internal/stdlib/imp` and `internal/stdlib/frozenimportlib` import
+`internal/importbootstrap` and `internal/python`. `ast` and `parser` both
+import `internal/python` (for `python.String` and friends), not the reverse.
+The measured 47-file strongly connected core is why `internal/python` stays one
+package. Code implementing a stdlib module lives under `internal/stdlib/` beside
+that module; runtime/language code lives under `internal/python` or a
+`internal/py*` package; the import pipeline lives in `internal/importbootstrap`.
+The fourth decision of 2026-12-30 moved the pipeline out of `internal/python`
+and the `_imp`/`_frozen_importlib` shims to `internal/stdlib`; the core keeps
+the module object model, `ModuleStore`, the registries, the `LazyResolve` and
+`ImportState` hooks, and the embed mount registry.
 
 ### The gpython stdlib today
 

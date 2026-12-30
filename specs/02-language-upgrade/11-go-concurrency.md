@@ -53,8 +53,8 @@ when the file was written: `feed063`.)
 | `internal/python/type.go`, `internal/python/exception.go`, `internal/python/py.go` | Type objects, `delayedReady`, `TypeMakeReady`, exception classes |
 | `internal/python/dict.go`, `internal/python/list.go`, `internal/python/set.go`, `internal/python/bytes.go`, `internal/python/code.go` | The map/slice containers and their fields |
 | `internal/python/frame.go`, `internal/vm/eval.go`, `internal/vm/vm.go` | Frame and `Vm` lifetime; `RunFrame` creates one `Vm` |
-| `internal/python/imp.go` | The process-global import-lock counter |
-| `internal/python/import.go` | `loadUnlocked` calls `PrepareModuleImpl` on the shared `ModuleImpl` |
+| `internal/stdlib/imp/imp.go` | The process-global import-lock counter |
+| `internal/importbootstrap/import.go` | `loadUnlocked` calls `PrepareModuleImpl` on the shared `ModuleImpl` |
 | `internal/stdlib/stdlib.go` | The `context` implementation, `PrepareModuleImpl`, `Close`/`Done` |
 | `internal/gpytest/runtests.go` | `RunTestTasks`: one goroutine and one new context per task |
 | `examples/multi-context/main.go` | The documented sharing model for `*python.Code` and contexts |
@@ -64,7 +64,7 @@ when the file was written: `feed063`.)
 | `specs/02-language-upgrade/07-repository-guide.md` | The `internal/stdlib/` layout, the `stdlib -> compile, py` dependency rule, the module style and test patterns (Part 7) |
 | `specs/03-c-modules/01-c-module-inventory.md` | The extension-module naming convention (`_thread`, `_io`) and the "Process and concurrency" table |
 | `specs/05-peps/03-imports-and-modules.md` | PEP 451 `__spec__` for a builtin module (Part 7.2) |
-| `internal/python/frozen_importlib.go`, `internal/stdlib/sys/sys.go`, `internal/stdlib/binascii/binascii.go`, `internal/python/iterator.go`, `internal/pyio/file.go` | `BuiltinModuleNames`, `sys.builtin_module_names`, the `RegisterModule` + `init()` example, `M__`/`I__` dunder registration, `__enter__`/`__exit__` |
+| `internal/stdlib/frozenimportlib/frozenimportlib.go`, `internal/stdlib/sys/sys.go`, `internal/stdlib/binascii/binascii.go`, `internal/python/iterator.go`, `internal/pyio/file.go` | `BuiltinModuleNames`, `sys.builtin_module_names`, the `RegisterModule` + `init()` example, `M__`/`I__` dunder registration, `__enter__`/`__exit__` |
 
 ### Commands run (2026-12-30, `go version go1.27.5 linux/amd64`)
 
@@ -150,7 +150,7 @@ probes in 1.4. "Scope" is `global` (one per Go process) or `context` (one per
 | `*ModuleImpl` fields: `Info`, `Methods`, `Globals`, `CodeSrc`, `CodeBuf`, **`Code`** | `internal/python/module.go:41-53` | global (registry entry) | none | **unsafe**: `Code` is written by `PrepareModuleImpl` (measured race, 1.4 probe 2); `Globals` is copied shallowly so objects it holds are shared |
 | `delayedReady []*Type` | `internal/python/type.go:237` | global | none | appended by `TypeDelayReady` from `NewType*`; read and cleared by `TypeMakeReady` in `python`'s `init`; `internal/stdlib/binascii`, `internal/stdlib/array` create types at their package init, after `python`'s `init` (`grep NewType internal/stdlib/`), so those types are never readied eagerly - a latent race, not observed under `-race` |
 | Package-level `*Type` values (39 top-level `var X = ...NewType...` lines in `internal/python/`, plus `var (...)` entries; `Type.Dict` is a `StringDict`, `Type.Mro`/`Bases` are `Tuple`) | `internal/python/*.go` | global | writes only at init and `Ready()` | read-safe after `Ready()`; a shared type must never be readied twice concurrently |
-| `impImportLockMu sync.Mutex` + `impImportLockDepth int` | `internal/python/imp.go:53-56` | global | mutex per access | safe, but **one depth counter for the whole process**, not one per context |
+| `impImportLockMu sync.Mutex` + `impImportLockDepth int` | `internal/stdlib/imp/imp.go:53-56` | global | mutex per access | safe, but **one depth counter for the whole process**, not one per context |
 | Singleton exception objects (`errClosed`, `expectingDict`, `floatDivisionByZero`, `NotImplemented`, `None`, `True`, `False`) | `internal/python/exception.go`, `internal/python/float.go`, `internal/pyio/file.go` | global | none | shared `*Exception` with a mutable `Dict StringDict`; safe only if no Python code sets attributes on the instance |
 | `VmEvalCode`, `VmRunFrame`, `NewContext`, `Compile`, `InputHook`, `DefaultContextOpts` | `internal/python/py.go`, `internal/python/run.go` | global function variables | none | written once at init (`vm`, `stdlib`), `InputHook` set by `repl`; read on every call |
 | `DefaultCoreSysPaths`, `DefaultAuxSysPaths` | `internal/python/run.go:75-93` | global slices, exported | none | read (copied) by `DefaultContextOpts`; an embedder mutating them races with readers |
@@ -164,7 +164,7 @@ probes in 1.4. "Scope" is `global` (one per Go process) or `context` (one per
 | `examples/multi-context` shared `*python.Code` | `examples/multi-context/main.go` | global via the example | none | read-only by convention; `Code.Weakreflist *List` is never assigned today |
 
 Counts measured by `grep` over the non-test files: **2** `sync.*` uses in
-`internal/python/` (`sync.RWMutex` in `module.go`, `sync.Mutex` in `imp.go`), **2** in
+`internal/python/` (`sync.RWMutex` in `module.go`) and `internal/stdlib/imp/imp.go` (`sync.Mutex`), **2** in
 `internal/stdlib/` (`sync.Once`, `sync.WaitGroup` per context), **0** goroutines in
 `internal/python/`, `internal/vm/`, `internal/compile/`, `internal/parser/`, `internal/symtable/`; **1** `go func` in `gpytest`
 (`RunTestTasks`) and **2** in `examples/multi-context`; **15** `&ModuleImpl{`
@@ -205,7 +205,7 @@ changed for the probes.
 | Probe | What it does | Result |
 |---|---|---|
 | `same-context` | two goroutines run `x = x + 1` 100 times in **one** context | **3 `WARNING: DATA RACE`**: read at `python.StringDict.Get` (`internal/python/dict.go:430`) in `vm.do_LOAD_NAME` vs write at `py.(*StringDict).Set` (`internal/python/dict.go:444`) in `vm.do_STORE_NAME`; without `-race` the same probe exits 0 (a race is not guaranteed to be observed in one run) |
-| `two-contexts` | two goroutines call `python.NewContext` and run code | **DATA RACE**: read `stdlib.(*context).PrepareModuleImpl` (`internal/stdlib/stdlib.go:106`) vs write (`internal/stdlib/stdlib.go:107`), reached from `py.loadUnlocked` (`internal/python/import.go:683`) during `NewContext`'s `python.Import(ctx, "builtins", "sys")` |
+| `two-contexts` | two goroutines call `python.NewContext` and run code | **DATA RACE**: read `stdlib.(*context).PrepareModuleImpl` (`internal/stdlib/stdlib.go:106`) vs write (`internal/stdlib/stdlib.go:107`), reached from `importbootstrap.loadUnlocked` (`internal/importbootstrap/findload.go`) during `NewContext`'s `python.Import(ctx, "builtins", "sys")` |
 | `shared-globals`, `two-contexts-class`, `import-same` | two goroutines create contexts, build dicts/lists, define classes, import `importlib` | the same `PrepareModuleImpl` race in every one (each of them calls `NewContext` concurrently) |
 | `seq-create-run` | contexts created **sequentially**, then run `s = s + i` 2000 times concurrently | clean, exit 0 |
 | `parallel-compile` | 4 goroutines call `python.Compile` on the same source | clean, exit 0 |
@@ -631,7 +631,7 @@ conventions:
 - **Builtins are flat names.** `python.RegisterModule` keys a module by
   `ModuleImpl.Info.Name` in one map (`gRuntime.ModuleImpls`), and
   `sys.builtin_module_names` is the sorted list of those flat names
-  (`internal/python/frozen_importlib.go:BuiltinModuleNames`). CPython has no builtin
+  (`internal/stdlib/frozenimportlib/frozenimportlib.go:BuiltinModuleNames`). CPython has no builtin
   submodules; a dotted name such as `_go.chan` would need a parent package
   with `__path__` and a different registration path, and would be a
   deviation that buys nothing. Two flat names fit the builtin route exactly.
@@ -689,7 +689,7 @@ The working example is `internal/stdlib/binascii/binascii.go`: `func init()` cal
 []*python.Method{python.MustNewMethod(...)}, Globals: python.NewStringDictFromItems(...)})`.
 `python.RegisterModule` puts it in `gRuntime.ModuleImpls` under the mutex
 (`internal/python/module.go:267-271`); `python.Inittab()` and `python.BuiltinModuleNames()` derive
-the tuple exposed as `sys.builtin_module_names` (`internal/python/frozen_importlib.go:948-961`,
+the tuple exposed as `sys.builtin_module_names` (`internal/stdlib/frozenimportlib/frozenimportlib.go:948-961`,
 `internal/stdlib/sys/sys.go:936`); every context's `ModuleStore.NewModule` makes its own
 `python.Module` with a shallow copy of `Globals` and its own bound copies of
 `Methods` (`internal/python/module.go:579-594`); the module body runs per context from
@@ -1005,11 +1005,11 @@ Each phase has an exit and a benchmark, consistent with the plan's style.
 
 | Phase | Goal | Touch | Exit | Benchmark that proves it |
 |---:|---|---|---|---|
-| 97 | Make the shared registry immutable and the import lock per context | `internal/python/module.go` (prepare-once for `ModuleImpl.Code` under a mutex or `sync.Once` with atomic publish), `internal/python/type.go` (thread-safe `delayedReady`/eager ready for stdlib types), `internal/python/imp.go` (per-context depth), `internal/stdlib/stdlib.go` (compile under the once) | `go test -tags=ci -race ./...` clean; the `two-contexts` probe clean; the 3 pre-existing failures unchanged; `make test-race` added to `make check` | wall time of N concurrent `NewContext` calls: N=8 must finish in less than 8× the sequential time (it currently races); record the numbers |
+| 97 | Make the shared registry immutable and the import lock per context | `internal/python/module.go` (prepare-once for `ModuleImpl.Code` under a mutex or `sync.Once` with atomic publish), `internal/python/type.go` (thread-safe `delayedReady`/eager ready for stdlib types), `internal/stdlib/imp/imp.go` (per-context depth), `internal/stdlib/stdlib.go` (compile under the once) | `go test -tags=ci -race ./...` clean; the `two-contexts` probe clean; the 3 pre-existing failures unchanged; `make test-race` added to `make check` | wall time of N concurrent `NewContext` calls: N=8 must finish in less than 8× the sequential time (it currently races); record the numbers |
 | 98 | The context-ownership contract and its tests (option C) | new `*_test.go` concurrent probes (Part 6.2), `internal/python/run.go` doc comments, `examples/multi-context` README note | the probe table of Part 6.2 is in the suite, `-race` clean, and the `same-context` hazard is documented not asserted | benchmark: one Python workload run in 1, 2, 4, 8 contexts; speedup must grow with core count (record the curve) |
 | 99 | Blocking I/O without a lock: file I/O and `os`/`time` audit | `internal/pyio/file.go`, `internal/stdlib/os`, `internal/stdlib/time` (`time.sleep` -> `time.Sleep`), list of operations that block | every blocking stdlib call is documented as yielding; an N-goroutine file-read probe does not serialise | wall time of reading N files sequentially vs N goroutines (must approach min(N, cores) speedup, and must beat the sequential time) |
 | 100 | `_thread` and `threading` on goroutines (the phase 67 sub-phase) | `internal/stdlib/thread` (new), `internal/stdlib/threading.py` / CPython's stdlib module, `python` identity hooks | the Part 6.2 differential probes match `python3.15` (or are recorded deviations); CPython's `test_threading` cases that fit option C pass | benchmark: `threading.Thread` with blocking I/O vs sequential; and `Lock` contention micro-benchmark recorded for the record, not a win |
-| 101 | Parallel compilation and parallel import | `internal/python/import.go` (prepare-once applied to the import path), a compile worker for independent modules, `stdlib` startup | `make difftest` unchanged; the parallel-compile probe stays `-race` clean; `-race` clean on the whole suite | benchmark: compile the corpus of phase 48/92 on 1..N goroutines and report the ratio; import a set of independent modules on 1..N contexts and report the ratio |
+| 101 | Parallel compilation and parallel import | `internal/importbootstrap/import.go` (prepare-once applied to the import path), a compile worker for independent modules, `stdlib` startup | `make difftest` unchanged; the parallel-compile probe stays `-race` clean; `-race` clean on the whole suite | benchmark: compile the corpus of phase 48/92 on 1..N goroutines and report the ratio; import a set of independent modules on 1..N contexts and report the ratio |
 | 102 | Parallel test execution in `gpytest` | `internal/gpytest/`, `gpytest.RunTestTasks` batching | `gpytest` runs cases in parallel contexts under `-race` with identical outcomes | wall time of the gpytest suite with 1..N workers, recorded |
 | 103 | `_gochan` and `_gosync`: the Go concurrency modules of Part 7 | new `internal/stdlib/_gochan/` and `internal/stdlib/_gosync/`, two blank imports in `internal/stdlib/stdlib.go`, tests and the `queue.Queue`/`threading` differential pairs | the Part 7 surface (channels, `select` with default, `spawn`/`Future`, `Lock`/`RWLock`, `Once`, `WaitGroup`/`TaskGroup`, `Event`, `Condition`, `Semaphore`, atomics) works under `-race`; the two-context channel and primitive tests are clean; the differential pairs agree; the `sys.builtin_module_names` deviation recorded | benchmark: producer/consumer over `_gochan.channel` with 1, 2, 4 contexts against a sequential loop over a list (and against the same program with `queue.Queue` under gpython once phase 100 exists) |
 

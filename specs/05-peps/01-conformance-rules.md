@@ -94,8 +94,8 @@ machinery, or when CPython's own behaviour depends on a feature gpython
 deliberately does not have. Each deviation:
 
 1. Is recorded as a numbered item in the doc comment at the site (the style is
-   the `Recorded deviations from CPython 3.15` list in `internal/python/imp.go` and
-   `internal/python/frozen_importlib.go`, introduced by phase 16).
+   the `Recorded deviations from CPython 3.15` list in `internal/stdlib/imp/imp.go` and
+   `internal/stdlib/frozenimportlib/frozenimportlib.go`, introduced by phase 16).
 2. Is repeated in the spec of the feature and in the `IMPLEMENTATION_PLAN.md`
    phase entry.
 3. Is tested as a deviation: a test asserts the gpython behaviour and says in a

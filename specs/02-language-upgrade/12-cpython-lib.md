@@ -75,8 +75,8 @@ updating a file.
 | `site-packages/` | directory | 1 | Installed-layout artefact (contains only `README.txt`); not stdlib source. |
 | `importlib/` | package directory | 27 | Top-level module `importlib` is Go-provided today by `internal/importlib` (which carries `importlib`, `importlib._abc`, `importlib.abc`, `importlib.machinery`, `importlib.util` as embedded source). The whole package is excluded by the top-level-module rule; 3.15's remaining submodules (`resources`, `metadata`, `readers`, `simple`, `_bootstrap*`) are not carried here and are phase 51's work. |
 | `string/` | package directory | 2 | Top-level module `string` is Go-provided by `internal/stdlib/string`. The directory holds `__init__.py` and `templatelib.py`; excluding the package means `string.templatelib` is not carried and must be handled by the Go `string` package or a later phase (phase 59). |
-| `abc.py` | file | 1 | `abc` is registered in Go by `internal/python/frozen_importlib.go` as the minimal importlib shim; phase 56 owns the full module. |
-| `types.py` | file | 1 | `types` is registered in Go by `internal/python/frozen_importlib.go` as the minimal importlib shim. |
+| `abc.py` | file | 1 | `abc` is registered in Go by `internal/stdlib/frozenimportlib/frozenimportlib.go` as the minimal importlib shim; phase 56 owns the full module. |
+| `types.py` | file | 1 | `types` is registered in Go by `internal/stdlib/frozenimportlib/frozenimportlib.go` as the minimal importlib shim. |
 | `glob.py` | file | 1 | `glob` is Go-provided by `internal/stdlib/glob`. |
 | `os.py` | file | 1 | `os` is Go-provided by `internal/stdlib/os`. `posixpath.py` (`os.path`) remains in `Lib/`. |
 | `tempfile.py` | file | 1 | `tempfile` is Go-provided by `internal/stdlib/tempfile`. |
@@ -106,11 +106,11 @@ package for them exists after the carry.
 | `sys` | `internal/stdlib/sys` | none (C module, no `Lib/` source) |
 | `tempfile` | `internal/stdlib/tempfile` | `tempfile.py` |
 | `time` | `internal/stdlib/time` | none (C module, no `Lib/` source) |
-| `_imp` | `internal/python/imp.go` | none |
-| `_frozen_importlib` | `internal/python/frozen_importlib.go` | none |
-| `_frozen_importlib_external` | `internal/python/frozen_importlib.go` | none |
-| `abc` | `internal/python/frozen_importlib.go` (minimal shim) | `abc.py` |
-| `types` | `internal/python/frozen_importlib.go` (minimal shim) | `types.py` |
+| `_imp` | `internal/stdlib/imp/imp.go` | none |
+| `_frozen_importlib` | `internal/stdlib/frozenimportlib/frozenimportlib.go` | none |
+| `_frozen_importlib_external` | `internal/stdlib/frozenimportlib/frozenimportlib.go` | none |
+| `abc` | `internal/stdlib/frozenimportlib/frozenimportlib.go` (minimal shim) | `abc.py` |
+| `types` | `internal/stdlib/frozenimportlib/frozenimportlib.go` (minimal shim) | `types.py` |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
@@ -145,7 +145,7 @@ files were scanned; 0 failed to parse. Of the 93 extension modules:
   (`internal/stdlib/time`), `builtins` (`internal/stdlib/builtin`), `math`
   (`internal/stdlib/math`), `binascii` (`internal/stdlib/binascii`), `marshal`
   (`internal/stdlib/marshal`), `array` (`internal/stdlib/array`), `_imp`
-  (`internal/python/imp.go`).
+  (`internal/stdlib/imp/imp.go`).
 - `posix` is partially covered by `internal/stdlib/os`, but no `posix` module
   is registered; it is not counted as a Go implementation yet.
 - **84 have no Go implementation yet** (the rest of the table). Some are
@@ -223,7 +223,7 @@ files; "Statements" counts import statements.
 | `_gdbm` | 1 | 1 | none yet |
 | `_heapq` | 1 | 1 | none yet |
 | `_hmac` | 1 | 1 | none yet |
-| `_imp` | 1 | 1 | `internal/python/imp.go` |
+| `_imp` | 1 | 1 | `internal/stdlib/imp/imp.go` |
 | `_interpqueues` | 1 | 2 | none yet |
 | `_locale` | 1 | 3 | none yet |
 | `_lsprof` | 1 | 1 | none yet |
@@ -373,7 +373,7 @@ support), `errno` to phase 63 (OS surface), and `_remote_debugging` and
 | `_gdbm` | (b) | phase 66 |
 | `_heapq` | (b) | phase 55 |
 | `_hmac` | (b) | phase 60 |
-| `_imp` | (a) | `internal/python/imp.go` |
+| `_imp` | (a) | `internal/stdlib/imp/imp.go` |
 | `_interpqueues` | (b) | phase 73 |
 | `_locale` | (b) | phase 62 |
 | `_lsprof` | (b) | phase 76 |
@@ -492,7 +492,7 @@ module raises `ImportError`. The rules for the migration phase are:
      (phase 69).
    - `Lib/ctypes/__init__.py` keeps `import _ctypes`; `internal/stdlib/_ctypes`
      registers `_ctypes` (phase 77/78 if unsupported).
-   - `_imp` already comes from `internal/python/imp.go`; any Lib import of `_imp` needs no
+   - `_imp` already comes from `internal/stdlib/imp/imp.go`; any Lib import of `_imp` needs no
      adaptation.
    - `sys`, `time`, `math`, `binascii`, `marshal` and `array` already resolve
      to `internal/stdlib/<name>`; imports of them need no adaptation.

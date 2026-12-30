@@ -93,9 +93,13 @@ The repository uses the standard Go layout decided on 2026-12-30:
   packages `internal/pycodec`, `internal/pyio`, `internal/pyrange`,
   `internal/pyexec`, `internal/pyformat`, `internal/pyutil` and
   `internal/pyintrospect`, with stdlib-homed code under `internal/stdlib/`),
-  `internal/parser`, `internal/pegen`, `internal/pegenrt`,
+  `internal/importbootstrap` (the Go import pipeline, changes 2 to 5 of the
+  fourth decision below), `internal/parser`, `internal/pegen`, `internal/pegenrt`,
   `internal/symtable`, `internal/compile`, `internal/vm`, `internal/stdlib`,
-  `internal/repl`, `internal/gpytest` and `internal/importlib`.
+  `internal/repl`, `internal/gpytest` and `internal/importlib`. The stdlib
+  bootstrap shims live in `internal/stdlib/imp` (`_imp`) and
+  `internal/stdlib/frozenimportlib` (`_frozen_importlib`,
+  `_frozen_importlib_external`, minimal `abc`/`types`/`typing`).
 - `ast/` stays at the repository root and is the only public root package
   (import path `github.com/go-python/gpython/ast`); it imports
   `github.com/go-python/gpython/internal/python`. **Change 2026-12-30 (second
@@ -165,7 +169,9 @@ tables (`stringtables.go`, `stringcasefold.go`, `stringranges.go`) into
 shim into `internal/stdlib/templatelib`, and the `callable_iterator`,
 `enumerate`, `filter`, `map` and `zip` objects into `internal/stdlib/builtin`.
 The core keeps the measured 47-file strongly connected component, the module
-and import machinery, `frozen_importlib.go`, `imp.go` and `gen.go`.
+object model, `ModuleStore` and the registries, `gen.go` and `embedfs.go`;
+the import pipeline and the two bootstrap shims moved out in the fourth
+decision below (`internal/importbootstrap` and `internal/stdlib`).
 `internal/pycodec` and `internal/stdlib/unicodedata` are below the core and
 import no internal package; `internal/python` imports `internal/stdlib/unicodedata`
 (measured, not `internal/pycodec`; only `internal/pyio` imports `pycodec`), and
@@ -175,6 +181,32 @@ code lives under `internal/python` or a `internal/py*` package. The refactor com
 `59b764f` is a directory-level move, so the moved production files and their
 moved tests are in the same commit; existing touched tests are compile-only
 call-site updates with no assertion changes. The project guide
+(`02-language-upgrade/07-repository-guide.md`) and
+`00-foundations/01-scope-and-baseline.md` carry the new layout table and
+dependency graph.
+
+**Change 2026-12-30 (fourth decision): the import pipeline moved to
+`internal/importbootstrap` and the bootstrap shims to `internal/stdlib/imp` and
+`internal/stdlib/frozenimportlib`.** The Go import pipeline (`import.go`,
+`finder.go`, `loader.go`, `spec.go`, `lazy_import.go`, and the pipeline half of
+`module.go` as `module_init.go`) moved from `internal/python` into
+`internal/importbootstrap` (package `importbootstrap`), with the documented
+facade in `bootstrap.go` and the `LazyResolve` hook installed by `hooks.go` in
+its `init`. `internal/importbootstrap` imports only `internal/python`; because
+`internal/python` cannot import it, the core reaches back through
+`python.LazyResolve` and the exported `ModuleStore.Import *ImportState` data
+(`importhooks.go`, `lazystate.go`). `internal/python` keeps the object model,
+`ModuleStore`, the registries, `NewBareModule`, the exported store operations
+and the embed mount registry (`embedfs.go`). The `_imp` shim moved to
+`internal/stdlib/imp` (`imp.go`, `frozen.go`, `dynamic.go`, `siphash.go`) and
+the `_frozen_importlib`/`_frozen_importlib_external` plus minimal `abc`,
+`types` and `typing` shims to `internal/stdlib/frozenimportlib`
+(`frozenimportlib.go`, `frozenexternal.go`, `shimsupport.go`); each package
+registers its own modules in `init`, and `internal/stdlib/stdlib.go` adds the
+two blank imports. The pipeline Go tests moved to `internal/importbootstrap`;
+the core keeps the Python scripts in `internal/python/tests/`.
+`internal/vm`, `internal/gpytest` and the other callers import the new
+packages. Code commit `8eeb0d7`, test commit `2435ff5`. The project guide
 (`02-language-upgrade/07-repository-guide.md`) and
 `00-foundations/01-scope-and-baseline.md` carry the new layout table and
 dependency graph.
@@ -190,6 +222,7 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Go toolchain | go 1.27 in go.mod; Go 1.27 upgrade and the Makefile are done | `06-porting-and-build-system.md` Parts 1 to 2 |
 | Makefile targets | build, test, check, cover, difftest, generate, generate-testdata and the rest are present | `make help` |
 | `import importlib` | works: loads the carried 3.15 importlib source package, `__file__` `/lib/python3.15/importlib/__init__.py` (phase 16); before phase 16 it failed with `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-30 |
+| Import pipeline | Go pipeline in `internal/importbootstrap` (facade `bootstrap.go`, hooks `hooks.go`); `_imp` in `internal/stdlib/imp`; `_frozen_importlib`, `_frozen_importlib_external`, `abc`, `types`, `typing` in `internal/stdlib/frozenimportlib` (2026-12-30 fourth decision). `internal/importbootstrap` imports only `internal/python`; `internal/python` imports only `internal/stdlib/unicodedata` | `go list -deps` measured 2026-12-30 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; the 16 set methods landed in phase 9, so all 127 are done (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
@@ -201,7 +234,7 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Differential harness | `make difftest` runs the 68 `tests/` files under CPython 3.15.3 and `bin/gpython`: 61 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2026-12-30 after phase 28) | measured 2026-12-30 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) under `internal/stdlib/` (moved from `stdlib/` in the 2026-12-30 layout) | `ls internal/stdlib/` |
+| gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) under `internal/stdlib/` (moved from `stdlib/` in the 2026-12-30 layout), plus the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `abc`, `types`, `typing`) added by the fourth decision | `ls internal/stdlib/` |
 | Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; `make test` still fails in `TestScannerTokens` (4 cases, pending diagnosis) | measured 2026-12-30 |
 | CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
@@ -217,9 +250,13 @@ unsupported action; phase 28 implemented the syntax), `TestPegASTComparator`,
 the newer syntax corpus files; pins unedited per hard rule 3),
 `internal/symtable` `TestSymTable`, `internal/compile` `TestCompile` and the
 two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
-`TestVm/decorators.py`, `python` `TestImportPipelineErrorTexts`,
-`internal/repl` `TestREPL`, `internal/stdlib/builtin` `TestPhase4Aiter`, and
-the `internal/gpytest` detail lines (551 failing after phase 27/28).
+`TestVm/decorators.py`, `internal/importbootstrap`
+`TestImportPipelineErrorTexts` (moved from `internal/python`) and
+`TestInittabAndFrozenTable` (it still pinned the pre-fourth-decision Inittab
+Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
+creation step, diagnosis open), `internal/repl` `TestREPL`,
+`internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
+detail lines (542 failing after the fourth decision).
 
 ## The phase table
 

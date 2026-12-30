@@ -73,7 +73,7 @@ $ grep -rn 'gpython/internal/importlib' --include=*.go .
 is not among them. So the `init()` never runs, `python.RegisterModule` is never
 called, and `python.GetModuleImpl("importlib")` returns nil.
 
-**The consequence is larger than it looks.** `internal/python/import.go` has two import
+**The consequence is larger than it looks.** `internal/importbootstrap/import.go` has two import
 paths:
 
 ```go

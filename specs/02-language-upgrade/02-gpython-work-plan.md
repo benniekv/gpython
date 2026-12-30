@@ -401,7 +401,7 @@ needs the new stack-manipulation ops.
 
 `internal/python/` holds the runtime object model: `internal/python/object.go`, `internal/python/int.go`,
 `internal/python/str.go`, `internal/python/list.go`, `internal/python/dict.go`, `internal/python/exception.go`, `internal/pyexec/generator.go`,
-`internal/python/import.go`, `internal/python/module.go`.
+`internal/importbootstrap/import.go`, `internal/python/module.go`.
 
 **What has to change:**
 

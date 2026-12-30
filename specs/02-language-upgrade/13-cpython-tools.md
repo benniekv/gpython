@@ -1005,7 +1005,7 @@ Inputs come from the running CPython build (`Modules/Setup*`,
 `Lib/`, `_imp`), not from files named on the command line.
 
 **How gpython uses it.** gpython lacks `sys.stdlib_module_names` today:
-`internal/python/import.go` comments at lines 46 and 836 say the import-shadowing
+`internal/importbootstrap/import.go` comments at lines 46 and 836 say the import-shadowing
 variant and a code path that need it are not implemented, and
 `specs/01-module-system/03-import-bytecodes.md` records that stdlib
 shadowing detection uses it; `specs/04-cpython-testing/modules/test_sys.md`
