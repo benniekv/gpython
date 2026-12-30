@@ -26,8 +26,8 @@ Every claim was measured against the gpython checkout:
 
 | Path | Contents |
 |---|---|
-| `py/` | Runtime object model: types, values, exceptions, frames, generators. The core public package. `py/embedfs.go` holds the embedded filesystem mount registry (`RegisterEmbeddedPath`, `EmbeddedLibPath`). |
-| `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The other public package. |
+| `internal/py/` | Runtime object model: types, values, exceptions, frames, generators; the base package (package name `py`, moved from `py/` on 2026-12-30 by the user's decision). `internal/py/embedfs.go` holds the embedded filesystem mount registry (`RegisterEmbeddedPath`, `EmbeddedLibPath`). |
+| `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The only public root package; it imports `internal/py`. |
 | `Grammar/` | Carried CPython v3.15.2 grammars: `python.gram`, `Tokens`, `metagrammar.gram` and the provenance in `README.md`. |
 | `internal/parser/` | Hand-written scanner and token layer, the pegen-generated production parser (`parser_gen.go`), and the goyacc oracle (`grammar.y`, `y.go`, `ParseGoyacc`/`ParseStringGoyacc`). `Grammar` is the legacy 3.4 grammar file. |
 | `internal/pegen/` | Go port of pegen: grammar scanner, metagrammar parser, model, analysis, generator, Go backend (`metagrammar_gen.go` is generated). `testdata/` holds the CPython-generated goldens. |
@@ -84,32 +84,35 @@ carried `Lib/` and before `DefaultAuxSysPaths` (see
 Measured from the non-test imports:
 
 ```
-gpython (root)     -> (only embed; never imported by py or internal/stdlib)
-py                 (base: no internal package imports)
-ast          -> py
-internal/parser    -> ast, internal/pegenrt, py
+gpython (root)     -> (only embed; never imported by internal/py or internal/stdlib)
+internal/py        (base: no other internal package imports)
+ast                -> internal/py
+internal/parser    -> ast, internal/pegenrt, internal/py
 internal/pegen     -> internal/pegenrt
 internal/pegenrt   -> (no internal imports)
-internal/vm        -> py
-internal/symtable  -> ast, py
-internal/compile   -> ast, internal/parser, internal/stdlib/marshal, internal/symtable, internal/vm, py
-internal/stdlib    -> internal/importlib, internal/stdlib/*, internal/vm, py
-internal/importlib -> py
-internal/repl      -> internal/vm, py
-internal/gpytest   -> internal/compile, internal/stdlib, py
-cmd/gpython        -> gpython (root), internal/repl, internal/stdlib, py
+internal/vm        -> internal/py
+internal/symtable  -> ast, internal/py
+internal/compile   -> ast, internal/parser, internal/stdlib/marshal, internal/symtable, internal/vm, internal/py
+internal/stdlib    -> internal/importlib, internal/stdlib/*, internal/vm, internal/py
+internal/importlib -> internal/py
+internal/repl      -> internal/vm, internal/py
+internal/gpytest   -> internal/compile, internal/stdlib, internal/py
+cmd/gpython        -> gpython (root), internal/repl, internal/stdlib, internal/py
 ```
 
-**`py` is the base.** It imports no other internal package. A new import that
-points the other way, for example `py` importing `internal/compile`, is a design
-error. `internal/compile` and `internal/stdlib` are the two places where a cycle is most
-tempting.
+**`internal/py` is the base.** It imports no other internal package. A new
+import that points the other way, for example `internal/py` importing
+`internal/compile`, is a design error. `internal/compile` and
+`internal/stdlib` are the two places where a cycle is most tempting. The
+whole `py/` package moved to `internal/py/` on 2026-12-30 (user decision,
+import path `github.com/go-python/gpython/internal/py`, package name still
+`py`); `ast` stays public at the root and imports `internal/py`.
 
 ### The code generators
 
 | Generator | `go:generate` directive | Input | Output | Tool |
 |---|---|---|---|---|
-| Arithmetic | `py/py.go:9` `go run gen.go` | a table in `py/gen.go` | `py/arithmetic.go` | none, just `go run` |
+| Arithmetic | `internal/py/py.go:9` `go run gen.go` | a table in `internal/py/gen.go` | `internal/py/arithmetic.go` | none, just `go run` |
 | Grammar | `internal/parser/parser.go:18` | `internal/parser/grammar.y` | `internal/parser/y.go`, `internal/parser/y.output` | `goyacc` (oracle, `ParseGoyacc`) |
 | Stringer | `internal/symtable/symtable.go:27` | `internal/symtable/symtable.go` | `internal/symtable/stringer.go` | `stringer` |
 | Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
@@ -158,7 +161,7 @@ Table-driven where several cases exist.
 package. The Go test file calls `gpytest.RunTests(t, "tests")` to run them.
 
 ```
-py/tests/string.py              -> run by py/py_test.go
+internal/py/tests/string.py              -> run by internal/py/py_test.go
 internal/stdlib/builtin/tests/builtin.py -> run by internal/stdlib/builtin/builtin_test.go
 internal/vm/tests/*.py                   -> run by internal/vm/vm_test.go
 ```
@@ -269,7 +272,7 @@ reported one. All are fixed. The details are in
 **1. Confirm the layout table matches the tree.**
 
 ```bash
-ls py/ ast/ Grammar/ cmd/ internal/ examples/ specs/
+ls internal/py/ ast/ Grammar/ cmd/ internal/ examples/ specs/
 ```
 
 Expect the directories listed in the table.
@@ -314,7 +317,7 @@ Table-driven where several cases exist.
 package. The Go test file calls `gpytest.RunTests(t, "tests")` to run them.
 
 ```
-py/tests/string.py              -> run by py/py_test.go
+internal/py/tests/string.py              -> run by internal/py/py_test.go
 internal/stdlib/builtin/tests/builtin.py -> run by internal/stdlib/builtin/builtin_test.go
 internal/vm/tests/*.py                   -> run by internal/vm/vm_test.go
 ```

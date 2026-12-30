@@ -229,8 +229,8 @@ dispositions differ inside a selected directory.
 | `Tools/build/check_warnings.py` | Parses clang/gcc compiler output and fails on warnings outside the allowlist files. | Not applicable | - (Go uses `make vet` and `make staticcheck`) |
 | `Tools/build/compute-changes.py` | Computes which GitHub Actions workflows need to run for a changed path set; called from the reusable context workflow. | Not applicable | - |
 | `Tools/build/consts_getter.py` | Reads `_PY_NSMALLNEGINTS`/`_PY_NSMALLPOSINTS` from `Include/internal/pycore_runtime_structs.h`; helper for `generate_global_objects.py` and `deepfreeze.py`. | Not applicable | - |
-| `Tools/build/deepfreeze.py` | Deep-freezes compiled code objects into C source: recursively emits static `PyObject`/code/tuple/unicode/bytes constants with sharing cache, decoding `_freeze_module` headers through `umarshal.py`; `-o/--output` (default `deepfreeze.c`), `-v/--verbose`, `-f/--file` or `file:modname` args; emits `_Py_Deepfreeze_Init`/`Fini`. | Conceptual | `py/module.go` frozen registry and `internal/importlib/gen_importlib.go` (source embedding); the C object layout is not portable |
-| `Tools/build/freeze_modules.py` | Manifest-driven frozen module tables: parses the `FROZEN` list of module/package specs from `Lib/`, resolves submodule patterns, and regenerates `Python/frozen.c` includes/tables/aliases, `Makefile.pre.in` frozen rules and the PCbuild project; calls `update_file.py`. | Conceptual | `internal/importlib/gen_importlib.go` (importlib source table) and `py/module.go` (`RegisterFrozenModule`/`FrozenModules`); future manifest for `cmd/freezemodule/` |
+| `Tools/build/deepfreeze.py` | Deep-freezes compiled code objects into C source: recursively emits static `PyObject`/code/tuple/unicode/bytes constants with sharing cache, decoding `_freeze_module` headers through `umarshal.py`; `-o/--output` (default `deepfreeze.c`), `-v/--verbose`, `-f/--file` or `file:modname` args; emits `_Py_Deepfreeze_Init`/`Fini`. | Conceptual | `internal/py/module.go` frozen registry and `internal/importlib/gen_importlib.go` (source embedding); the C object layout is not portable |
+| `Tools/build/freeze_modules.py` | Manifest-driven frozen module tables: parses the `FROZEN` list of module/package specs from `Lib/`, resolves submodule patterns, and regenerates `Python/frozen.c` includes/tables/aliases, `Makefile.pre.in` frozen rules and the PCbuild project; calls `update_file.py`. | Conceptual | `internal/importlib/gen_importlib.go` (importlib source table) and `internal/py/module.go` (`RegisterFrozenModule`/`FrozenModules`); future manifest for `cmd/freezemodule/` |
 | `Tools/build/generate-build-details.py` | Generates `build-details.json` for PEP 739. | Not applicable | - |
 | `Tools/build/generate_global_objects.py` | Scans C sources for `_Py_ID()`/`_Py_DECLARE_STR()` and regenerates `Include/internal/pycore_global_strings.h` and `pycore_runtime_init_generated.h` with interned strings, identifiers, small ints and bytes singletons. | Not applicable | - (C immortal-object tables; gpython has no generated C runtime) |
 | `Tools/build/generate_levenshtein_examples.py` | Generates 10,000 unique examples for traceback Levenshtein short-circuit tests into a JSON file; argument `FILE`, `--overwrite`. | Not applicable | - (CPython test fixture data) |
@@ -421,7 +421,7 @@ the engine in one executable): **yes, and the shape is close to CPython's.**
    (or, through `cmd/freezemodule`, marshalled bytecode as Go byte slices
    registered with `py.RegisterFrozenModule`), an `embed.go` with
    `//go:embed all:app` and an `embed.FS` variable, a `main.go` that imports
-   the gpython engine (`github.com/go-python/gpython/py` plus the internal
+   the gpython engine (`github.com/go-python/gpython/internal/py` plus the internal
    packages the context needs, or a small exported `Run` helper), mounts the
    embedded FS as `sys.path` (phase 94's mount), sets `sys.frozen = True` and
    a virtual `__file__` (CPython freeze sets `__file__ = "dummy.pyd"` for
@@ -1005,7 +1005,7 @@ Inputs come from the running CPython build (`Modules/Setup*`,
 `Lib/`, `_imp`), not from files named on the command line.
 
 **How gpython uses it.** gpython lacks `sys.stdlib_module_names` today:
-`py/import.go` comments at lines 46 and 836 say the import-shadowing
+`internal/py/import.go` comments at lines 46 and 836 say the import-shadowing
 variant and a code path that need it are not implemented, and
 `specs/01-module-system/03-import-bytecodes.md` records that stdlib
 shadowing detection uses it; `specs/04-cpython-testing/modules/test_sys.md`

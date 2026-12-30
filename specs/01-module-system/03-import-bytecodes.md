@@ -334,7 +334,7 @@ documented in `01-module-system/01-import-pipeline.md`.
 **The C fast path and the Python path must agree.** A Go implementation has
 the choice: implement the whole thing in Go (recommended, since gpython is
 pure Go), or keep a Python-visible `__import__` for compatibility. gpython
-already has a `py/builtins` module, so the `__import__` builtin must exist
+already has a `internal/py/builtins` module, so the `__import__` builtin must exist
 there and must accept the keyword arguments `name`, `globals`, `locals`,
 `fromlist` and `level`.
 

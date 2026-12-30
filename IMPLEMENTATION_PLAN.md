@@ -88,13 +88,20 @@ The repository uses the standard Go layout decided on 2026-12-30:
   `cmd/makeunicodedata`, `cmd/parse-html5-entities`, `cmd/generate-token`,
   `cmd/generate-sre-constants`, `cmd/generate-re-casefix`,
   `cmd/generate-stdlib-module-names` and `cmd/var-access-benchmark`.
-- `internal/` holds every implementation package: `internal/parser`,
-  `internal/pegen`, `internal/pegenrt`, `internal/symtable`,
-  `internal/compile`, `internal/vm`, `internal/stdlib`, `internal/repl`,
-  `internal/gpytest` and `internal/importlib`.
-- `py/` and `ast/` stay at the repository root. They are the public embedder
-  API documented in `HERMES.md` and `README.md` and keep the import paths
-  `github.com/go-python/gpython/py` and `github.com/go-python/gpython/ast`.
+- `internal/` holds every implementation package: `internal/py` (the
+  runtime object model, package name `py`; moved from `py/` on 2026-12-30),
+  `internal/parser`, `internal/pegen`, `internal/pegenrt`,
+  `internal/symtable`, `internal/compile`, `internal/vm`, `internal/stdlib`,
+  `internal/repl`, `internal/gpytest` and `internal/importlib`.
+- `ast/` stays at the repository root and is the only public root package
+  (import path `github.com/go-python/gpython/ast`); it imports
+  `github.com/go-python/gpython/internal/py`. **Change 2026-12-30 (second
+  decision):** the whole `py/` package moved to `internal/py/` (import path
+  `github.com/go-python/gpython/internal/py`, package name still `py`) by
+  the user's decision, so the runtime API is module-internal now; the
+  in-tree consumers (`ast/`, `internal/*`, `cmd/*`, `examples/*`) import it
+  through the internal path, and a Go module outside
+  `github.com/go-python/gpython` can no longer import it.
 - `Grammar/` at the repository root carries CPython v3.15.2's `python.gram`,
   `Tokens`, `metagrammar.gram` and `README.md` (moved from
   `parser/pegen/Grammar/`). `internal/parser/Grammar` is the legacy 3.4
@@ -123,11 +130,17 @@ The repository uses the standard Go layout decided on 2026-12-30:
 | `stdlib/` | `internal/stdlib/` |
 | `importlib/`, `pytest/`, `gpytest/` | `internal/importlib/`, `internal/gpytest/` (pytest merged into gpytest) |
 | `repl/` and `repl/cli/` | `internal/repl/` and `internal/repl/cli/` |
+| `py/` | `internal/py/` (moved 2026-12-30; package name `py`) |
 
 The moved packages import and are imported as
-`github.com/go-python/gpython/internal/...`; `py` and `ast` keep their root
-import paths. Earlier phase entries in this file, including the phase 87 to 89
-pegen entries, keep their historical paths as recorded when the phase landed.
+`github.com/go-python/gpython/internal/...`; `ast` keeps its root import
+path and imports `internal/py`. Earlier phase entries in this file,
+including the phase 87 to 89 pegen entries, keep their historical paths as
+recorded when the phase landed. The `py/` to `internal/py/` move is purely
+mechanical (no behaviour change); `make generate-arithmetic` still names
+`internal/py/arithmetic.go` and was found to regenerate it from the stale
+`internal/py/gen.go` without the phase 25 `instanceEq` and phase 27
+`displayName` edits (open item, not fixed by the move).
 
 ## The state today
 

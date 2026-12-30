@@ -6,7 +6,7 @@
 the repository root as `Lib/`, with one rule:
 
 > `Lib/` carries only Python standard-library modules that are not Go
-> libraries. A module implemented in Go lives in `internal/` (or `py/` for the
+> libraries. A module implemented in Go lives in `internal/` (or `internal/py/` for the
 > interpreter core) and must not be duplicated in `Lib/`.
 
 The carried files are byte-identical to the archive. They are the input to the
@@ -75,8 +75,8 @@ updating a file.
 | `site-packages/` | directory | 1 | Installed-layout artefact (contains only `README.txt`); not stdlib source. |
 | `importlib/` | package directory | 27 | Top-level module `importlib` is Go-provided today by `internal/importlib` (which carries `importlib`, `importlib._abc`, `importlib.abc`, `importlib.machinery`, `importlib.util` as embedded source). The whole package is excluded by the top-level-module rule; 3.15's remaining submodules (`resources`, `metadata`, `readers`, `simple`, `_bootstrap*`) are not carried here and are phase 51's work. |
 | `string/` | package directory | 2 | Top-level module `string` is Go-provided by `internal/stdlib/string`. The directory holds `__init__.py` and `templatelib.py`; excluding the package means `string.templatelib` is not carried and must be handled by the Go `string` package or a later phase (phase 59). |
-| `abc.py` | file | 1 | `abc` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim; phase 56 owns the full module. |
-| `types.py` | file | 1 | `types` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim. |
+| `abc.py` | file | 1 | `abc` is registered in Go by `internal/py/frozen_importlib.go` as the minimal importlib shim; phase 56 owns the full module. |
+| `types.py` | file | 1 | `types` is registered in Go by `internal/py/frozen_importlib.go` as the minimal importlib shim. |
 | `glob.py` | file | 1 | `glob` is Go-provided by `internal/stdlib/glob`. |
 | `os.py` | file | 1 | `os` is Go-provided by `internal/stdlib/os`. `posixpath.py` (`os.path`) remains in `Lib/`. |
 | `tempfile.py` | file | 1 | `tempfile` is Go-provided by `internal/stdlib/tempfile`. |
@@ -106,11 +106,11 @@ package for them exists after the carry.
 | `sys` | `internal/stdlib/sys` | none (C module, no `Lib/` source) |
 | `tempfile` | `internal/stdlib/tempfile` | `tempfile.py` |
 | `time` | `internal/stdlib/time` | none (C module, no `Lib/` source) |
-| `_imp` | `py/imp.go` | none |
-| `_frozen_importlib` | `py/frozen_importlib.go` | none |
-| `_frozen_importlib_external` | `py/frozen_importlib.go` | none |
-| `abc` | `py/frozen_importlib.go` (minimal shim) | `abc.py` |
-| `types` | `py/frozen_importlib.go` (minimal shim) | `types.py` |
+| `_imp` | `internal/py/imp.go` | none |
+| `_frozen_importlib` | `internal/py/frozen_importlib.go` | none |
+| `_frozen_importlib_external` | `internal/py/frozen_importlib.go` | none |
+| `abc` | `internal/py/frozen_importlib.go` (minimal shim) | `abc.py` |
+| `types` | `internal/py/frozen_importlib.go` (minimal shim) | `types.py` |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
@@ -145,7 +145,7 @@ files were scanned; 0 failed to parse. Of the 93 extension modules:
   (`internal/stdlib/time`), `builtins` (`internal/stdlib/builtin`), `math`
   (`internal/stdlib/math`), `binascii` (`internal/stdlib/binascii`), `marshal`
   (`internal/stdlib/marshal`), `array` (`internal/stdlib/array`), `_imp`
-  (`py/imp.go`).
+  (`internal/py/imp.go`).
 - `posix` is partially covered by `internal/stdlib/os`, but no `posix` module
   is registered; it is not counted as a Go implementation yet.
 - **84 have no Go implementation yet** (the rest of the table). Some are
@@ -223,7 +223,7 @@ files; "Statements" counts import statements.
 | `_gdbm` | 1 | 1 | none yet |
 | `_heapq` | 1 | 1 | none yet |
 | `_hmac` | 1 | 1 | none yet |
-| `_imp` | 1 | 1 | `py/imp.go` |
+| `_imp` | 1 | 1 | `internal/py/imp.go` |
 | `_interpqueues` | 1 | 2 | none yet |
 | `_locale` | 1 | 3 | none yet |
 | `_lsprof` | 1 | 1 | none yet |
@@ -373,7 +373,7 @@ support), `errno` to phase 63 (OS surface), and `_remote_debugging` and
 | `_gdbm` | (b) | phase 66 |
 | `_heapq` | (b) | phase 55 |
 | `_hmac` | (b) | phase 60 |
-| `_imp` | (a) | `py/imp.go` |
+| `_imp` | (a) | `internal/py/imp.go` |
 | `_interpqueues` | (b) | phase 73 |
 | `_locale` | (b) | phase 62 |
 | `_lsprof` | (b) | phase 76 |
@@ -474,7 +474,7 @@ C-extension loader: `_imp.extension_suffixes()` returns `[]` and a missing
 module raises `ImportError`. The rules for the migration phase are:
 
 1. **A Go package provides the Python module name directly.** By convention a
-   stdlib Go package lives in `internal/stdlib/<name>` (or `py/` for
+   stdlib Go package lives in `internal/stdlib/<name>` (or `internal/py/` for
    interpreter-core modules) and registers its Python module name with
    `py.RegisterModule` or `py.RegisterSourceModule`. A Lib file keeps its
    import statement when the Go package registers that same name: the import
@@ -492,7 +492,7 @@ module raises `ImportError`. The rules for the migration phase are:
      (phase 69).
    - `Lib/ctypes/__init__.py` keeps `import _ctypes`; `internal/stdlib/_ctypes`
      registers `_ctypes` (phase 77/78 if unsupported).
-   - `_imp` already comes from `py/imp.go`; any Lib import of `_imp` needs no
+   - `_imp` already comes from `internal/py/imp.go`; any Lib import of `_imp` needs no
      adaptation.
    - `sys`, `time`, `math`, `binascii`, `marshal` and `array` already resolve
      to `internal/stdlib/<name>`; imports of them need no adaptation.
@@ -521,8 +521,8 @@ module raises `ImportError`. The rules for the migration phase are:
 
 **Decision.** `sys.path` includes the carried `Lib/` directory when gpython
 can find it in a development checkout or an installed prefix. The rule is
-implemented in `py/run.go` (`FindCarriedLib`, `DefaultContextOpts`,
-`DefaultContextOptsForScript`) and tested in `py/run_libpath_test.go` and
+implemented in `internal/py/run.go` (`FindCarriedLib`, `DefaultContextOpts`,
+`DefaultContextOptsForScript`) and tested in `internal/py/run_libpath_test.go` and
 `internal/stdlib/default_paths_test.go`.
 
 **Discovery (`py.FindCarriedLib`).** The path is the directory that holds the
@@ -596,7 +596,7 @@ on 2026-12-30 by user decision, is: the embedded marker `...`
 when a mount is registered, then the core paths, `PYTHONPATH`, the on-disk
 carried `Lib`, `DefaultAuxSysPaths` and the user site-packages directory
 (details in `14-lib-embed.md`, "Change 2026-12-30"). `sys.path_hooks` remains
-the single FileFinder hook, so `py/meta_path_test.go`'s expectation stays
+the single FileFinder hook, so `internal/py/meta_path_test.go`'s expectation stays
 green.
 
 **Measured startup cost.** `BenchmarkFindCarriedLib` (2026-12-30, Go 1.27.5,
@@ -625,7 +625,7 @@ was first drafted, 2026-12-30).**
 - The repository layout is `cmd/` (commands: `gpython`, `pegen`, `testparser`,
   `tokcmp`, `ci`, `web`), `internal/` (parser, pegen, pegenrt, compile,
   symtable, vm, stdlib, importlib, repl, pytest->gpytest, ...), `Grammar/` and
-  `Lib/` at the root, `py/` and `ast/` public at the root. Import paths are
+  `Lib/` at the root, `internal/py/` and `ast/` public at the root. Import paths are
   `github.com/go-python/gpython/internal/<pkg>`.
 - The parser is the Go pegen-generated parser (`internal/parser`,
   `internal/pegenrt`); `pegen` is no longer referenced as `parser/pegen`.
@@ -640,8 +640,8 @@ and gpython finds `Lib/` at runtime by a decided, tested `sys.path` rule.
 **Touches.** `Lib/` (only files in the Part 3 inventory with recorded
 deviations; no byte changes without a deviation entry in `Lib/MANIFEST.md` and
 this spec), `internal/stdlib/...` (the Go packages that replace C
-extensions; `py/` for core modules such as `_imp` and the importlib shims),
-`py/run.go` and/or `internal/stdlib/stdlib.go` for the sys.path decision,
+extensions; `internal/py/` for core modules such as `_imp` and the importlib shims),
+`internal/py/run.go` and/or `internal/stdlib/stdlib.go` for the sys.path decision,
 `specs/02-language-upgrade/12-cpython-lib.md`, `Lib/MANIFEST.md`, and
 `internal/stdlib/lib_tree_test.go` when a module moves from `Lib/` to Go.
 Part F phases 51-78 (and 79) remain the owners of individual stdlib
@@ -649,7 +649,7 @@ implementations; this phase coordinates the dependency cut-over rather than
 replacing them.
 
 **Exit.** The Part 3 inventory has a disposition for every extension module
-reachable from carried `Lib/`: a Go package (`internal/stdlib/<name>` or `py/`),
+reachable from carried `Lib/`: a Go package (`internal/stdlib/<name>` or `internal/py/`),
 a preferred pure-Python fallback, or a recorded unsupported disposition with
 the phase that owns it. `TestLibTreeExclusions` passes. A probe that sets
 `sys.path` to the carried `Lib/` imports each carried module claimed supported
@@ -675,7 +675,7 @@ a filesystem search, record its startup cost in the phase entry.
 committed at the time this entry was written). The sys.path rule in Part 5 is
 implemented and tested for a development checkout, the `GPYTHON_LIB` override,
 the installed prefix layout, `PYTHONPATH`, the sys.path entry order and script
-mode (`py/run_libpath_test.go`); `defaultPaths` stays `["."]` with the relation
+mode (`internal/py/run_libpath_test.go`); `defaultPaths` stays `["."]` with the relation
 tested in `internal/stdlib/default_paths_test.go`. All 93 extension modules
 have a disposition in Part 3: (a) 8, (b) 74, (c) 4, (d) 7. Zero carried
 `Lib/` files were edited: the four rule-3 fallbacks (`_pydatetime`,

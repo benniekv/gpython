@@ -63,7 +63,7 @@ All read or fetched on **2026-12-30 (UTC)**.
 | PyInstaller documentation | `https://pyinstaller.org/en/stable/operating-mode.html`, `https://pyinstaller.org/en/stable/advanced-topics.html` | How PyInstaller's PYZ (ZlibArchive) and CArchive compare with raw embedding |
 | Carried tree contract | `specs/02-language-upgrade/12-cpython-lib.md`, `Lib/MANIFEST.md`, `internal/stdlib/lib_tree_test.go` | Tree counts, exclusions, `Lib/test` must be carried, test enforcement |
 | Repository layout and house style | `HERMES.md`, `specs/00-hard-requirements.md`, `specs/02-language-upgrade/07-repository-guide.md`, `specs/02-language-upgrade/10-go-pegen-plan.md` Part 1 | Style, dependency graph, generator conventions, phase definition shape |
-| Runtime code | `py/finder.go`, `py/loader.go`, `py/import.go`, `py/module.go`, `py/spec.go`, `py/frozen_importlib.go`, `py/run.go`, `internal/stdlib/stdlib.go`, `internal/importlib/importlib.go`, `internal/importlib/gen_importlib.go`, `internal/importlib/sources.go`, `internal/gpytest/runtests.go` | Current import behaviour and the integration points proposed below |
+| Runtime code | `internal/py/finder.go`, `internal/py/loader.go`, `internal/py/import.go`, `internal/py/module.go`, `internal/py/spec.go`, `internal/py/frozen_importlib.go`, `internal/py/run.go`, `internal/stdlib/stdlib.go`, `internal/importlib/importlib.go`, `internal/importlib/gen_importlib.go`, `internal/importlib/sources.go`, `internal/gpytest/runtests.go` | Current import behaviour and the integration points proposed below |
 
 ## Measured properties of `Lib/`
 
@@ -412,45 +412,45 @@ instead of +15.6 MB and including `Lib/test` and `Lib/MANIFEST.md`.
 
 #### 4.1 What the code does today (Measured)
 
-- `py/finder.go:387-461` (`PathFinder.findSpec`) first checks
+- `internal/py/finder.go:387-461` (`PathFinder.findSpec`) first checks
   `lookupEmbeddedSourceImpl(fullname)`; if found it builds a source spec with
   `newSourceSpecForPath(fullname, impl.Info.FileDesc)`, whose origin is the
   registered virtual path (`/lib/python3.15/importlib/...`). Otherwise it
   walks `sys.path` entries, looks each up in `sys.path_importer_cache` and
   calls the entry finder's `find_spec`.
-- `py/finder.go:255-289` (`fileFinderPathHook.M__call__`) accepts a path only
+- `internal/py/finder.go:255-289` (`fileFinderPathHook.M__call__`) accepts a path only
   when `os.Stat` says it is a directory; otherwise it raises
   `ImportError("only directories are supported")`. A virtual path that does
   not exist on disk therefore gets a cached `None` finder.
-- `py/finder.go:113-173` (`FileFinder.fillCache`/`findSpecFor`) uses
+- `internal/py/finder.go:113-173` (`FileFinder.fillCache`/`findSpecFor`) uses
   `os.ReadDir`/`os.Stat`/`isRegularFile`; `newFileModuleSpec` builds a
   `SourceFileLoader` (`.py`) or `SourcelessFileLoader` (`.pyc`) spec with
   `SetFileattr = true`, origin the path, and `submodule_search_locations` the
   package directory for `__init__.py`.
-- `py/finder.go:653-666` (`initSysImportState`) installs
-  `sys.path_hooks` as the single FileFinder path hook; `py/meta_path_test.go:198`
-  asserts `len(sys.path_hooks) == 1`, and `py/tests/meta_path.py:37` asserts
+- `internal/py/finder.go:653-666` (`initSysImportState`) installs
+  `sys.path_hooks` as the single FileFinder path hook; `internal/py/meta_path_test.go:198`
+  asserts `len(sys.path_hooks) == 1`, and `internal/py/tests/meta_path.py:37` asserts
   at least one with the FileFinder hook last.
-- `py/loader.go:66-123` (`SourceFileLoader`) has `Name`/`Path` and
+- `internal/py/loader.go:66-123` (`SourceFileLoader`) has `Name`/`Path` and
   `get_filename`, `get_source` (`os.ReadFile(loader.Path)` at line 201),
   `is_package` and `GetDoc` (returns `None`). `get_data` does not exist yet.
-- `py/module.go:138-174` (`RegisterSourceModule`/`lookupEmbeddedSourceImpl`)
+- `internal/py/module.go:138-174` (`RegisterSourceModule`/`lookupEmbeddedSourceImpl`)
   marks registered source modules with `embeddedSource = true`, stores
-  `CodeSrc`, excludes them from the inittab (`py/module.go:205`, `py/module.go:250`),
-  and gives them `FileDesc` = virtual path. `py/module.go:439-460`
+  `CodeSrc`, excludes them from the inittab (`internal/py/module.go:205`, `internal/py/module.go:250`),
+  and gives them `FileDesc` = virtual path. `internal/py/module.go:439-460`
   (`newSourceSpecForPath`) makes `__init__.py` a package with
   `submodule_search_locations` set to the containing directory and
   `SetFileattr = true`.
-- `py/import.go:596-601` (`moduleImplForSpec`): a `SourceFileLoader` spec
+- `internal/py/import.go:596-601` (`moduleImplForSpec`): a `SourceFileLoader` spec
   reuses the registered embedded-source `ModuleImpl` when name and path match,
   otherwise returns a fresh `ModuleImpl` with `FileDesc = loader.Path`.
-  `py/import.go:658-676` (`loadUnlocked`): an `embeddedSource` module skips
+  `internal/py/import.go:658-676` (`loadUnlocked`): an `embeddedSource` module skips
   `ResolveAndCompile` and is compiled from `CodeSrc` later by
   `PrepareModuleImpl`; a normal source module calls
-  `ctx.ResolveAndCompile(loader.Path, ...)`. `py/frozen_importlib.go:329-349`
+  `ctx.ResolveAndCompile(loader.Path, ...)`. `internal/py/frozen_importlib.go:329-349`
   (`shimExecWithLoader`) repeats the same `SourceFileLoader` dispatch for the
   Python-visible importlib shims.
-- `py/spec.go:40-46` and `py/module.go:522-529`: `__file__` is set when
+- `internal/py/spec.go:40-46` and `internal/py/module.go:522-529`: `__file__` is set when
   `SetFileattr` and origin is non-None; `__cached__` is set only when
   `SetFileattr` and `spec.Cached` is non-None. `spec.Cached` stays `None`
   today (no `.pyc` cache implementation yet).
@@ -460,7 +460,7 @@ instead of +15.6 MB and including `Lib/test` and `Lib/MANIFEST.md`.
   (`internal/stdlib/stdlib.go:104-125`) compiles `CodeSrc` with
   `py.Compile(string(impl.CodeSrc), impl.Info.FileDesc, ...)`, so the
   virtual path becomes the compiled code's filename.
-- `py/run.go:75-151`: `DefaultCoreSysPaths` is `[".", "lib"]`,
+- `internal/py/run.go:75-151`: `DefaultCoreSysPaths` is `[".", "lib"]`,
   `DefaultAuxSysPaths` is the fixed host list `["/usr/lib/python3.15",
   "/usr/local/lib/python3.15/dist-packages", "/usr/lib/python3/dist-packages"]`,
   `DefaultContextOpts` appends the user site-packages when it exists, and
@@ -497,7 +497,7 @@ phase decides exact identifiers and tests them.
 
 2. **Registration API in `py`.**
    Add a read-only mount registry to the `py` runtime (alongside
-   `ModuleImpls`/`FrozenModules` in `py/module.go`, guarded by the same
+   `ModuleImpls`/`FrozenModules` in `internal/py/module.go`, guarded by the same
    mutex or a dedicated one), with a function such as
    `py.RegisterEmbeddedPath(virtualPath string, fsys fs.FS)` (provisional
    name). `fsys` is an `fs.FS` (not necessarily `embed.FS`) so `py` does not
@@ -512,7 +512,7 @@ phase decides exact identifiers and tests them.
    root (or add an unexported `FSFileFinder` returned through the same
    `FileFinder` path hook; the exact type split is a phase decision). Keep
    `sys.path_hooks` at one entry (the existing `fileFinderPathHook`), so
-   `py/meta_path_test.go:198` and the documented deviation
+   `internal/py/meta_path_test.go:198` and the documented deviation
    "sys.path_hooks has only the FileFinder hook" stay true. The path hook, on
    seeing a path equal to or beneath a registered mount, returns an FS-backed
    finder for that virtual directory. The finder's `find_spec` mirrors
@@ -569,7 +569,7 @@ phase decides exact identifiers and tests them.
      `linecache` via module globals, and tests can read it).
    - `__cached__`: **not set** (spec `Cached` stays `None`): there is no
      `.pyc` in the embed and no writable cache directory; this matches the
-     existing "Cached stays None" deviation in `py/spec.go:40-46` and is
+     existing "Cached stays None" deviation in `internal/py/spec.go:40-46` and is
      recorded explicitly for embedded modules. `SourceFileLoader` compiles
      from source on each fresh context; any future in-memory bytecode cache
      is a separate phase.
@@ -673,8 +673,8 @@ phase decides exact identifiers and tests them.
 - **Hard requirements 1-4.** Any new Go code (root package, finder/loader
   changes) needs doc comments, a BSD licence header with the exact two-space
   "Authors.  All rights reserved." line, tests, and no simultaneous
-  code/test commit. Do not weaken existing tests (`py/meta_path_test.go`,
-  `py/tests/meta_path.py`, `TestLibTreeExclusions`) to accommodate the new
+  code/test commit. Do not weaken existing tests (`internal/py/meta_path_test.go`,
+  `internal/py/tests/meta_path.py`, `TestLibTreeExclusions`) to accommodate the new
   path; extend them only in a test-only commit if expectations genuinely
   change, and report failures per hard rule 3.
 - **Dependency order.** `py` is the base package; `py` must not import the
@@ -715,15 +715,15 @@ Python is needed to build or test, and existing disk-source behaviour and
 `sys.path` contracts remain intact.
 
 **Touches.** New root package `embed.go` (and its Go generator/test and
-licence header, plus the root package's exported API docs), `py/finder.go`
-(mount registry/path hook, FS-backed `FileFinder`), `py/loader.go`
-(FS-backed `SourceFileLoader`, `get_source`, `get_data`), `py/import.go`
-(FS source compile via `CodeSrc`), `py/module.go`/`py/spec.go` as needed for
-virtual specs/attributes, `py/frozen_importlib.go` for the shim duplicate,
-`py/run.go` and `internal/stdlib/stdlib.go` for the `sys.path` ordering
+licence header, plus the root package's exported API docs), `internal/py/finder.go`
+(mount registry/path hook, FS-backed `FileFinder`), `internal/py/loader.go`
+(FS-backed `SourceFileLoader`, `get_source`, `get_data`), `internal/py/import.go`
+(FS source compile via `CodeSrc`), `internal/py/module.go`/`internal/py/spec.go` as needed for
+virtual specs/attributes, `internal/py/frozen_importlib.go` for the shim duplicate,
+`internal/py/run.go` and `internal/stdlib/stdlib.go` for the `sys.path` ordering
 decision (coordinated with `12-cpython-lib.md` Part 5), `cmd/gpython` to
 import/register the embed, `Makefile`/`go:generate` for the pattern-list
-generator, tests (`*_test.go` and/or `py/tests`), and this spec plus the
+generator, tests (`*_test.go` and/or `internal/py/tests`), and this spec plus the
 Part 5 row in `specs/02-language-upgrade/12-cpython-lib.md` and
 `specs/02-language-upgrade/07-repository-guide.md` if the parent asks for the
 layout/baseline updates.
@@ -742,7 +742,7 @@ and correct syntax-error/traceback filenames. A development context with an
 on-disk `Lib/` earlier on `sys.path` loads the disk file instead; script mode
 keeps `sys.path[0]` as the script directory; multiple contexts can import
 from the same embed concurrently. `TestLibTreeExclusions` and
-`py/meta_path_test.go`'s `sys.path_hooks` expectation remain green, and
+`internal/py/meta_path_test.go`'s `sys.path_hooks` expectation remain green, and
 `make check` (or `go test -tags=ci ./...`) is green. No Python interpreter is
 invoked by the build or tests; `gofmt`, vet and staticcheck are clean.
 
@@ -856,7 +856,7 @@ over `all:Lib`; the runtime mount, root package, generator, tests and the
 
 ### Runtime mount design and choices
 
-- **Registry (`py/embedfs.go`):** `RegisterEmbeddedPath(virtualPath string,
+- **Registry (`internal/py/embedfs.go`):** `RegisterEmbeddedPath(virtualPath string,
   fsys fs.FS)` mounts an `fs.FS` at an absolute slash path under a
   `sync.RWMutex`-guarded process-wide table; registering a path again replaces
   it; nil `fsys` or an empty path panics as a programmer error. `unregisterEmbeddedPath`
@@ -869,7 +869,7 @@ over `all:Lib`; the runtime mount, root package, generator, tests and the
   `fs.Sub(gpython.LibFS, "Lib")` is registered at `py.EmbeddedLibPath` before
   `main`/`xmain` creates a context. `internal/stdlib/stdlib.go` needed no
   change; it already applies `ContextOpts.SysPaths`.
-- **`sys.path` order (`py/run.go`):** `DefaultContextOpts` is core paths,
+- **`sys.path` order (`internal/py/run.go`):** `DefaultContextOpts` is core paths,
   non-empty `PYTHONPATH`, the on-disk carried `Lib` (`FindCarriedLib`:
   `GPYTHON_LIB`, development checkout relative to executable, installed
   prefix, cwd checkout), then `EmbeddedLibPath` **only when an exact mount is
@@ -877,8 +877,8 @@ over `all:Lib`; the runtime mount, root package, generator, tests and the
   `DefaultContextOptsForScript` keeps `sys.path[0]` as the absolute script
   directory and the remaining entries follow. A development on-disk `Lib/`
   therefore still wins; `GPYTHON_LIB` names an on-disk directory.
-- **Finder (`py/finder.go`):** `sys.path_hooks` remains the single
-  `fileFinderPathHook` entry (`py/meta_path_test.go` stays green). The hook
+- **Finder (`internal/py/finder.go`):** `sys.path_hooks` remains the single
+  `fileFinderPathHook` entry (`internal/py/meta_path_test.go` stays green). The hook
   accepts a path equal to or beneath a mount when the corresponding directory
   exists in the FS and returns the same `FileFinder` type with unexported FS
   backing fields (`fsys`, `fsPath`, `fsRoot`). The FS branch of
@@ -886,7 +886,7 @@ over `all:Lib`; the runtime mount, root package, generator, tests and the
   namespace directory, using slash paths and `fs.Stat`/`fs.ReadDir`; package
   `__path__`, `__file__` and `origin` are virtual paths. `repr` remains
   `FileFinder('/lib/python3.15')`.
-- **Loader (`py/loader.go`):** `SourceFileLoader` gains unexported FS backing
+- **Loader (`internal/py/loader.go`):** `SourceFileLoader` gains unexported FS backing
   (`fsys`, `fsRoot`, `fsPath`, constructor `newFSFileLoader`). `Path` stays
   the virtual origin. `get_filename`/`get_source` read from the FS;
   `is_package` uses slash basename for an embedded loader; `get_data(path)` is
@@ -897,7 +897,7 @@ over `all:Lib`; the runtime mount, root package, generator, tests and the
   `M__eq__`/`M__ne__` were added to `SourceFileLoader` because
   `linecache._bless_my_loader` compares `module.__loader__` with
   `__spec__.loader` and CPython's default object equality is identity.
-- **Compile path (`py/import.go`, `py/frozen_importlib.go`):**
+- **Compile path (`internal/py/import.go`, `internal/py/frozen_importlib.go`):**
   `loadUnlocked` and `shimExecWithLoader` read an FS loader's source into
   `ModuleImpl.CodeSrc` and skip disk `Context.ResolveAndCompile`;
   `PrepareModuleImpl` compiles with `impl.Info.FileDesc` (the virtual path) as
@@ -948,7 +948,7 @@ is not an environment-variable token.
   library is on the path once, through the marker; the checkout's `Lib` is
   not listed a second time.
 - Tests: `TestDefaultContextOptsEmbeddedMountOrder` and
-  `TestDefaultContextOptsForScriptEmbeddedMount` (py/embedfs_internal_test.go)
+  `TestDefaultContextOptsForScriptEmbeddedMount` (internal/py/embedfs_internal_test.go)
   assert the marker position, that `EmbeddedLibPath` is not repeated, and that
   the marker disappears with the mount; `TestEmbeddedMarkerNotInsertedTwiceFromSource`
   asserts one marker with `PYTHONPATH=":"-joined "..."`, no second on-disk
@@ -1022,12 +1022,12 @@ starting with `.` or `_` (`Lib/_pyio.py`, every `__init__.py`,
   `MakeSyntaxError`'s FIXME formatting predates phase 94, but
   `SyntaxError.filename` and the traceback filename are the virtual path.
 - `go vet ./...` is clean; `gofmt -l -s .` reports only the pre-existing
-  `cmd/tokcmp/corpus.go` (the touched `py/frozen_importlib.go` was gofmt-ed,
+  `cmd/tokcmp/corpus.go` (the touched `internal/py/frozen_importlib.go` was gofmt-ed,
   removing its old trailing blank line, so it is no longer in the baseline
   pair); staticcheck is clean on the root package, `cmd/genlibembed`,
-  `cmd/gpython` and all touched `py/` code, with the pre-existing
-  `py/lazy_import.go` and `py/string.go` findings unchanged.
-- Smoke: the root tests, generator tests, new `py/` tests,
+  `cmd/gpython` and all touched `internal/py/` code, with the pre-existing
+  `internal/py/lazy_import.go` and `internal/py/string.go` findings unchanged.
+- Smoke: the root tests, generator tests, new `internal/py/` tests,
   `internal/stdlib` probes and `TestLibTreeExclusions` pass; the known
   baselines are unchanged (`make test`: 555 `gpytest.go:` detail lines,
   `TestCompile`, `TestGrammar` + 4 `TestScannerTokens` +

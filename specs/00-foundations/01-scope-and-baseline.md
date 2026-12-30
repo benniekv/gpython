@@ -74,7 +74,7 @@ Measured package layout:
 
 | Package | Role | Internal imports (non-test) |
 |---|---|---|
-| `py/` | Runtime object model: types, values, exceptions, frames, generators | none (base) |
+| `internal/py/` | Runtime object model: types, values, exceptions, frames, generators | none (base) |
 | `ast/` | AST node types, walker, dumper | `py` |
 | `internal/parser/` | Hand-written lexer plus goyacc grammar (`grammar.y`) | `py` |
 | `internal/symtable/` | Symbol table construction and scope analysis | `ast`, `parser`, `py` |
