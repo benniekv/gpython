@@ -256,7 +256,7 @@ struct change. The significant ones:
 | 3.6 | `JoinedStr`, `FormattedValue` nodes | New structs |
 | 3.8 | `NamedExpr` node | New struct |
 | 3.9 | `type_ignores` in `Module` | Field |
-| 3.10 | `Match`, `MatchValue`, `MatchSingleton`, `MatchSequence`, `MatchMapping`, `MatchClass`, `MatchStar`, `MatchAs`, `MatchOr` | **Nine new node types** |
+| 3.10 | `Match`, `match_case`, `MatchValue`, `MatchSingleton`, `MatchSequence`, `MatchMapping`, `MatchClass`, `MatchStar`, `MatchAs`, `MatchOr` | **Ten new node types** (verified from CPython 3.15's `ast` module) |
 | 3.10 | `TypeAlias` node | New struct |
 | 3.12 | `TypeVar`, `TypeVarTuple`, `ParamSpec` nodes; `type_params` field on `FunctionDef`, `ClassDef`, `TypeAlias` | New structs plus fields on three existing ones |
 | 3.12 | `TypeVar` gains `default_value` | New field |
@@ -346,7 +346,7 @@ prerequisites for others, and some are far more work than the rest.
 | Positional-only params (3.8) | Small |
 | Relaxed decorators (3.9) | Small |
 | Parenthesised context managers (3.10) | Small |
-| Pattern matching (3.10) | **Very large** - nine node types, complex grammar |
+| Pattern matching (3.10) | **Very large** - ten node types, complex grammar |
 | `except*` (3.11) | Medium |
 | PEP 695 type params + `type` statement (3.12) | **Large** |
 | Type param defaults (3.13) | Small once PEP 695 exists |

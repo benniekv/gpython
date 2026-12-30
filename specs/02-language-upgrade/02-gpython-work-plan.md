@@ -88,6 +88,7 @@ if the new feature has a test file.
 | `FormattedValue` | 498 | 3.6 | f-string |
 | `NamedExpr` | 572 | 3.8 | the walrus operator |
 | `Match` | 634 | 3.10 | the statement |
+| `match_case` | 634 | 3.10 | pattern, guard and body of a case |
 | `MatchValue` | 634 | 3.10 | pattern |
 | `MatchSingleton` | 634 | 3.10 | pattern |
 | `MatchSequence` | 634 | 3.10 | pattern |

@@ -190,7 +190,7 @@ D must be done, and the language features its modules need must be present.
 | 22 | Walrus (PEP 572) | 17 | Done |
 | 23 | Comprehension inlining (PEP 709) | 17 | Done |
 | 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Done |
-| 25 | Pattern matching (PEP 634) | 22, 23, 24 | Not started |
+| 25 | Pattern matching (PEP 634) | 22, 23, 24 | Done |
 | 26 | Async and await (PEP 492) | 3, 17 | Not started |
 | 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Not started |
 | 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Not started |
@@ -1522,12 +1522,251 @@ tests comes from CPython 3.15.2.
 
 ### Phase 25 - Pattern matching (PEP 634)
 
-- Goal: the `match` statement, the nine `Match*` nodes, the `match`/`case`
-  soft keywords, and the code shape for guards and patterns.
+- Goal: the `match` statement, the ten match/pattern AST nodes (`Match`,
+  `match_case`, `MatchValue`, `MatchSingleton`, `MatchSequence`,
+  `MatchMapping`, `MatchClass`, `MatchStar`, `MatchAs`, `MatchOr`), the
+  `match`/`case` soft keywords, and the code shape for guards and patterns.
 - Touches: the seven layers.
 - Exit: the PEP 634, 635 and 636 cases match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 8; `01-language-gap.md`, "The
   pattern matching surface".
+- State: implemented (measured 2026-12-30), not committed; no existing test
+  expectation was edited; table marked Done per the task.
+  - Oracle measurements (python3.15.3 at /home/linuxbrew/.linuxbrew/bin and
+    3.15.2 in /home/bennie/.hermes/cache/scratch/cpyt/py3152, identical on
+    every probe; the differential golden was generated with 3.15.2 and
+    verified byte-identical under 3.15.3):
+    - AST: `Match(subject, cases)`, `match_case(pattern, guard, body)`,
+      `MatchValue(value)`, `MatchSingleton(value)`, `MatchSequence(patterns)`,
+      `MatchMapping(keys, patterns, rest)`, `MatchClass(cls, patterns,
+      kwd_attrs, kwd_patterns)`, `MatchStar(name)`, `MatchAs(pattern, name)`,
+      `MatchOr(patterns)`; `ast.dump` renders the pattern base type as
+      `Pattern` and the case node as `match_case` with no lineno attributes,
+      while every other node carries positions. The eight `Match*` pattern
+      nodes derive from `ast.pattern`.
+    - `dis`: CPython 3.15 emits `MATCH_MAPPING`/`MATCH_SEQUENCE` (peek TOS,
+      push bool, stack effect +1), `GET_LEN` (peek TOS, push len, +1),
+      `MATCH_KEYS` (stack `[subject, keys]` -> `[subject, keys, values|None]`,
+      +1), `MATCH_CLASS n` (pops subject, class and keyword-names tuple, pushes
+      attribute tuple or None, -2), `UNPACK_SEQUENCE`, `UNPACK_EX` with
+      `before | (after << 8)`, `COMPARE_OP bool(==)` for value patterns,
+      `IS_OP 0` for singletons, `POP_JUMP_IF_FALSE`/`POP_JUMP_IF_NONE`, and a
+      mapping rest built with `BUILD_MAP 0`, `DICT_UPDATE`, `DELETE_SUBSCR`.
+      It excludes `str`, `bytes` and `bytearray` from `MATCH_SEQUENCE` and
+      matches list, tuple, range, memoryview, array and `collections.abc.
+      Sequence` subclasses; `MATCH_MAPPING` matches dict and `collections.abc.
+      Mapping` subclasses but not arbitrary `__getitem__` objects. Attribute
+      lookup for a class pattern is positional (`__match_args__` order) then
+      keyword in source order; a missing attribute fails the match while a
+      non-AttributeError propagates; `__match_args__` must be a tuple of
+      strings (`C.__match_args__ must be a tuple (got int)`,
+      `__match_args__ elements must be strings (got int)`), too many
+      positional patterns is `C() accepts N positional sub-pattern(s) (M
+      given)` and a non-class is `TypeError: class pattern must refer to a
+      class`. The subject is evaluated once; mapping keys are evaluated once
+      per case attempt; a failed pattern does not bind its captures; a failed
+      guard keeps the bindings; an irrefutable pattern with a guard does not
+      make later cases unreachable.
+    - Compile-time pattern SyntaxErrors (exact texts): `multiple assignments
+      to name 'x' in pattern` (duplicate capture; `x as x` located at the
+      outer MatchAs, mapping rest at the mapping node), `multiple starred
+      names in sequence pattern`, `alternative patterns bind different
+      names` (sets compared, order independent, located at the MatchOr),
+      `wildcard makes remaining patterns unreachable`, `name capture 'x' makes
+      remaining patterns unreachable` (located at the inner capture/wildcard),
+      `mapping pattern checks duplicate key (<repr>)` (constant keys folded;
+      attribute keys skipped; `1`/`True`/`1.0` collide), `attribute name
+      repeated in class pattern: a` (located at the second keyword pattern
+      value). Complex literal parser errors are `real number required in
+      complex literal` and `imaginary number required in complex literal` with
+      the token's range.
+  - AST design (`ast/ast.go`, `walk.go`, `dump.go`): `Match` is a Stmt with
+    Subject Expr and Cases []*MatchCase; `MatchCase` embeds Pos and has
+    Pattern, Guard and Body; `Pattern` is the base interface with
+    `PatternBase{Pos}`; the eight pattern node types implement it with
+    CPython's field names. New ASTType objects exist for all ten nodes
+    (`MatchCaseType.Name == "match_case"`, `PatternBaseType.Name ==
+    "Pattern"`), `Type()` returns them, `Dump` renders `kwd_attrs`/
+    `kwd_patterns` with underscores and `match_case`, and `Walk` visits the
+    subject, cases, patterns, guard, body, keys, class expression and keyword
+    patterns. `ast/match_test.go` covers shapes, types, Dump and Walk.
+  - Parser design (`internal/parser/pegen_actions.go`,
+    `pegen_actions_helpers.go`): ported all pattern actions of
+    `Grammar/python.gram`: MatchStmt0, CaseBlock1, Patterns0, AsPattern0,
+    OrPattern0, LiteralPattern0-5, CapturePattern0, WildcardPattern0,
+    ValuePattern0, SequencePattern0/1, OpenSequencePattern0, StarPattern0/1,
+    MappingPattern0-3, KeyValuePattern0, KeywordPattern0, ClassPattern0-3,
+    plus `RealNumber0`/`ImaginaryNumber0` (`_PyPegen_ensure_real`/`_ensure_
+    imaginary`) and token-range recording in the signed-number/attr/literal
+    actions. `SubjectExpr0` was already present. The action helpers mirror
+    `_PyPegen_get_pattern_keys`/`get_patterns`/`map_names_to_ids` and
+    `KeyPatternPair`; `Grammar/*` and `parser_gen.go` are unchanged
+    (`go generate -run pegen ...` leaves `parser_gen.go` byte-identical,
+    sha256 05484ca8773179abff701a4836e2680c194966218f5fed6ad4c9848ab459c466,
+    and `metagrammar_gen.go` 39f604665dff1241bca8abb73543462f60845a6c5a4cf9
+    0a4d320e915d739d3e). The existing invalid_match_stmt/invalid_case_block/
+    invalid_as_pattern/invalid_class_pattern/invalid_mapping_pattern rules
+    now run against real nodes: all 9 match probes in
+    `pegen_error_golden.jsonl` (338 probes, sha256 96340a13de15493be6394cb9
+    bd9f8951ba006ac2fa5a5d78581bf7bd95b2c5ce, unchanged) match CPython
+    3.15.2's type, message, line, offset and end position; the error corpus is
+    now probes=338 matches=318 classifiedDeviations=20 unexpected=0 (the 7
+    previously classified match/pattern probes are the +7 matches; the stale
+    classified map still lists 28 entries because it also still lists
+    invalid_try_stmt3 from phase 24).
+  - Symtable design (`internal/symtable/symtable.go`): no match scope is
+    created. `MatchAs.Name`, `MatchStar.Name` and `MatchMapping.Rest` add a
+    `DefLocal` binding to the enclosing function/module/class block, so
+    captures become locals (or cells when a nested function references them,
+    globals under a `global` declaration, class namespace entries in a class
+    body) and the class-visibility rules are unchanged; `MatchValue.Value`,
+    mapping keys, the class expression and guards are ordinary uses via
+    `Walk`. `internal/symtable/match_test.go` covers every form, closures,
+    class bodies, module scope and nested matches.
+  - Compiler design (`internal/compile/match.go`, `compile.go`,
+    `instructions.go`): the subject is evaluated once into a hidden fast local
+    `<match>subject#N`; each case compiles its pattern against hidden
+    fast-local temporaries (capture values, sequence/mapping elements, class
+    attributes, keys/values, length checks) and commits captures to their real
+    names only after the whole pattern succeeds, so failed patterns and
+    failed or-alternatives do not leak bindings while a failed guard keeps
+    them (CPython's stack-liveness captures replaced by hidden temporaries,
+    all recorded in `Code.HiddenVarnames`; module and class code objects use
+    hidden fast locals for them like phase 23's inline comprehensions).
+    Mapping patterns evaluate their key expressions on each case attempt into
+    a keys tuple, use MATCH_KEYS, then build the rest dict as a copy of the
+    subject with the matched keys deleted; class patterns evaluate the class
+    expression, pass the positional count and keyword-name tuple to
+    MATCH_CLASS, unpack the attribute tuple and match positional then keyword
+    patterns; or-patterns compile each alternative to a shared success label.
+    The compile-time checks reproduce the CPython 3.15 texts and locations
+    listed above, including constant folding of mapping keys (`py.Pos`/
+    `py.Neg`/`py.Add`/`py.Sub`, Python equality for duplicates) and the
+    irrefutable-pattern check (skipped when a guard is present). `Stmt`
+    dispatches `*ast.Match`; `internal/compile/match_test.go` checks bytecode
+    shape, hidden variables, every compile error and allowed form, nested
+    matches and module/class hidden slots.
+  - Opcodes (`internal/vm/opcodes.go`, `jumpTable` in `jumptable.go`, handlers
+    in `eval.go`, stringer regenerated with `make generate-stringer`):
+    `MATCH_MAPPING 179`, `MATCH_SEQUENCE 180`, `MATCH_KEYS 181`,
+    `MATCH_CLASS 182`, `GET_LEN 183` are appended above phase 24's 178 with
+    CPython 3.15's stack effects (the four argless ones are in
+    `hasArgExcept`; `MATCH_CLASS` takes the positional-pattern count). The
+    sequence test covers list, tuple, range and list/tuple subclasses and
+    excludes str/bytes (gpython has no bytearray/memoryview/array or
+    collections.abc flags); the mapping test covers dict and dict subclasses.
+    `MATCH_KEYS` treats a missing KeyError as no match and propagates other
+    lookup errors; `MATCH_CLASS` checks `IsSubtype`, reads `__match_args__`
+    through the class dictionary/MRO, validates the tuple and its used string
+    elements, walks positional then keyword attributes, fails on
+    AttributeError and propagates other errors, with CPython's exact TypeError
+    texts. `instructions.go` adds the stack effects (+1 for the four
+    matchers/GET_LEN, -2 for MATCH_CLASS). `internal/vm/match_opcodes_test.go`
+    tests every handler, stack layout, underflow and error branch (all new
+    handlers 100%; `internal/vm/match_test.go` runs a Python program covering
+    all runtime semantics, scoping, evaluation order, hidden locals and the
+    runtime class errors).
+  - Smoke fixes recorded at the fix site with regression tests:
+    `py/arithmetic.go` `Eq` now calls a Python class instance's `__eq__`
+    before the generic `*py.Type` identity equality (`instanceEq`), because
+    gpython represents a Python instance as a `*Type` whose Go `M__eq__`
+    shadowed the class method: the pattern probe `EqList() == 1` was False
+    although `__eq__` returned `[1]`. `py/eq_dunder_test.go` is the Go
+    regression test (both `==` positions, class identity, raising `__eq__`,
+    and the pattern value-equality case). `internal/vm/eval.go` `do_MATCH_
+    CLASS` reads `__match_args__` with `cls.GetAttrOrNil` rather than
+    `py.GetAttrString`, because the latter invoked a class's instance
+    `__getattribute__` method on the class object; `pattern_matching.py`'s
+    `GetAttrClass` case covers a class whose `__getattribute__` rejects
+    `__match_args__` reads (CPython and gpython print 5).
+  - Deviations from CPython 3.15 (each documented at the site): gpython
+    bytecode is not CPython bytecode, so the compiler uses hidden temporaries
+    and `COMPARE_OP EQ`/`COMPARE_OP IS` instead of CPython's stack captures,
+    `COMPARE_OP bool(==)` and `IS_OP`, and emits no `NOT_TAKEN` or stack
+    peepholes; `MATCH_SEQUENCE`/`MATCH_MAPPING` cover the concrete types
+    gpython has (no bytearray, memoryview, array or collections.abc virtual
+    subclass flags), and mapping patterns inherit StringDict's string-only
+    keys (a non-string key pattern does not match a string-keyed dict);
+    `MATCH_CLASS` uses `IsSubtype` rather than `PyObject_IsInstance` (no
+    metaclass `__instancecheck__`), reads `__match_args__` via the MRO rather
+    than a metaclass `__getattribute__`, and has no union support (phase 27);
+    compile-time pattern SyntaxErrors match CPython's texts but gpython's
+    `py.MakeSyntaxError` carries only the start lineno/offset, not end
+    positions (parser errors do match full ranges); hidden match temporaries
+    appear in `co_varnames` but are hidden from `locals()` through
+    `HiddenVarnames`; pattern equality now follows Python `__eq__` (the smoke
+    fix) but `!=` and the other rich comparisons still use the pre-existing
+    `py.Ne` path.
+  - Tests added: `ast/match_test.go`; `internal/parser/match_test.go`
+    (every grammar form, soft keywords, the 9 match error probes, complex
+    literal errors and helper normalisation); `internal/symtable/match_test.go`;
+    `internal/compile/match_test.go`; `internal/vm/match_opcodes_test.go`;
+    `internal/vm/match_test.go`; `py/eq_dunder_test.go`;
+    `py/pattern_matching_test.go` with `py/tests/pattern_matching.py` and the
+    CPython 3.15.2-generated `py/tests/pattern_matching_golden.txt`
+    (byte-identical under 3.15.2, 3.15.3 and `bin/gpython`; also run by
+    `gpytest` and `make difftest`). Test-only mechanical additions (reported):
+    `internal/vm/opcodes_test.go` gained the five new entries in
+    `definedOpcodes` and the four argless entries in `TestOpcodeHasArg`
+    (count 11 -> 15), with no expectation weakened.
+  - Measured smoke results: `go build ./...`, `go vet ./...` clean;
+    `gofmt -l -s .` lists only the baseline `cmd/tokcmp/corpus.go`;
+    `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves both
+    generated files byte-identical; staticcheck on the touched packages
+    reports only the pre-existing `py/lazy_import.go` SA4023 and
+    `py/string.go` SA4006 findings. `go test -tags=ci` on the touched packages
+    plus `./internal/repl/ ./cmd/gpython/`: all new tests pass; the only
+    failures are the recorded baseline/changed ones below. Coverage: ast
+    67.0%, py 77.0%, internal/parser 75.6% (computed from the profile because
+    `go tool cover -func` rejects the carried grammar.y entries), symtable
+    91.2%, compile 92.6%, vm 85.0%, repl 98.2%, cmd/gpython 24.6%; every new
+    function in `internal/compile/match.go` is 100%, the five new VM handlers
+    and helpers are 100%, `py.instanceEq` is 100%, and the new parser
+    action/helper ranges have no uncovered blocks. `make
+    test`: all packages pass except the recorded failures; gpytest is 555
+    failing detail lines, unchanged from baseline (was 555 after phase 24),
+    and `TestCompile` still reports 31 "code differs" cases, unchanged.
+    `make difftest` is 65 files: 58 pass on both, 0 fail on both, 1 disagree
+    (vm/tests/decorators.py), 6 oracle failures (baseline 64 files: 57 pass,
+    1 disagree, 6 oracle; the new `py/tests/pattern_matching.py` passes on
+    both). `bin/gpython` probes for every pattern kind, guards, scoping,
+    hidden locals, runtime errors and malformed syntax are byte-identical to
+    python3.15 (the differential file above).
+  - Existing test outcomes changed this phase (not edited except the
+    mechanically reported opcode lists): `internal/parser
+    TestPegErrorComparator` now logs probes=338 matches=318
+    classifiedDeviations=20 unexpected=0 (baseline classified observed 27 vs
+    want 28; the seven match/pattern probes now match, leaving the stale
+    map's 28 expected vs 20 observed); `TestPegASTComparator` is files=88
+    compared=86 equal=86 classified=0 unexpected=2 rejectedBoth=0 (the
+    corpus gains `py/tests/pattern_matching.py`, rejected by the goyacc 3.4
+    oracle like `except_star.py`; baseline already failed with 1 unexpected);
+    `TestPegStructuralComparator` is files=88 acceptedBoth=86 rejectedBoth=0
+    disagreements=2 tokenSpans=86 ruleSpans=1489337 rulePositionsOK=1489337
+    astStarts=56263 astStartsMissing=0 (baseline 1 disagreement);
+    `TestParseBenchCorpusMatchesComparator` reports comparator corpus has 88
+    files, want 85 (was 87 after phase 24; pin unchanged); in `internal/vm`
+    `TestOpcodeHasArg` and the opcode table pass after the mechanical test-only
+    additions above, `TestNewOpcodeStubs` remains baseline (the new opcodes
+    are implemented, not stubs, and the stale phase 18/23/24 stub entries
+    remain), `TestVm/decorators.py` baseline; compile `TestCompile` (31
+    code differs) and `TestWalrusCompile...` baseline; symtable `TestSymTable`
+    baseline; py `TestImportPipelineErrorTexts` baseline; repl `TestREPL`
+    baseline; parser `TestGrammar`, `TestParserGeneratorIsReproducible`,
+    `TestScannerTokens` baseline. `TestPy` passes all `py/tests/*.py`
+    including pattern_matching.py; the py package's only failure is the
+    baseline `TestImportPipelineErrorTexts`.
+  - What phase 26 starts from: `ast.Match`/`MatchCase` and the eight pattern
+    nodes are in place with parser actions, symtable, compile and VM support;
+    opcodes 179-183 (MATCH_MAPPING, MATCH_SEQUENCE, MATCH_KEYS, MATCH_CLASS,
+    GET_LEN) are implemented and dispatched, so the next free gpython number
+    is 184; `py.Eq` now calls Python `__eq__` for class instances;
+    `MatchValue` uses COMPARE_OP EQ and `MatchSingleton` COMPARE_OP IS; no
+    async nodes (`AsyncFunctionDef`, `AsyncFor`, `AsyncWith`, `Await`) exist
+    yet — the parser still maps async def to FunctionDef and async for/with/
+    await remain actUnsupported/ast gaps for phase 26 to close; MAKE_CELL,
+    COPY_FREE_VARS and SET_FUNCTION_ATTRIBUTE remain stubs; `py/coroutine.go`
+    does not exist yet.
 
 ### Phase 26 - Async and await (PEP 492)
 
