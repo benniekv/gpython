@@ -139,7 +139,7 @@ platform, every build.
 | `_tracemalloc` | `_tracemalloc.c` | `start`, `stop`, `get_traced_memory`, `take_snapshot`, `reset_peak`; the allocation tracer |
 | `_suggestions` | `_suggestions.c` | `suggest`; the "did you mean" suggestion helper used by the REPL |
 | `_datetime` | `_datetimemodule.c` | The C accelerator for `datetime.date`, `datetime.time`, `datetime.datetime`, `datetime.timedelta`, `datetime.timezone`, `datetime.Calendar` |
-| `_codecs` | `_codecsmodule.c` | The codec registry: `register`, `lookup`, `encode`, `decode`, `charmap_*`, `utf_8_encode`, and the `IncrementalEncoder`/`IncrementalDecoder` base classes |
+| `_codecs` | `_codecsmodule.c` | The codec registry: `register`, `unregister`, `lookup`, `lookup_error`, `register_error`, `_unregister_error`, `_normalize_encoding`, `encode`, `decode`, `ascii_*`, `latin_1_*`, `utf_8_*`, `utf_16_*`, `utf_32_*`, `utf_7_*`, `charmap_*`, `escape_*`, `unicode_escape_*`, `raw_unicode_escape_*`, `readbuffer_encode` (40 names measured on CPython 3.15.2). Implemented in Go by `internal/stdlib/codecs` (package `codecs`, module name `_codecs`) in phase 53; `Lib/codecs.py` and `Lib/encodings/` run unmodified on it. The `IncrementalEncoder`/`IncrementalDecoder` classes live in `Lib/codecs.py`. |
 | `_collections` | `_collectionsmodule.c` | `_collections_abc` C accelerators: `dictview`, `dict_keys`, `dict_items`, `dict_values`, `mappingproxy`, `deque` |
 | `errno` | `errnomodule.c` | The `errno` constants (`EPERM`, `ENOENT`, …) |
 | `_io` | `_io/_iomodule.c` `_io/iobase.c` `_io/fileio.c` `_io/bytesio.c` `_io/bufferedio.c` `_io/textio.c` `_io/stringio.c` | The C implementation of the whole `io` stack: `FileIO`, `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`, `TextIOWrapper`, `BytesIO`, `StringIO`. Implemented in Go by `internal/stdlib/stdio` (package `stdio`) in phase 52, together with the `io` module registered in Go because the carried `Lib/io.py` is blocked at `Lib/_collections_abc.py:68` (`bytes` is not iterable) |
@@ -503,7 +503,7 @@ interleaved and the C half is usually the *accelerator*, not the implementation.
 | `queue` | `_queue` | The `Queue`/`PriorityQueue`/`LifoQueue` classes |
 | `os` | `posix` | `path` (`os.path` → `posixpath`), `environ` handling |
 | `io` | `_io` | The `IOBase`, `TextIOBase` ABCs, `open()`. Registered in Go in phase 52 with the same public surface plus the virtual ABC registrations |
-| `codecs` | `_codecs` | The `Codec` class, the stream reader/writer classes |
+| `codecs` | `_codecs` | The `Codec` class, the stream reader/writer classes. Imported unmodified from `Lib/codecs.py` since phase 53, as is the `encodings` package |
 | `re` | `_sre` | `re.Pattern`, `re.Match`, the `PatternError`/`error` types |
 | `shutil` | `_sha2` / `_zlib` / `_bz2` / `_lzma` | The archive formats |
 | `ssl` | `_ssl` | The `SSLContext` helpers, the default context factory |
@@ -521,7 +521,7 @@ interleaved and the C half is usually the *accelerator*, not the implementation.
 | Class | Modules | Go strategy |
 |---|---|---|
 | **Pure computation** | `_bisect`, `_heapq`, `_struct`, `_csv`, `_json`, `_operator`, `_functools`, `_statistics`, `_math_integer`, `array`, `_pickle`, `queue`, `itertools` | Port directly to Go. No OS dependency. |
-| **Text and Unicode** | `_codecs*`, `_multibytecodec`, `unicodedata`, `_sre` | Port to Go. `unicodedata` needs the Unicode database tables (large generated Go file). `_sre` is a large port; Go's `regexp` is RE2 and cannot be used (no backreferences, no lookahead). |
+| **Text and Unicode** | `_codecs*`, `_multibytecodec`, `unicodedata`, `_sre` | Port to Go. `_codecs` landed in phase 53 (`internal/stdlib/codecs`); the CJK `_codecs_*` accelerators and `_multibytecodec` are still missing, so `codecs.lookup` for those names raises `LookupError: unknown encoding` and importing the carried module fails with `No module named '_codecs_cn'` (and the other CJK extension names). `unicodedata` needs the Unicode database tables (large generated Go file). `_sre` is a large port; Go's `regexp` is RE2 and cannot be used (no backreferences, no lookahead). |
 | **Crypto** | `_md5`, `_sha1`, `_sha2`, `_sha3`, `_blake2`, `_hmac`, `_hashlib` | Port to Go. `crypto/md5`, `crypto/sha1`, `crypto/sha256`, `crypto/sha512`, `crypto/sha3`, `crypto/hmac` exist. `blake2` needs `golang.org/x/crypto/blake2b`. `hashlib` needs an OpenSSL-name mapping table. |
 | **Compression** | `binascii`, `zlib`, `_bz2`, `_lzma`, `_zstd` | Port to Go via `compress/*` and `github.com/klauspost/compress`. |
 | **Database** | `_dbm`, `_gdbm`, `_sqlite3` | `_sqlite3` needs a SQLite: `modernc.org/sqlite` (pure Go) or cgo. `_dbm`/`_gdbm` need a DBM: `go.etcd.io/bbolt` is the closest, but it is not DBM-compatible. |

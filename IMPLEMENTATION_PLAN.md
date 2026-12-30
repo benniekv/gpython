@@ -382,7 +382,7 @@ D must be done, and the language features its modules need must be present.
 |---|---|---|---|
 | 51 | importlib submodules | 16 | Done (code dd05489, tests 7f697f6; imports half blocked, see row State) |
 | 52 | `_io` and `io` | 16 | Done (code 3f2bd20, tests 34bc3dd, 383af5d; io is Go, see row State) |
-| 53 | `_codecs`, `codecs` and `encodings` | 52 | Not started |
+| 53 | `_codecs`, `codecs` and `encodings` | 52 | Done (code e6de948, tests 7eed43d; see row State) |
 | 54 | `_sre` and `re` | 53 | Not started |
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Not started |
 | 56 | abc, contextlib, enum, types, warnings | 55 | Not started |
@@ -4501,6 +4501,124 @@ that engine is written for this phase.
 - Go accelerator: `_codecs` (registry, `encode`, `decode`, the charmap and
   UTF-8 primitives). Modules: `codecs`, `encodings`.
 - Spec: inventory, Category 1 (`_codecs`) and "Text and Unicode".
+- State: done on 2026-12-30 (code e6de948, tests 7eed43d; pre-phase HEAD
+  9f8946b). The accelerator is the Go package `codecs` in
+  `internal/stdlib/codecs` (the directory is not named `_codecs` because the
+  go tool skips a directory starting with `_`; the Python module is
+  registered as `_codecs`). Files: `module.go`, `registry.go`, `hooks.go`,
+  `handlers.go`, `names.go`, `charmap.go`, `escape.go`, `utf.go`, `utf16.go`,
+  `utf32.go`, `utf7.go`. Registered `_codecs` surface (40 names, measured
+  against CPython 3.15.2 `dir(_codecs)`): `register`, `unregister`, `lookup`,
+  `lookup_error`, `register_error`, `_unregister_error`, `_normalize_encoding`,
+  `encode`, `decode`, `ascii_encode`/`ascii_decode`, `latin_1_encode`/
+  `latin_1_decode`, `utf_8_encode`/`utf_8_decode`, `utf_16_encode`/
+  `utf_16_decode`/`utf_16_le_encode`/`utf_16_le_decode`/`utf_16_be_encode`/
+  `utf_16_be_decode`/`utf_16_ex_decode`, `utf_32_*` (the same eight forms),
+  `utf_7_encode`/`utf_7_decode`, `charmap_build`/`charmap_encode`/
+  `charmap_decode`, `escape_encode`/`escape_decode`, `unicode_escape_encode`/
+  `unicode_escape_decode`, `raw_unicode_escape_encode`/
+  `raw_unicode_escape_decode`, `readbuffer_encode`. The built-in error
+  handlers are `strict`, `ignore`, `replace`, `backslashreplace`,
+  `xmlcharrefreplace`, `namereplace`, `surrogateescape`, `surrogatepass`.
+  `charmap_build` returns the `EncodingMap` type for every table.
+  `internal/stdlib/unicodata`'s packed DAWG supplies Unicode names for
+  `namereplace` and `\N{...}` (Unicode 17.0.0). `_is_text_encoding` is not a
+  `_codecs` attribute in CPython 3.15.2 or 3.15.3 (measured); `CodecInfo`
+  carries it in `Lib/codecs.py`.
+- `codecs` and `encodings`: both import unmodified from the carried `Lib/`
+  tree (`Lib/codecs.py` does `from _codecs import *`; `Lib/encodings/` calls
+  `_codecs.lookup`; the 123 files of `Lib/encodings/` are carried source). The registry is per Context,
+  imports `encodings` lazily on the first lookup (the interpreter's Go stdio
+  does not import it at startup), caches lookups, and clears the cache on
+  `register`/`unregister`; search functions see the transformed lowercase,
+  dash-for-space name, and must return a 4-tuple or `CodecInfo` or `None`.
+  `str.encode` and `bytes.decode` route through the registry via the
+  `pytypes.CodecEncodeHook`/`CodecDecodeHook` hooks and the new
+  `ContextPyCFunction` method dispatch (`Method.ContextFunction`,
+  `internal/vm/call_internal.go` passes the frame Context), so a `_codecs`
+  primitive used as an `encodings` StreamWriter/StreamReader class attribute
+  keeps the right registry. `_codecs.encode`/`decode` keep CPython's
+  text-only output checks. `internal/stdlib/stdio`'s text layer now calls the
+  same Go codec primitives through `codecs.EncodeText`/`DecodeText`.
+- pytypes support added for this phase: bytes `__len__`/`__getitem__`
+  (SMOKE-FIX for `Lib/codecs.py`'s `data[decodedbytes:]`, also making
+  `hex_codec` work), `object.__class__`, tuple subclass `__new__` and payload
+  (`CodecInfo` subclasses tuple), the canonical Unicode codec error argument
+  model with `.encoding`/`.object`/`.start`/`.end`/`.reason` and CPython
+  `str(e)`, and the Go-only `String.Encode`/`Bytes.Decode` fallbacks for
+  context-free callers. `sys` gained `byteorder`, `maxunicode` and `platform`
+  (`Lib/codecs.py` reads `sys.byteorder`; `encodings` reads `sys.platform`);
+  `sys.stdlib_module_names` is 197 names (adds `_codecs`).
+- Blockers and deviations from CPython 3.15 (measured):
+  - CJK codecs: `codecs.lookup('gbk')` -> `LookupError: unknown encoding:
+    gbk`; importing `encodings.gbk` fails with `ModuleNotFoundError: No module
+    named '_codecs_cn'` (same for `_codecs_hk`, `_codecs_jp`, `_codecs_kr`,
+    `_codecs_iso2022` and `_multibytecodec`). Inventory rows 271-277, Text and
+    Unicode; no later phase in this plan owns the `cjkcodecs` accelerators.
+  - `rot13`: `codecs.lookup('rot13')` fails with `KeyError: 'FIXME can only
+    have string keys!: 0'` at `Lib/encodings/rot_13.py:111`
+    (`make_identity_dict(range(256))` needs non-string dict keys); CPython
+    raises `LookupError: 'rot13' is not a text encoding` for `str.encode`.
+    Owner: dict integer keys (not scheduled in the plan).
+  - `base64_codec` and modules needing `bytearray()` fail with `NameError:
+    name 'bytearray' is not defined` (Gap 4 builtins, not scheduled).
+  - `repr(codecs.lookup('utf-8'))` raises `NameError: name 'id' is not
+    defined` from `CodecInfo.__repr__` (Gap 4 builtins `id`, not scheduled);
+    other `CodecInfo` attributes work.
+  - `open(..., encoding='cp1252')` raises `LookupError: unknown encoding:
+    cp1252`; the `_io` text layer has no Context, so only the Go-native
+    UTF-8, ASCII and latin-1 aliases are accepted there (phase 52 stdio
+    boundary; recorded in `internal/stdlib/stdio/encoding.go`).
+  - `str(b'\xe9', 'cp1252')` still ignores the encoding and returns the bytes
+    repr `"b'\\xe9'"`, and `bytes(str, 'cp1252')` still accepts only UTF-8
+    (phase 6 constructor deviation; only `str.encode`/`bytes.decode` are
+    routed here).
+  - Lone surrogates cannot be represented in gpython's Go-string `str`: UTF-7
+    `+3AA-` decodes to U+FFFD instead of U+DC00, and surrogateescape/
+    surrogatepass decode paths yield U+FFFD; UTF-8/16/32/7 encode surrogate
+    branches are unreachable from a Go string.
+  - `charmap_build` of a table not starting with NUL returns `EncodingMap`
+    instead of a dict (gpython strings are Unicode; dict integer keys are
+    missing), and `EncodingMap.size()` returns the mapped count rather than
+    CPython 3.15's internal table size; no Python code uses it.
+  - `escape_decode` does not emit CPython 3.15's `DeprecationWarning` for
+    out-of-range octal or unknown escapes (no warnings module; phase 56); the
+    returned bytes and position match.
+  - Setting `UnicodeEncodeError.start`/`.end` to a non-integer succeeds in
+    gpython instead of `TypeError: an integer is required` (exception
+    attribute model; handler reads only integers).
+- Golden and tests: `internal/stdlib/codecs/tests/codecs_probe.py` with golden
+  `tests/codecs_probe_golden.txt`, sha256
+  5325db8693e34e0d320b3ba3fd9e6295e93b2f52fa1524bf42b9e584003367b0,
+  generated with `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15
+  internal/stdlib/codecs/tests/codecs_probe.py`, byte-identical under CPython
+  3.15.3 and `bin/gpython` with empty stderr. It covers `dir(_codecs)`, 36
+  codec names, charmap/UTF/escape/charmap direct calls, all error handlers,
+  custom search functions and `CodecInfo`, `codecs.encode`/`decode`,
+  `iterencode`/`iterdecode`, `StreamReaderWriter`, and `open()` UTF-8 and
+  latin-1 round trips. Go tests: `codecs_script_test.go` (RunScript),
+  `codecs_engine_test.go`, `codecs_utf7_test.go`, `codecs_handlers_test.go`,
+  `codecs_methods_test.go`, `codecs_extra_test.go`,
+  `internal/pytypes/codecs_support_test.go` and `codecs_error_test.go`; the
+  test commit also updates `internal/stdlib/lib_import_probe_test.go`
+  (`_codecs` Go-provided, `codecs`/`encodings` supported, next blockers for
+  `_pyio`, `locale`, `plistlib`, `tarfile`, `unittest`, `zipfile`) and
+  regenerates `internal/parser/testdata/corpus_tokens_golden.jsonl` from
+  CPython 3.15.2 (103 corpus files, 130357 tokens). Coverage after:
+  `internal/stdlib/codecs` 87.5% (new), `internal/pytypes` 84.4% (83.9%),
+  `internal/stdlib/stdio` 81.6% (81.9%), `internal/stdlib/sys` 29.3%
+  (28.1%), `internal/stdlib` 67.4% (66.0%), `internal/vm` 85.3%.
+- Gates: `go build ./...` and `go vet ./...` clean; `gofmt -l -s .` empty;
+  `staticcheck` on the touched packages reports only the baseline
+  `internal/pytypes/string.go:2407 SA4006`; `make test` keeps the baseline 47
+  top-level `--- FAIL:` names (538 subtest FAIL lines and 536 gpytest detail
+  lines, four fewer than the recorded 542/540 baseline: the two removed probe
+  rows and two fewer detail lines, top-level set identical); `make difftest`
+  is 81 files: 74 pass on both, 0 fail on both, 1 disagreement
+  (`internal/vm/tests/decorators.py`), 6 oracle failures (baseline 80/73;
+  the new probe passes on both); `make build` succeeds and `bin/gpython
+  internal/stdlib/codecs/tests/codecs_probe.py` matches the golden byte for
+  byte.
 
 ### Phase 54 - _sre and re
 
