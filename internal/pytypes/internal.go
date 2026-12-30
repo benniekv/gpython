@@ -454,6 +454,9 @@ func SetAttrString(self Object, key string, value Object) (Object, error) {
 	// Otherwise set the attribute in the instance dictionary if
 	// possible
 	if I, ok := self.(IGetDict); ok {
+		if err := immutableTypeAttrError(self, key); err != nil {
+			return nil, err
+		}
 		dict := I.GetDict()
 		if dict.data == nil {
 			return nil, ExceptionNewf(SystemError, "nil Dict in %s", self.Type().Name)
@@ -499,6 +502,9 @@ func DeleteAttrString(self Object, key string) error {
 	// Otherwise delete the attribute from the instance dictionary
 	// if possible
 	if I, ok := self.(IGetDict); ok {
+		if err := immutableTypeAttrError(self, key); err != nil {
+			return err
+		}
 		dict := I.GetDict()
 		if dict.data == nil {
 			return ExceptionNewf(SystemError, "nil Dict in %s", self.Type().Name)

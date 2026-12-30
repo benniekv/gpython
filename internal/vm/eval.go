@@ -2632,7 +2632,7 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 			return nil, pytypes.ExceptionNewf(pytypes.SystemError, "Internal method %v not found", x)
 		}
 	}
-	return pytypes.Call(fn, args, kwargs)
+	return pytypes.CallWithGlobals(fn, args, kwargs, f.Globals)
 }
 
 // Implements a function call - see CALL_FUNCTION for a description of

@@ -275,10 +275,10 @@ func unionTypeRor(a, b Object) (Object, error) {
 }
 
 // isUnionable reports whether obj can be a member of a PEP 604 union through
-// |: None, a type, a GenericAlias or a UnionType.
+// |: None, a type, a GenericAlias, a UnionType or a sentinel (PEP 661).
 func isUnionable(obj Object) bool {
 	switch obj.(type) {
-	case NoneType, *Type, *GenericAlias, *UnionType:
+	case NoneType, *Type, *GenericAlias, *UnionType, *Sentinel:
 		return true
 	}
 	return typeParamCommonOf(obj) != nil

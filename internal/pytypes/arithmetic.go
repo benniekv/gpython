@@ -892,6 +892,12 @@ func Eq(a Object, b Object) (Object, error) {
 		}
 	}
 
+	// Sentinel equality falls back to identity when both __eq__ slots return
+	// NotImplemented, as CPython's default object comparison does.
+	if res, ok := sentinelIdentityCompare(a, b, false); ok {
+		return res, nil
+	}
+
 	if a.Type() != b.Type() {
 		return False, nil
 	}
@@ -923,6 +929,11 @@ func Ne(a Object, b Object) (Object, error) {
 		if res != NotImplemented {
 			return res, nil
 		}
+	}
+
+	// Sentinel inequality falls back to identity, matching Eq above.
+	if res, ok := sentinelIdentityCompare(a, b, true); ok {
+		return res, nil
 	}
 
 	if a.Type() != b.Type() {
