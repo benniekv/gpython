@@ -211,9 +211,8 @@ func TestStringIOInternals(t *testing.T) {
 	if got, err := s.stringIORead(2); err != nil || got != pytypes.Object(pytypes.String("b\r")) {
 		t.Errorf("read(2) = %q, %v", got, err)
 	}
-	obj, err = StringIONew(StringIOType,
-		pytypes.Tuple{pytypes.None, pytypes.String("")}, pytypes.StringDict{})
-	if err != nil {
+	if _, err = StringIONew(StringIOType,
+		pytypes.Tuple{pytypes.None, pytypes.String("")}, pytypes.StringDict{}); err != nil {
 		t.Fatalf("StringIONew(None, newline='') failed: %v", err)
 	}
 	if _, err := StringIONew(StringIOType,
