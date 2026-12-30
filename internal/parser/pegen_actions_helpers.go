@@ -868,6 +868,152 @@ func actDecodedConstantFromToken(tok pegenrt.Token) ast.Expr {
 	return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: py.String(tok.Text)}
 }
 
+// actPattern normalises a pattern binding into an ast.Pattern.
+func actPattern(v any) ast.Pattern {
+	if p, ok := v.(ast.Pattern); ok {
+		return p
+	}
+	return nil
+}
+
+// actPatternList normalises a sequence of patterns from the generated parser
+// ([]any), a typed slice, or a single pattern.
+func actPatternList(v any) []ast.Pattern {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []ast.Pattern:
+		return x
+	case []any:
+		out := make([]ast.Pattern, 0, len(x))
+		for _, e := range x {
+			if p := actPattern(e); p != nil {
+				out = append(out, p)
+			}
+		}
+		return out
+	case ast.Pattern:
+		return []ast.Pattern{x}
+	}
+	return nil
+}
+
+// actMatchCaseList normalises the case_block+ sequence of a match statement.
+func actMatchCaseList(v any) []*ast.MatchCase {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []*ast.MatchCase:
+		return x
+	case []any:
+		out := make([]*ast.MatchCase, 0, len(x))
+		for _, e := range x {
+			if k, ok := e.(*ast.MatchCase); ok && k != nil {
+				out = append(out, k)
+			}
+		}
+		return out
+	case *ast.MatchCase:
+		return []*ast.MatchCase{x}
+	}
+	return nil
+}
+
+// actKeyPatternPair is the Go counterpart of CPython's KeyPatternPair: a
+// mapping or keyword pattern holds its key expression next to the pattern it
+// introduces.
+type actKeyPatternPair struct {
+	key     ast.Expr
+	pattern ast.Pattern
+}
+
+// actKeyPatternPairs normalises a list of KeyPatternPair bindings.
+func actKeyPatternPairs(v any) []*actKeyPatternPair {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []*actKeyPatternPair:
+		return x
+	case []any:
+		out := make([]*actKeyPatternPair, 0, len(x))
+		for _, e := range x {
+			if p, ok := e.(*actKeyPatternPair); ok && p != nil {
+				out = append(out, p)
+			}
+		}
+		return out
+	case *actKeyPatternPair:
+		return []*actKeyPatternPair{x}
+	}
+	return nil
+}
+
+// actPatternKeys returns the key expressions of a KeyPatternPair list.
+func actPatternKeys(pairs []*actKeyPatternPair) []ast.Expr {
+	keys := make([]ast.Expr, 0, len(pairs))
+	for _, pair := range pairs {
+		if pair != nil && pair.key != nil {
+			keys = append(keys, pair.key)
+		}
+	}
+	return keys
+}
+
+// actPatternValues returns the patterns of a KeyPatternPair list.
+func actPatternPatterns(pairs []*actKeyPatternPair) []ast.Pattern {
+	patterns := make([]ast.Pattern, 0, len(pairs))
+	for _, pair := range pairs {
+		if pair != nil && pair.pattern != nil {
+			patterns = append(patterns, pair.pattern)
+		}
+	}
+	return patterns
+}
+
+// actPatternNames returns the identifier names of a KeyPatternPair list,
+// mirroring CPython's _PyPegen_map_names_to_ids.
+func actPatternNames(pairs []*actKeyPatternPair) []ast.Identifier {
+	names := make([]ast.Identifier, 0, len(pairs))
+	for _, pair := range pairs {
+		if pair != nil {
+			names = append(names, actNameID(pair.key))
+		}
+	}
+	return names
+}
+
+// actTokenIsImaginary reports whether a NUMBER token spells an imaginary
+// literal, which CPython's tokenizer marks with a trailing j/J.
+func actTokenIsImaginary(tok pegenrt.Token) bool {
+	if len(tok.Text) == 0 {
+		return false
+	}
+	last := tok.Text[len(tok.Text)-1]
+	return last == 'j' || last == 'J'
+}
+
+// actEnsureReal is _PyPegen_ensure_real: the real part of a complex literal
+// must be a real NUMBER, otherwise CPython raises "real number required in
+// complex literal" at the token's range.
+func actEnsureReal(p *pegenrt.Parser, tok pegenrt.Token) ast.Expr {
+	if actTokenIsImaginary(tok) {
+		actRaiseSyntaxErrorAt(p, tok, "real number required in complex literal")
+		return nil
+	}
+	return actTokenExprP(p, tok)
+}
+
+// actEnsureImaginary is _PyPegen_ensure_imaginary: the imaginary part of a
+// complex literal must be an imaginary NUMBER, otherwise CPython raises
+// "imaginary number required in complex literal" at the token's range.
+func actEnsureImaginary(p *pegenrt.Parser, tok pegenrt.Token) ast.Expr {
+	if !actTokenIsImaginary(tok) {
+		actRaiseSyntaxErrorAt(p, tok, "imaginary number required in complex literal")
+		return nil
+	}
+	return actTokenExprP(p, tok)
+}
+
 // actSyntaxError records a syntax error at the current alternative start.
 // It is the fallback for the action layer's unsupported constructs; the
 // invalid_* rules use the actRaise* helpers in pegen_errors.go instead.

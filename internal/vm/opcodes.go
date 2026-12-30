@@ -297,6 +297,19 @@ const (
 	PREP_RERAISE_STAR    OpCode = 176
 	POP_JUMP_IF_NONE     OpCode = 177
 	POP_JUMP_IF_NOT_NONE OpCode = 178
+
+	// PEP 634 pattern matching opcodes (phase 25), appended above the phase
+	// 24 block. They follow CPython 3.15's stack effects: MATCH_MAPPING,
+	// MATCH_SEQUENCE and GET_LEN peek TOS and push a bool/len (net +1);
+	// MATCH_KEYS peeks the subject and keys and pushes the values tuple or
+	// None (net +1); MATCH_CLASS pops subject, class and keyword-name tuple
+	// and pushes a values tuple or None (net -2). The argument-less ones are
+	// listed in hasArgExcept.
+	MATCH_MAPPING  OpCode = 179
+	MATCH_SEQUENCE OpCode = 180
+	MATCH_KEYS     OpCode = 181
+	MATCH_CLASS    OpCode = 182
+	GET_LEN        OpCode = 183
 )
 
 // Rich comparison opcodes
@@ -339,7 +352,8 @@ func hasArgExcept(op OpCode) bool {
 		FORMAT_SIMPLE, FORMAT_WITH_SPEC,
 		END_FOR,
 		CHECK_EG_MATCH, CHECK_EXC_MATCH, PUSH_EXC_INFO, CLEANUP_THROW,
-		WITH_EXCEPT_START, PREP_RERAISE_STAR:
+		WITH_EXCEPT_START, PREP_RERAISE_STAR,
+		MATCH_MAPPING, MATCH_SEQUENCE, MATCH_KEYS, GET_LEN:
 		return true
 	default:
 		return false

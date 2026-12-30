@@ -392,6 +392,26 @@ type TryStar struct {
 	Finalbody []Stmt
 }
 
+// Match is CPython 3.10+'s structural pattern matching statement (PEP 634),
+// matching CPython 3.15's Match(subject, cases) node. Subject is evaluated
+// exactly once before any case is tried; cases are tried in source order.
+type Match struct {
+	StmtBase
+	Subject Expr
+	Cases   []*MatchCase
+}
+
+// MatchCase is one case clause of a Match statement, matching CPython 3.15's
+// match_case(pattern, guard, body) node. It is an Ast node but not a Stmt:
+// Pattern, Guard (nil when there is no `if` guard) and Body live in the same
+// scope as the match statement.
+type MatchCase struct {
+	Pos
+	Pattern Pattern
+	Guard   Expr
+	Body    []Stmt
+}
+
 type Assert struct {
 	StmtBase
 	Test Expr
@@ -699,6 +719,85 @@ func (o *Tuple) SetCtx(Ctx ExprContext) {
 var _ = SetCtxer((*Tuple)(nil))
 
 // ------------------------------------------------------------
+// Pattern nodes (PEP 634)
+// ------------------------------------------------------------
+
+// All pattern nodes implement the Pattern interface
+type Pattern interface {
+	Ast
+	patternNode()
+}
+
+// PatternBase is the common position of the pattern nodes
+type PatternBase struct {
+	Pos
+}
+
+func (o *PatternBase) patternNode() {}
+
+// MatchValue matches a subject equal (==) to Value. Value is a literal
+// expression or an attribute reference such as `Color.RED`.
+type MatchValue struct {
+	PatternBase
+	Value Expr
+}
+
+// MatchSingleton matches None, True or False by identity
+type MatchSingleton struct {
+	PatternBase
+	Value Singleton
+}
+
+// MatchSequence matches a sequence positionally. A *MatchStar entry is a
+// variable (or wildcard) length segment.
+type MatchSequence struct {
+	PatternBase
+	Patterns []Pattern
+}
+
+// MatchMapping matches a mapping by key. Rest is the identifier bound to a
+// dict of the unmatched keys, or the empty Identifier when absent.
+type MatchMapping struct {
+	PatternBase
+	Keys     []Expr
+	Patterns []Pattern
+	Rest     Identifier
+}
+
+// MatchClass matches an instance of Cls by positional and keyword
+// attributes. Patterns correspond to Cls.__match_args__ entries; KwdAttrs
+// and KwdPatterns are parallel slices of the keyword pattern names and
+// patterns.
+type MatchClass struct {
+	PatternBase
+	Cls         Expr
+	Patterns    []Pattern
+	KwdAttrs    []Identifier
+	KwdPatterns []Pattern
+}
+
+// MatchStar is a `*name` or `*_` star pattern; Name is empty for `*_`.
+type MatchStar struct {
+	PatternBase
+	Name Identifier
+}
+
+// MatchAs is a capture pattern (Name set, Pattern nil), wildcard (both
+// empty/nil) or an `pattern as name` pattern. Name is empty for `_`.
+type MatchAs struct {
+	PatternBase
+	Pattern Pattern
+	Name    Identifier
+}
+
+// MatchOr matches when any entry of Patterns matches. Every alternative must
+// bind the same set of capture names.
+type MatchOr struct {
+	PatternBase
+	Patterns []Pattern
+}
+
+// ------------------------------------------------------------
 // Slicer nodes
 // ------------------------------------------------------------
 
@@ -820,6 +919,7 @@ var _ Stmt = (*With)(nil)
 var _ Stmt = (*Raise)(nil)
 var _ Stmt = (*Try)(nil)
 var _ Stmt = (*TryStar)(nil)
+var _ Stmt = (*Match)(nil)
 var _ Stmt = (*Assert)(nil)
 var _ Stmt = (*Import)(nil)
 var _ Stmt = (*ImportFrom)(nil)
@@ -868,7 +968,19 @@ var _ Slicer = (*Slice)(nil)
 var _ Slicer = (*ExtSlice)(nil)
 var _ Slicer = (*Index)(nil)
 
+// Pattern
+var _ Pattern = (*PatternBase)(nil)
+var _ Pattern = (*MatchValue)(nil)
+var _ Pattern = (*MatchSingleton)(nil)
+var _ Pattern = (*MatchSequence)(nil)
+var _ Pattern = (*MatchMapping)(nil)
+var _ Pattern = (*MatchClass)(nil)
+var _ Pattern = (*MatchStar)(nil)
+var _ Pattern = (*MatchAs)(nil)
+var _ Pattern = (*MatchOr)(nil)
+
 // Misc
+var _ Ast = (*MatchCase)(nil)
 var _ Ast = (*ExceptHandler)(nil)
 var _ Ast = (*Arguments)(nil)
 var _ Ast = (*Arg)(nil)
@@ -902,6 +1014,9 @@ var WithType = StmtBaseType.NewType("With", "With Node", nil, nil)
 var RaiseType = StmtBaseType.NewType("Raise", "Raise Node", nil, nil)
 var TryType = StmtBaseType.NewType("Try", "Try Node", nil, nil)
 var TryStarType = StmtBaseType.NewType("TryStar", "TryStar Node", nil, nil)
+
+// MatchType is the Python type object of the Match statement node.
+var MatchType = StmtBaseType.NewType("Match", "Match Node", nil, nil)
 var AssertType = StmtBaseType.NewType("Assert", "Assert Node", nil, nil)
 var ImportType = StmtBaseType.NewType("Import", "Import Node", nil, nil)
 var ImportFromType = StmtBaseType.NewType("ImportFrom", "ImportFrom Node", nil, nil)
@@ -950,7 +1065,26 @@ var SliceType = SliceBaseType.NewType("Slice", "Slice Node", nil, nil)
 var ExtSliceType = SliceBaseType.NewType("ExtSlice", "ExtSlice Node", nil, nil)
 var IndexType = SliceBaseType.NewType("Index", "Index Node", nil, nil)
 
+// Pattern
+// PatternBaseType is the base Python type object of the pattern nodes; the
+// eight pattern node types derive from it.
+var PatternBaseType = ASTType.NewType("Pattern", "Pattern Node", nil, nil)
+
+// MatchValueType, MatchSingletonType, MatchSequenceType, MatchMappingType,
+// MatchClassType, MatchStarType, MatchAsType and MatchOrType are the Python
+// type objects of the pattern node types.
+var MatchValueType = PatternBaseType.NewType("MatchValue", "MatchValue Node", nil, nil)
+var MatchSingletonType = PatternBaseType.NewType("MatchSingleton", "MatchSingleton Node", nil, nil)
+var MatchSequenceType = PatternBaseType.NewType("MatchSequence", "MatchSequence Node", nil, nil)
+var MatchMappingType = PatternBaseType.NewType("MatchMapping", "MatchMapping Node", nil, nil)
+var MatchClassType = PatternBaseType.NewType("MatchClass", "MatchClass Node", nil, nil)
+var MatchStarType = PatternBaseType.NewType("MatchStar", "MatchStar Node", nil, nil)
+var MatchAsType = PatternBaseType.NewType("MatchAs", "MatchAs Node", nil, nil)
+var MatchOrType = PatternBaseType.NewType("MatchOr", "MatchOr Node", nil, nil)
+
 // Misc
+// MatchCaseType is the Python type object of the match_case node.
+var MatchCaseType = ASTType.NewType("match_case", "match_case Node", nil, nil)
 var ExceptHandlerType = ASTType.NewType("ExceptHandler", "ExceptHandler Node", nil, nil)
 var ArgumentsType = ASTType.NewType("Arguments", "Arguments Node", nil, nil)
 var ArgType = ASTType.NewType("Arg", "Arg Node", nil, nil)
@@ -980,6 +1114,8 @@ func (o *With) Type() *py.Type           { return WithType }
 func (o *Raise) Type() *py.Type          { return RaiseType }
 func (o *Try) Type() *py.Type            { return TryType }
 func (o *TryStar) Type() *py.Type        { return TryStarType }
+func (o *Match) Type() *py.Type          { return MatchType }
+func (o *MatchCase) Type() *py.Type      { return MatchCaseType }
 func (o *Assert) Type() *py.Type         { return AssertType }
 func (o *Import) Type() *py.Type         { return ImportType }
 func (o *ImportFrom) Type() *py.Type     { return ImportFromType }
@@ -1023,6 +1159,15 @@ func (o *SliceBase) Type() *py.Type      { return SliceBaseType }
 func (o *Slice) Type() *py.Type          { return SliceType }
 func (o *ExtSlice) Type() *py.Type       { return ExtSliceType }
 func (o *Index) Type() *py.Type          { return IndexType }
+func (o *PatternBase) Type() *py.Type    { return PatternBaseType }
+func (o *MatchValue) Type() *py.Type     { return MatchValueType }
+func (o *MatchSingleton) Type() *py.Type { return MatchSingletonType }
+func (o *MatchSequence) Type() *py.Type  { return MatchSequenceType }
+func (o *MatchMapping) Type() *py.Type   { return MatchMappingType }
+func (o *MatchClass) Type() *py.Type     { return MatchClassType }
+func (o *MatchStar) Type() *py.Type      { return MatchStarType }
+func (o *MatchAs) Type() *py.Type        { return MatchAsType }
+func (o *MatchOr) Type() *py.Type        { return MatchOrType }
 func (o *ExceptHandler) Type() *py.Type  { return ExceptHandlerType }
 func (o *Arguments) Type() *py.Type      { return ArgumentsType }
 func (o *Arg) Type() *py.Type            { return ArgType }

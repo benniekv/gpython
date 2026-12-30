@@ -390,6 +390,20 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			if node.Name != "" {
 				st.AddDef(node, node.Name, DefLocal)
 			}
+		case *ast.MatchAs:
+			// Pattern captures bind in the enclosing scope; a match
+			// statement creates no new scope.
+			if node.Name != "" {
+				st.AddDef(node, node.Name, DefLocal)
+			}
+		case *ast.MatchStar:
+			if node.Name != "" {
+				st.AddDef(node, node.Name, DefLocal)
+			}
+		case *ast.MatchMapping:
+			if node.Rest != "" {
+				st.AddDef(node, node.Rest, DefLocal)
+			}
 		case *ast.Alias:
 			// Compute store_name, the name actually bound by the import
 			// operation.  It is different than node.name when node.name is a

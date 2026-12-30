@@ -47,6 +47,8 @@ func dumpItem(v interface{}) string {
 	case Pos:
 	case *Alias:
 		return dump(v, "alias")
+	case *MatchCase:
+		return dump(v, "match_case")
 	case Ast:
 		return Dump(x)
 	case py.I__str__:
@@ -71,7 +73,7 @@ func dump(ast interface{}, name string) string {
 		fieldValue := astValue.Field(i)
 		fname := strings.ToLower(fieldType.Name)
 		switch fname {
-		case "stmtbase", "exprbase", "modbase", "slicebase", "pos":
+		case "stmtbase", "exprbase", "modbase", "slicebase", "patternbase", "pos":
 			continue
 		case "exprtype":
 			fname = "type"
@@ -85,6 +87,10 @@ func dump(ast interface{}, name string) string {
 			fname = "format_spec"
 		case "decoratorlist":
 			fname = "decorator_list"
+		case "kwdattrs":
+			fname = "kwd_attrs"
+		case "kwdpatterns":
+			fname = "kwd_patterns"
 		}
 		// Omitting an empty posonlyargs keeps the CPython 3.4 grammar
 		// golden data, whose arguments nodes predate PEP 570, byte-for-byte

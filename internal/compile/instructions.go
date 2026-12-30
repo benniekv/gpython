@@ -161,6 +161,15 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 		return -1
 	case vm.POP_JUMP_IF_NONE, vm.POP_JUMP_IF_NOT_NONE:
 		return -1
+	case vm.MATCH_MAPPING, vm.MATCH_SEQUENCE, vm.GET_LEN:
+		// Peeks TOS and pushes a bool or the length (net +1).
+		return 1
+	case vm.MATCH_KEYS:
+		// Leaves subject and keys, pushes the values tuple or None (net +1).
+		return 1
+	case vm.MATCH_CLASS:
+		// Pops subject, class and keyword-name tuple, pushes the result.
+		return -2
 	case vm.END_FINALLY:
 		return -1 /* or -2 or -3 if exception occurred */
 	case vm.STORE_NAME:

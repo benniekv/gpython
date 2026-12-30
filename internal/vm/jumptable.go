@@ -198,5 +198,11 @@ func init() {
 	jumpTable[PREP_RERAISE_STAR] = do_PREP_RERAISE_STAR
 	jumpTable[POP_JUMP_IF_NONE] = do_POP_JUMP_IF_NONE
 	jumpTable[POP_JUMP_IF_NOT_NONE] = do_POP_JUMP_IF_NOT_NONE
+	// Phase 25 implements the PEP 634 pattern-matching opcodes.
+	jumpTable[MATCH_MAPPING] = do_MATCH_MAPPING
+	jumpTable[MATCH_SEQUENCE] = do_MATCH_SEQUENCE
+	jumpTable[MATCH_KEYS] = do_MATCH_KEYS
+	jumpTable[MATCH_CLASS] = do_MATCH_CLASS
+	jumpTable[GET_LEN] = do_GET_LEN
 	jumpTable[SET_FUNCTION_ATTRIBUTE] = notImplementedOpcode(SET_FUNCTION_ATTRIBUTE, 30)
 }

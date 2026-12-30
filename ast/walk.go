@@ -49,6 +49,13 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		}
 	}
 
+	// walkPatterns walks all the patterns in the slice passed in
+	walkPatterns := func(patterns []Pattern) {
+		for _, pattern := range patterns {
+			walk(pattern)
+		}
+	}
+
 	switch node := ast.(type) {
 
 	// Module nodes
@@ -190,6 +197,63 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		}
 		walkStmts(node.Orelse)
 		walkStmts(node.Finalbody)
+
+	case *Match:
+		// Subject Expr
+		// Cases   []*MatchCase
+		walk(node.Subject)
+		for _, kase := range node.Cases {
+			walk(kase)
+		}
+
+	case *MatchCase:
+		// Pattern Pattern
+		// Guard   Expr
+		// Body    []Stmt
+		walk(node.Pattern)
+		walk(node.Guard)
+		walkStmts(node.Body)
+
+	// Pattern nodes
+
+	case *MatchValue:
+		// Value Expr
+		walk(node.Value)
+
+	case *MatchSingleton:
+		// Value Singleton
+
+	case *MatchSequence:
+		// Patterns []Pattern
+		walkPatterns(node.Patterns)
+
+	case *MatchMapping:
+		// Keys     []Expr
+		// Patterns []Pattern
+		// Rest     Identifier
+		walkExprs(node.Keys)
+		walkPatterns(node.Patterns)
+
+	case *MatchClass:
+		// Cls         Expr
+		// Patterns    []Pattern
+		// KwdAttrs    []Identifier
+		// KwdPatterns []Pattern
+		walk(node.Cls)
+		walkPatterns(node.Patterns)
+		walkPatterns(node.KwdPatterns)
+
+	case *MatchStar:
+		// Name Identifier
+
+	case *MatchAs:
+		// Pattern Pattern
+		// Name    Identifier
+		walk(node.Pattern)
+
+	case *MatchOr:
+		// Patterns []Pattern
+		walkPatterns(node.Patterns)
 
 	case *Assert:
 		// Test Expr

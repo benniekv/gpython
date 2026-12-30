@@ -3264,3 +3264,192 @@ func init() {
 	py.VmEvalCode = EvalCode
 	py.VmRunFrame = RunFrame
 }
+
+// do_MATCH_MAPPING implements CPython 3.15's MATCH_MAPPING: it peeks TOS and
+// pushes True when the subject is a mapping, leaving the subject below. A
+// mapping is a dict or an instance of a dict subclass, matching CPython
+// 3.15's Py_TPFLAGS_MAPPING/dict check on the types gpython has (the
+// collections.abc.Mapping virtual subclass flag does not exist in gpython).
+func do_MATCH_MAPPING(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "MATCH_MAPPING stack underflow")
+	}
+	vm.PUSH(py.NewBool(matchMappingObject(vm.TOP())))
+	return nil
+}
+
+// do_MATCH_SEQUENCE implements CPython 3.15's MATCH_SEQUENCE: it peeks TOS
+// and pushes True when the subject is a sequence other than str and bytes
+// (CPython also excludes bytearray, which gpython does not have). gpython's
+// types have no Py_TPFLAGS_SEQUENCE flag, so the check covers list, tuple,
+// range and list/tuple subclasses.
+func do_MATCH_SEQUENCE(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "MATCH_SEQUENCE stack underflow")
+	}
+	vm.PUSH(py.NewBool(matchSequenceObject(vm.TOP())))
+	return nil
+}
+
+// do_GET_LEN implements CPython 3.15's GET_LEN: it peeks TOS and pushes
+// len(TOS), leaving TOS below. Errors from __len__ propagate.
+func do_GET_LEN(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "GET_LEN stack underflow")
+	}
+	length, err := py.Len(vm.TOP())
+	if err != nil {
+		return err
+	}
+	vm.PUSH(length)
+	return nil
+}
+
+// do_MATCH_KEYS implements CPython 3.15's MATCH_KEYS: the stack holds the
+// subject mapping below the keys tuple. It leaves both operands in place and
+// pushes a tuple of the values looked up for each key, or None when any key
+// is missing. A KeyError from the lookup means "no match"; any other error
+// propagates.
+func do_MATCH_KEYS(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "MATCH_KEYS stack underflow")
+	}
+	keysObj := vm.TOP()
+	subject := vm.SECOND()
+	keys, ok := keysObj.(py.Tuple)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "MATCH_KEYS keys must be a tuple")
+	}
+	values := make(py.Tuple, 0, len(keys))
+	for _, key := range keys {
+		value, err := py.GetItem(subject, key)
+		if err != nil {
+			if py.IsException(py.KeyError, err) {
+				vm.PUSH(py.None)
+				return nil
+			}
+			return err
+		}
+		values = append(values, value)
+	}
+	vm.PUSH(values)
+	return nil
+}
+
+// do_MATCH_CLASS implements CPython 3.15's MATCH_CLASS. The stack holds the
+// subject, the class object and the tuple of keyword attribute names (top).
+// The argument is the number of positional patterns. It pops all three and
+// pushes None when the pattern does not match, or a tuple of the matched
+// attribute values: the positional attributes named by the class's
+// __match_args__ first, then the keyword attribute names in source order.
+// A missing attribute fails the match; other errors propagate. CPython's
+// error texts for a non-class, a bad or missing __match_args__ and too many
+// positional patterns are reproduced exactly.
+func do_MATCH_CLASS(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 3) {
+		return py.ExceptionNewf(py.SystemError, "MATCH_CLASS stack underflow")
+	}
+	kwdAttrsObj := vm.POP()
+	clsObj := vm.POP()
+	subject := vm.POP()
+
+	kwdAttrs, ok := kwdAttrsObj.(py.Tuple)
+	if !ok {
+		return py.ExceptionNewf(py.SystemError, "MATCH_CLASS keyword names must be a tuple")
+	}
+	cls, ok := clsObj.(*py.Type)
+	if !ok {
+		return py.ExceptionNewf(py.TypeError, "class pattern must refer to a class")
+	}
+	if !subject.Type().IsSubtype(cls) {
+		vm.PUSH(py.None)
+		return nil
+	}
+
+	var positional []string
+	if arg > 0 {
+		// Read __match_args__ through the class's own dictionary and MRO
+		// (CPython's type_getattro lookup). py.GetAttrString on the class
+		// object would check the class's instance-level __getattribute__
+		// method, which describes its instances, not the class object.
+		matchArgsObj := cls.GetAttrOrNil("__match_args__")
+		if matchArgsObj == nil {
+			return matchClassAcceptsError(cls.Name, 0, int(arg))
+		}
+		matchArgs, ok := matchArgsObj.(py.Tuple)
+		if !ok {
+			return py.ExceptionNewf(py.TypeError, "%s.__match_args__ must be a tuple (got %s)",
+				cls.Name, matchArgsObj.Type().Name)
+		}
+		if int(arg) > len(matchArgs) {
+			return matchClassAcceptsError(cls.Name, len(matchArgs), int(arg))
+		}
+		positional = make([]string, int(arg))
+		for i := 0; i < int(arg); i++ {
+			name, ok := matchArgs[i].(py.String)
+			if !ok {
+				return py.ExceptionNewf(py.TypeError,
+					"__match_args__ elements must be strings (got %s)", matchArgs[i].Type().Name)
+			}
+			positional[i] = string(name)
+		}
+	}
+
+	names := make([]string, 0, len(positional)+len(kwdAttrs))
+	names = append(names, positional...)
+	for _, attr := range kwdAttrs {
+		name, ok := attr.(py.String)
+		if !ok {
+			return py.ExceptionNewf(py.SystemError, "MATCH_CLASS keyword name is not a string")
+		}
+		names = append(names, string(name))
+	}
+
+	values := make(py.Tuple, 0, len(names))
+	for _, name := range names {
+		value, err := py.GetAttrString(subject, name)
+		if err != nil {
+			if py.IsException(py.AttributeError, err) {
+				vm.PUSH(py.None)
+				return nil
+			}
+			return err
+		}
+		values = append(values, value)
+	}
+	vm.PUSH(values)
+	return nil
+}
+
+// matchClassAcceptsError is CPython 3.15's error for a class pattern whose
+// positional sub-pattern count exceeds the class's __match_args__ length:
+// "<cls>() accepts N positional sub-pattern(s) (M given)".
+func matchClassAcceptsError(clsName string, accepted, given int) error {
+	plural := "sub-patterns"
+	if accepted == 1 {
+		plural = "sub-pattern"
+	}
+	return py.ExceptionNewf(py.TypeError, "%s() accepts %d positional %s (%d given)",
+		clsName, accepted, plural, given)
+}
+
+// matchMappingObject reports whether obj is a dict or a dict subclass, the
+// mapping test MATCH_MAPPING needs.
+func matchMappingObject(obj py.Object) bool {
+	if _, ok := obj.(py.StringDict); ok {
+		return true
+	}
+	return obj.Type().Flags&py.TPFLAGS_DICT_SUBCLASS != 0
+}
+
+// matchSequenceObject reports whether obj is a sequence match target: a
+// list, tuple, range or a list/tuple subclass, and never str or bytes.
+func matchSequenceObject(obj py.Object) bool {
+	switch obj.(type) {
+	case py.String, py.Bytes:
+		return false
+	case py.Tuple, *py.List, *py.Range:
+		return true
+	}
+	return obj.Type().Flags&(py.TPFLAGS_LIST_SUBCLASS|py.TPFLAGS_TUPLE_SUBCLASS) != 0
+}

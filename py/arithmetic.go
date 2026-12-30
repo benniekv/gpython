@@ -823,10 +823,45 @@ func Le(a Object, b Object) (Object, error) {
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <=: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
 
+// instanceEq calls a Python-defined __eq__ method on an instance. In gpython
+// a Python class instance is a *Type whose ObjectType is its class, and the
+// generic (*Type).M__eq__ only compares identity, so without this lookup a
+// user-defined __eq__ was never consulted by `==` or by a pattern matching
+// value pattern (found by the phase 25 pattern_matching.py EqList probe:
+// `EqList() == 1` was False although __eq__ returns a truthy list). Class
+// objects (ObjectType == TypeType) keep their metaclass identity comparison.
+func instanceEq(self, other Object) (Object, bool, error) {
+	t, ok := self.(*Type)
+	if !ok || t.ObjectType == nil || t.ObjectType == TypeType {
+		return nil, false, nil
+	}
+	fn := t.ObjectType.GetAttrOrNil("__eq__")
+	if fn == nil {
+		return nil, false, nil
+	}
+	res, err := Call(fn, Tuple{self, other}, StringDict{})
+	if err != nil {
+		return nil, true, err
+	}
+	return res, true, nil
+}
+
 // Eq two python objects returning a boolean result
 //
 // Will raise TypeError if Eq can't be run on this object
 func Eq(a Object, b Object) (Object, error) {
+	// Try a Python instance's __eq__ first: a gpython instance is a *Type
+	// that also implements the Go I__eq__ interface with an identity
+	// comparison, which must not shadow the class's Python method.
+	if res, found, err := instanceEq(a, b); found {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	// Try using a to eq
 	if A, ok := a.(I__eq__); ok {
 		res, err := A.M__eq__(b)
@@ -838,7 +873,15 @@ func Eq(a Object, b Object) (Object, error) {
 		}
 	}
 
-	// Try using b to eq with reversed parameters
+	// Try b's Python __eq__ and then its Go __eq__ with reversed arguments
+	if res, found, err := instanceEq(b, a); found {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 	if B, ok := b.(I__eq__); ok {
 		res, err := B.M__eq__(a)
 		if err != nil {

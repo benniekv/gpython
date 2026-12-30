@@ -679,6 +679,148 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			Ctx:      ast.Load,
 		}
 
+	// ------------------------------------------------------ pattern matching
+	case "MatchStmt0":
+		return &ast.Match{
+			StmtBase: ast.StmtBase{Pos: pos},
+			Subject:  actExpr(actArg(args, 1)),
+			Cases:    actMatchCaseList(actArg(args, 5)),
+		}
+	case "CaseBlock1":
+		return &ast.MatchCase{
+			Pos:     pos,
+			Pattern: actPattern(actArg(args, 1)),
+			Guard:   actOptExpr(actArg(args, 2)),
+			Body:    actStmts(actArg(args, 4)),
+		}
+	case "Patterns0":
+		return &ast.MatchSequence{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Patterns:    actPatternList(actArg(args, 0)),
+		}
+	case "AsPattern0":
+		return &ast.MatchAs{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Pattern:     actPattern(actArg(args, 0)),
+			Name:        actNameID(actArg(args, 2)),
+		}
+	case "OrPattern0":
+		patterns := actPatternList(actArg(args, 0))
+		if len(patterns) == 1 {
+			return patterns[0]
+		}
+		return &ast.MatchOr{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Patterns:    patterns,
+		}
+	case "LiteralPattern0", "LiteralPattern1", "LiteralPattern2":
+		return &ast.MatchValue{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Value:       actExprP(p, actArg(args, 0)),
+		}
+	case "LiteralPattern3":
+		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: py.None}
+	case "LiteralPattern4":
+		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: py.True}
+	case "LiteralPattern5":
+		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: py.False}
+	case "RealNumber0":
+		return actEnsureReal(p, actToken(args, 0))
+	case "ImaginaryNumber0":
+		return actEnsureImaginary(p, actToken(args, 0))
+	case "CapturePattern0":
+		return &ast.MatchAs{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Name:        actNameID(actArg(args, 0)),
+		}
+	case "WildcardPattern0":
+		return &ast.MatchAs{PatternBase: ast.PatternBase{Pos: pos}}
+	case "ValuePattern0":
+		return &ast.MatchValue{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Value:       actExpr(actArg(args, 0)),
+		}
+	case "SequencePattern0", "SequencePattern1":
+		return &ast.MatchSequence{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Patterns:    actPatternList(actArg(args, 1)),
+		}
+	case "OpenSequencePattern0":
+		patterns := actPatternList(actArg(args, 0))
+		return append(patterns, actPatternList(actArg(args, 2))...)
+	case "StarPattern0":
+		return &ast.MatchStar{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Name:        actNameID(actArg(args, 1)),
+		}
+	case "StarPattern1":
+		return &ast.MatchStar{PatternBase: ast.PatternBase{Pos: pos}}
+	case "MappingPattern0":
+		return &ast.MatchMapping{PatternBase: ast.PatternBase{Pos: pos}}
+	case "MappingPattern1":
+		return &ast.MatchMapping{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Rest:        actNameID(actArg(args, 1)),
+		}
+	case "MappingPattern2":
+		items := actKeyPatternPairs(actArg(args, 1))
+		return &ast.MatchMapping{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Keys:        actPatternKeys(items),
+			Patterns:    actPatternPatterns(items),
+			Rest:        actNameID(actArg(args, 3)),
+		}
+	case "MappingPattern3":
+		items := actKeyPatternPairs(actArg(args, 1))
+		return &ast.MatchMapping{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Keys:        actPatternKeys(items),
+			Patterns:    actPatternPatterns(items),
+		}
+	case "KeyValuePattern0":
+		return &actKeyPatternPair{
+			key:     actExprP(p, actArg(args, 0)),
+			pattern: actPattern(actArg(args, 2)),
+		}
+	case "KeywordPattern0":
+		tok := actToken(args, 0)
+		return &actKeyPatternPair{
+			key: &ast.Name{
+				ExprBase: ast.ExprBase{Pos: actTokenPos(tok)},
+				Id:       ast.Identifier(tok.Text),
+				Ctx:      ast.Load,
+			},
+			pattern: actPattern(actArg(args, 2)),
+		}
+	case "ClassPattern0":
+		return &ast.MatchClass{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Cls:         actExprP(p, actArg(args, 0)),
+		}
+	case "ClassPattern1":
+		return &ast.MatchClass{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Cls:         actExprP(p, actArg(args, 0)),
+			Patterns:    actPatternList(actArg(args, 2)),
+		}
+	case "ClassPattern2":
+		keywords := actKeyPatternPairs(actArg(args, 2))
+		return &ast.MatchClass{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Cls:         actExprP(p, actArg(args, 0)),
+			KwdAttrs:    actPatternNames(keywords),
+			KwdPatterns: actPatternPatterns(keywords),
+		}
+	case "ClassPattern3":
+		keywords := actKeyPatternPairs(actArg(args, 4))
+		return &ast.MatchClass{
+			PatternBase: ast.PatternBase{Pos: pos},
+			Cls:         actExprP(p, actArg(args, 0)),
+			Patterns:    actPatternList(actArg(args, 2)),
+			KwdAttrs:    actPatternNames(keywords),
+			KwdPatterns: actPatternPatterns(keywords),
+		}
+
 	// ------------------------------------------------------------ expressions
 	case "Expressions0":
 		return &ast.Tuple{
@@ -1017,15 +1159,13 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Del}
 
 	case "ComplexNumber0":
-		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.Add, Right: actExpr(actArg(args, 2))}
+		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExprP(p, actArg(args, 0)), Op: ast.Add, Right: actExprP(p, actArg(args, 2))}
 	case "ComplexNumber1":
-		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.Sub, Right: actExpr(actArg(args, 2))}
+		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExprP(p, actArg(args, 0)), Op: ast.Sub, Right: actExprP(p, actArg(args, 2))}
 	case "SignedNumber1", "SignedRealNumber1":
-		return &ast.UnaryOp{ExprBase: ast.ExprBase{Pos: pos}, Op: ast.UAdd, Operand: actExpr(actArg(args, 1))}
+		return &ast.UnaryOp{ExprBase: ast.ExprBase{Pos: pos}, Op: ast.UAdd, Operand: actExprP(p, actArg(args, 1))}
 	case "SignedNumber2", "SignedRealNumber2":
-		return &ast.UnaryOp{ExprBase: ast.ExprBase{Pos: pos}, Op: ast.USub, Operand: actExpr(actArg(args, 1))}
-	case "RealNumber0", "ImaginaryNumber0":
-		return actExpr(actArg(args, 0))
+		return &ast.UnaryOp{ExprBase: ast.ExprBase{Pos: pos}, Op: ast.USub, Operand: actExprP(p, actArg(args, 1))}
 
 	case "TypeExpressions0":
 		return actSeqAppendToEnd(actSeqAppendToEnd(actArg(args, 0), actExpr(actArg(args, 3))), actExpr(actArg(args, 6)))
@@ -1039,7 +1179,7 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 		return actSingleton(actExpr(actArg(args, 1)))
 
 	case "Attr0":
-		return &ast.Attribute{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Attr: ast.Identifier(actToken(args, 2).Text), Ctx: ast.Load}
+		return &ast.Attribute{ExprBase: ast.ExprBase{Pos: pos}, Value: actExprP(p, actArg(args, 0)), Attr: ast.Identifier(actToken(args, 2).Text), Ctx: ast.Load}
 	case "PatternCaptureTarget0":
 		return actSetCtx(p, actTokenExprP(p, actToken(args, 0)), ast.Store)
 	case "GroupPattern0":

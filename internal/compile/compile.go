@@ -1624,6 +1624,10 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		// Orelse    []Stmt
 		// Finalbody []Stmt
 		c.tryStar(node)
+	case *ast.Match:
+		// Subject Expr
+		// Cases   []*MatchCase
+		c.compileMatch(node)
 	case *ast.Assert:
 		// Test Expr
 		// Msg  Expr
