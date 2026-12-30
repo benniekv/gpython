@@ -228,7 +228,7 @@ D must be done, and the language features its modules need must be present.
 | 26 | Async and await (PEP 492) | 3, 17 | Done |
 | 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Done |
 | 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Done (code 73d97ab, tests 6a4fb68) |
-| 29 | f-string formalisation (PEP 701) | 20 | Not started |
+| 29 | f-string formalisation (PEP 701) | 20 | Done (code 1e82389, tests 71668a3) |
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Not started |
 | 31 | t-strings (PEP 750) | 20 | Not started |
 | 32 | `lazy import` syntax (PEP 810) | 15, 17 | Not started |
@@ -2495,9 +2495,183 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 
 - Goal: any expression inside braces, nested same-quote f-strings,
   backslashes and comments, with the three-token scheme.
-- Touches: `parser/lexer.go`, `parser/grammar.y`, `compile`.
+- Touches: `internal/parser/scanner_fstring.go`, `internal/parser/scanner.go`,
+  `internal/parser/pegen_adapter.go`, `internal/parser/pegen_actions.go`,
+  `internal/parser/pegen_actions_helpers.go`, `internal/pegenrt/runtime.go`
+  (production; the goyacc lexer/grammar are untouched), plus tests in
+  `internal/parser`, `internal/compile`, `internal/vm`, `py`, and
+  `py/tests/fstrings_pep701.py`.
 - Exit: the PEP 701 cases match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 11.
+- State: done on 2026-12-30 (code 1e82389, tests 71668a3).
+  Production code: `internal/parser/scanner_fstring.go` rewritten from a
+  whole-literal expander to CPython 3.15's tokenizer-mode stack
+  (`fstringMode` with literal/expression kinds, quote, quoteSize, raw,
+  `curlyBracketDepth`, `curlyExprStartDepth`, `inFormatSpec`, `inDebug`,
+  `lastExprStart`; `maxExprNesting=3`, `maxFStringLevel=150`):
+  `startFString` emits FSTRING_START and pushes a literal mode,
+  `scanFStringLiteralStep`/`scanFStringMiddle` implement CPython's
+  `tok_get_fstring_mode` literal and mid-token transitions, and
+  `afterExprToken` tracks expression tokens (top-level `:` format-spec
+  switch, bracket depth, `}` field close, debug `=`, and CPython's
+  `set_ftstring_expr` metadata on `!`, `:` and `}` delimiter tokens with
+  comment stripping by `fsStripDebugComments`).  `scanner.go` keeps the
+  normalised source lines (`source`, `lineStarts`) for that metadata slice,
+  handles `!`, top-level `:`, same-line single `}` and f-string unmatched
+  brackets in `scanToken`, skips indentation while inside an f-string
+  expression, and gives `scanString` CPython's missing-`}` error when an
+  unterminated string matches the enclosing f-string's quote and quote size.
+  `pegenrt.Token` gains `Raw` (raw `FSTRING_MIDDLE`) and `Metadata` (debug
+  expression metadata), and `ExpectLiteral` requires an `OP` token so an
+  `FSTRING_MIDDLE` spelling `{` or `}` cannot match a grammar literal; the
+  production token stream now matches CPython: raw FSTRING_MIDDLE text
+  (escapes decoded by actions, not the scanner), doubled braces split into
+  separate middle tokens (`f"{{}}"` -> `"{"` at 1:3, `"}"` at 1:5;
+  `f"a{{b}}c"` -> `"a{"` 1:3, `"b}"` 1:6, `"c"` 1:9), empty middle tokens
+  before an empty format spec closing `}` (`f"{x:}"` middle `""` at 1:6) and
+  after a nested spec field, no scanner-injected debug middle, and t-strings
+  still a single STRING token (phase 31).  Actions:
+  `pegen_actions.go` FstringConversion now passes both tokens; helpers
+  `actFStringConversion` validates adjacency and the single `s`/`r`/`a`
+  conversion with CPython's range/messages, `actSetupFullFormatSpec` keeps
+  the colon token, `actFormattedValue` synthesises the debug Constant from
+  the delimiter token's metadata and wraps Constant+FormattedValue in a
+  JoinedStr, `actJoinedStr` (Fstring0) flattens debug wrappers, decodes raw
+  FSTRING_MIDDLE pieces with the FSTRING_START raw flag, drops empty decoded
+  pieces and reuses `actFlattenJoinedValues`, and
+  `actDecodedConstantFromToken` respects `tok.Raw` for raw format specs.
+- Oracle measurements (2026-12-30): `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15`
+  (3.15.2, rebuilt from `cpython.tar.gz` after scratch pruning) and
+  `/home/linuxbrew/.linuxbrew/bin/python3.15` (3.15.3) agree byte-for-byte on
+  every probe below (token streams, AST dumps with attributes, SyntaxError
+  texts/ranges).  PEP 701 accepted forms measured: same-quote nested strings
+  and f-strings (`f"{d["k"]}"`, five-to-seven-level `f"{f"{...}"}"`), 149
+  nested f-string starts accepted and the 150th rejected at 1:449 with
+  `too many nested f-strings or t-strings`, expressions nested 3 format-spec
+  levels accepted and the 4th rejected at the offending `{` with
+  `f-string: expressions nested too deeply` (`f"{x:{w:{p:{q}}}}"` 1:11,
+  `f"{x:{w:{p: {q}}}}"` 1:12), backslashes in string expressions
+  (`f"{'\n'}"`, `f"{'\\'}"`), comments and newlines inside expressions
+  (`f"""{x # c\n}"""`, `f"{x\n}"`), debug with and without whitespace /
+  conversion / spec / nested field / comment (`f"{x=}"`, `f"{ x = !r}"`,
+  `f"{x=:>10}"`, `f"{x=:{w}}"`, `f"""{x # c\n=}"""` -> Constant `'x \n='`
+  at 1:5), and arbitrary expressions (lambda in parens, walrus, dict, slice,
+  starred, yield, comprehensions, conditional).  AST shape remains
+  JoinedStr/FormattedValue/Constant (ast.Str) with measured start positions
+  (debug Constant at `{`+1, FormattedValue at `{`, JoinedStr at prefix,
+  format-spec JoinedStr at `:`) and an explicit empty `:` is an empty
+  JoinedStr.  Tokenisation measured: FSTRING_START text includes prefix+quote,
+  FSTRING_END only quotes, FSTRING_MIDDLE raw with doubled-brace splitting/
+  positions and empty middle tokens as above; debug `=` is OP `=` with
+  metadata on the following delimiter (`!`/`:`/`}`).  Measured SyntaxError
+  contract (3.15.2 = 3.15.3): unterminated `f"abc` and triple-quoted
+  `f"""abc` -> `unterminated [triple-quoted ]f-string literal (detected at
+  line N)` at 1:1-1:1 (detected line 2 for a triple-quoted f-string whose
+  second line ends at input); `f"}"` 1:3, `f"x}"` 1:4 single `}`; `f"{}"`
+  1:4-1:5 and `f"{ }"` 1:5-1:6 valid expression required before `}`;
+  `f"{x"` 1:5-1:5, `f"{{{"` 1:6, `f"{"` 1:4, and triple-quoted `f"""{x"""`
+  1:7 `f-string: expecting '}'`; a missing brace when the closing quote is
+  on a later line -> `f-string: expecting '}' to close '{' on line 1` at
+  2:1-2:1; unclosed `(`/`[`/`{` at EOF -> `'...' was never closed` at the
+  innermost bracket (1:5 for `f"""{x`, 1:4 for `f"a{`, 1:3 for
+  `f"{x # comment}"`); `f"{x!}"` 1:6-1:7 missing conversion; `f"{x! r}"`
+  1:5-1:8 conversion type must come right after the exclamation mark;
+  `f"{x!z}"` 1:6-1:7 and `f"{x!rs}"` 1:6-1:8 invalid conversion character
+  `'z'`/`'rs'`: expected 's', 'r', or 'a'; `f"{x!1}"` 1:6-1:7 and
+  `f"{x!"}"` 1:6-1:9 invalid conversion character; `f"{!r}"`/`f"{:}"`/
+  `f"{=}"` 1:4-1:5 valid expression required before `!`/`:`/`=`;
+  `f"{x!r!s}"` 1:7-1:8 expecting ':' or '}'; `f"{lambda x: x}"` 1:4-1:13;
+  `f"{1 +}"` 1:6-1:7 expecting '=', or '!', or ':', or '}'; `f"{-=}"`
+  1:4-1:6 expecting a valid expression after '{'; `f"{x:{w}"` 1:9-1:10 and
+  `f"{x:{{}}"` 1:10-1:11 expecting '}', or format specs; `f"{x:{w"` 1:8;
+  unterminated inner strings keep `unterminated string literal (detected at
+  line 1)` (1:5 for `f"{x'}"`, 1:8/1:9 for the quote-in-spec forms);
+  `f"{x\}"` unexpected character after line continuation character
+  1:6-1:0; single-quoted format spec newline `f"{x:>\n}"` 1:7-1:7 newlines
+  are not allowed in format specifiers for single quoted f-strings;
+  unmatched `]`/`)` inside a field -> `f-string: unmatched ']'` at 1:5;
+  mismatched nested brackets keep `closing parenthesis '}' does not match
+  opening parenthesis '('`.
+- Tests: `internal/parser/fstring_pep701_test.go` (token kinds/texts/start
+  positions including brace splitting, empty middles and nesting; debug
+  metadata and raw flags; AST shape/positions for same-quote, debug, raw,
+  empty spec, comments, multiline; 52 accepted expression forms; 5/7/149/150
+  nesting and depth; 57 error text/range cases; comment stripping, source
+  slicing and action edge cases), `internal/compile/fstring_pep701_test.go`
+  (all forms compile with only FORMAT_SIMPLE/FORMAT_WITH_SPEC/CONVERT_VALUE/
+  BUILD_STRING and no opcode >= 201; debug literal constants; raw spec
+  constant; nested names reach symtable), `internal/vm/fstring_pep701_test.go`
+  (runtime results of 41 PEP 701 expressions, yield in a replacement field,
+  compile error text), `py/tests/fstrings_pep701.py` +
+  `py/tests/fstrings_pep701_golden.txt` (generated from CPython 3.15.2 and
+  verified byte-identical under 3.15.3 and bin/gpython; 77 output lines: 52
+  value lines and 25 error tuples) and `py/fstrings_pep701_test.go`.
+- Coverage (`go test -tags=ci -cover`): internal/parser 76.6% -> 78.3%
+  (scanner_fstring.go 100% of statements in the parser profile),
+  internal/pegenrt 86.3%, internal/compile 92.3%, internal/vm 85.4%, py 77.9%.
+- Smoke (2026-12-30): `go build ./...`, `go vet ./...` clean; `gofmt -l -s .`
+  at baseline (`cmd/tokcmp/corpus.go`); staticcheck on touched packages clean
+  (py retains baseline SA4023 `py/lazy_import.go`, SA4006 `py/string.go`);
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+  `parser_gen.go`/`metagrammar_gen.go` unchanged.  `go test -tags=ci` on
+  `./internal/parser/ ./internal/pegenrt/ ./internal/compile/ ./internal/vm/
+  ./internal/repl/ ./cmd/gpython/ ./py/`: only the recorded baseline failures
+  remain (TestGrammar, TestActionTypeParamsUnsupported,
+  TestParserGeneratorIsReproducible, TestScannerTokens 4 cases,
+  TestCompile and the walrus comprehension tests, TestNewOpcodeStubs,
+  TestVm/decorators.py, TestREPL, TestImportPipelineErrorTexts) plus the
+  changed comparator counts below; all new tests pass.  `make test`: a clean
+  HEAD copy measures 569 `TestRecreated` FAIL lines / 592 `--- FAIL:` lines;
+  after the phase 567 / 590 (no new failing test names; two
+  `TestRecreatedTestFstring` tests now pass:
+  `test_fstring_format_spec_greedy_matching` and `#01`; the earlier 551
+  figure is not this command's line count at HEAD).  `make difftest`: 69
+  files, 62 pass both, 0 fail both, 1 disagree (baseline
+  vm/tests/decorators.py), 6 oracle failures (baseline); was 68/61, the +1/+1
+  is `py/tests/fstrings_pep701.py`.  per-package `go test -cover` as above;
+  `bin/gpython` matches both CPython 3.15.2 and 3.15.3 byte-for-byte on the
+  new differential file.
+- Changed existing test outcomes (causes): `TestPegErrorComparator` is now
+  probes=338 matches=332 classifiedDeviations=6 unexpected=0 (was 322/16);
+  ten non-tstring f-string probes now match exactly (replacement field empty,
+  field x, unclosed, single rbrace, missing conversion, valid before bang,
+  valid before colon, expect colon or brace, unterminated, lambda f-string);
+  the test still fails its classified-vs-want-28 assertion, and the four
+  t-string probes plus type/except/match/tab probes remain classified.
+  `TestPegASTComparator` is files=92 compared=87 equal=87
+  classifiedDeviations=0 unexpected=5 rejectedBoth=0 (was files=91
+  unexpected=4); the new corpus file `py/tests/fstrings_pep701.py` is rejected
+  by the frozen goyacc 3.4 oracle but accepted by pegen.
+  `TestPegStructuralComparator` is files=92 acceptedBoth=87 rejectedBoth=0
+  disagreements=6 tokenSpans=87 ruleSpans=1539110 rulePositionsOK=1539110
+  astStarts=58185 astStartsMissing=0 (was files=91 disagreements=4
+  ruleSpans=1549601 astStarts=58685): one new acceptance disagreement for the
+  new corpus file, plus `py/tests/fstrings.py` now reports `rule
+  fstring_middle starts at 18:12, not a goyacc token position` because the
+  production scanner splits FSTRING_MIDDLE at a doubled brace at the
+  CPython-measured position that the old goyacc tokenizer does not have; the
+  comparator stops at that file before its AST walk, which accounts for the
+  lower ruleSpans/astStarts.  `TestParseBenchCorpusMatchesComparator` is
+  corpus 92 vs pin 85 (was 91).  `TestPy` gains a passing
+  `TestPy/fstrings_pep701.py` and `TestFStringsPEP701Script`; existing
+  `py/tests/fstrings.py` and the `TestFString*` tests still pass.  Comparator
+  tests and corpus pins stay unedited per hard rule 3.
+- Deviations left/owned elsewhere: t-strings are still a single STRING token
+  and the four tstring invalid probes stay classified (phase 31; the grammar
+  tstring rules exist but the scanner does not emit TSTRING_* and the action
+  reports t-string literals unsupported); CPython's SyntaxWarning for invalid
+  escapes such as `\{`/`\}` is not modelled (the parser still accepts
+  `f"\{x}"` as Constant `'\'` plus field); `\N{...}` stays literal because
+  DecodeEscape ignores named escapes (phase 20 legacy); the ast package still
+  has no end positions and literal pieces are `*ast.Str` rather than a
+  Constant node; an empty f-string still loads `''` with LOAD_CONST rather
+  than LOAD_COMMON_CONSTANT; no new opcode was added, the next free gpython
+  opcode remains 201; `py.SyntaxError` keeps its existing attribute surface
+  (the differential test reports `e.args[0]` and the lineno/offset/
+  end_lineno/end_offset attributes).  Phase 30 can proceed from the existing
+  annotation/symtable/compile state unchanged; phase 31 starts from the mode
+  stack, the fstringMode extension point and the t-string single-STRING
+  stance.
 
 ### Phase 30 - Deferred annotations and __annotate__ (PEP 649)
 
