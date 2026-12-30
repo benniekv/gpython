@@ -1,0 +1,132 @@
+# Lib/ - Carried CPython v3.15.2 Standard Library
+
+This directory carries the Python standard library modules that gpython does
+not implement as Go libraries. The rule is:
+
+> `Lib/` carries only Python standard library modules that are not Go
+> libraries. A module implemented in Go lives in `internal/` (or `py/` for the
+> interpreter core) and must not be duplicated in `Lib/`.
+
+The source is CPython **v3.15.2**'s `Lib/` directory, byte-for-byte. No file
+under `Lib/` other than this manifest was edited after copying. Where a module
+needed to change, that change belongs to the migration phase described in
+`specs/02-language-upgrade/12-cpython-lib.md`.
+
+## Source
+
+| Item | Value |
+|---|---|
+| Source tag | `v3.15.2` |
+| Archive URL | `https://codeload.github.com/python/cpython/tar.gz/refs/tags/v3.15.2` |
+| Archive sha256 | `4e35a9145e728fa51c4950d3fe490c419dc1587c7ea21757a50cb5f393762893` |
+| Fetch date | 2026-12-30 (UTC) |
+| Archive size | 36,519,230 bytes |
+| Archive top-level prefix | `cpython-3.15.2/` |
+| Archive `Lib/` before exclusions | 2,643 files, 242 directories (including `Lib/` itself), 58 MB on disk |
+
+The archive was fetched from `codeload.github.com` into the session scratch
+space and unpacked there; only `Lib/` was taken from it. The host's installed
+Python 3.15.3 library was not used as a source.
+
+## Carried tree
+
+Measured on the tree under `Lib/` after the exclusions below (this manifest is
+not counted):
+
+| Measure | Value |
+|---|---:|
+| Files | 2,608 |
+| Python files (`.py`) | 2,026 |
+| Non-Python files (data, scripts, test fixtures) | 582 |
+| Subdirectories (below `Lib/`) | 236 |
+| Top-level entries (`files` + `directories`) | 181 |
+| Total file bytes | 52,070,491 |
+| `Lib/test/` files | 1,819 (1,302 `.py`, 168 subdirectories, 36,554,552 bytes) |
+
+No `__pycache__` directory, `.pyc` file, symlink, `lib-dynload` directory or
+top-level `config-*` entry exists in the archive. `config-*` files under
+`idlelib/` (for example `config-keys.def`) are idlelib's own source data and
+are kept.
+
+## Exclusions
+
+Every top-level `Lib/` entry that was not carried, with its reason:
+
+| Excluded top-level entry | Kind | Files | Reason |
+|---|---|---:|---|
+| `site-packages/` | directory | 1 | Installed-layout artefact; contains only `README.txt`. Not standard-library source. |
+| `importlib/` | package directory | 27 | The top-level module `importlib` is Go-provided today: `internal/importlib` carries CPython 3.15's `importlib`, `importlib._abc`, `importlib.abc`, `importlib.machinery` and `importlib.util` as embedded source. The whole package is excluded by the top-level-module rule; the remaining 3.15 submodules (`resources`, `metadata`, `readers`, `simple`, `_bootstrap*`) are not carried here and are owned by Part F phase 51. |
+| `string/` | package directory | 2 | The top-level module `string` is Go-provided (`internal/stdlib/string`). The directory holds `__init__.py` and `templatelib.py`; excluding the package means `string.templatelib` is not carried and must be handled by the Go `string` package or a later phase (phase 59). |
+| `abc.py` | file | 1 | `abc` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim (phase 56 owns the full module). |
+| `types.py` | file | 1 | `types` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim. |
+| `glob.py` | file | 1 | `glob` is Go-provided by `internal/stdlib/glob`. |
+| `os.py` | file | 1 | `os` is Go-provided by `internal/stdlib/os`. The pure-Python `posixpath.py` (`os.path`) stays in `Lib/`. |
+| `tempfile.py` | file | 1 | `tempfile` is Go-provided by `internal/stdlib/tempfile`. |
+
+Policy exclusions applied on copy (none of the compiled ones were present in
+the archive): `__pycache__/` directories, `*.pyc` files, `lib-dynload/`,
+top-level `config-*`, and `site-packages/` (which was present and is listed
+above).
+
+`Lib/test/` **is carried**: it is CPython v3.15.2's test suite (the oracle
+cases the `specs/04-cpython-testing/` phases recreate), copied byte-for-byte
+from the same archive and subject to the same no-compiled-artefact rule. The
+migration phase does not migrate the test suite; `test.support` and the test
+modules import C extensions that stay a CPython-side detail.
+
+## Go-provided modules
+
+These module names are provided by gpython in Go today and therefore have no
+file or package under `Lib/`. The mapping is the contract the check test
+enforces (`internal/stdlib/lib_tree_test.go`).
+
+| Python module name | Go implementation | Excluded `Lib/` entry |
+|---|---|---|
+| `array` | `internal/stdlib/array` | none (C module in CPython, no `Lib/` source) |
+| `binascii` | `internal/stdlib/binascii` | none (C module, no `Lib/` source) |
+| `builtins` | `internal/stdlib/builtin` | none (C module, no `Lib/` source) |
+| `glob` | `internal/stdlib/glob` | `glob.py` |
+| `marshal` | `internal/stdlib/marshal` | none (C module, no `Lib/` source) |
+| `math` | `internal/stdlib/math` | none (C module, no `Lib/` source) |
+| `os` | `internal/stdlib/os` | `os.py` |
+| `string` | `internal/stdlib/string` | `string/` (package) |
+| `sys` | `internal/stdlib/sys` | none (C module, no `Lib/` source) |
+| `tempfile` | `internal/stdlib/tempfile` | `tempfile.py` |
+| `time` | `internal/stdlib/time` | none (C module, no `Lib/` source) |
+| `_imp` | `py/imp.go` | none |
+| `_frozen_importlib` | `py/frozen_importlib.go` | none |
+| `_frozen_importlib_external` | `py/frozen_importlib.go` | none |
+| `abc` | `py/frozen_importlib.go` (minimal shim) | `abc.py` |
+| `types` | `py/frozen_importlib.go` (minimal shim) | `types.py` |
+| `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
+| `importlib._abc` | `internal/importlib` | `importlib/` |
+| `importlib.abc` | `internal/importlib` | `importlib/` |
+| `importlib.machinery` | `internal/importlib` | `importlib/` |
+| `importlib.util` | `internal/importlib` | `importlib/` |
+
+The C-dependency inventory, migration rules and proposed migration phase are
+in `specs/02-language-upgrade/12-cpython-lib.md`.
+
+## Adding or updating a file later
+
+1. **Updating the tree to a new CPython tag:** fetch the tag's archive from
+   `https://codeload.github.com/python/cpython/tar.gz/refs/tags/<tag>`, record
+   the URL, sha256, fetch date and size here, unpack it in scratch, and copy
+   `Lib/` with the same exclusion rule. Update the carried counts. Do not copy
+   from an installed Python prefix: installed trees contain build artefacts
+   and may differ from the tag.
+2. **Adding a module:** if the module is Python standard library and gpython
+   does not provide it in Go, copy its `.py` file or package directory from the
+   unpacked tag's `Lib/`, byte-for-byte. Keep `Lib/test/` out. Run
+   `go test -tags=ci ./internal/stdlib/` to check the exclusion test.
+3. **When gpython gains a Go implementation of a module that is in `Lib/`:**
+   remove the module's top-level file or package directory from `Lib/` (for a
+   package, remove the whole top-level directory only after deciding the fate
+   of its submodules), add its row to the Go-provided modules table above, and
+   extend the Go-provided list in `internal/stdlib/lib_tree_test.go`. Never
+   keep a duplicate Python copy beside a Go module.
+4. **Never edit a carried `.py` file in this directory in place for a port
+   change.** A migration adaptation is made deliberately, recorded as a
+   deviation in the spec and here, and the source it replaces is still
+   traceable to the pinned tag. `__pycache__` and `.pyc` files are never
+   committed; the check test fails if they appear.
