@@ -115,9 +115,12 @@ var operatorTokenSet = func() map[Token]bool {
 // tokenize calls every identifier and every keyword NAME, and every operator
 // OP. The scanner names a keyword after its source spelling (tokDef, tokIf),
 // so a keyword token maps back to NAME; the scanner's operator tokens map to
-// OP. The structural tokens keep their own names, and the scanner's
-// end-of-input token, EOF, is tokenize's ENDMARKER. Any other token keeps
-// its scanner name so a mismatch is reported instead of being mislabelled.
+// OP, and the conversion marker '!' inside an f-string or t-string field is
+// OP as well. The f-string and t-string pieces keep CPython's FSTRING_* and
+// TSTRING_* kind names. The structural tokens keep their own names, and the
+// scanner's end-of-input token, EOF, is tokenize's ENDMARKER. Any other token
+// keeps its scanner name so a mismatch is reported instead of being
+// mislabelled.
 func scannerTokenKind(tok Token) string {
 	switch tok {
 	case tokName:
@@ -134,6 +137,20 @@ func scannerTokenKind(tok Token) string {
 		return "DEDENT"
 	case tokEOF:
 		return "ENDMARKER"
+	case tokFstringStart:
+		return "FSTRING_START"
+	case tokFstringMiddle:
+		return "FSTRING_MIDDLE"
+	case tokFstringEnd:
+		return "FSTRING_END"
+	case tokTstringStart:
+		return "TSTRING_START"
+	case tokTstringMiddle:
+		return "TSTRING_MIDDLE"
+	case tokTstringEnd:
+		return "TSTRING_END"
+	case tokBang:
+		return "OP"
 	}
 	if keywordTokenSet[tok] {
 		return "NAME"
