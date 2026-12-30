@@ -14,7 +14,7 @@ The findings that matter most for a port:
    regenerated with CPython 3.15, and that will change many of them.
 2. **gpython has no "expected output" fixture mechanism beyond golden
    files.** There is no `expected/` directory, no snapshot framework, no
-   property-based testing. The one extension point is `pytest.RunScript`.
+   property-based testing. The one extension point is `gpytest.RunScript`.
 3. **CPython's own test data is the natural source of new fixtures**, and
    504 data files across 27 directories are available under `Lib/test/`.
 4. **The comment style is documentation-grade.** 92% of exported functions
@@ -26,8 +26,8 @@ The findings that matter most for a port:
 
 | Path | Used for |
 |---|---|
-| `internal/pytest/pytest.go` | The whole test harness: `RunTests`, `RunScript`, `RunTestTasks`, the golden-file comparison, the `-regen` flag |
-| `internal/pytest/pytest_test.go` | The harness's own test |
+| `internal/gpytest/runtests.go` | The RunTests harness, moved here from the former pytest package's `pytest.go`: `RunTests`, `RunScript`, `RunTestTasks`, the golden-file comparison, the `-regen` flag |
+| `internal/gpytest/runtests_test.go` | The harness's own test, moved here from the former pytest package's `pytest_test.go` |
 | `internal/compile/make_compile_test.py` | The compile golden-file generator, and its 250-case input list |
 | `internal/compile/compile_data_test.go` | The generated compile golden data |
 | `internal/symtable/make_symtable_test.py` | The symtable golden-file generator, and its 90-case input list |
@@ -133,7 +133,7 @@ Measured across the 91 non-test `.go` files:
 - **Exported functions are documented.** Of 206 exported `func`s, 189 have a
   preceding comment, which is 92%.
 
-Example of the house style, from `internal/pytest/pytest.go`:
+Example of the house style, from `internal/gpytest/runtests.go`:
 
 ```go
 // Compile the program in the file prog to code in the module that is returned
@@ -187,7 +187,7 @@ the interpreter is a closed system where an internal inconsistency is a bug,
 not a runtime condition. Python-level exceptions are raised through the
 `py` package's exception machinery, not through Go error returns.
 
-**The exception to the rule is the test harness.** `internal/pytest/pytest.go` returns
+**The exception to the rule is the test harness.** `internal/gpytest/runtests.go` returns
 `error` values rather than panicking, because `testing.T` needs the error
 reported rather than the process killed.
 
@@ -239,11 +239,11 @@ side is `py/py_test.go`. The convention:
 
 ```go
 func TestString(t *testing.T) {
-	pytest.RunTests(t, "tests")
+	gpytest.RunTests(t, "tests")
 }
 ```
 
-`pytest.RunTests` finds every `*.py` in the directory **except** files
+`gpytest.RunTests` finds every `*.py` in the directory **except** files
 starting with `lib`, compiles each one, and runs it. The test passes if the
 script does not raise.
 
@@ -256,7 +256,7 @@ assert str() == ""
 assert str("hello") == "hello"
 ```
 
-`pytest.run` checks:
+`gpytest.run` checks:
 
 ```go
 	if doc, ok := module.Globals["doc"]; ok {
@@ -293,7 +293,7 @@ def assertRaisesText(expecting, text, fn, *args, **kwargs):
         assert False, "%s not raised" % (expecting,)
 ```
 
-**Note the `lib` prefix.** `pytest.findFiles` skips files starting with
+**Note the `lib` prefix.** `gpytest.findFiles` skips files starting with
 `lib`, which is how the helper module is excluded from the test run.
 
 #### Style 2: Go unit tests for the runtime internals
@@ -335,11 +335,11 @@ package string_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/pytest"
+	"github.com/go-python/gpython/internal/gpytest"
 )
 
 func TestString(t *testing.T) {
-	pytest.RunScript(t, "./testdata/test.py")
+	gpytest.RunScript(t, "./testdata/test.py")
 }
 ```
 
@@ -500,7 +500,7 @@ the `type_params` field on `FunctionDef` and `ClassDef`, and nine new
 
 #### Style 5: The benchmark harness
 
-`pytest.RunBenchmarks` runs a directory of Python files under `testing.B`.
+`gpytest.RunBenchmarks` runs a directory of Python files under `testing.B`.
 The `internal/stdlib/math/tests/` directory shows the larger form: a multi-file test
 suite with `libtest.py`, `testcases.py` and `mathtests.py` in the style of
 CPython's own `Lib/test/test_math.py`.
@@ -664,7 +664,7 @@ when porting CPython's tests:
 using a 'traditional' testing style that compares output printed to
 `sys.stdout`; this style of test is considered deprecated."
 
-**This is directly relevant to gpython.** gpython's `pytest.RunScript` is
+**This is directly relevant to gpython.** gpython's `gpytest.RunScript` is
 *exactly* the deprecated stdout-comparison style. When porting CPython's
 tests, prefer `unittest`-style asserts over golden-file comparison, and
 reserve golden files for cases where there is no natural assertion.
@@ -717,7 +717,7 @@ the `Lib/test/libregrtest/` package: 24 modules.
 
 **The mechanism a gpython port would need** is `utils.get_test_dir()` and
 `single.py`'s output comparison: run the test, capture stdout and stderr,
-compare against the expected. That is what gpython's `pytest.RunScript`
+compare against the expected. That is what gpython's `gpytest.RunScript`
 already does, in a simpler form.
 
 ### The checklist for adding a new stdlib module's tests
@@ -793,7 +793,7 @@ Expect `7` for both - one pair per tested module. The modules are `array`,
 **7. Confirm the `-regen` trap is documented and the flag exists.**
 
 ```bash
-grep -n "regen" internal/pytest/pytest.go
+grep -n "regen" internal/gpytest/runtests.go
 ```
 
 **8. Confirm the CPython data directories are reachable.**

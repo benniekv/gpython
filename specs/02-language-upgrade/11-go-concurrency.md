@@ -18,7 +18,7 @@ CPython's free-threaded build from PEP 703) did, and the design decision:
   parallel as separate contexts; work is handed between them by channel, and
   only immutable objects (`*py.Code`, a prepared `*py.ModuleImpl`, readied
   `*py.Type`, tuples, bytes, strings) cross the boundary. This is the model
-  the `examples/multi-context` program and `pytest.RunTestTasks` already use.
+  the `examples/multi-context` program and `gpytest.RunTestTasks` already use.
 - **Option D** - non-VM work that does not touch a context (compiling, and
   later regex, hashing, byte processing) runs on goroutines over immutable or
   copy-on-write inputs.
@@ -56,7 +56,7 @@ when the file was written: `feed063`.)
 | `py/imp.go` | The process-global import-lock counter |
 | `py/import.go` | `loadUnlocked` calls `PrepareModuleImpl` on the shared `ModuleImpl` |
 | `internal/stdlib/stdlib.go` | The `context` implementation, `PrepareModuleImpl`, `Close`/`Done` |
-| `internal/pytest/pytest.go` | `RunTestTasks`: one goroutine and one new context per task |
+| `internal/gpytest/runtests.go` | `RunTestTasks`: one goroutine and one new context per task |
 | `examples/multi-context/main.go` | The documented sharing model for `*py.Code` and contexts |
 | `Makefile` | `test-race` target (`go test $(TAGS) $(GOFLAGS) -race $(GOPKGS)`) |
 | `specs/02-language-upgrade/05-code-gap-analysis.md`, `specs/01-module-system/02-module-object-model.md` | The multi-context model and the module store; the "Go design notes" mapping used in Part 7 |
@@ -72,7 +72,7 @@ when the file was written: `feed063`.)
 |---|---|
 | `go test -tags=ci -race ./py/ ./internal/vm/ ./internal/compile/` | exit 1, **0** `DATA RACE` reports; `TestImportPipelineErrorTexts`, `TestVm`, `TestCompile` fail |
 | `go test -tags=ci ./py/ ./internal/vm/ ./internal/compile/` | exit 1, the **same three** failures - the race build adds no failure |
-| `go test -tags=ci -race ./internal/pytest/ ./internal/stdlib/... ./internal/parser/ ./internal/symtable/ ./ast/ ./internal/importlib/` | 0 `DATA RACE`; `parser` fails `TestGrammar` and `TestScannerTokens`; every other package `ok` |
+| `go test -tags=ci -race ./internal/gpytest/ ./internal/stdlib/... ./internal/parser/ ./internal/symtable/ ./ast/ ./internal/importlib/` | 0 `DATA RACE`; `parser` fails `TestGrammar` and `TestScannerTokens`; every other package `ok` |
 | `go run -race` probes in a scratch module with `replace` to the checkout | see the probe table in Part 1.4 |
 
 ### Web, all fetched 2026-12-30
@@ -133,8 +133,8 @@ The `Context` interface doc comment is the current contract, verbatim:
 // with the exception of Close() and Done().
 ```
 
-`pytest.RunTestTasks` already runs **each task in its own context in a new
-goroutine** (`internal/pytest/pytest.go:154-178`, `go func() { task.run() ... }()` and
+`gpytest.RunTestTasks` already runs **each task in its own context in a new
+goroutine** (`internal/gpytest/runtests.go`, `go func() { task.run() ... }()` and
 `NewContext` inside `task.run`). That is the one concurrent-context code path
 the test suite exercises today.
 
@@ -159,14 +159,14 @@ probes in 1.4. "Scope" is `global` (one per Go process) or `context` (one per
 | `Module.Globals`, `Module.Context` | `py/module.go:285-289` | context (object) | none | unsafe if shared; the `Globals` copy shares values with the prototype |
 | `Frame`, `Vm` | `py/frame.go`, `internal/vm/vm.go` | context/object | none | safe while owned by the executing goroutine only |
 | `py.context` fields `closeOnce sync.Once`, `closing`, `closed`, `running sync.WaitGroup`, `done chan struct{}` | `internal/stdlib/stdlib.go:45-53` | context | `sync.Once` for `Close` | `Close()` and `Done()` are documented safe; `closing`/`closed` are read by `pushBusy` without a lock |
-| `pytest.taskCounter int32` | `internal/pytest/pytest.go:181` | global | `atomic.AddInt32` | safe |
+| `gpytest.taskCounter int32` | `internal/gpytest/runtests.go` | global | `atomic.AddInt32` | safe |
 | `parser.tokenToString`, `parser.tokens`, `parser.keywords`, `parser.softKeywords`, `parser.lexer.operators`, `internal/parser/scanner.scannerOperators`, `compile`/`symtable` tables | `internal/parser/*.go` | global | written in `init` | read-safe |
 | `examples/multi-context` shared `*py.Code` | `examples/multi-context/main.go` | global via the example | none | read-only by convention; `Code.Weakreflist *List` is never assigned today |
 
 Counts measured by `grep` over the non-test files: **2** `sync.*` uses in
 `py/` (`sync.RWMutex` in `module.go`, `sync.Mutex` in `imp.go`), **2** in
 `internal/stdlib/` (`sync.Once`, `sync.WaitGroup` per context), **0** goroutines in
-`py/`, `internal/vm/`, `internal/compile/`, `internal/parser/`, `internal/symtable/`; **1** `go func` in `pytest`
+`py/`, `internal/vm/`, `internal/compile/`, `internal/parser/`, `internal/symtable/`; **1** `go func` in `gpytest`
 (`RunTestTasks`) and **2** in `examples/multi-context`; **15** `&ModuleImpl{`
 prototypes and **24** `RegisterModule`/`RegisterSourceModule`/
 `RegisterFrozenModule` call sites in `py/`, `internal/stdlib/`, `internal/importlib/`.
@@ -213,7 +213,7 @@ changed for the probes.
 
 The finding that matters: **concurrent context creation is unsafe today**, and
 the race is in the source-module preparation path, not in the VM. The existing
-test suite passes `-race` because `pytest.RunTestTasks` is called with one
+test suite passes `-race` because `gpytest.RunTestTasks` is called with one
 task at a time, so contexts are created one after another.
 
 ### Part 2 - Why gpython needs no GIL, and what that buys
@@ -345,7 +345,7 @@ race in `PrepareModuleImpl` shows the work C needs is small and local.
 | Rank | Opportunity | Gain | Why |
 |---:|---|---|---|
 | 1 | Blocking I/O in the stdlib: `py.File`, `os`, `time.sleep` (today), `socket`/`subprocess` (phases 64, 69) | **large** | a CPython thread blocked in a syscall releases the GIL; in Go a blocked goroutine costs a parked goroutine. A program that reads N files with N `threading` threads becomes I/O-parallel for free once the `threading` module exists |
-| 2 | Concurrent contexts for parallel test execution (`pytest`/`gpytest`) | **large** (wall clock of the suite) | `RunTestTasks` already spawns a goroutine per task; the tests are independent contexts. Blocked today only by the `PrepareModuleImpl` race and by one-task-per-call usage |
+| 2 | Concurrent contexts for parallel test execution (`gpytest`) | **large** (wall clock of the suite) | `RunTestTasks` already spawns a goroutine per task; the tests are independent contexts. Blocked today only by the `PrepareModuleImpl` race and by one-task-per-call usage |
 | 3 | Parallel module compilation at startup and on import | **medium** | `py.Compile` is context-free (probe clean); a program importing many modules can compile them on several cores; the compile golden and difftest oracles are unaffected because the output is the same `*Code` |
 | 4 | Parallel import of independent modules | **medium** | per-context stores already isolate the module state; the shared `*ModuleImpl.Code` write must move behind a once-per-impl preparation with an atomic publish (measured race) |
 | 5 | The `threading` module as goroutines (phase 67) | **medium**, mostly compatibility | needed to run CPython's `test_threading` and library code that imports `threading`; the threads run Python in parallel only when they obey the ownership rule (which is the deviation to document) |
@@ -675,7 +675,7 @@ by `internal/stdlib/stdlib.go`. The citations:
   Python modules, the dependency graph is `stdlib -> compile, py` (a new
   module imports `py` and nothing else), the licence header and the
   `I__dunder__` naming convention, and the stdlib test pattern
-  (`internal/stdlib/<mod>/<mod>_test.go` + `tests/*.py` via `pytest.RunTests`, or
+  (`internal/stdlib/<mod>/<mod>_test.go` + `tests/*.py` via `gpytest.RunTests`, or
   `testdata/test.py` + a golden file).
 - `specs/03-c-modules/01-c-module-inventory.md`: the extension-module naming
   convention (`_thread`, `_io`, `_imp` - a leading underscore for a
@@ -727,7 +727,7 @@ Checklist to add either module the approved way:
    docstring is the fourth argument of `py.MustNewMethod`. No method is
    registered with an empty doc.
 6. Tests: `internal/stdlib/<name>/<name>_test.go` and `internal/stdlib/<name>/tests/<name>.py`
-   run with `pytest.RunTests` (asserts plus a `doc = "finished"` marker).
+   run with `gpytest.RunTests` (asserts plus a `doc = "finished"` marker).
    `testdata/test_golden.txt` is **not** suitable: its oracle is CPython, and
    CPython cannot produce output for a module it does not have (see 7.9).
 
@@ -974,7 +974,7 @@ The rules that hold for every object in both modules:
   and a `_gosync.AtomicInt`; these are the tests that prove the sharing rules
   of 7.7 and 7.8.
 - Python tests `internal/stdlib/_gochan/tests/gochan.py` and
-  `internal/stdlib/_gosync/tests/gosync.py` run by `pytest.RunTests` (asserts plus
+  `internal/stdlib/_gosync/tests/gosync.py` run by `gpytest.RunTests` (asserts plus
   `doc = "finished"`), because a golden file whose oracle is CPython cannot
   exist for a module CPython does not have.
 - **The differential pair.** CPython has no `_gochan`/`_gosync`, so the oracle
@@ -1010,7 +1010,7 @@ Each phase has an exit and a benchmark, consistent with the plan's style.
 | 95 | Blocking I/O without a lock: file I/O and `os`/`time` audit | `py/file.go`, `internal/stdlib/os`, `internal/stdlib/time` (`time.sleep` -> `time.Sleep`), list of operations that block | every blocking stdlib call is documented as yielding; an N-goroutine file-read probe does not serialise | wall time of reading N files sequentially vs N goroutines (must approach min(N, cores) speedup, and must beat the sequential time) |
 | 96 | `_thread` and `threading` on goroutines (the phase 67 sub-phase) | `internal/stdlib/thread` (new), `internal/stdlib/threading.py` / CPython's stdlib module, `py` identity hooks | the Part 6.2 differential probes match `python3.15` (or are recorded deviations); CPython's `test_threading` cases that fit option C pass | benchmark: `threading.Thread` with blocking I/O vs sequential; and `Lock` contention micro-benchmark recorded for the record, not a win |
 | 97 | Parallel compilation and parallel import | `py/import.go` (prepare-once applied to the import path), a compile worker for independent modules, `stdlib` startup | `make difftest` unchanged; the parallel-compile probe stays `-race` clean; `-race` clean on the whole suite | benchmark: compile the corpus of phase 48/92 on 1..N goroutines and report the ratio; import a set of independent modules on 1..N contexts and report the ratio |
-| 98 | Parallel test execution in `gpytest` | `internal/gpytest/`, `pytest.RunTestTasks` batching | `gpytest` runs cases in parallel contexts under `-race` with identical outcomes | wall time of the gpytest suite with 1..N workers, recorded |
+| 98 | Parallel test execution in `gpytest` | `internal/gpytest/`, `gpytest.RunTestTasks` batching | `gpytest` runs cases in parallel contexts under `-race` with identical outcomes | wall time of the gpytest suite with 1..N workers, recorded |
 | 99 | `_gochan` and `_gosync`: the Go concurrency modules of Part 7 | new `internal/stdlib/_gochan/` and `internal/stdlib/_gosync/`, two blank imports in `internal/stdlib/stdlib.go`, tests and the `queue.Queue`/`threading` differential pairs | the Part 7 surface (channels, `select` with default, `spawn`/`Future`, `Lock`/`RWLock`, `Once`, `WaitGroup`/`TaskGroup`, `Event`, `Condition`, `Semaphore`, atomics) works under `-race`; the two-context channel and primitive tests are clean; the differential pairs agree; the `sys.builtin_module_names` deviation recorded | benchmark: producer/consumer over `_gochan.channel` with 1, 2, 4 contexts against a sequential loop over a list (and against the same program with `queue.Queue` under gpython once phase 96 exists) |
 
 Option B (per-object locks for a shared container) is **not** proposed for
@@ -1024,7 +1024,7 @@ cd /home/bennie/Desktop/ansible/gpython
 # 1. the race gate (today: 0 races, 3 known failures)
 go test -tags=ci -race ./py/ ./internal/vm/ ./internal/compile/
 # 2. the race gate over the rest (today: 0 races, parser fails 2 tests)
-go test -tags=ci -race ./internal/pytest/ ./internal/stdlib/... ./internal/parser/ ./internal/symtable/ ./ast/ ./internal/importlib/
+go test -tags=ci -race ./internal/gpytest/ ./internal/stdlib/... ./internal/parser/ ./internal/symtable/ ./ast/ ./internal/importlib/
 # 3. the shared-state inventory counts
 grep -rn "sync\." --include=*.go py/ internal/vm/ internal/stdlib/ | grep -v _test | wc -l     # 4
 grep -rn "go func" --include=*.go py/ internal/vm/ internal/compile/ internal/stdlib/ | grep -v _test | wc -l  # 0

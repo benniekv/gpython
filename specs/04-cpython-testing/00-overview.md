@@ -71,9 +71,15 @@ five cases, because CPython runs it five times. That is why a module with 109
 
 ## How the Go harness runs a case
 
-The harness is the `gpytest` Go package. The specs are the contract: the Go
-tests are generated from the spec manifests, and the generated files are
-checked against them.
+The harness is the `gpytest` Go package, the one Go test harness for the
+repository. Besides the recreated cases below, `internal/gpytest/runtests.go`
+holds the `RunTests`/`RunScript` harness that moved from the former pytest
+package: `RunTests`, `RunScript`, `RunTestTasks`,
+`RunBenchmarks`, `CompileSrc` and the `-regen` flag now live in package
+`gpytest`, and the former pytest package's `testdata/` files (`hello.py`,
+`hello_golden.txt`, `tests/`) are under `internal/gpytest/testdata` beside
+`cpython/v3.15.2`. The specs are the contract: the Go tests are generated from
+the spec manifests, and the generated files are checked against them.
 
 1. The manifest names every case: module, class, method, source file and line
    range, guards, resources, the assert calls, the oracle outcome, the route

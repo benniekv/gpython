@@ -77,7 +77,7 @@ The repository uses the standard Go layout decided on 2026-12-30:
 - `internal/` holds every implementation package: `internal/parser`,
   `internal/pegen`, `internal/pegenrt`, `internal/symtable`,
   `internal/compile`, `internal/vm`, `internal/stdlib`, `internal/repl`,
-  `internal/pytest`, `internal/gpytest` and `internal/importlib`.
+  `internal/gpytest` and `internal/importlib`.
 - `py/` and `ast/` stay at the repository root. They are the public embedder
   API documented in `HERMES.md` and `README.md` and keep the import paths
   `github.com/go-python/gpython/py` and `github.com/go-python/gpython/ast`.
@@ -100,7 +100,7 @@ The repository uses the standard Go layout decided on 2026-12-30:
 | `parser/` | `internal/parser/` |
 | `symtable/`, `compile/`, `vm/` | `internal/symtable/`, `internal/compile/`, `internal/vm/` |
 | `stdlib/` | `internal/stdlib/` |
-| `importlib/`, `pytest/`, `gpytest/` | `internal/importlib/`, `internal/pytest/`, `internal/gpytest/` |
+| `importlib/`, `pytest/`, `gpytest/` | `internal/importlib/`, `internal/gpytest/` (pytest merged into gpytest) |
 | `repl/` and `repl/cli/` | `internal/repl/` and `internal/repl/cli/` |
 
 The moved packages import and are imported as
@@ -2105,7 +2105,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
 
 - Goal: run `gpytest` cases in parallel contexts under `-race` with identical
   outcomes.
-- Touches: `gpytest/`, `pytest.RunTestTasks` batching.
+- Touches: `internal/gpytest/`, `gpytest.RunTestTasks` batching.
 - Exit: identical outcomes; wall time at 1..N workers recorded.
 - Spec: `11-go-concurrency.md` Part 8.
 

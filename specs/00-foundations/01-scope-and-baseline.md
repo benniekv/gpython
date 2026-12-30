@@ -82,7 +82,7 @@ Measured package layout:
 | `internal/compile/` | AST to bytecode compiler, instruction set | `ast`, `parser`, `symtable`, `py`, `vm` |
 | `internal/stdlib/` | Python standard modules | `compile`, `py` |
 | `internal/repl/` | Terminal REPL (`internal/repl/cli`) and web REPL (`cmd/web`) | `py`, `stdlib`, `vm` |
-| `internal/pytest/` | Test harness running Python files against golden output | `compile`, `py`, `stdlib` |
+| `internal/gpytest/` | Test harness running Python files against golden output (merged from the former pytest package) | `compile`, `py`, `stdlib` |
 | `internal/importlib/` | Import machinery | `py` |
 
 `py` is the **base** package. It imports no other internal package. `ast` and
@@ -224,7 +224,7 @@ Expect `top-level .py: 150  packages: 56  total: 206`.
 
 ```bash
 cd /home/bennie/Desktop/ansible/gpython
-for f in $(find . -name "*.go" -not -name "*_test.go" -not -path "./internal/pytest/*"); do
+for f in $(find . -name "*.go" -not -name "*_test.go" -not -path "./internal/gpytest/*"); do
   grep -o "go-python/gpython/[a-z]*" "$f" 2>/dev/null
 done | sort | uniq -c | sort -rn
 ```

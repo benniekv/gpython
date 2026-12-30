@@ -37,8 +37,7 @@ Every claim was measured against the gpython checkout:
 | `internal/vm/` | The virtual machine, opcodes, evaluator. `tests/` and `benchmarks/` live here. |
 | `internal/stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`. |
 | `internal/repl/` | Interactive mode: `internal/repl/cli` for the terminal REPL. |
-| `internal/pytest/` | Test harness that runs Python test files and compares against golden output. |
-| `internal/gpytest/` | The recreated CPython test-suite harness (`gen/` generators, `testdata/`). |
+| `internal/gpytest/` | The one Go test harness: the recreated CPython test-suite cases (`gen/` generators, `testdata/`) plus the `RunTests`/`RunScript` harness in `runtests.go` that runs Python test files against golden output (merged from the former pytest package). |
 | `internal/importlib/` | Import machinery as carried CPython 3.15 source (`sources.go` is generated). |
 | `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. |
 | `cmd/pegen/` | The pegen CLI. |
@@ -65,7 +64,6 @@ internal/compile   -> ast, internal/parser, internal/stdlib/marshal, internal/sy
 internal/stdlib    -> internal/importlib, internal/stdlib/*, internal/vm, py
 internal/importlib -> py
 internal/repl      -> internal/vm, py
-internal/pytest    -> internal/compile, internal/stdlib, py
 internal/gpytest   -> internal/compile, internal/stdlib, py
 ```
 
@@ -106,7 +104,7 @@ generated file carries it. The Makefile's `_add-license` target prepends it.
 Table-driven where several cases exist.
 
 **Python test files.** A `.py` file under a `tests/` directory next to the
-package. The Go test file calls `pytest.RunTests(t, "tests")` to run them.
+package. The Go test file calls `gpytest.RunTests(t, "tests")` to run them.
 
 ```
 py/tests/string.py              -> run by py/py_test.go
@@ -262,7 +260,7 @@ Expect every step to pass.
 Table-driven where several cases exist.
 
 **Python test files.** A `.py` file under a `tests/` directory next to the
-package. The Go test file calls `pytest.RunTests(t, "tests")` to run them.
+package. The Go test file calls `gpytest.RunTests(t, "tests")` to run them.
 
 ```
 py/tests/string.py              -> run by py/py_test.go

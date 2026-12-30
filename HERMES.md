@@ -30,7 +30,7 @@ a change touches more than one package.
 ## Testing conventions
 Go unit tests: `*_test.go` next to the code, table-driven where several cases exist.
 Python test files: a `.py` file under a `tests/` directory next to the package, run by
-`pytest.RunTests(t, "tests")`. Adding one needs no Go change.
+`gpytest.RunTests(t, "tests")`. Adding one needs no Go change.
 The harness compares program output against golden files in `testdata/`. The compile,
 symtable and grammar golden data are **generated from CPython**, not from gpython.
 Never regenerate them from gpython's own output with `-regen`: that would rewrite the

@@ -71,7 +71,7 @@ usually has to be made in every layer, in this order:
 
 **The rule that follows:** adding a syntax feature without its AST node, its
 symtable handling, its opcodes and its dispatch cases produces a compiler that
-compiles but crashes at run time. gpython's existing test harness (`internal/pytest/`,
+compiles but crashes at run time. gpython's existing test harness (`internal/gpytest/`,
 `internal/compile/compile_test.go`, `internal/parser/grammar_test.go`) catches this, but only
 if the new feature has a test file.
 
@@ -456,7 +456,7 @@ than step 9 does. Async can come last.
 gpython has two test styles, and a feature needs both:
 
 1. **Python source files** under `py/tests/` and `internal/stdlib/*/test_*.py`, run
-   through the `internal/pytest/` harness against golden output.
+   through the `internal/gpytest/` harness against golden output.
 2. **Go unit tests**, and golden files in `cmd/testparser/`,
    `internal/compile/` and `internal/symtable/`.
 
