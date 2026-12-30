@@ -1,0 +1,329 @@
+// Copyright 2026 The go-python Authors.  All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Tests for the phase 93 import probe: with sys.path set to the carried Lib/
+// tree, every carried module the disposition table claims supported imports
+// from the Lib tree through SourceFileLoader, the Go-provided extension
+// modules resolve as built-in modules, and the remaining carried modules fail
+// only on a recorded missing Part F accelerator (or an unsupported module of
+// phase 78).
+
+package stdlib_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	_ "github.com/go-python/gpython/internal/stdlib"
+	"github.com/go-python/gpython/py"
+)
+
+// libProbeSupported lists the carried pure-Python modules that import today
+// with sys.path set to the carried Lib tree (the supported set recorded in
+// 12-cpython-lib.md Part 3). Each must resolve to a .py file under Lib/.
+var libProbeSupported = []string{
+	"__future__",
+	"__hello__",
+	"__phello__",
+	"_pyrepl",
+	"_sitebuiltins",
+	"bisect",
+	"cmd",
+	"colorsys",
+	"compression",
+	"concurrent",
+	"email",
+	"hashlib",
+	"heapq",
+	"idlelib",
+	"linecache",
+	"netrc",
+	"profiling",
+	"pydoc_data",
+	"quopri",
+	"stat",
+	"turtledemo",
+	"urllib",
+	"wsgiref",
+	"xmlrpc",
+}
+
+// libProbeGoProvided lists the disposition category (a) C extension modules
+// whose Python names are registered by Go packages today. They must import as
+// built-in modules, not from Lib/.
+var libProbeGoProvided = []string{
+	"_imp",
+	"array",
+	"binascii",
+	"builtins",
+	"marshal",
+	"math",
+	"sys",
+	"time",
+}
+
+// libProbeMissing is one carried module that fails today because a Part F
+// accelerator module is missing. missing is the C extension named in the
+// import error; the owning phase is looked up in libProbeAcceleratorPhase.
+type libProbeMissing struct {
+	name    string
+	missing string
+}
+
+// libProbeAcceleratorPhase maps each missing C extension in the probe to the
+// Part F phase that owns it (12-cpython-lib.md Part 3 disposition table).
+var libProbeAcceleratorPhase = map[string]string{
+	"_ast":         "phase 65",
+	"_codecs":      "phase 53",
+	"_contextvars": "phase 67",
+	"_curses":      "phase 78 (unsupported)",
+	"_csv":         "phase 58",
+	"_io":          "phase 52 (_pyio fallback pending)",
+	"_lsprof":      "phase 76",
+	"_opcode":      "phase 65",
+	"_operator":    "phase 55",
+	"_signal":      "phase 64",
+	"_socket":      "phase 69",
+	"_struct":      "phase 58",
+	"_thread":      "phase 67",
+	"_weakref":     "phase 74",
+	"atexit":       "phase 74",
+	"errno":        "phase 63",
+	"gc":           "phase 74",
+	"itertools":    "phase 55",
+	"select":       "phase 63",
+	"termios":      "phase 63",
+	"unicodedata":  "phase 59",
+}
+
+// libProbeMissingModules is the recorded measured set of carried modules that
+// fail for a missing Part F accelerator today, with the first missing
+// extension reported by the import.
+var libProbeMissingModules = []libProbeMissing{
+	{name: "_aix_support", missing: "_thread"},
+	{name: "_android_support", missing: "_io"},
+	{name: "_apple_support", missing: "_io"},
+	{name: "_ast_unparse", missing: "_ast"},
+	{name: "_py_abc", missing: "_weakref"},
+	{name: "_py_warnings", missing: "_contextvars"},
+	{name: "_pyio", missing: "_codecs"},
+	{name: "_threading_local", missing: "_weakref"},
+	{name: "_weakrefset", missing: "_weakref"},
+	{name: "ast", missing: "_ast"},
+	{name: "bz2", missing: "_io"},
+	{name: "cProfile", missing: "_lsprof"},
+	{name: "codecs", missing: "_codecs"},
+	{name: "codeop", missing: "_contextvars"},
+	{name: "copy", missing: "_weakref"},
+	{name: "csv", missing: "_csv"},
+	{name: "filecmp", missing: "itertools"},
+	{name: "fileinput", missing: "_io"},
+	{name: "ftplib", missing: "_socket"},
+	{name: "gzip", missing: "_io"},
+	{name: "hmac", missing: "_operator"},
+	{name: "imaplib", missing: "errno"},
+	{name: "io", missing: "_io"},
+	{name: "locale", missing: "_codecs"},
+	{name: "lzma", missing: "_io"},
+	{name: "nturl2path", missing: "_contextvars"},
+	{name: "opcode", missing: "_opcode"},
+	{name: "plistlib", missing: "_codecs"},
+	{name: "poplib", missing: "errno"},
+	{name: "posixpath", missing: "errno"},
+	{name: "profile", missing: "_io"},
+	{name: "pty", missing: "select"},
+	{name: "pyclbr", missing: "_ast"},
+	{name: "pydoc", missing: "_ast"},
+	{name: "queue", missing: "_thread"},
+	{name: "reprlib", missing: "itertools"},
+	{name: "rlcompleter", missing: "atexit"},
+	{name: "runpy", missing: "_io"},
+	{name: "shlex", missing: "_io"},
+	{name: "signal", missing: "_signal"},
+	{name: "smtplib", missing: "_socket"},
+	{name: "socket", missing: "_socket"},
+	{name: "socketserver", missing: "_socket"},
+	{name: "stringprep", missing: "unicodedata"},
+	{name: "struct", missing: "_struct"},
+	{name: "subprocess", missing: "errno"},
+	{name: "tarfile", missing: "_io"},
+	{name: "threading", missing: "_thread"},
+	{name: "timeit", missing: "gc"},
+	{name: "trace", missing: "_io"},
+	{name: "tty", missing: "termios"},
+	{name: "warnings", missing: "_contextvars"},
+	{name: "weakref", missing: "_weakref"},
+	{name: "curses", missing: "_curses"},
+	{name: "dbm", missing: "_io"},
+	{name: "encodings", missing: "_codecs"},
+	{name: "ensurepip", missing: "errno"},
+	{name: "logging", missing: "_io"},
+	{name: "sysconfig", missing: "_thread"},
+	{name: "unittest", missing: "_io"},
+	{name: "venv", missing: "_io"},
+	{name: "zipfile", missing: "_io"},
+	{name: "zoneinfo", missing: "_thread"},
+}
+
+// newLibProbeContext creates a fresh context whose sys.path is exactly the
+// carried Lib directory, independent of any discovered checkout root or
+// PYTHONPATH in the test environment.
+func newLibProbeContext(t *testing.T, libRoot string) py.Context {
+	t.Helper()
+	opts := py.ContextOpts{SysPaths: []string{libRoot}}
+	ctx := py.NewContext(opts)
+	t.Cleanup(func() {
+		if err := ctx.Close(); err != nil {
+			t.Errorf("Close failed: %v", err)
+		}
+	})
+	return ctx
+}
+
+// libProbeExceptionText returns the str() text of an import error.
+func libProbeExceptionText(t *testing.T, err error) string {
+	t.Helper()
+	if err == nil {
+		return ""
+	}
+	var exc *py.Exception
+	switch e := err.(type) {
+	case *py.Exception:
+		exc = e
+	case py.ExceptionInfo:
+		var ok bool
+		exc, ok = e.Value.(*py.Exception)
+		if !ok {
+			t.Fatalf("error value is %T, want *py.Exception", e.Value)
+		}
+	default:
+		return err.Error()
+	}
+	text, strErr := py.StrAsString(exc)
+	if strErr != nil {
+		t.Fatalf("StrAsString(exception) failed: %v", strErr)
+	}
+	return text
+}
+
+// libProbeModuleAttr returns a module attribute as a string, or "" when the
+// attribute is absent or None.
+func libProbeModuleAttr(obj py.Object, name string) string {
+	attr, err := py.GetAttrString(obj, name)
+	if err != nil || attr == nil || attr == py.Object(py.None) {
+		return ""
+	}
+	if s, ok := attr.(py.String); ok {
+		return string(s)
+	}
+	return ""
+}
+
+// TestLibImportProbeSupported imports each carried module claimed supported
+// with sys.path set to the carried Lib/ tree and asserts it loads from a .py
+// file under that tree through SourceFileLoader with matching __file__ and
+// __spec__.origin.
+func TestLibImportProbeSupported(t *testing.T) {
+	libRoot, err := filepath.Abs(filepath.Join("..", "..", "Lib"))
+	if err != nil {
+		t.Fatalf("Abs(Lib) failed: %v", err)
+	}
+	if _, err := os.Stat(libRoot); err != nil {
+		t.Fatalf("carried Lib tree %s is missing: %v", libRoot, err)
+	}
+	prefix := libRoot + string(filepath.Separator)
+
+	for _, name := range libProbeSupported {
+		t.Run(name, func(t *testing.T) {
+			ctx := newLibProbeContext(t, libRoot)
+			obj, err := py.ImportModuleLevelObject(ctx, name, py.NewStringDict(), py.NewStringDict(), nil, 0)
+			if err != nil {
+				t.Fatalf("import %s failed: %v", name, err)
+			}
+			file := libProbeModuleAttr(obj, "__file__")
+			if file == "" || !strings.HasPrefix(file, prefix) || !strings.HasSuffix(file, ".py") {
+				t.Errorf("%s __file__ = %q, want a .py path under %s", name, file, libRoot)
+			}
+			specObj, err := py.GetAttrString(obj, "__spec__")
+			if err != nil || specObj == nil || specObj == py.Object(py.None) {
+				t.Fatalf("%s has no __spec__: %v", name, err)
+			}
+			origin := libProbeModuleAttr(specObj, "origin")
+			if origin == "" || !strings.HasPrefix(origin, prefix) || !strings.HasSuffix(origin, ".py") {
+				t.Errorf("%s __spec__.origin = %q, want a .py path under %s", name, origin, libRoot)
+			}
+			loaderObj, err := py.GetAttrString(obj, "__loader__")
+			if err != nil || loaderObj == nil || loaderObj == py.Object(py.None) {
+				t.Fatalf("%s has no __loader__: %v", name, err)
+			}
+			if loaderObj.Type().Name != "SourceFileLoader" {
+				t.Errorf("%s __loader__ type = %q, want SourceFileLoader", name, loaderObj.Type().Name)
+			}
+		})
+	}
+}
+
+// TestLibImportProbeGoProvided imports each disposition category (a) module
+// and asserts it resolves to its Go built-in implementation, not a C
+// extension or a Lib file.
+func TestLibImportProbeGoProvided(t *testing.T) {
+	libRoot, err := filepath.Abs(filepath.Join("..", "..", "Lib"))
+	if err != nil {
+		t.Fatalf("Abs(Lib) failed: %v", err)
+	}
+	for _, name := range libProbeGoProvided {
+		t.Run(name, func(t *testing.T) {
+			ctx := newLibProbeContext(t, libRoot)
+			obj, err := py.ImportModuleLevelObject(ctx, name, py.NewStringDict(), py.NewStringDict(), nil, 0)
+			if err != nil {
+				t.Fatalf("import %s failed: %v", name, err)
+			}
+			specObj, err := py.GetAttrString(obj, "__spec__")
+			if err != nil || specObj == nil || specObj == py.Object(py.None) {
+				t.Fatalf("%s has no __spec__: %v", name, err)
+			}
+			if origin := libProbeModuleAttr(specObj, "origin"); origin != "built-in" {
+				t.Errorf("%s __spec__.origin = %q, want built-in", name, origin)
+			}
+			loaderObj, err := py.GetAttrString(obj, "__loader__")
+			if err != nil || loaderObj == nil || loaderObj == py.Object(py.None) {
+				t.Fatalf("%s has no __loader__: %v", name, err)
+			}
+			loaderName, nameErr := py.GetAttrString(loaderObj, "__name__")
+			if nameErr != nil || loaderName != py.Object(py.String("BuiltinImporter")) {
+				t.Errorf("%s __loader__ name = %v, %v; want BuiltinImporter", name, loaderName, nameErr)
+			}
+		})
+	}
+}
+
+// TestLibImportProbeMissingAccelerators checks the recorded failure set: each
+// listed carried module still fails on its missing Part F accelerator and the
+// test logs the owning phase, so the expectation is visible and deterministic.
+func TestLibImportProbeMissingAccelerators(t *testing.T) {
+	libRoot, err := filepath.Abs(filepath.Join("..", "..", "Lib"))
+	if err != nil {
+		t.Fatalf("Abs(Lib) failed: %v", err)
+	}
+	for _, tc := range libProbeMissingModules {
+		t.Run(tc.name, func(t *testing.T) {
+			phase, ok := libProbeAcceleratorPhase[tc.missing]
+			if !ok {
+				t.Fatalf("no owning phase recorded for missing module %q", tc.missing)
+			}
+			ctx := newLibProbeContext(t, libRoot)
+			_, err := py.ImportModuleLevelObject(ctx, tc.name, py.NewStringDict(), py.NewStringDict(), nil, 0)
+			if err == nil {
+				t.Fatalf("import %s succeeded, expected failure for missing %s (%s); remove it from libProbeMissingModules", tc.name, tc.missing, phase)
+			}
+			text := libProbeExceptionText(t, err)
+			if !strings.Contains(text, "No module named '"+tc.missing+"'") {
+				t.Errorf("import %s error = %q, want missing module %s (%s)", tc.name, text, tc.missing, phase)
+			}
+			t.Logf("%s: missing %s owned by %s", tc.name, tc.missing, phase)
+		})
+	}
+}
