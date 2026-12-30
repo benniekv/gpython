@@ -380,7 +380,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 51 | importlib submodules | 16 | Done (code dd05489, tests 7f697f6) |
+| 51 | importlib submodules | 16 | Done (code dd05489, tests 7f697f6; imports half blocked, see row State) |
 | 52 | `_io` and `io` | 16 | Not started |
 | 53 | `_codecs`, `codecs` and `encodings` | 52 | Not started |
 | 54 | `_sre` and `re` | 53 | Not started |
