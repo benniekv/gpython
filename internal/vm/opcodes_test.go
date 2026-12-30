@@ -171,6 +171,19 @@ var definedOpcodes = []opcodeName{
 	{MATCH_KEYS, "MATCH_KEYS"},
 	{MATCH_CLASS, "MATCH_CLASS"},
 	{GET_LEN, "GET_LEN"},
+	// Phase 26 additions (mechanical opcode-list entries for the async/await
+	// opcodes appended above the phase 25 block).
+	{GET_AWAITABLE, "GET_AWAITABLE"},
+	{GET_AITER, "GET_AITER"},
+	{GET_ANEXT, "GET_ANEXT"},
+	{END_ASYNC_FOR, "END_ASYNC_FOR"},
+	{BEFORE_ASYNC_WITH, "BEFORE_ASYNC_WITH"},
+	{SETUP_ASYNC_WITH, "SETUP_ASYNC_WITH"},
+	{SEND, "SEND"},
+	{END_SEND, "END_SEND"},
+	{ASYNC_GEN_WRAP, "ASYNC_GEN_WRAP"},
+	{ASYNC_WITH_CLEANUP, "ASYNC_WITH_CLEANUP"},
+	{ASYNC_WITH_CLEANUP_FINISH, "ASYNC_WITH_CLEANUP_FINISH"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -246,9 +259,18 @@ func TestOpcodeHasArg(t *testing.T) {
 		MATCH_SEQUENCE: true,
 		MATCH_KEYS:     true,
 		GET_LEN:        true,
+		// Phase 26 async/await opcodes with no argument.
+		GET_AITER:                 true,
+		GET_ANEXT:                 true,
+		END_ASYNC_FOR:             true,
+		BEFORE_ASYNC_WITH:         true,
+		END_SEND:                  true,
+		ASYNC_GEN_WRAP:            true,
+		ASYNC_WITH_CLEANUP:        true,
+		ASYNC_WITH_CLEANUP_FINISH: true,
 	}
-	if len(arglessNew) != 15 {
-		t.Fatalf("test table has %d argless new opcodes, want 15", len(arglessNew))
+	if len(arglessNew) != 23 {
+		t.Fatalf("test table has %d argless new opcodes, want 23", len(arglessNew))
 	}
 	for _, entry := range definedOpcodes {
 		want := entry.op >= HAVE_ARGUMENT

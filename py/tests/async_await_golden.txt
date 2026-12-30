@@ -1,0 +1,171 @@
+coro type: coroutine empty empty True False None
+coro send nonnone !! TypeError "can't send non-None value to a just-started coroutine" '<none>'
+coro finish !! StopIteration '' None
+coro closed frame: None
+coro send closed !! RuntimeError 'cannot reuse already awaited coroutine' '<none>'
+coro close closed => None
+coro add 5
+coro add finish !! StopIteration '5' 5
+wrapper type: coroutine_wrapper
+wrapper send nonnone !! TypeError "can't send non-None value to a just-started coroutine" '<none>'
+wrapper finish !! StopIteration '' None
+wrapper close => None
+wrapper send closed !! RuntimeError 'cannot reuse already awaited coroutine' '<none>'
+close fresh => None
+close fresh frame: None
+uses_tick start
+Tick await
+Tick send None 0
+send returned ('yield', 1, None) cr_await Tick
+Tick send 's1' 1
+send returned ('yield', 2, 's1') cr_await Tick
+Tick send 's2' 2
+uses_tick got ('done', 2, 's2')
+stop value ('done', 2, 's2')
+sub start 1
+sub got 2
+chain got 20
+chain stop 21
+await int TypeError "'int' object can't be awaited"
+await none TypeError "'NoneType' object can't be awaited"
+await badret TypeError 'BadAwait.__await__() must return an iterator, not int'
+await raises ValueError 'from await'
+Tick await
+Tick send None 0
+catcher first ('yield', 1, None)
+Tick throw 1 ValueError
+caught ValueError boom
+catcher finally
+catcher throw stop caught
+Tick await
+Tick send None 0
+close_me first ('yield', 1, None)
+close_me GeneratorExit
+close_me finally
+close_me ret None None
+Tick await
+Tick send None 0
+close_return first ('yield', 1, None)
+close_return caught
+close_return ret => 'bad'
+Tick await
+Tick send None 0
+close_yield first ('yield', 1, None)
+close_yield awaits
+Tick await
+Tick send None 0
+close_yield close !! RuntimeError 'coroutine ignored GeneratorExit' '<none>'
+close_yield frame alive True
+reenter running True
+reenter err ValueError 'coroutine already executing'
+reenter stop 4
+ag type async_generator ag False True
+ag start
+a1 stop 1
+ag got hello
+a2 stop 2
+ag got2 world
+a3 err StopAsyncIteration ''
+a4 err StopAsyncIteration ''
+ag frame after None
+a5 err StopAsyncIteration ''
+asend fresh nonnone !! TypeError "can't send non-None value to a just-started async generator" '<none>'
+anext fresh nonnone !! TypeError "can't send non-None value to a just-started async generator" '<none>'
+athrow fresh !! ValueError 'fresh' '<none>'
+ag fresh closed True
+asend yield !! StopIteration '1' 1
+asend reuse !! RuntimeError 'cannot reuse already awaited __anext__()/asend()' '<none>'
+asend throw done !! RuntimeError 'cannot reuse already awaited __anext__()/asend()' '<none>'
+asend close done => None
+agcatch first !! StopIteration '1' 1
+agcatch caught v
+agcatch athrow !! StopIteration '2' 2
+agcatch end !! StopAsyncIteration '' '<none>'
+agclose first !! StopIteration '1' 1
+agclose GeneratorExit
+agclose finally
+agclose aclose !! StopIteration '' None
+agclose again !! StopIteration '' None
+agclose next !! StopAsyncIteration '' '<none>'
+agignore first !! StopIteration '1' 1
+agignore yield
+agignore aclose !! RuntimeError 'async generator ignored GeneratorExit' '<none>'
+agcatch first2 !! StopIteration '1' 1
+agcatch caught v
+athrow h !! StopIteration '2' 2
+athrow reuse !! RuntimeError 'cannot reuse already awaited aclose()/athrow()' '<none>'
+agrunning inside True
+running asend RuntimeError 'anext(): asynchronous generator is already running'
+running anext RuntimeError 'anext(): asynchronous generator is already running'
+running athrow RuntimeError 'athrow(): asynchronous generator is already running'
+running aclose RuntimeError 'aclose(): asynchronous generator is already running'
+agrunning step !! StopIteration '7' 7
+agrunning after False
+loop_break_continue [1, 3]
+loop_else [1, 2, 'else']
+loop_error ValueError 'body error'
+async for int TypeError "'async for' requires an object with __aiter__ method, got int"
+async for list TypeError "'async for' requires an object with __aiter__ method, got list"
+async for bad TypeError "'async for' received an object from __aiter__ that does not implement __anext__: int"
+async for noanext TypeError "'async for' received an object from __aiter__ that does not implement __anext__: OnlyAiter"
+with_suppress ok
+with log ['enter', ('body', 'res'), ('exit', 'ValueError', 'boom'), 'after']
+with_false ValueError 'boom'
+enter a
+enter b
+body values a b
+exit b None
+exit a None
+with_multi b
+enter loop
+loop body 0
+exit loop None
+enter loop
+loop body 1
+exit loop None
+with_break brk
+async with noexit TypeError "'NoExit' object does not support the asynchronous context manager protocol (missed __aexit__ method)"
+async with badaenter TypeError "'async with' received an object from __aenter__ that does not implement __await__: int"
+comp list [2, 4, 6]
+comp set [1, 2]
+comp dict {'k1': 1, 'k2': 4}
+comp genexp type async_generator
+comp genexp [5, 6]
+comp filtered [2, 4]
+comp nested [[1, 2]]
+comp await [11, 12]
+comps result compdone
+sync genexpr type async_generator
+sync genexpr [6, 8]
+aiter type AI
+anext 5
+anext2 6
+anext default D
+anext default2 D
+stopasync caught
+built result None
+aiter bad !! TypeError 'BadAIter.__aiter__() must return an async iterator, not int' '<none>'
+anext noanext !! TypeError "'OnlyAiter' object is not an async iterator" '<none>'
+aiter int !! TypeError "'int' object is not an async iterable" '<none>'
+anext int !! TypeError "'int' object is not an async iterator" '<none>'
+coro stopiteration !! RuntimeError 'coroutine raised StopIteration' '<none>'
+ag stopiteration !! RuntimeError 'async generator raised StopIteration' '<none>'
+ag stopasynciteration !! RuntimeError 'async generator raised StopAsyncIteration' '<none>'
+err await module: SyntaxError 'await' outside function
+err await sync: SyntaxError 'await' outside async function
+err await ok: OK
+err return asyncgen: SyntaxError 'return' with value in async generator
+err return async: OK
+err asynccomp sync: SyntaxError asynchronous comprehension outside of an asynchronous function
+err asyncgenexp sync: OK
+err asyncfor sync: SyntaxError 'async for' outside async function
+err asyncwith sync: SyntaxError 'async with' outside async function
+err asyncfor module: SyntaxError 'async for' outside async function
+err asyncwith module: SyntaxError 'async with' outside async function
+err yieldfrom async: SyntaxError 'yield from' inside async function
+err await nested sync: SyntaxError 'await' outside async function
+err await target: SyntaxError invalid syntax
+err await class: SyntaxError 'await' outside function
+err await class async: SyntaxError 'await' outside function
+err yield lambda async: OK
+err asyncgen no yield: OK

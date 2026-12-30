@@ -1,0 +1,313 @@
+// Copyright 2026 The go-python Authors.  All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Tests for the phase 26 py/coroutine.go runtime objects: coroutine and
+// coroutine_wrapper types and methods, the CoroutineState transitions,
+// cr_frame/cr_code/cr_running/cr_await properties, StopIteration.value,
+// async_generator and its asend/athrow/aclose awaitables, and the
+// AsyncNextDefault awaitable used by anext(iter, default).
+
+package py_test
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/go-python/gpython/internal/compile"
+	_ "github.com/go-python/gpython/internal/stdlib"
+	"github.com/go-python/gpython/py"
+)
+
+// pyCoroModuleCounter names each coroutine test module uniquely.
+var pyCoroModuleCounter int
+
+// pyCoroRunProgram compiles and runs src and returns its globals.
+func pyCoroRunProgram(t *testing.T, src string) py.StringDict {
+	t.Helper()
+	code, err := compile.Compile(src, "<pycoro>", py.ExecMode, 0, true)
+	if err != nil {
+		t.Fatalf("compile failed: %v", err)
+	}
+	ctx := py.NewContext(py.DefaultContextOpts())
+	t.Cleanup(func() {
+		if err := ctx.Close(); err != nil {
+			t.Errorf("Close failed: %v", err)
+		}
+	})
+	pyCoroModuleCounter++
+	name := fmt.Sprintf("py_coro_mod_%d", pyCoroModuleCounter)
+	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
+		Info: py.ModuleInfo{Name: name, FileDesc: "<pycoro>"},
+	})
+	if err != nil {
+		t.Fatalf("NewModule failed: %v", err)
+	}
+	if _, err := ctx.RunCode(code, mod.Globals, mod.Globals, nil); err != nil {
+		t.Fatalf("RunCode failed: %v", err)
+	}
+	return mod.Globals
+}
+
+// pyCoroGlobal returns a module global.
+func pyCoroGlobal(t *testing.T, globals py.StringDict, name string) py.Object {
+	t.Helper()
+	obj, ok := globals.Get(name)
+	if !ok {
+		t.Fatalf("global %q not found", name)
+	}
+	return obj
+}
+
+// pyCoroCall calls fn with positional args.
+func pyCoroCall(t *testing.T, fn py.Object, args ...py.Object) py.Object {
+	t.Helper()
+	res, err := py.Call(fn, py.Tuple(args), py.StringDict{})
+	if err != nil {
+		t.Fatalf("call failed: %v", err)
+	}
+	return res
+}
+
+// pyCoroAttr reads an attribute.
+func pyCoroAttr(t *testing.T, obj py.Object, name string) py.Object {
+	t.Helper()
+	res, err := py.GetAttrString(obj, name)
+	if err != nil {
+		t.Fatalf("getattr(%s) failed: %v", name, err)
+	}
+	return res
+}
+
+// TestCoroutineObjectGoAPI drives a *py.Coroutine through its exported Go
+// methods and checks the object model exposed to Python.
+func TestCoroutineObjectGoAPI(t *testing.T) {
+	globals := pyCoroRunProgram(t,
+		"async def empty():\n"+
+			"    pass\n"+
+			"async def ret():\n"+
+			"    return 7\n"+
+			"async def agen():\n"+
+			"    x = yield 1\n"+
+			"    yield x + 1\n")
+
+	// State transitions on a coroutine that returns 7.
+	obj := pyCoroCall(t, pyCoroGlobal(t, globals, "ret"))
+	coro, ok := obj.(*py.Coroutine)
+	if !ok {
+		t.Fatalf("ret() = %T, want *py.Coroutine", obj)
+	}
+	if coro.State != py.CoroCreated || coro.Frame == nil || coro.Code == nil {
+		t.Fatalf("new coroutine state=%v frame=%v code=%v", coro.State, coro.Frame, coro.Code)
+	}
+	if coro.Type() != py.CoroutineType || py.CoroutineType.Name != "coroutine" {
+		t.Errorf("coroutine type = %v, want coroutine", coro.Type())
+	}
+	if got := pyCoroAttr(t, coro, "cr_code"); got != coro.Code {
+		t.Errorf("cr_code = %#v, want code", got)
+	}
+	if got := pyCoroAttr(t, coro, "cr_frame"); got != coro.Frame {
+		t.Errorf("cr_frame = %#v, want frame", got)
+	}
+	if got := pyCoroAttr(t, coro, "cr_running"); got != py.False {
+		t.Errorf("cr_running = %#v, want False", got)
+	}
+	if got := pyCoroAttr(t, coro, "cr_await"); got != py.None {
+		t.Errorf("cr_await = %#v, want None", got)
+	}
+	if got := pyCoroAttr(t, coro, "__name__"); got != py.String("ret") {
+		t.Errorf("__name__ = %#v, want 'ret'", got)
+	}
+	if _, err := coro.Send(py.Int(1)); err == nil || !py.IsException(py.TypeError, err) {
+		t.Errorf("fresh Send(1) error = %v, want TypeError", err)
+	}
+	if coro.State != py.CoroCreated {
+		t.Errorf("state after rejected send = %v, want Created", coro.State)
+	}
+	if _, err := coro.Send(py.None); err == nil {
+		t.Fatal("Send(None) succeeded, want StopIteration")
+	} else {
+		val, isStop := py.StopIterationValue(err)
+		if !isStop || val != py.Int(7) {
+			t.Errorf("Send(None) error = %v (stop %v value %v), want StopIteration(7)", err, isStop, val)
+		}
+		if exc, ok := err.(*py.Exception); ok {
+			if v, verr := py.GetAttrString(exc, "value"); verr != nil || v != py.Int(7) {
+				t.Errorf("StopIteration.value = %#v, %v; want 7", v, verr)
+			}
+		}
+	}
+	if coro.State != py.CoroClosed || coro.Frame != nil {
+		t.Errorf("finished coroutine state=%v frame=%v, want Closed/nil", coro.State, coro.Frame)
+	}
+	if got := pyCoroAttr(t, coro, "cr_frame"); got != py.None {
+		t.Errorf("closed cr_frame = %#v, want None", got)
+	}
+	if res, err := coro.Close(); err != nil || res != py.None {
+		t.Errorf("closed Close = %v, %v; want None", res, err)
+	}
+
+	// __await__ returns a coroutine_wrapper iterator that delegates.
+	obj = pyCoroCall(t, pyCoroGlobal(t, globals, "empty"))
+	coro = obj.(*py.Coroutine)
+	awaitMethod := pyCoroAttr(t, coro, "__await__")
+	wrapObj, err := py.Call(awaitMethod, nil, py.StringDict{})
+	if err != nil {
+		t.Fatalf("__await__() failed: %v", err)
+	}
+	wrapper, ok := wrapObj.(*py.CoroutineWrapper)
+	if !ok {
+		t.Fatalf("__await__() = %T, want *py.CoroutineWrapper", wrapObj)
+	}
+	if wrapper.Type() != py.CoroutineWrapperType || wrapper.Type().Name != "coroutine_wrapper" {
+		t.Errorf("wrapper type = %v, want coroutine_wrapper", wrapper.Type())
+	}
+	if _, err := wrapper.Send(py.Int(1)); err == nil || !py.IsException(py.TypeError, err) {
+		t.Errorf("wrapper Send(1) error = %v, want TypeError", err)
+	}
+	if _, err := wrapper.Send(py.None); err == nil {
+		t.Fatal("wrapper Send(None) succeeded, want StopIteration")
+	}
+	if _, err := wrapper.Close(); err != nil {
+		t.Errorf("wrapper Close failed: %v", err)
+	}
+
+	// close() on a never-started coroutine closes it without running it.
+	obj = pyCoroCall(t, pyCoroGlobal(t, globals, "empty"))
+	coro = obj.(*py.Coroutine)
+	if res, err := coro.Close(); err != nil || res != py.None {
+		t.Errorf("fresh Close = %v, %v; want None", res, err)
+	}
+	if coro.State != py.CoroClosed || coro.Frame != nil {
+		t.Errorf("closed fresh coroutine state=%v frame=%v, want Closed/nil", coro.State, coro.Frame)
+	}
+	if _, err := coro.Send(py.None); err == nil || !py.IsException(py.RuntimeError, err) {
+		t.Errorf("closed Send error = %v, want RuntimeError", err)
+	}
+}
+
+// TestAsyncGeneratorObjectGoAPI drives a *py.AsyncGenerator through its
+// awaitables and checks the async_generator object model and the anext default
+// awaitable.
+func TestAsyncGeneratorObjectGoAPI(t *testing.T) {
+	globals := pyCoroRunProgram(t,
+		"async def agen():\n"+
+			"    x = yield 1\n"+
+			"    yield x + 1\n"+
+			"async def empty_agen():\n"+
+			"    if False:\n"+
+			"        yield 1\n")
+
+	obj := pyCoroCall(t, pyCoroGlobal(t, globals, "agen"))
+	ag, ok := obj.(*py.AsyncGenerator)
+	if !ok {
+		t.Fatalf("agen() = %T, want *py.AsyncGenerator", obj)
+	}
+	if ag.State != py.CoroCreated || ag.Frame == nil || ag.Code == nil {
+		t.Fatalf("new async generator state=%v frame=%v code=%v", ag.State, ag.Frame, ag.Code)
+	}
+	if ag.Type() != py.AsyncGeneratorType || py.AsyncGeneratorType.Name != "async_generator" {
+		t.Errorf("async generator type = %v, want async_generator", ag.Type())
+	}
+	if self, err := ag.M__aiter__(); err != nil || self != ag {
+		t.Errorf("__aiter__ = %v, %v; want self", self, err)
+	}
+	if got := pyCoroAttr(t, ag, "ag_code"); got != ag.Code {
+		t.Errorf("ag_code = %#v, want code", got)
+	}
+	if got := pyCoroAttr(t, ag, "ag_frame"); got != ag.Frame {
+		t.Errorf("ag_frame = %#v, want frame", got)
+	}
+	if got := pyCoroAttr(t, ag, "ag_running"); got != py.False {
+		t.Errorf("ag_running = %#v, want False", got)
+	}
+	if got := pyCoroAttr(t, ag, "__name__"); got != py.String("agen") {
+		t.Errorf("__name__ = %#v, want 'agen'", got)
+	}
+
+	anextFn := pyCoroAttr(t, ag, "__anext__")
+	awObj, err := py.Call(anextFn, nil, py.StringDict{})
+	if err != nil {
+		t.Fatalf("__anext__() failed: %v", err)
+	}
+	aw, ok := awObj.(*py.AsyncGenAwait)
+	if !ok {
+		t.Fatalf("__anext__() = %T, want *py.AsyncGenAwait", awObj)
+	}
+	if aw.Type() != py.AsyncGenAsendType || aw.Type().Name != "async_generator_asend" {
+		t.Errorf("__anext__ awaitable type = %v, want async_generator_asend", aw.Type())
+	}
+	if _, err := aw.Send(py.None); err == nil {
+		t.Fatal("first __anext__ succeeded, want StopIteration(1)")
+	} else if val, isStop := py.StopIterationValue(err); !isStop || val != py.Int(1) {
+		t.Errorf("first __anext__ = %v (stop %v value %v), want StopIteration(1)", err, isStop, val)
+	}
+	if _, err := aw.Send(py.None); err == nil || !py.IsException(py.RuntimeError, err) {
+		t.Errorf("reused __anext__ error = %v, want RuntimeError", err)
+	}
+
+	// asend(10) sends into the yield and yields 11.
+	awObj, err = py.Call(pyCoroAttr(t, ag, "asend"), py.Tuple{py.Int(10)}, py.StringDict{})
+	if err != nil {
+		t.Fatalf("asend(10) failed: %v", err)
+	}
+	aw = awObj.(*py.AsyncGenAwait)
+	if _, err := aw.Send(py.None); err == nil {
+		t.Fatal("asend(10) succeeded, want StopIteration(11)")
+	} else if val, isStop := py.StopIterationValue(err); !isStop || val != py.Int(11) {
+		t.Errorf("asend(10) = %v (stop %v value %v), want StopIteration(11)", err, isStop, val)
+	}
+
+	// Exhausting the generator raises StopAsyncIteration and releases the
+	// frame.
+	awObj, err = py.Call(anextFn, nil, py.StringDict{})
+	if err != nil {
+		t.Fatalf("exhaust __anext__() call failed: %v", err)
+	}
+	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil || !py.IsException(py.StopAsyncIteration, err) {
+		t.Errorf("exhausted __anext__ error = %v, want StopAsyncIteration", err)
+	}
+	if ag.State != py.CoroClosed || ag.Frame != nil {
+		t.Errorf("exhausted async generator state=%v frame=%v, want Closed/nil", ag.State, ag.Frame)
+	}
+	if got := pyCoroAttr(t, ag, "ag_frame"); got != py.None {
+		t.Errorf("closed ag_frame = %#v, want None", got)
+	}
+
+	// aclose returns an async_generator_athrow awaitable that completes with
+	// StopIteration(None); athrow/done reuse errors use the aclose wording.
+	obj = pyCoroCall(t, pyCoroGlobal(t, globals, "agen"))
+	ag = obj.(*py.AsyncGenerator)
+	awObj, err = py.Call(pyCoroAttr(t, ag, "aclose"), nil, py.StringDict{})
+	if err != nil {
+		t.Fatalf("aclose() failed: %v", err)
+	}
+	if awObj.Type() != py.AsyncGenAthrowType || awObj.Type().Name != "async_generator_athrow" {
+		t.Errorf("aclose awaitable type = %v, want async_generator_athrow", awObj.Type())
+	}
+	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil {
+		t.Fatal("aclose created succeeded, want StopIteration(None)")
+	} else if val, isStop := py.StopIterationValue(err); !isStop || val != py.None {
+		t.Errorf("aclose error = %v (stop %v value %v), want StopIteration(None)", err, isStop, val)
+	}
+	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil || !py.IsException(py.RuntimeError, err) {
+		t.Errorf("reused aclose error = %v, want RuntimeError", err)
+	}
+
+	// AsyncNextDefault converts a StopAsyncIteration into StopIteration(default).
+	obj = pyCoroCall(t, pyCoroGlobal(t, globals, "empty_agen"))
+	ag = obj.(*py.AsyncGenerator)
+	first, err := py.Call(pyCoroAttr(t, ag, "__anext__"), nil, py.StringDict{})
+	if err != nil {
+		t.Fatalf("__anext__() failed: %v", err)
+	}
+	wrapped := py.NewAsyncNextWithDefault(first, py.String("D"))
+	if wrapped.Type() != py.AsyncNextDefaultType {
+		t.Errorf("wrapper type = %v, want AsyncNextDefaultType", wrapped.Type())
+	}
+	if _, err := wrapped.(*py.AsyncNextDefault).Send(py.None); err == nil {
+		t.Fatal("wrapped Send succeeded, want StopIteration(D)")
+	} else if val, isStop := py.StopIterationValue(err); !isStop || val != py.String("D") {
+		t.Errorf("wrapped Send = %v (stop %v value %v), want StopIteration('D')", err, isStop, val)
+	}
+}
