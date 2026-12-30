@@ -2,6 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
+// The metagrammar parser is generated from metagrammar.gram by the Go pegen
+// itself (self-hosting bootstrap, phase 88 of
+// specs/02-language-upgrade/10-go-pegen-plan.md).
+//
+//go:generate go run ./cmd/pegen generate -pkg pegen -o metagrammar_gen.go Grammar/metagrammar.gram
+
 package pegen
 
 import (
