@@ -397,6 +397,23 @@ to a Python mapping; `.ruff.toml` is lint config. Reason: gettext message
 catalog development tools; gpython ships no message catalogs and does not
 build `.mo` files.
 
+Checked 2026-12-30 for the question "is Tools/i18n needed to enable
+multilingual support": **no**. CPython's own build does not run these tools
+(`Makefile.pre.in` only lists `test/test_tools/i18n_data` and
+`msgfmt_data` as test data); in the CPython tree the only users are the
+test-tools suite (`Lib/test/test_tools/test_i18n.py`,
+`test_msgfmt.py`, carried under `Lib/test/`) and the gettext how-to
+(`Doc/library/gettext.rst`, which names `pygettext.py`/`msgfmt.py` as
+optional conveniences beside GNU `xgettext`/`msgfmt`). Runtime multilingual
+support for a Python program is the `gettext` and `locale` modules, both
+carried unchanged in `Lib/gettext.py` and `Lib/locale.py` (the alias table
+`locale_encoding_alias` is already a Python dict inside `locale.py`; only
+`makelocalealias.py` regenerates it), backed by the `_locale` accelerator
+whose Go package is named by Part F phase 62 (`locale`, with datetime, time,
+calendar, zoneinfo), and by the codecs/encodings registry (phase 53) and the
+UTF-8 default encoding (phase 33). `Tools/i18n` would matter only if gpython
+itself shipped translated messages or UI text, which it does not.
+
 **`Tools/jit/` (15 files)** - `build.py` CLI (`target...`, `-d`, `-f`,
 `-o/--output-dir`, `-p/--pyconfig-dir`, `-v`, `--cflags`, `--llvm-version`,
 `--llvm-tools-install-dir`); `_targets.py`, `_stencils.py`, `_writer.py`,
@@ -1127,7 +1144,7 @@ sub-tables.
 | `Tools/freeze` | Legacy C freeze links a standalone C executable with libpython; gpython ships a Go binary. |
 | `Tools/ftscalingbench` | Benchmarks CPython's free-threaded runtime; gpython has no free-threaded interpreter mode. |
 | `Tools/gdb` | gdb pretty-printers for libpython C objects. |
-| `Tools/i18n` | Gettext `.pot`/`.mo`/locale-alias development tools; nothing in gpython builds or ships catalogs. |
+| `Tools/i18n` | Gettext `.pot`/`.mo`/locale-alias development tools; nothing in gpython builds or ships catalogs. Multilingual program support needs `Lib/gettext.py` and `Lib/locale.py` (carried) and the Go `_locale` accelerator (phase 62), not these tools (checked 2026-12-30, Part 5). |
 | `Tools/inspection` | Benchmark for CPython's `_remote_debugging` C API. |
 | `Tools/jit` | LLVM 21 build tooling for CPython's experimental JIT; gpython has no JIT. |
 | `Tools/lockbench` | Benchmarks CPython's internal `PyMutex` through `_testinternalcapi`. |
