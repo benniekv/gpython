@@ -24,9 +24,8 @@ never committed.
     make check     # fmt-check + vet + staticcheck + test
     make generate  # all four code generators
     make tools     # install stringer, goyacc, staticcheck into bin/tools
-CI passes `-tags=ci` to every go command. No source file is guarded by that tag, so it
-changes nothing today; it keeps your local run identical to CI. Use `make test-ci` when
-a change touches more than one package.
+CI passes `-tags=ci` to every go command; no source file is guarded by it, so it only
+keeps your local run identical to CI. Use `make test-ci` for multi-package changes.
 ## Testing conventions
 Go unit tests: `*_test.go` next to the code, table-driven where several cases exist.
 Python test files: a `.py` file under a `tests/` directory next to the package, run by
@@ -49,6 +48,10 @@ Follow Go style, as in `CONTRIBUTE.md`. The full rules, the licence header, the
 - Pass error text to a formatting function as an **argument**, never as the format
   string. Go 1.27's vet enforces this.
 - Do not add a dependency to `go.mod` without a clear reason.
+- Every Go source file stays under 500 lines. Split a file that would reach 500
+  lines into focused files in the same package, and change a generator that
+  emits a larger file to split its output too. Oversized files are split as
+  they are touched; do not grow one further.
 
 ## Commit messages
 Follow `CONTRIBUTE.md`: a `py: ` prefix, the change in the body, every package named
@@ -93,7 +96,6 @@ These four rules are absolute. They override any other guidance in this file, in
 - `specs/02-language-upgrade/04-code-style-and-testing.md` - code style, the test styles.
 - `specs/02-language-upgrade/05-code-gap-analysis.md` - what gpython's code is missing.
 - `specs/02-language-upgrade/06-porting-and-build-system.md` - Go 1.27, the build system.
-- `specs/02-language-upgrade/07-repository-guide.md` - layout, dependency graph, code
-  generators, the style rules.
+- `specs/02-language-upgrade/07-repository-guide.md` - layout, dependency graph, generators, style rules.
 - `specs/02-language-upgrade/08-hand-written-parsers.md` - hand-written parsers.
 - `README.md`, `CONTRIBUTE.md`, `notes.txt`, `RELEASE.md` - the project itself.
