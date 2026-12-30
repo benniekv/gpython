@@ -372,8 +372,8 @@ diff.
 The golden file is the **combined stdout and stderr**:
 
 ```go
-	sys.Globals["stdout"] = &py.File{File: out, FileMode: py.FileWrite}
-	sys.Globals["stderr"] = &py.File{File: out, FileMode: py.FileWrite}
+	sys.Globals["stdout"] = &pyio.File{File: out, FileMode: pyio.FileWrite}
+	sys.Globals["stderr"] = &pyio.File{File: out, FileMode: pyio.FileWrite}
 ```
 
 Both are redirected to one file, so ordering between them is preserved. The

@@ -88,8 +88,11 @@ The repository uses the standard Go layout decided on 2026-12-30:
   `cmd/makeunicodedata`, `cmd/parse-html5-entities`, `cmd/generate-token`,
   `cmd/generate-sre-constants`, `cmd/generate-re-casefix`,
   `cmd/generate-stdlib-module-names` and `cmd/var-access-benchmark`.
-- `internal/` holds every implementation package: `internal/py` (the
-  runtime object model, package name `py`; moved from `py/` on 2026-12-30),
+- `internal/` holds every implementation package: `internal/py` (the common
+  runtime core, package name `py`; split on 2026-12-30 into the `internal/py*`
+  packages `internal/pycodec`, `internal/pyio`, `internal/pyrange`,
+  `internal/pyexec`, `internal/pyformat`, `internal/pyutil` and
+  `internal/pyintrospect`, with stdlib-homed code under `internal/stdlib/`),
   `internal/parser`, `internal/pegen`, `internal/pegenrt`,
   `internal/symtable`, `internal/compile`, `internal/vm`, `internal/stdlib`,
   `internal/repl`, `internal/gpytest` and `internal/importlib`.
@@ -141,6 +144,33 @@ mechanical (no behaviour change); `make generate-arithmetic` still names
 `internal/py/arithmetic.go` and was found to regenerate it from the stale
 `internal/py/gen.go` without the phase 25 `instanceEq` and phase 27
 `displayName` edits (open item, not fixed by the move).
+
+**Change 2026-12-30 (third decision, code `59b764f`): the `internal/py` split.**
+The monolithic runtime package was split into `internal/py` (the common core)
+and the `internal/py*` packages `internal/pycodec` (encoding.go),
+`internal/pyio` (file.go, file_encoding.go), `internal/pyrange` (range.go and
+the two repr files), `internal/pyexec` (generator.go, coroutine.go split into
+coroutine.go/asyncgen.go/awaitable.go), `internal/pyformat` (format.go),
+`internal/pyutil` (util.go) and `internal/pyintrospect` (dir.go). Components
+whose home is a stdlib module moved beside that module: the Unicode string
+tables (`stringtables.go`, `stringcasefold.go`, `stringranges.go`) into
+`internal/stdlib/unicodedata`, the PEP 750 objects and the `string.templatelib`
+shim into `internal/stdlib/templatelib`, and the `callable_iterator`,
+`enumerate`, `filter`, `map` and `zip` objects into `internal/stdlib/builtin`.
+The core keeps the measured 47-file strongly connected component, the module
+and import machinery, `frozen_importlib.go`, `imp.go` and `gen.go`.
+`internal/pycodec` and `internal/stdlib/unicodedata` are below the core and
+import no internal package; `internal/py` imports `internal/stdlib/unicodedata`
+(measured, not `internal/pycodec`; only `internal/pyio` imports `pycodec`), and
+every above-core package imports `internal/py`. Code implementing a stdlib
+module lives under `internal/stdlib/` beside that module; runtime and language
+code lives under `internal/py` or a `internal/py*` package. The refactor commit
+`59b764f` is a directory-level move, so the moved production files and their
+moved tests are in the same commit; existing touched tests are compile-only
+call-site updates with no assertion changes. The project guide
+(`02-language-upgrade/07-repository-guide.md`) and
+`00-foundations/01-scope-and-baseline.md` carry the new layout table and
+dependency graph.
 
 ## The state today
 

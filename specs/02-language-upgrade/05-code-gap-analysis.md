@@ -309,7 +309,7 @@ field from PEP 696. Neither exists in gpython.
 **Two apparent positives are false positives**, and they are worth calling
 out because a grep would mislead:
 
-- **`sentinel`** matches `internal/py/call_iterator.go`, but that is an unrelated
+- **`sentinel`** matches `internal/stdlib/builtin/call_iterator.go`, but that is an unrelated
   internal field named `sentinel Object`. PEP 661's `sentinel` builtin type
   does not exist.
 - **`exceptiontable`** appears in `internal/compile/compile.go`, but only in the
@@ -363,7 +363,7 @@ compiler. Cells exist as a type but not as a scoping mechanism.
 |---|---|---|---|
 | `internal/stdlib/marshal/marshal.go` | 3,040 | 48 | **1%** |
 | `internal/stdlib/builtin/builtin.go` | 6,992 | 640 | **9%** |
-| `internal/py/util.go` | 1,596 | 34 | **2%** |
+| `internal/pyutil/util.go` | 1,596 | 34 | **2%** |
 | `internal/py/complex.go` | 1,919 | 83 | **4%** |
 | `internal/py/math.go` | 6,194 | 304 | **4%** |
 | `internal/py/bigint.go` | 3,724 | 202 | **5%** |
@@ -577,7 +577,7 @@ grep -oE 'BytesType\.Dict\["[a-z_]+"\]'  internal/py/bytes.go | wc -l   # 1
 **8. Confirm the false positives.**
 
 ```bash
-grep -n 'sentinel' internal/py/call_iterator.go      # PEP 661 is NOT implemented
+grep -n 'sentinel' internal/stdlib/builtin/call_iterator.go      # PEP 661 is NOT implemented
 grep -n 'Lnotab' internal/py/code.go                   # no co_exceptiontable
 grep -c 'exceptiontable' internal/py/code.go          # 0
 ```

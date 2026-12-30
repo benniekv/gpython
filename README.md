@@ -14,7 +14,7 @@ gpython includes:
   * lexer, parser, and compiler
   * runtime and high-level convenience functions
   * multi-context interpreter instancing
-  * in-module embedding (the Go runtime API is `internal/py`; see `examples/`)
+  * in-module embedding (the Go runtime API is `internal/py` and the split `internal/py*` packages; see `examples/`)
   * interactive mode (REPL) ([try online!](https://gpython.org))
 
 
@@ -64,7 +64,7 @@ you know would be interested to take it futher, it would be much appreciated.
 ## Getting Started
 
 The [embedding example](https://github.com/go-python/gpython/tree/main/examples/embedding) demonstrates how to
-embed and invoke gpython from in-tree Go code. The Go runtime API lives in `internal/py`, which Go's
+embed and invoke gpython from in-tree Go code. The Go runtime API lives in `internal/py` plus the split `internal/py*` packages, which Go's
 `internal` rule makes available only to packages inside the `github.com/go-python/gpython` module.
 
 Of interest, gpython is able to run multiple interpreter instances simultaneously,
@@ -72,7 +72,7 @@ allowing you to embed gpython naturally into your Go application.  This makes it
 possible to use gpython in a server situation where complete interpreter 
 independence is paramount.  See this in action in the [multi-context example](https://github.com/go-python/gpython/tree/main/examples/multi-context).
  
-If you are looking to get involved, a light and easy place to start is adding more convenience functions to [internal/py/util.go](https://github.com/go-python/gpython/tree/main/internal/py/util.go).  See [notes.txt](https://github.com/go-python/gpython/blob/main/notes.txt) for bigger ideas.
+If you are looking to get involved, a light and easy place to start is adding more convenience functions to [internal/pyutil/util.go](https://github.com/go-python/gpython/tree/main/internal/pyutil/util.go).  See [notes.txt](https://github.com/go-python/gpython/blob/main/notes.txt) for bigger ideas.
 
 
 ## Other Projects of Interest

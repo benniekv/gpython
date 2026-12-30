@@ -11,10 +11,10 @@ named artifact first and mention the alternative in one line. Do not stop at a p
 gpython is a Python 3.4 interpreter written in Go. It parses Python, compiles it to a
 bytecode-like instruction set, and runs it in a multi-context VM. Module path:
 `github.com/go-python/gpython`. Go 1.27 in `go.mod` (CI runs 1.27.x and 1.26.x). `ast/`
-is public at the root; the runtime object model (package `py`) is `internal/py` (moved
-from `py/` on 2026-12-30); other implementation packages live under `internal/`, commands
-under `cmd/`, the carried CPython grammars in `Grammar/`. **Layout, dependency graph,
-code generators and style rules: `specs/02-language-upgrade/07-repository-guide.md`.**
+is public at the root; runtime code is `internal/py` plus split `internal/py*` packages,
+stdlib-homed code under `internal/stdlib/`; other packages under `internal/`, commands
+under `cmd/`, grammars in `Grammar/`. **Layout, dependency graph, generators and style:
+`specs/02-language-upgrade/07-repository-guide.md`.**
 ## Commands
 Use the Makefile. `make help` lists every target. Every binary lands in `bin/`, which is
 never committed.
@@ -71,8 +71,8 @@ a commit message. Both the author and the committer must be
 - `Grammar/python.gram`, `Grammar/Tokens` and `Grammar/metagrammar.gram` are carried CPython v3.15.2 files: never modify them (sha256 pinned by `TestCarriedGrammarSHA256`).
 - The `*_data_test.go` golden files need the right CPython version. Treat them as
   read-only unless the task is about changing the expected output.
-- Keep the package dependency order intact: `internal/py` is the base package. An import that
-  points the other way is a design error.
+- Keep dependency order intact: `internal/pycodec` and `internal/stdlib/unicodedata` sit
+  below `internal/py`; other `internal/py*` packages import it; reverse imports are errors.
 - Do not touch `LICENSE`, `.goreleaser.yml`, or the CI workflow unless the task is
   about packaging or CI.
 ## Hard requirements

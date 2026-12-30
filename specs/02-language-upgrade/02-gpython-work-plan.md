@@ -400,7 +400,7 @@ needs the new stack-manipulation ops.
 ### Layer 7 - `internal/py/`
 
 `internal/py/` holds the runtime object model: `internal/py/object.go`, `internal/py/int.go`,
-`internal/py/str.go`, `internal/py/list.go`, `internal/py/dict.go`, `internal/py/exception.go`, `internal/py/generator.go`,
+`internal/py/str.go`, `internal/py/list.go`, `internal/py/dict.go`, `internal/py/exception.go`, `internal/pyexec/generator.go`,
 `internal/py/import.go`, `internal/py/module.go`.
 
 **What has to change:**
@@ -413,7 +413,7 @@ needs the new stack-manipulation ops.
 | `types.GenericAlias`, `types.UnionType` | 585, 604 | `internal/py/` |
 | Deferred annotations and `__annotate__` | 649 | `internal/py/object.go`, `internal/py/module.go` |
 | `locals()` defined semantics | 667 | `internal/py/frame.go` |
-| Coroutines | 492 | `internal/py/generator.go`, new `internal/py/coroutine.go` |
+| Coroutines | 492 | `internal/pyexec/generator.go`, new `internal/pyexec/coroutine.go` |
 | Module `__getattr__` / `__dir__` | 562 | `internal/py/module.go` |
 | `__static_attributes__`, `__firstlineno__` | 699 | `internal/py/object.go` |
 

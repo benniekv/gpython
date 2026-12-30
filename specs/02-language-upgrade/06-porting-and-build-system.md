@@ -28,7 +28,7 @@ attempt are historical records.
 | Path | Used for |
 |---|---|
 | `go.mod` | The `go` directive, the dependency set |
-| `internal/py/file.go`, `internal/stdlib/os/os.go` | The 12 non-constant format string sites |
+| `internal/pyio/file.go`, `internal/stdlib/os/os.go` | The 12 non-constant format string sites |
 | `internal/stdlib/array/array.go` | The unreachable `panic("impossible")` and the two missing `default` branches |
 | `internal/parser/lexer_test.go` | 180 unkeyed `ast.Pos` struct literals |
 | `internal/vm/eval.go` | The dead `i++` that staticcheck found |
@@ -103,9 +103,9 @@ return nil, py.ExceptionNewf(py.TypeError, "str expected, not %s", args[0].Type(
 
 | File | Line | Pattern |
 |---|---|---|
-| `internal/py/file.go` | 241 | `ExceptionNewf(FileExistsError, err.Error())` |
-| `internal/py/file.go` | 244 | `ExceptionNewf(FileNotFoundError, err.Error())` |
-| `internal/py/file.go` | 247 | `ExceptionNewf(OSError, err.Error())` |
+| `internal/pyio/file.go` | 241 | `ExceptionNewf(FileExistsError, err.Error())` |
+| `internal/pyio/file.go` | 244 | `ExceptionNewf(FileNotFoundError, err.Error())` |
+| `internal/pyio/file.go` | 247 | `ExceptionNewf(OSError, err.Error())` |
 | `internal/stdlib/os/os.go` | 204 | `"str expected, not " + ...` |
 | `internal/stdlib/os/os.go` | 208 | `"Couldn't change cwd; " + err.Error()` |
 | `internal/stdlib/os/os.go` | 221 | `"str expected (pos 1), not " + ...` |
@@ -125,7 +125,7 @@ CPython, and every one of them must use the argument form.
 
 | Finding | Sites | Fix |
 |---|---|---|
-| `unkeyed fields` in `py.File` | `internal/stdlib/os/os.go:176` | `&py.File{File: f, FileMode: perm}` |
+| `unkeyed fields` in `pyio.File` | `internal/stdlib/os/os.go:176` | `&pyio.File{File: f, FileMode: perm}` |
 | `unreachable code` | `internal/stdlib/array/array.go:422` | See below |
 | `unkeyed fields` in `ast.Pos` | `internal/parser/lexer_test.go`, 180 sites | `ast.Pos{Lineno: 1, ColOffset: 0}` |
 
@@ -433,7 +433,7 @@ non-constant format string errors, one unkeyed literal, one unreachable
 **4. Confirm the format-string fix took.**
 
 ```bash
-grep -n 'ExceptionNewf' internal/py/file.go internal/stdlib/os/os.go | grep -v '"%s"' | grep -v '"%'
+grep -n 'ExceptionNewf' internal/pyio/file.go internal/stdlib/os/os.go | grep -v '"%s"' | grep -v '"%'
 ```
 
 Expect no output.
