@@ -285,6 +285,15 @@ field from PEP 696. Neither exists in gpython.
 `ImportFrom.is_lazy`, `Arguments.posonlyargs`/`kwonlyargs`, and
 `type_params` on `FunctionDef`/`ClassDef`.
 
+**Phase 37 update:** parenthesised context managers and bracketless
+`except`/`except*` (PEP 758) are already parsed by the carried pegen grammar,
+and unpacking in comprehensions (PEP 798) compiles without a new comprehension
+field: measured CPython 3.15.2 and 3.15.3 both report
+`ast.comprehension._fields == ('target', 'iter', 'ifs', 'is_async')`, with
+`Starred` elements and `DictComp.value=None` carrying the unpacking. There is
+no `comprehension` unpack flag to add. `TryStar` and `ExceptionGroup` landed in
+phase 24.
+
 `ast/ast.go` has **8% statement coverage** (197 of 2,356).
 
 ### Gap 6 - The 3.15 language features with no runtime support at all
@@ -295,7 +304,7 @@ field from PEP 696. Neither exists in gpython.
 |---|---|---|
 | `__annotate__` | 649 | absent from `internal/python/` and `internal/compile/` |
 | `frozendict` | 814 | absent from `internal/python/` |
-| `ExceptionGroup` / `TryStar` | 654 | absent from `internal/python/`, `ast/`, `internal/compile/` |
+| `ExceptionGroup` / `TryStar` | 654 | implemented in phase 24; bracketless `except`/`except*` (PEP 758) and PEP 798 comprehensions in phase 37 |
 | `TypeVar` / `ParamSpec` / `TypeVarTuple` | 695 | absent from `ast/`, `internal/python/`, `internal/compile/` |
 | `TypeAlias` | 695 | absent from `ast/`, `internal/compile/` |
 | `Match*` (nine nodes) | 634 | absent from `ast/`, `internal/compile/` |

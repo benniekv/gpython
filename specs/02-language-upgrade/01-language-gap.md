@@ -159,7 +159,7 @@ Every feature added between 3.5 and 3.15, with the PEP and the version.
 | 647 | `TypeGuard` | Runtime |
 | 618 | `zip(..., strict=True)` | Runtime |
 | 626 | Precise line numbers in `co_lnotab` | Compiler |
-| - | Parenthesised context managers: `with (a(), b() as x):` | Parser |
+| - | Parenthesised context managers: `with (a(), b() as x):` | Parser | Implemented in phase 37 (pegen grammar; one `With` with multiple items) |
 
 #### 3.11
 
@@ -204,7 +204,7 @@ Every feature added between 3.5 and 3.15, with the PEP and the version.
 |---|---|---|
 | 649/749 | Deferred annotation evaluation, `__annotate__` | Compiler, runtime: a fundamental change to how annotations are evaluated |
 | 750 | Template strings `t"..."` | Parser, lexer, compiler |
-| 758 | Bracketless `except`/`except*` | Parser |
+| 758 | Bracketless `except`/`except*` | Parser | Implemented in phase 37 (pegen grammar; `ExceptHandler` type `Tuple`, `TryStar` for `except*`) |
 | 765 | `SyntaxWarning` for exiting a `finally` block | Compiler |
 | 768 | Safe external debugger interface | Runtime |
 | 734 | `concurrent.interpreters` | Runtime |
@@ -216,7 +216,7 @@ Every feature added between 3.5 and 3.15, with the PEP and the version.
 | PEP | Feature | gpython impact | Verified |
 |---|---|---|---|
 | 810 | `lazy import x`, `lazy from x import y` | Parser, compiler, runtime | Yes - the 3.15.2 grammar has the `lazy="lazy"?` production |
-| 798 | Unpacking in comprehensions: `[*L for L in lists]`, `{**d for d in dicts}` | Parser, compiler | Needs check |
+| 798 | Unpacking in comprehensions: `[*L for L in lists]`, `{**d for d in dicts}` | Parser, compiler | Implemented in phase 37 (`Starred` element, `DictComp` with `value=None`; measured CPython 3.15.2 `ast.comprehension._fields` is only `target, iter, ifs, is_async`, so no unpack flags) |
 | 814 | `frozendict` builtin | Runtime: a new immutable mapping type | Needs check |
 | 661 | `sentinel` builtin | Runtime: a new singleton marker type | Implemented in phase 35 (`internal/pytypes/sentinel.go`) |
 | 686 | UTF-8 as the default encoding | Runtime, everywhere | Needs check |
@@ -263,7 +263,7 @@ struct change. The significant ones:
 | 3.13 | `type_params` gains a default | Field |
 | 3.14 | `AnnAssign` annotation handling changes; `__annotate__` emission | Compiler |
 | 3.15 | `Import` gains an `is_lazy` field (`int?`) | **New field** (verified in `Parser/Python.asdl`) |
-| 3.15 | `comprehension` gains unpack flags (PEP 798) | Field |
+| 3.15 | Unpacking in comprehensions (PEP 798) uses `Starred` elements and `DictComp.value=None`; measured CPython 3.15.2 `ast.comprehension._fields` has no unpack flags | No field change (phase 37) |
 
 ### The compiler changes
 
@@ -666,7 +666,7 @@ These are the items specific to 3.15 that a 3.14-targeted port would miss:
 | `annotationlib` (PEP 649/749 follow-on) | New stdlib module plus the deferred-annotation runtime |
 | `TypeForm` (PEP 747) | Runtime |
 | Disjoint bases (PEP 800) | Runtime: `type.__disjoint_base__` |
-| Unpacking in comprehensions (PEP 798) | Parser, compiler, AST field |
+| Unpacking in comprehensions (PEP 798) | Parser, compiler (phase 37; no new AST field, measured CPython 3.15.2 `comprehension._fields` has only `target, iter, ifs, is_async`) |
 | `profiling` package (PEP 799) | New stdlib package |
 | `.start` files (PEP 829) | `site` module |
 | Frame pointers by default (PEP 831) | Build flag only |

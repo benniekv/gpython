@@ -117,7 +117,7 @@ if the new feature has a test file.
 | `Arg` | add `posonly`, `kwonly` flags | 570 |
 | `FunctionDef` | add `type_params`, `returns` handling | 695, 526 |
 | `ClassDef` | add `type_params` | 695 |
-| `comprehension` | add unpack flag | 798 |
+| `comprehension` | no unpack flag (phase 37; measured CPython 3.15.2 `ast.comprehension._fields` is only `target, iter, ifs, is_async`, and PEP 798 uses `Starred` elements and `DictComp.value=None`) | 798 |
 
 **The 3.15 `Import` node, verified from `Parser/Python.asdl`:**
 

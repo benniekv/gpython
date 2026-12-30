@@ -360,7 +360,7 @@ D must be done, and the language features its modules need must be present.
 | 34 | frozendict (PEP 814) | 2 | Done (code 4e37140, 1033c83; tests 01909d4) |
 | 35 | sentinel (PEP 661) | 0 | Done (code 7323971; tests 506f828) |
 | 36 | Frame and class introspection (PEP 667; Python 3.13 class attributes) | 17 | Done (code 0155938; tests ad74d95, 725e1c1, 7ddab58) |
-| 37 | Small grammar additions | 17 | In progress (PEP 614 in phase 16, PEP 696 in phase 28) |
+| 37 | Small grammar additions | 17 | Done (code 78314bd; tests 4034e96, 4e646f6) |
 
 ### Part E - Hand-written parser (the 13 steps, folded in)
 
@@ -3922,13 +3922,64 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 - Touches: the seven layers.
 - Exit: each construct's probes match CPython 3.15.2.
 - Spec: `01-language-gap.md`, workstream G2.
-- State: in progress. PEP 614 landed early in phase 16 (`parser/grammar.y`
-  decorator is `'@' named_expr NEWLINE`, `parser/y.go` and `parser/y.output`
-  regenerated; the production pegen grammar has it natively) and type
-  parameter defaults (PEP 696, `[T = int]`) landed with phase 28 (measured
-  identical to python3.15). Phase 37 still owes parenthesised context
-  managers (3.10), bracketless `except` (PEP 758) and unpacking in
-  comprehensions (PEP 798).
+- State: Done (code 78314bd; tests 4034e96, 4e646f6). PEP 614 landed early
+  in phase 16 (`parser/grammar.y` decorator is `'@' named_expr NEWLINE`,
+  `parser/y.go` and `parser/y.output` regenerated; the production pegen
+  grammar has it natively) and type parameter defaults (PEP 696, `[T = int]`)
+  landed with phase 28 (measured identical to python3.15). Phase 37 completed
+  the remaining three constructs:
+  - Parenthesised context managers (3.10): the carried pegen grammar and its
+    action layer already build one `With` with multiple `WithItem`s, a
+    single-item parenthesised expression, nested parentheses, trailing commas
+    and the `with (a, b) as c` single-item tuple target; no production parser
+    change was needed. Tests cover every form and the measured syntax errors
+    (`with (a, b:):` offset 11-12, `with (a as x:):` offset 13-14 and
+    `with (a, b) as:` offset 15-16).
+  - Bracketless `except`/`except*` (PEP 758): the carried pegen grammar and
+    action layer already build `ExceptHandler` with a `Tuple` expression for
+    both statements and `TryStar` for `except*`; no production parser change
+    was needed. Tests cover `except A, B:`, `except A, B,:`, `except* A, B:`,
+    `except A, B as e:` ("multiple exception types must be parenthesized when
+    using 'as'", line 3 offsets 8-17) and the other measured error forms.
+  - Unpacking in comprehensions (PEP 798): the parser builds `Starred`
+    elements for list, set and generator comprehensions and
+    `DictComp{Key: mapping, Value: nil}` for `{**d for d in dicts}`. Measured
+    CPython 3.15.2 and 3.15.3 both report
+    `ast.comprehension._fields == ('target', 'iter', 'ifs', 'is_async')`: there
+    are no comprehension unpack flags and no AST field change, contradicting
+    the earlier spec rows (updated in the specs); `ast/` is unchanged. Code
+    commit 78314bd adds `internal/compile/pep798.go` (`emitComprehensionItem`,
+    `emitLegacyComprehensionItem`, `emitGeneratorExpYield`) and calls it from
+    `compile.go`, emitting LIST_EXTEND/SET_UPDATE/DICT_UPDATE with the
+    container depth for inlined list/set/dict comprehensions and an inner
+    GET_ITER/FOR_ITER/YIELD_VALUE loop for starred generator expressions, while
+    the ordinary forms keep LIST_APPEND/SET_ADD/MAP_ADD. The new file has 100%
+    statement coverage. Invalid forms report CPython's measured messages and
+    ranges (`cannot use dict unpacking in a dictionary key` offset 6-9,
+    `cannot use dict unpacking in list comprehension` offset 6-9,
+    `did you forget parentheses around the comprehension target?` offset 6-11,
+    `cannot use dict unpacking here` offset 6-8, and the generator expression
+    form).
+  - Checks: `go build ./...`, `go vet ./...` and `gofmt -l -s .` are clean;
+    staticcheck on the touched packages reports only the baseline
+    `internal/pytypes/string.go:2483 SA4006`. `go generate -run pegen
+    ./internal/parser/ ./internal/pegen/` leaves the generated files
+    byte-identical, `Grammar/` and `Lib/` are untouched and `go.mod` is
+    unchanged. `make test` keeps the 48 top-level / 546 subtest / 540 detail
+    baseline failures. `make difftest` moves to 77 files: 70 pass on both, 0
+    fail on both, 1 disagreement (`internal/vm/tests/decorators.py`), 6 oracle
+    failures. Coverage after: ast 74.1%, internal/parser 80.9%,
+    internal/compile 93.4% (was 92.9%), internal/vm 85.3%,
+    internal/pytypes 83.8%. The oracle 3.15.2 and 3.15.3 agree on every
+    measured construct; the differential script
+    `internal/pytypes/tests/small_grammar_additions.py` and its golden are
+    byte-identical under both and `bin/gpython`. Recorded deviation: the
+    pre-existing gpython wording for a non-context-manager value is
+    `AttributeError: 'tuple' has no attribute '__exit__'` where CPython raises
+    `TypeError: 'tuple' object does not support the context manager protocol
+    (missed __exit__ method)` (for `with ():`), so that probe is not in the
+    golden; the async comprehension outside an async function error also lacks
+    end positions in gpython, both outside phase 37's grammar changes.
 
 ## Part E - Hand-written parser
 

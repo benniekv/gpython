@@ -69,7 +69,7 @@ opcode changes), `02-language-upgrade/03-web-research-language-semantics.md`
 | 750 | Template strings: `t`/`T` prefix, `Template`, `Interpolation`, `string.templatelib`. | `03-web-research-language-semantics.md` | 31 | difftest case |
 | 758 | `except` and `except*` accept an unparenthesised expression list. | `03-web-research-language-semantics.md` | 37 | difftest case |
 | 765 | A `return`/`break`/`continue` that exits a `finally` block raises `SyntaxWarning`. | `01-language-gap.md` | not named | compile warning test |
-| 798 | Unpacking in comprehensions (`[*x for ...]`), the new `comprehension` flags. | `01-language-gap.md` | 37 | difftest case |
+| 798 | Unpacking in comprehensions (`[*x for ...]`), using `Starred` elements and a `DictComp` with `value=None`; measured CPython 3.15.2 `ast.comprehension._fields` has no unpack flags. | `01-language-gap.md` | 37 | difftest case |
 | 800 | Disjoint bases in the type system raise `TypeError` at class creation. | `01-language-gap.md` | not named | difftest case |
 | 814 | `frozendict` builtin. | `01-language-gap.md` | 34 | unit test + difftest |
 
