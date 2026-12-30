@@ -206,7 +206,7 @@ registers its own modules in `init`, and `internal/stdlib/stdlib.go` adds the
 two blank imports. The pipeline Go tests moved to `internal/importbootstrap`;
 the core keeps the Python scripts in `internal/python/tests/`.
 `internal/vm`, `internal/gpytest` and the other callers import the new
-packages. Code commit `8eeb0d7`, test commit `2435ff5`. The project guide
+packages. Code commit `8eeb0d7`, test commits `2435ff5` and `e3719a8` (the second splits the moved test files under 500 lines). The project guide
 (`02-language-upgrade/07-repository-guide.md`) and
 `00-foundations/01-scope-and-baseline.md` carry the new layout table and
 dependency graph.
