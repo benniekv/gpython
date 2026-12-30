@@ -964,13 +964,13 @@ Decision (user, 2026-12-30): `embed.go` uses a **single**
 `//go:embed all:Lib` directive instead of the 180-pattern list. The embed
 package documentation (https://pkg.go.dev/embed) says: "If a pattern names a
 directory, all files in the subtree rooted at that directory are embedded
-(recursively), except that files with names beginning with '.' or '_' are
-excluded. ... If a pattern begins with the prefix 'all:', then the rule for
-walking directories is changed to include those files beginning with '.' or
-'_'." So one `all:Lib` pattern covers the whole carried tree with nothing
+(recursively), except that files with names beginning with `.` or `_` are
+excluded. ... If a pattern begins with the prefix `all:`, then the rule for
+walking directories is changed to include those files beginning with `.` or
+`_`." So one `all:Lib` pattern covers the whole carried tree with nothing
 listed by hand, and the `all:` prefix is what makes files and directories
-starting with `.` or `_` (Lib/_pyio.py, every `__init__.py`,
-Lib/test/.ruff.toml) present.
+starting with `.` or `_` (`Lib/_pyio.py`, every `__init__.py`,
+`Lib/test/.ruff.toml`) present.
 
 - `cmd/genlibembed` now only checks that `Lib` is a directory and writes the
   fixed embed.go (`//go:embed all:Lib` directly above `var LibFS embed.FS`);
