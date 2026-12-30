@@ -2586,24 +2586,22 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 		case pytypes.InternalMethodGlobals:
 			return f.Globals, nil
 		case pytypes.InternalMethodLocals:
-			f.FastToLocals()
-			return f.Locals, nil
+			// PEP 667: optimized scopes get an independent snapshot; module
+			// and class scopes get their live namespace dictionary.
+			return f.BuiltinLocals(), nil
 		case pytypes.InternalMethodImport:
 			return importbootstrap.BuiltinImport(f.Context, nil, args, kwargs, f.Globals)
 		case pytypes.InternalMethodEval:
-			f.FastToLocals()
-			return builtinEval(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
+			return builtinEval(f.Context, args, kwargs, f.BuiltinLocals(), f.Globals, f.Builtins)
 		case pytypes.InternalMethodExec:
-			f.FastToLocals()
-			return builtinExec(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
+			return builtinExec(f.Context, args, kwargs, f.BuiltinLocals(), f.Globals, f.Builtins)
 		case pytypes.InternalMethodVars:
 			if kwargs.Len() > 0 {
 				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "vars() takes no keyword arguments")
 			}
 			switch len(args) {
 			case 0:
-				f.FastToLocals()
-				return f.Locals, nil
+				return f.BuiltinLocals(), nil
 			case 1:
 				attr, err := pytypes.GetAttrString(args[0], "__dict__")
 				if err != nil {
@@ -2619,8 +2617,7 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 			}
 			switch len(args) {
 			case 0:
-				f.FastToLocals()
-				names := f.Locals.Keys()
+				names := f.BuiltinLocals().Keys()
 				sort.Strings(names)
 				return pytypes.NewListFromStrings(names), nil
 			case 1:

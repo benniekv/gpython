@@ -595,13 +595,25 @@ func (o *JumpRel) Resolve() {
 	}
 }
 
-// Creates the lnotab from the instruction stream
+// Lnotab creates the lnotab from the instruction stream starting at line 1.
 //
 // See Objects/lnotab_notes.txt for the description of the line number table.
 func (is Instructions) Lnotab() []byte {
+	return is.LnotabFrom(1)
+}
+
+// LnotabFrom creates the lnotab from the instruction stream with firstLine as
+// the code object's co_firstlineno. Line deltas are relative to firstLine so
+// Code.Addr2Line (which starts at Firstlineno) reconstructs the same lines the
+// old fixed-first-line table did, while co_firstlineno can carry the real
+// statement line.
+func (is Instructions) LnotabFrom(firstLine int) []byte {
+	if firstLine < 1 {
+		firstLine = 1
+	}
 	var lnotab []byte
 	old_offset := uint32(0)
-	old_lineno := 1
+	old_lineno := firstLine
 	for _, instr := range is {
 		if instr.Size() == 0 {
 			continue

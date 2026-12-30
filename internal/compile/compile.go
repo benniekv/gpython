@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"fmt"
 	"log"
+	"sort"
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
@@ -128,6 +129,12 @@ type compiler struct {
 	// validation still reports a lazy import there as "not allowed inside
 	// try/except blocks".
 	inTryElse bool
+	// staticAttributes collects the attribute names assigned through a bare
+	// Name "self" in this class body or any function nested in it, mirroring
+	// CPython's u_static_attributes set. It is non-nil only for class scopes
+	// and is emitted as the sorted __static_attributes__ class attribute at
+	// the end of the class body.
+	staticAttributes map[string]struct{}
 }
 
 // Set in py to avoid circular import
@@ -185,12 +192,82 @@ func newCompiler(parent *compiler, scopeType compilerScopeType) *compiler {
 		depth:       1,
 		interactive: false,
 	}
+	if scopeType == compilerScopeClass {
+		c.staticAttributes = make(map[string]struct{})
+	}
 	if parent != nil {
 		c.depth = parent.depth + 1
 		c.Filename = parent.Filename
 		c.source = parent.source
 	}
 	return c
+}
+
+// astFirstlineno returns the co_firstlineno CPython gives the code object for
+// Ast: the first decorator's line for a decorated function, async function or
+// class, otherwise its own line, clamped to at least 1.
+func astFirstlineno(Ast ast.Ast) int {
+	line := Ast.GetLineno()
+	switch node := Ast.(type) {
+	case *ast.ClassDef:
+		if len(node.DecoratorList) > 0 {
+			line = node.DecoratorList[0].GetLineno()
+		}
+	case *ast.FunctionDef:
+		if len(node.DecoratorList) > 0 {
+			line = node.DecoratorList[0].GetLineno()
+		}
+	case *ast.AsyncFunctionDef:
+		if len(node.DecoratorList) > 0 {
+			line = node.DecoratorList[0].GetLineno()
+		}
+	}
+	if line < 1 {
+		line = 1
+	}
+	return line
+}
+
+// recordStaticAttribute implements CPython's
+// _PyCompile_MaybeAddStaticAttributeToClass for gpython's AST. An Attribute
+// node in Store context whose base is a Name with id "self" contributes its
+// attribute name to the nearest enclosing class scope, walking past nested
+// function scopes (CPython walks its compiler-unit stack the same way). This
+// is why augmented assignments, whose Attribute carries AugLoad/AugStore, and
+// assignments through another base such as obj.self are not collected.
+func (c *compiler) recordStaticAttribute(node *ast.Attribute) {
+	if node.Ctx != ast.Store {
+		return
+	}
+	base, ok := node.Value.(*ast.Name)
+	if !ok || base.Id != "self" {
+		return
+	}
+	for p := c; p != nil; p = p.parent {
+		if p.scopeType == compilerScopeClass {
+			if p.staticAttributes != nil {
+				p.staticAttributes[string(node.Attr)] = struct{}{}
+			}
+			return
+		}
+	}
+}
+
+// emitStaticAttributes stores the sorted __static_attributes__ tuple in the
+// class namespace at the end of a class body, as CPython 3.15's codegen does
+// after the body and the deferred __annotate_func__ store.
+func (c *compiler) emitStaticAttributes() {
+	names := make([]string, 0, len(c.staticAttributes))
+	for name := range c.staticAttributes {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	items := make(pytypes.Tuple, len(names))
+	for i, name := range names {
+		items[i] = pytypes.String(name)
+	}
+	c.LoadConst(items)
+	c.NameOp("__static_attributes__", ast.Store)
 }
 
 // Panics abount a syntax error on this ast node
@@ -396,6 +473,11 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 	c.SymTable = SymTable
 	code := c.Code
 	code.Filename = filename
+	// Record the real first line as co_firstlineno, matching CPython's
+	// codegen: the first decorator's line for a decorated function or class,
+	// otherwise the statement or expression line. LnotabFrom below computes
+	// line deltas relative to it.
+	code.Firstlineno = int32(astFirstlineno(Ast))
 	code.Varnames = append(code.Varnames, SymTable.Varnames...)
 	code.Cellvars = append(code.Cellvars, SymTable.Find(symtable.ScopeCell, 0)...)
 	// A class with a PEP 695 annotation-scope descendant owns a hidden
@@ -487,6 +569,12 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		c.LoadConst(pytypes.String(c.qualname))
 		c.NameOp("__qualname__", ast.Store)
 
+		// CPython 3.15 stores the class statement's line number as the
+		// ordinary class namespace entry __firstlineno__ before the body
+		// runs, so a body assignment can override it.
+		c.LoadConst(pytypes.Int(int64(code.Firstlineno)))
+		c.NameOp("__firstlineno__", ast.Store)
+
 		// A class with a PEP 695 annotation-scope descendant captures its
 		// namespace dict in the hidden __classdict__ cell at body start, as
 		// CPython 3.15 does with LOAD_LOCALS; STORE_DEREF. The cell is in
@@ -540,6 +628,11 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 			c.makeClosure(ann.Code, 0, ann, ann.qualname)
 			c.OpName(vm.STORE_NAME, "__annotate_func__")
 		}
+
+		// Emit the class's __static_attributes__ tuple after the body and
+		// after __annotate_func__, matching CPython 3.15's class namespace
+		// order and overriding any value the body assigned.
+		c.emitStaticAttributes()
 
 		if SymTable.NeedsClassClosure {
 			/* return the (empty) __class__ cell */
@@ -599,7 +692,7 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 	code.Code = c.OpCodes.Assemble()
 	code.Stacksize = int32(c.OpCodes.StackDepth())
 	code.Nlocals = int32(len(code.Varnames))
-	code.Lnotab = string(c.OpCodes.Lnotab())
+	code.Lnotab = string(c.OpCodes.LnotabFrom(int(code.Firstlineno)))
 	code.InitCell2arg()
 	return nil
 }
@@ -983,7 +1076,7 @@ func (c *compiler) finishGeneratedCode() {
 	code.Code = c.OpCodes.Assemble()
 	code.Stacksize = int32(c.OpCodes.StackDepth())
 	code.Nlocals = int32(len(code.Varnames))
-	code.Lnotab = string(c.OpCodes.Lnotab())
+	code.Lnotab = string(c.OpCodes.LnotabFrom(int(code.Firstlineno)))
 	code.InitCell2arg()
 }
 
@@ -3655,6 +3748,7 @@ func (c *compiler) Expr(expr ast.Expr) {
 		// Value Expr
 		// Attr  Identifier
 		// Ctx   ExprContext
+		c.recordStaticAttribute(node)
 		if node.Ctx != ast.AugStore {
 			c.Expr(node.Value)
 		}

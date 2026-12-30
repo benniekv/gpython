@@ -69,6 +69,12 @@ type Frame struct {
 	Block      *TryBlock  // pointer to current block or nil
 	Localsplus []Object   // LocalVars + CellAndFreeVars
 
+	// extraLocals holds keys added through FrameLocalsProxy that do not
+	// correspond to a fast local, cell or free variable. It is shared by every
+	// proxy returned for this frame, matching PEP 667's dedicated per-frame
+	// dictionary for extra mapping entries.
+	extraLocals []localsProxyEntry
+
 	// SendIter is the awaitable iterator an active SEND instruction is
 	// driving when a coroutine or async generator frame is suspended at an
 	// await, or nil otherwise. Coroutine.cr_await and AsyncGenerator.ag_await
@@ -90,12 +96,18 @@ var FrameType = NewType("frame", "Represents a stack frame")
 // init installs the frame introspection properties needed to walk a
 // traceback from Python. f_code returns the frame's code object; the traceback
 // test of phase 23 reads f_code.co_name to check that an inlined comprehension
-// adds no <listcomp> frame. The rest of the frame introspection surface is
-// phase 36.
+// adds no <listcomp> frame. f_locals returns the PEP 667 live namespace for
+// module and class scopes and a write-through FrameLocalsProxy for optimized
+// scopes.
 func init() {
 	FrameType.Dict.Set("f_code", &Property{
 		Fget: func(self Object) (Object, error) {
 			return self.(*Frame).Code, nil
+		},
+	})
+	FrameType.Dict.Set("f_locals", &Property{
+		Fget: func(self Object) (Object, error) {
+			return self.(*Frame).FLocals(), nil
 		},
 	})
 }
@@ -273,7 +285,61 @@ func dict_to_map(mapping []string, nmap int, dict StringDict, values []Object, d
 	}
 }
 
-// Merge fast locals into frame Locals
+// IsOptimized reports whether the frame runs optimized code with fast
+// locals, following CPython's CO_OPTIMIZED flag. Module and class bodies are
+// not optimized; functions, lambdas and comprehensions are.
+func (f *Frame) IsOptimized() bool {
+	return f.Code != nil && f.Code.Flags&CO_OPTIMIZED != 0
+}
+
+// FLocals returns the PEP 667 frame.f_locals value. Module and class scopes
+// get a direct reference to the namespace dictionary they execute in;
+// optimized scopes get a new write-through FrameLocalsProxy on every access.
+func (f *Frame) FLocals() Object {
+	if !f.IsOptimized() {
+		if f.Locals.IsZero() {
+			f.Locals = NewStringDict()
+		}
+		return f.Locals
+	}
+	return NewFrameLocalsProxy(f)
+}
+
+// BuiltinLocals returns the mapping locals() and vars() expose. In optimized
+// scopes it is a fresh independent snapshot of fast locals, cells, free
+// variables and proxy extra keys, so assigning to it never changes the frame;
+// in module and class scopes it is the live namespace dictionary, matching
+// PEP 667.
+func (f *Frame) BuiltinLocals() StringDict {
+	if f.IsOptimized() {
+		return f.LocalsSnapshot()
+	}
+	if f.Locals.IsZero() {
+		f.Locals = NewStringDict()
+	}
+	return f.Locals
+}
+
+// LocalsSnapshot builds a fresh StringDict snapshot of the frame's local
+// variables in CPython's insertion order: varnames, then cell variables, then
+// free variables for optimized code, then the frame's proxy extra keys. Unbound
+// slots and HiddenVarnames compiler temporaries are omitted. Keys that are not
+// strings (only possible in proxy extra storage) cannot be represented by
+// gpython's string-keyed dict and are omitted.
+func (f *Frame) LocalsSnapshot() StringDict {
+	dict := NewStringDict()
+	for _, entry := range f.localEntries() {
+		if key, ok := entry.key.(String); ok {
+			dict.Set(string(key), entry.value)
+		}
+	}
+	return dict
+}
+
+// FastToLocals merges the fast locals into the frame's Locals dictionary.
+// The PEP 667 locals() builtin no longer uses it (it builds an independent
+// snapshot with BuiltinLocals); it remains for internal callers such as
+// IMPORT_STAR.
 func (f *Frame) FastToLocals() {
 	locals := f.Locals
 	if locals.data == nil {

@@ -1479,16 +1479,19 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	// fmt.Printf("New type dict is %v\n", dict)
 
 	// Set __module__ in the dict
-	if _, ok := dict.Get("__module__"); !ok {
-		fmt.Printf("*** FIXME need to get the current vm globals somehow\n")
-		// tmp = PyEval_GetGlobals()
-		// if tmp != nil {
-		// 	tmp, ok := tmp["__name__"]
-		// 	if ok {
-		// 		dict["__module__"] = tmp
-		// 	}
-		// }
-	}
+	//
+	// SMOKE-FIX: probe p699b.py printed "*** FIXME need to get the current vm
+	// globals somehow" for type('D', (), {'x': 1}); fixed by removing the
+	// debug Printf. __module__ is still left unset when absent (the caller's
+	// globals are not available in the leaf pytypes package).
+	//
+	// tmp = PyEval_GetGlobals()
+	// if tmp != nil {
+	// 	tmp, ok := tmp["__name__"]
+	// 	if ok {
+	// 		dict["__module__"] = tmp
+	// 	}
+	// }
 
 	// Set ht_qualname to dict['__qualname__'] if available, else to
 	// __name__.  The __qualname__ accessor will look for ht_qualname.
@@ -1933,6 +1936,10 @@ func init() {
 			if text, isString := value.(String); isString {
 				t.Module = string(text)
 			}
+			// CPython 3.15's type_set_module removes __firstlineno__ from
+			// the class dictionary, so reassigning a class's __module__
+			// drops its recorded definition line.
+			t.Dict.Delete("__firstlineno__")
 			t.Dict.Set("__module__", value)
 			return nil
 		},

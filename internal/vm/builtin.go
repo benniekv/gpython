@@ -37,8 +37,18 @@ func builtinEvalOrExec(ctx pytypes.Context, args pytypes.Tuple, kwargs, currentL
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "globals must be a dict")
 	}
 	localsDict, err := pytypes.DictCheck(locals)
+	var localsProxy *pytypes.FrameLocalsProxy
 	if err != nil {
-		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "locals must be a dict")
+		// PEP 667: exec/eval with an explicit FrameLocalsProxy locals
+		// mapping must write through to the frame's local variables. Run the
+		// code against a snapshot dict and copy every entry back through the
+		// proxy afterwards.
+		if proxy, ok := locals.(*pytypes.FrameLocalsProxy); ok {
+			localsProxy = proxy
+			localsDict = proxy.Snapshot()
+		} else {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "locals must be a dict")
+		}
 	}
 
 	// Set __builtins__ if not set
@@ -69,7 +79,21 @@ func builtinEvalOrExec(ctx pytypes.Context, args pytypes.Tuple, kwargs, currentL
 	if code.GetNumFree() > 0 {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "code passed to %s() may not contain free variables", mode)
 	}
-	return ctx.RunCode(code, globalsDict, localsDict, nil)
+	result, runErr := ctx.RunCode(code, globalsDict, localsDict, nil)
+	if localsProxy != nil {
+		// Copy the executed namespace back through the proxy, including any
+		// writes made before an exception, so local variables and extra keys
+		// update just as CPython's write-through mapping does.
+		for _, item := range localsDict.Items() {
+			if _, err := localsProxy.M__setitem__(pytypes.String(item.Key), item.Value); err != nil {
+				if runErr != nil {
+					return nil, runErr
+				}
+				return nil, err
+			}
+		}
+	}
+	return result, runErr
 }
 
 func builtinEval(ctx pytypes.Context, args pytypes.Tuple, kwargs, currentLocals, currentGlobals, builtins pytypes.StringDict) (pytypes.Object, error) {
