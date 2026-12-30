@@ -8,8 +8,10 @@
 /bin/*
 !/bin/install-python.sh
 
-# The interpreter, wherever it is built.
+# The interpreter, wherever it is built. The source directory cmd/gpython is
+# not a build product: without the negation a new file under it is ignored.
 gpython
+!cmd/gpython/
 /hello.*
 /primes.*
 __pycache__
