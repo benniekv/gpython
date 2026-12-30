@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // moduleFile is one Python source file collected by the import-closure walk.

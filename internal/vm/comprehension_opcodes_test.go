@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // newOpcodeTestVm builds a minimal Vm with one frame holding varnames and

@@ -73,8 +73,8 @@ func renderMainGo(entryRel string, minimal bool) string {
 	if !minimal {
 		b.WriteString("\tgpython \"github.com/go-python/gpython\"\n")
 	}
-	b.WriteString("\t_ \"github.com/go-python/gpython/internal/stdlib\"\n")
-	b.WriteString("\t\"github.com/go-python/gpython/py\"\n")
+	b.WriteString("	\"github.com/go-python/gpython/internal/py\"\n")
+	b.WriteString("	_ \"github.com/go-python/gpython/internal/stdlib\"\n")
 	b.WriteString(")\n\n")
 	b.WriteString("const appMount = \"/app\"\n\n")
 	b.WriteString("const libMount = py.EmbeddedLibPath\n\n")

@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestTStringRuntime checks the runtime Template repr for the measured probes.

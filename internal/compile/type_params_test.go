@@ -14,8 +14,8 @@ package compile
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // typeParamCompileError compiles src and returns its SyntaxError message,

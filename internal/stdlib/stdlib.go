@@ -14,9 +14,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 
 	_ "github.com/go-python/gpython/internal/stdlib/array"
 	_ "github.com/go-python/gpython/internal/stdlib/binascii"
@@ -54,7 +54,7 @@ type context struct {
 
 // NewContext creates a new gpython interpreter instance context.
 //
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func NewContext(opts py.ContextOpts) py.Context {
 	ctx := &context{
 		opts:    opts,
@@ -151,7 +151,7 @@ func (ctx *context) ModuleInit(impl *py.ModuleImpl) (*py.Module, error) {
 	return module, nil
 }
 
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func (ctx *context) ResolveAndCompile(pathname string, opts py.CompileOpts) (py.CompileOut, error) {
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
@@ -246,7 +246,7 @@ func (ctx *context) popBusy() {
 	ctx.running.Done()
 }
 
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func (ctx *context) Close() error {
 	ctx.closeOnce.Do(func() {
 		ctx.closing = true
@@ -260,7 +260,7 @@ func (ctx *context) Close() error {
 	return nil
 }
 
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func (ctx *context) Done() <-chan struct{} {
 	return ctx.done
 }
@@ -341,7 +341,7 @@ func resolveRunPath(runPath string, opts py.CompileOpts, pathObjs []py.Object, t
 	return err
 }
 
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func (ctx *context) RunCode(code *py.Code, globals, locals py.StringDict, closure py.Tuple) (py.Object, error) {
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
@@ -352,12 +352,12 @@ func (ctx *context) RunCode(code *py.Code, globals, locals py.StringDict, closur
 	return vm.EvalCode(ctx, code, globals, locals, nil, py.StringDict{}, nil, py.StringDict{}, closure)
 }
 
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func (ctx *context) GetModule(moduleName string) (*py.Module, error) {
 	return ctx.store.GetModule(moduleName)
 }
 
-// See interface py.Context defined in py/run.go
+// See interface py.Context defined in internal/py/run.go
 func (ctx *context) Store() *py.ModuleStore {
 	return ctx.store
 }

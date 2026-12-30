@@ -23,8 +23,8 @@ package compile
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // walrusCompileError checks that compiling src fails with a SyntaxError whose

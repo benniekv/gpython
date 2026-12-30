@@ -21,8 +21,8 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 // newImportlibTestContext creates a fresh context for an importlib test.

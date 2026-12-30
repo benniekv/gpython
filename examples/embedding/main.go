@@ -13,9 +13,9 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib"
 
 	// Commonly consumed gpython
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
-	"github.com/go-python/gpython/py"
 )
 
 func main() {

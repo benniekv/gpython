@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // tryStarCountOp counts instructions with opcode op.

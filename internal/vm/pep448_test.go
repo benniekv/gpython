@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 // pep448ModuleCounter gives each runPep448Module module a unique name.

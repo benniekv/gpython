@@ -21,7 +21,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // pos is a 1-based line and column pair used by the comparator.
@@ -50,12 +50,12 @@ type compareSummary struct {
 }
 
 // corpusFiles returns the repository's Python corpus, the same directories
-// the parser phases use: py/tests, internal/vm/tests, internal/stdlib tests and testdata,
+// the parser phases use: internal/py/tests, internal/vm/tests, internal/stdlib tests and testdata,
 // testdata and examples.
 func corpusFiles(t *testing.T) []string {
 	t.Helper()
 	roots := []string{
-		filepath.Join("..", "..", "py", "tests"),
+		filepath.Join("..", "..", "internal", "py", "tests"),
 		filepath.Join("..", "..", "internal", "vm", "tests"),
 		filepath.Join("..", "..", "internal", "stdlib"),
 		filepath.Join("..", "..", "testdata"),

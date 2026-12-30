@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestPegTStringErrors checks CPython 3.15.2's exact SyntaxError texts and

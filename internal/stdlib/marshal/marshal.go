@@ -13,7 +13,7 @@ import (
 	"math/big"
 	"strconv"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 const (

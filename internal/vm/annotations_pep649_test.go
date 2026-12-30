@@ -4,7 +4,7 @@
 
 // Runtime tests for phase 30 (PEP 649 deferred annotations and __annotate__)
 // across compile and VM. Measured against CPython 3.15.2/3.15.3; the Python
-// differential script py/tests/annotations_pep649.py covers the shared
+// differential script internal/py/tests/annotations_pep649.py covers the shared
 // surface, and this file checks the Go-visible module/class/function
 // descriptor semantics, the class/type dictionary keys, partial module
 // execution and the exact error texts.
@@ -14,7 +14,7 @@ package vm_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestPEP649RuntimeProgram runs the phase 30 Python runtime assertions.

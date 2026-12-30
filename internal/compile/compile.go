@@ -15,9 +15,9 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/symtable"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 type loopType byte

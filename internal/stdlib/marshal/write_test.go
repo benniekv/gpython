@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
-	"github.com/go-python/gpython/py"
 )
 
 // TestWriteObjectRoundTrip compiles a small module, marshals its code object

@@ -10,7 +10,7 @@
 // closures into MAKE_FUNCTION, so only flag 16 is emitted today.
 package vm
 
-import "github.com/go-python/gpython/py"
+import "github.com/go-python/gpython/internal/py"
 
 // SET_FUNCTION_ATTRIBUTE flag values measured from CPython 3.15's dis output
 // (`SET_FUNCTION_ATTRIBUTE 16 (annotate)`, `2 (kwdefaults)`, `1 (defaults)`,

@@ -14,8 +14,8 @@ package compile
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // asyncCompileError compiles src and asserts it fails with a SyntaxError

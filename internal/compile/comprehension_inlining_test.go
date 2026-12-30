@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // countCompOp counts instructions with opcode op in insts.

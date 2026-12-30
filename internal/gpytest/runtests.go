@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/google/go-cmp/cmp"
 
 	_ "github.com/go-python/gpython/internal/stdlib"

@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 func EqString(t *testing.T, name string, a, b string) {

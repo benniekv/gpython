@@ -6,7 +6,7 @@
 
 package sys
 
-import "github.com/go-python/gpython/py"
+import "github.com/go-python/gpython/internal/py"
 
 const getdefaultencoding_doc = `getdefaultencoding() -> string
 

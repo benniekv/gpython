@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // annotationErrorText returns the SyntaxError message of err, or "" when err

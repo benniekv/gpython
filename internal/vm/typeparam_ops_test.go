@@ -13,7 +13,7 @@ package vm
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // newTypeParamTestVm returns a Vm with a frame whose code has the given

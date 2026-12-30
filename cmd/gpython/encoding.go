@@ -12,7 +12,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // The two CPython 3.15 fatal preconfiguration messages measured from

@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // parseBenchFile is one input of the parser benchmark.
@@ -39,7 +39,7 @@ type parseBenchFile struct {
 func parseBenchCorpus(tb testing.TB) []parseBenchFile {
 	tb.Helper()
 	roots := []string{
-		filepath.Join("..", "..", "py", "tests"),
+		filepath.Join("..", "..", "internal", "py", "tests"),
 		filepath.Join("..", "..", "internal", "vm", "tests"),
 		filepath.Join("..", "..", "internal", "stdlib"),
 		filepath.Join("..", "..", "testdata"),

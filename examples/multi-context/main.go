@@ -18,7 +18,7 @@ import (
 
 	// This is the primary import for gpython.
 	// It contains all symbols needed to fully compile and run python.
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 func main() {

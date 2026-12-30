@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // Possible prompts for the REPL

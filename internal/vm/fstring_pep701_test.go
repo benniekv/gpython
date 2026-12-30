@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestFStringPEP701Runtime checks the values produced by the PEP 701 forms.

@@ -20,8 +20,8 @@ import (
 	"fmt"
 
 	"github.com/go-python/gpython/ast"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // matchLoadTemp emits LOAD_FAST for a hidden fast-local temporary.

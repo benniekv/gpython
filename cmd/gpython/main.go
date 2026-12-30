@@ -16,9 +16,9 @@ import (
 	"runtime/pprof"
 
 	gpython "github.com/go-python/gpython"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
-	"github.com/go-python/gpython/py"
 
 	_ "github.com/go-python/gpython/internal/stdlib"
 )

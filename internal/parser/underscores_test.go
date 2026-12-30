@@ -24,7 +24,7 @@ package parser
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // lexOneNumber lexes src in eval mode and returns the single NUMBER value,

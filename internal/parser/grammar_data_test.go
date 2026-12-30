@@ -7,7 +7,7 @@
 package parser
 
 import (
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 var grammarTestData = []struct {

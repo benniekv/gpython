@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 const builtin_doc = `Built-in functions, exceptions, and other objects.

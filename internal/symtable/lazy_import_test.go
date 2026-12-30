@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // lazySymTable parses src and builds its symbol table.

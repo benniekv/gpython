@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
-	"github.com/go-python/gpython/py"
 )
 
 // TestSymbolName checks CPython's dot-to-underscore symbol naming.

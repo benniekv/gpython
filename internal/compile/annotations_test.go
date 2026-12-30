@@ -25,8 +25,8 @@ package compile
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // annotationCountOp counts instructions with opcode op.

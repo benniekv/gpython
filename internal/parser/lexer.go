@@ -19,7 +19,7 @@ import (
 	"unicode"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // The parser expects the lexer to return 0 on EOF.  Give it a name

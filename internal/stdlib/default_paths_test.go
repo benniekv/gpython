@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 // TestResolveAndCompileDefaultPathsVsSysPaths checks that a script name is

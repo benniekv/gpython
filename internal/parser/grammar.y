@@ -10,7 +10,7 @@ package parser
 
 import (
 	"fmt"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/ast"
 )
 

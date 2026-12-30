@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // asyncSymTableError returns the SyntaxError message NewSymTable raises for

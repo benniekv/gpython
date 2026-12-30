@@ -17,7 +17,7 @@ package parser
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestPep448GrammarAccepts checks the valid PEP 448 forms parse.

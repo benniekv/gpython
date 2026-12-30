@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/gpytest"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 func TestVm(t *testing.T) {

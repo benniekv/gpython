@@ -13,7 +13,7 @@ package vm
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // pep649TestVm returns a Vm whose frame has an empty stack and no locals.

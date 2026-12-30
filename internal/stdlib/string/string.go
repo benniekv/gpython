@@ -8,7 +8,7 @@ package string
 import (
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 func init() {

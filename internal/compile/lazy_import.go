@@ -30,7 +30,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // validateLazyImport rejects a PEP 810 lazy import outside module scope or

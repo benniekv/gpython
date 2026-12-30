@@ -18,7 +18,7 @@ package parser
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestFStringLexPieces checks that the lexer expands an f-string into the

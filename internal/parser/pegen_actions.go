@@ -16,7 +16,7 @@ package parser
 import (
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // actSliceTuple is the slices rule's comma-separated slice list; Primary3

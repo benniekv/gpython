@@ -7,7 +7,7 @@ package builtin_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestExceptionNamesRegistered checks that every exception name added for

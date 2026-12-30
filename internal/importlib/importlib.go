@@ -15,7 +15,7 @@
 // The carried modules are importlib, importlib._abc, importlib.abc,
 // importlib.machinery and importlib.util. The bootstrap halves
 // (importlib._bootstrap and importlib._bootstrap_external) are not carried:
-// they are Go builtins in py/frozen_importlib.go that stand in for CPython's
+// they are Go builtins in internal/py/frozen_importlib.go that stand in for CPython's
 // _frozen_importlib and _frozen_importlib_external. readers.py, simple.py,
 // importlib.resources and importlib.metadata import stdlib modules gpython
 // does not have yet (pathlib, zipfile, typing, inspect) and are phase 51.
@@ -24,7 +24,7 @@
 //   - each module's __file__ is a virtual path under /lib/python3.15/importlib,
 //     not a file on disk under the CPython installation prefix.
 //   - importlib is a package whose submodules are found by the path finder's
-//     embedded-source branch (py/finder.go), not by reading a directory.
+//     embedded-source branch (internal/py/finder.go), not by reading a directory.
 //   - importlib._bootstrap and importlib._bootstrap_external are the Go
 //     shim modules, so their source is not the 3.15 pure-Python bootstrap.
 //   - importlib.machinery.__getattr__ for the deprecated
@@ -36,7 +36,7 @@ package importlib
 import (
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // init registers every carried module with the import pipeline.

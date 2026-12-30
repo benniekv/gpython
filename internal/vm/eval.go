@@ -27,7 +27,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 const (
@@ -2314,7 +2314,7 @@ func (vm *Vm) mergeKeywordItem(target py.StringDict, key string, value py.Object
 // keyword raises "keywords must be strings" as CPython does; in display mode
 // CPython would store the non-string key, and gpython raises
 // "cannot convert dictionary key of type '<type>' to a string key" (the same
-// limitation recorded at dictStringKey in py/dict.go).
+// limitation recorded at dictStringKey in internal/py/dict.go).
 func (vm *Vm) mergeMappingInto(target py.StringDict, src py.Object, display bool, callable py.Object) error {
 	if other, ok := src.(py.StringDict); ok {
 		for _, item := range other.Items() {

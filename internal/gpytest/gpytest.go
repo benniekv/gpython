@@ -34,7 +34,7 @@ import (
 	"time"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 
 	_ "github.com/go-python/gpython/internal/stdlib"
 )

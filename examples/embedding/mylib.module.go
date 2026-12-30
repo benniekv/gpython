@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // These gpython py.Object type delcarations are the bridge between gpython and embedded Go types.
@@ -81,7 +81,7 @@ func VacationStop_new(module py.Object, args py.Tuple) (py.Object, error) {
 func VacationStop_Set(self py.Object, args py.Tuple) (py.Object, error) {
 	stop := self.(*VacationStop)
 
-	// Check out other convenience functions in py/util.go
+	// Check out other convenience functions in internal/py/util.go
 	// Also available is py.ParseTuple(args, "si", ...)
 	err := py.LoadTuple(args, []interface{}{&stop.Desc, &stop.NumNights})
 	if err != nil {
@@ -141,7 +141,7 @@ func Vacation_num_stops(self py.Object, args py.Tuple) (py.Object, error) {
 func Vacation_get_stop(self py.Object, args py.Tuple) (py.Object, error) {
 	v := self.(*Vacation)
 
-	// Check out other convenience functions in py/util.go
+	// Check out other convenience functions in internal/py/util.go
 	// If you would like to be a contributor for gpython, improving these or adding more is a great place to start!
 	stopNum, err := py.GetInt(args[0])
 	if err != nil {

@@ -17,8 +17,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 // libProbeSupported lists the carried pure-Python modules that import today

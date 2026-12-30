@@ -11,8 +11,8 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
-	"github.com/go-python/gpython/py"
 )
 
 // Compile with python3.4 - not used any more but keep for the moment!

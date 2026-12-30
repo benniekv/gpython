@@ -13,7 +13,7 @@ package main
 
 import (
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // scanTokens returns the token text that gpython's scanner produces
@@ -83,7 +83,7 @@ func corpus() []source {
 		{Name: "hex", Text: "x = 0x1f\n"},
 		{Name: "underscores in number", Text: "x = 1_000\n"},
 		{Name: "float", Text: "x = 1.5e3\n"},
-	{Name: "complex", Text: "x = 1j\n"},
+		{Name: "complex", Text: "x = 1j\n"},
 		{Name: "conditional", Text: "x = a if b else c\n"},
 		{Name: "boolean operators", Text: "x = not a and b or c\n"},
 		{Name: "augmented add", Text: "x += 1\n"},

@@ -68,8 +68,8 @@ import (
 	"os"
 
 	gpython "github.com/go-python/gpython"
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 const appMount = "/app"
@@ -185,8 +185,8 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 const appMount = "/app"

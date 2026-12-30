@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 // The modules the stdlib package registers with py.RegisterModule. Every
@@ -61,9 +61,9 @@ func TestRegisteredModules(t *testing.T) {
 //
 // This is the phase 1 exit gate: the frozen 3.4 bootstrap has to execute
 // against gpython's VM. It exercises three fixes made while the gate was
-// red: the metatype of a Go-defined type (py/type.go NewTypeFlags), the
+// red: the metatype of a Go-defined type (internal/py/type.go NewTypeFlags), the
 // __locals__ convention of a CPython-compiled class body
-// (py/function.go CallInLocals, internal/stdlib/builtin __build_class__), and the
+// (internal/py/function.go CallInLocals, internal/stdlib/builtin __build_class__), and the
 // STORE_LOCALS opcode that the 3.4 class body starts with (internal/vm/eval.go).
 func TestImportImportlib(t *testing.T) {
 	ctx := py.NewContext(py.DefaultContextOpts())

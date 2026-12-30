@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // The exported names for the tokens that a caller needs to tell apart.

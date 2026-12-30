@@ -10,7 +10,7 @@
 // BUILD_INTERPOLATION argument packing.
 package vm
 
-import "github.com/go-python/gpython/py"
+import "github.com/go-python/gpython/internal/py"
 
 // do_BUILD_INTERPOLATION builds the string.templatelib.Interpolation for one
 // replacement field.  The stack holds the value, the expression source

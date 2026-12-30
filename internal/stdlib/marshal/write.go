@@ -11,7 +11,7 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // WriteObject writes obj to w in gpython's marshal format, the inverse of

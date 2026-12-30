@@ -18,7 +18,7 @@ package sys
 import (
 	"strings"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // FlagsType is the type of the sys.flags object.

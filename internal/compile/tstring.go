@@ -16,8 +16,8 @@ package compile
 
 import (
 	"github.com/go-python/gpython/ast"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // interpolationFormatBit is the BUILD_INTERPOLATION argument bit that reports

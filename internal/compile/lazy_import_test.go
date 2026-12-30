@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // lazyCompileSyntaxError compiles src, requires a SyntaxError, and returns

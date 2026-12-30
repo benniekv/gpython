@@ -10,7 +10,7 @@ package vm_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestPEP649ModuleDescriptor checks the module globals and descriptor

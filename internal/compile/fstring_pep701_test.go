@@ -12,8 +12,8 @@ package compile
 import (
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/vm"
-	"github.com/go-python/gpython/py"
 )
 
 // TestFStringPEP701CompileForms checks that every PEP 701 f-string form

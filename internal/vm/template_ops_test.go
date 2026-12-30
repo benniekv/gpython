@@ -12,7 +12,7 @@ package vm
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestBuildInterpolationOpcode checks BUILD_INTERPOLATION's stack handling,

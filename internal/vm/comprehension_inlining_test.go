@@ -14,7 +14,7 @@ package vm_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestComprehensionInliningRuntime runs a Python program that asserts the

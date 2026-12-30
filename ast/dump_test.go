@@ -7,7 +7,7 @@ package ast
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 func TestDump(t *testing.T) {

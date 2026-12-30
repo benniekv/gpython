@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 var (

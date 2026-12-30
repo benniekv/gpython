@@ -16,8 +16,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-python/gpython/internal/py"
 	_ "github.com/go-python/gpython/internal/stdlib"
-	"github.com/go-python/gpython/py"
 )
 
 // generatedModule extracts the module name, package flag and marshalled byte
@@ -176,7 +176,7 @@ func TestGeneratedFileCompiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Abs failed: %v", err)
 	}
-	goMod := "module frozenbuild\n\ngo 1.27\n\nrequire github.com/go-python/gpython v0.0.0\n\nreplace github.com/go-python/gpython => " + repo + "\n"
+	goMod := "module github.com/go-python/gpython/frozenbuild\n\ngo 1.27\n\nrequire github.com/go-python/gpython v0.0.0\n\nreplace github.com/go-python/gpython => " + repo + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(goMod), 0o600); err != nil {
 		t.Fatalf("WriteFile(go.mod) failed: %v", err)
 	}

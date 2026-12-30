@@ -11,7 +11,7 @@
 // directly.
 package vm
 
-import "github.com/go-python/gpython/py"
+import "github.com/go-python/gpython/internal/py"
 
 // do_LOAD_LOCALS pushes the current frame's namespace mapping onto the stack.
 // The class body compiler stores it in the hidden __classdict__ cell so PEP

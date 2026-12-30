@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // parseLazyStmt parses src in exec mode and returns its first statement.

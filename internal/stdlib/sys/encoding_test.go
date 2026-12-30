@@ -7,7 +7,7 @@ package sys
 import (
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // sysTestResetMode restores the cached UTF-8 mode after the test.

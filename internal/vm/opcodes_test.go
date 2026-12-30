@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // opcodeName is one entry of the canonical opcode list. The list exists so

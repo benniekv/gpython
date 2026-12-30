@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/gpytest"
-	"github.com/go-python/gpython/py"
+	"github.com/go-python/gpython/internal/py"
 )
 
 // TestExceptStarRuntime runs a Python program asserting the PEP 654 runtime
