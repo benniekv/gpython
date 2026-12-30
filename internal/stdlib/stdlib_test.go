@@ -23,6 +23,7 @@ import (
 // never imported is invisible to `import`, which is what Gap 1 was.
 var wantModules = []string{
 	"_io",
+	"_sre",
 	"array",
 	"binascii",
 	"builtins",
