@@ -21,6 +21,12 @@ type PyCFunction func(self Object, args Tuple) (Object, error)
 // Called with self, a tuple of args and a stringdic of kwargs
 type PyCFunctionWithKeywords func(self Object, args Tuple, kwargs StringDict) (Object, error)
 
+// ContextPyCFunction is a PyCFunctionWithKeywords that also receives the
+// calling frame's Context. The VM dispatches it through callInternal; when it
+// is invoked from Go with no frame the context is nil and the function must
+// provide a context-free fallback.
+type ContextPyCFunction func(ctx Context, self Object, args Tuple, kwargs StringDict) (Object, error)
+
 // Called with self only
 type PyCFunctionNoArgs func(Object) (Object, error)
 
@@ -104,6 +110,7 @@ func NewMethod(name string, method interface{}, flags int, doc string) (*Method,
 	switch method.(type) {
 	case func(self Object, args Tuple) (Object, error):
 	case func(self Object, args Tuple, kwargs StringDict) (Object, error):
+	case ContextPyCFunction:
 	case func(Object) (Object, error):
 	case func(Object, Object) (Object, error):
 	case InternalMethod:
@@ -135,6 +142,15 @@ func (m *Method) Internal() InternalMethod {
 	return InternalMethodNone
 }
 
+// ContextFunction returns the context-aware Go function this method wraps, or
+// nil when the method is not a ContextPyCFunction. The VM calls it with the
+// active frame Context so Python-visible operations such as str.encode can
+// reach the codec registry.
+func (m *Method) ContextFunction() ContextPyCFunction {
+	fn, _ := m.method.(ContextPyCFunction)
+	return fn
+}
+
 // Call the method with the given arguments
 func (m *Method) Call(self Object, args Tuple) (Object, error) {
 	switch f := m.method.(type) {
@@ -142,6 +158,8 @@ func (m *Method) Call(self Object, args Tuple) (Object, error) {
 		return f(self, args)
 	case func(self Object, args Tuple, kwargs StringDict) (Object, error):
 		return f(self, args, NewStringDict())
+	case ContextPyCFunction:
+		return f(nil, self, args, NewStringDict())
 	case func(Object) (Object, error):
 		if len(args) != 0 {
 			return nil, ExceptionNewf(TypeError, "%s() takes no arguments (%d given)", m.Name, len(args))
@@ -164,6 +182,8 @@ func (m *Method) CallWithKeywords(self Object, args Tuple, kwargs StringDict) (O
 	switch f := m.method.(type) {
 	case func(self Object, args Tuple, kwargs StringDict) (Object, error):
 		return f(self, args, kwargs)
+	case ContextPyCFunction:
+		return f(nil, self, args, kwargs)
 	case func(self Object, args Tuple) (Object, error),
 		func(Object) (Object, error),
 		func(Object, Object) (Object, error):

@@ -23,6 +23,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/array"
 	_ "github.com/go-python/gpython/internal/stdlib/binascii"
 	_ "github.com/go-python/gpython/internal/stdlib/builtin"
+	_ "github.com/go-python/gpython/internal/stdlib/codecs"
 	_ "github.com/go-python/gpython/internal/stdlib/glob"
 	_ "github.com/go-python/gpython/internal/stdlib/math"
 	_ "github.com/go-python/gpython/internal/stdlib/os"

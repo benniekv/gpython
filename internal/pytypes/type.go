@@ -104,6 +104,12 @@ type Type struct {
 	Init     InitFunc
 	Flags    uint // Flags to define presence of optional/expanded features
 	Qualname string
+	// TupleVal holds the tuple payload of an instance of a heap subclass of
+	// tuple (for example codecs.CodecInfo). It is empty for every other *Type.
+	// The tuple.__len__, __getitem__, __iter__ and __repr__ members registered
+	// in tuple_subclass.go read it, so a Python tuple subclass behaves like
+	// the tuple it derives from.
+	TupleVal Tuple
 
 	/*
 	   Py_ssize_t tp_basicsize, tp_itemsize; // For allocation
@@ -379,7 +385,7 @@ func (t *Type) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 		return nil, ExceptionNewf(TypeError, "cannot create '%s' instances", t.Name)
 	}
 
-	obj, err := t.New(t, args, kwargs)
+	obj, err := t.callTypeNew(args, kwargs)
 	if err != nil {
 		return nil, err
 	}
@@ -493,6 +499,11 @@ func (t *Type) GetAttrOrNil(name string) Object {
 	// Then look in type Dict
 	if res, ok := t.Type().Dict.Get(name); ok {
 		return res
+	}
+	// A heap instance (ObjectType is its class, not type) walks its class's
+	// MRO; the instance itself has no Mro of its own.
+	if t.ObjectType != nil && t.ObjectType != TypeType && t.ObjectType != t {
+		return t.ObjectType.Lookup(name)
 	}
 	// Now look through base classes etc
 	return t.Lookup(name)

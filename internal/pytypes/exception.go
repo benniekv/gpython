@@ -213,36 +213,6 @@ func (e *Exception) Type() *Type {
 }
 
 // Go error interface
-func (e *Exception) Error() string {
-	// FIXME is this really how exceptions get their message stored?
-	// should it be in the dict??
-	message := e.Base.Name
-	if args, ok := e.Args.(Tuple); ok {
-		for i, arg := range args {
-			if i == 0 {
-				message += ": "
-			} else {
-				message += ", "
-			}
-			repr, err := ReprAsString(arg)
-			if err == nil {
-				message += repr
-			} else {
-				message += "?"
-			}
-		}
-	}
-	// FIXME Print out special stuff for things which look like SyntaxErrors
-	if lineno, ok := e.Dict.Get("lineno"); ok && lineno != nil {
-		filename, _ := e.Dict.Get("filename")
-		offset, _ := e.Dict.Get("offset")
-		line, _ := e.Dict.Get("line")
-		message = fmt.Sprintf("\n  File \"%v\", line %v, offset %v\n    %s\n\n", filename, lineno, offset, line) + message
-	}
-	return message
-}
-
-// Go error interface
 func (e ExceptionInfo) Error() string {
 	if e.Value == nil {
 		return "ExceptionInfo{<nil>}"
@@ -294,7 +264,16 @@ func ExceptionNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error)
 		// return nil, ExceptionNewf(TypeError, "%s does not take keyword arguments", metatype.Name)
 		return nil, fmt.Errorf("TypeError: %s does not take keyword arguments", metatype.Name)
 	}
-	return exceptionNew(metatype, args), nil
+	if prepareUnicodeErrorForNew != nil {
+		if err := prepareUnicodeErrorForNew(metatype, args); err != nil {
+			return nil, err
+		}
+	}
+	e := exceptionNew(metatype, args)
+	if isUnicodeErrorName(metatype.Name) {
+		populateUnicodeErrorAttrs(e)
+	}
+	return e, nil
 }
 
 // exceptionClassNew constructs an instance of a Python-defined exception
@@ -648,45 +627,6 @@ func (e *Exception) M__getattr__(name string) (Object, error) {
 		return None, nil
 	}
 	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", e.Base.Name, name)
-}
-
-// M__str__ renders an exception like CPython 3.15. Three faults were fixed
-// here: str(ValueError()) panicked by indexing Args[0] of an empty tuple
-// (CPython returns ""); str(KeyError('k')) returned "k" (CPython reprs the
-// single key as "'k'"); and multi-argument exceptions returned only the first
-// argument instead of the Python tuple repr "('a', 'b')". ExceptionGroup has
-// its own "message (N sub-exception[s])" format.
-func (e *Exception) M__str__() (Object, error) {
-	if e.Base.IsSubtype(ExceptionGroup) {
-		return exceptionGroupStr(e), nil
-	}
-	args, ok := e.Args.(Tuple)
-	if !ok {
-		return Str(e.Args)
-	}
-	switch len(args) {
-	case 0:
-		return String(""), nil
-	case 1:
-		if e.Base.IsSubtype(KeyError) {
-			repr, err := ReprAsString(args[0])
-			if err != nil {
-				return nil, err
-			}
-			return String(repr), nil
-		}
-		s, err := StrAsString(args[0])
-		if err != nil {
-			return nil, err
-		}
-		return String(s), nil
-	default:
-		s, err := StrAsString(args)
-		if err != nil {
-			return nil, err
-		}
-		return String(s), nil
-	}
 }
 
 func (e *Exception) M__repr__() (Object, error) {

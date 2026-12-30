@@ -16,6 +16,7 @@ var StdlibModuleNames = []string{
 	"_android_support",
 	"_apple_support",
 	"_ast_unparse",
+	"_codecs",
 	"_collections_abc",
 	"_colorize",
 	"_compat_pickle",
@@ -209,5 +210,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (196).
-const StdlibModuleCount = 196
+// StdlibModuleCount is the number of names in StdlibModuleNames (197).
+const StdlibModuleCount = 197

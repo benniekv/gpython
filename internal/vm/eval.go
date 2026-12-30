@@ -24,13 +24,11 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
-	"sort"
 	"strings"
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/pyexec"
 	"github.com/go-python/gpython/internal/pyformat"
-	"github.com/go-python/gpython/internal/pyintrospect"
 	"github.com/go-python/gpython/internal/pyrange"
 	"github.com/go-python/gpython/internal/pytypes"
 )
@@ -2574,62 +2572,6 @@ func EvalGetFuncDesc(fn pytypes.Object) string {
 	default:
 		return " object"
 	}
-}
-
-// As pytypes.Call but takes an interpreter Frame object
-//
-// Used to implement some interpreter magic like locals(), globals() etc
-func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict, f *pytypes.Frame) (pytypes.Object, error) {
-	if method, ok := fn.(*pytypes.Method); ok {
-		switch x := method.Internal(); x {
-		case pytypes.InternalMethodNone:
-		case pytypes.InternalMethodGlobals:
-			return f.Globals, nil
-		case pytypes.InternalMethodLocals:
-			// PEP 667: optimized scopes get an independent snapshot; module
-			// and class scopes get their live namespace dictionary.
-			return f.BuiltinLocals(), nil
-		case pytypes.InternalMethodImport:
-			return importbootstrap.BuiltinImport(f.Context, nil, args, kwargs, f.Globals)
-		case pytypes.InternalMethodEval:
-			return builtinEval(f.Context, args, kwargs, f.BuiltinLocals(), f.Globals, f.Builtins)
-		case pytypes.InternalMethodExec:
-			return builtinExec(f.Context, args, kwargs, f.BuiltinLocals(), f.Globals, f.Builtins)
-		case pytypes.InternalMethodVars:
-			if kwargs.Len() > 0 {
-				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "vars() takes no keyword arguments")
-			}
-			switch len(args) {
-			case 0:
-				return f.BuiltinLocals(), nil
-			case 1:
-				attr, err := pytypes.GetAttrString(args[0], "__dict__")
-				if err != nil {
-					return nil, err
-				}
-				return attr, nil
-			default:
-				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
-			}
-		case pytypes.InternalMethodDir:
-			if kwargs.Len() > 0 {
-				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "dir() takes no keyword arguments")
-			}
-			switch len(args) {
-			case 0:
-				names := f.BuiltinLocals().Keys()
-				sort.Strings(names)
-				return pytypes.NewListFromStrings(names), nil
-			case 1:
-				return pyintrospect.Dir(args[0])
-			default:
-				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "dir expected at most 1 argument, got %d", len(args))
-			}
-		default:
-			return nil, pytypes.ExceptionNewf(pytypes.SystemError, "Internal method %v not found", x)
-		}
-	}
-	return pytypes.CallWithGlobals(fn, args, kwargs, f.Globals)
 }
 
 // Implements a function call - see CALL_FUNCTION for a description of

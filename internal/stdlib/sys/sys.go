@@ -861,7 +861,7 @@ func init() {
 		}
 	}
 
-	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "path", Value: pytypes.NewList()}, pytypes.DictItem{Key: "argv", Value: pytypes.NewListFromStrings(os.Args[1:])}, pytypes.DictItem{Key: "flags", Value: flagsInstance}, pytypes.DictItem{Key: "stdin", Value: stdin}, pytypes.DictItem{Key: "stdout", Value: stdout}, pytypes.DictItem{Key: "stderr", Value: stderr}, pytypes.DictItem{Key: "__stdin__", Value: stdin}, pytypes.DictItem{Key: "__stdout__", Value: stdout}, pytypes.DictItem{Key: "__stderr__", Value: stderr}, pytypes.DictItem{Key: "executable", Value: pytypes.String(executable)})
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "path", Value: pytypes.NewList()}, pytypes.DictItem{Key: "argv", Value: pytypes.NewListFromStrings(os.Args[1:])}, pytypes.DictItem{Key: "flags", Value: flagsInstance}, pytypes.DictItem{Key: "stdin", Value: stdin}, pytypes.DictItem{Key: "stdout", Value: stdout}, pytypes.DictItem{Key: "stderr", Value: stderr}, pytypes.DictItem{Key: "__stdin__", Value: stdin}, pytypes.DictItem{Key: "__stdout__", Value: stdout}, pytypes.DictItem{Key: "__stderr__", Value: stderr}, pytypes.DictItem{Key: "executable", Value: pytypes.String(executable)}, pytypes.DictItem{Key: "byteorder", Value: pytypes.String(nativeByteOrder)}, pytypes.DictItem{Key: "maxunicode", Value: pytypes.Int(0x10FFFF)}, pytypes.DictItem{Key: "platform", Value: pytypes.String(platformName())})
 
 	//"version": pytypes.Int(MARSHAL_VERSION),
 	//     /* stdin/stdout/stderr are now set by pythonrun.c */
