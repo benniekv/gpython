@@ -71,7 +71,7 @@ because they only show up when you run the interpreter. Both are in
    registered. Every import falls through to the filesystem. The fix is one
    blank import in `internal/stdlib/stdlib.go`, plus replacing the 3.4 blob.
 
-2. **`dict` iteration order is random.** `internal/python/dict.go` declares
+2. **`dict` iteration order is random.** `internal/pytypes/dict.go` declares
    `type StringDict map[string]Object`, and Go maps randomise iteration
    order. Measured across five runs, gpython produced five different
    orderings of the same eight keys, and `keys()` and `items()` disagreed

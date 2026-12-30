@@ -509,7 +509,7 @@ before the action call (no action signature change); the action parser
 records the rule-span trace too, so the phase 89 structural comparator still
 passes unchanged.  `TestPegASTComparator` over the 85 corpus files: 85
 accepted by both, 83 equal `ast.Dump` trees, 2 classified deviations
-(`internal/python/tests/fstrings.py`, `internal/python/tests/walrus.py`) because the phase 38/87 scanner
+(`internal/pytypes/tests/fstrings.py`, `internal/pytypes/tests/walrus.py`) because the phase 38/87 scanner
 emits an f-string as one STRING token and the action layer builds `Str` where
 goyacc builds `JoinedStr`/`FormattedValue`; 0 unexpected differences.  The
 expression name/number default actions are normalized to `ast.Name`/`ast.Num`
@@ -586,7 +586,7 @@ GPYTHON_PARSE_BENCH=1 go test -tags=ci -run '^TestParsePerFileTable$' -v ./inter
   aggregate ratio 9.748 (margin -874.8%), pegen wins 0, losses 85
   (100% loss fraction).  Per-file ratios range from 1.89x
   (`examples/embedding/lib/REPL-startup.py`, 4.8 us vs 9.7 us) to 14.4x
-  (`internal/python/tests/float.py`); the small files are the least bad and every file
+  (`internal/pytypes/tests/float.py`); the small files are the least bad and every file
   is slower.
 - Allocations: the pegen parser allocates 43x the bytes and 3.1x the objects
   of goyacc over the same corpus.

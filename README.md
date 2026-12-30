@@ -14,7 +14,7 @@ gpython includes:
   * lexer, parser, and compiler
   * runtime and high-level convenience functions
   * multi-context interpreter instancing
-  * in-module embedding (the Go runtime API is `internal/python` and the split `internal/py*` packages; see `examples/`)
+  * in-module embedding (the Go runtime API is `internal/pytypes` for the object model and `internal/python` for startup, plus the split `internal/py*` packages; see `examples/`)
   * interactive mode (REPL) ([try online!](https://gpython.org))
 
 
@@ -64,7 +64,7 @@ you know would be interested to take it futher, it would be much appreciated.
 ## Getting Started
 
 The [embedding example](https://github.com/go-python/gpython/tree/main/examples/embedding) demonstrates how to
-embed and invoke gpython from in-tree Go code. The Go runtime API lives in `internal/python` plus the split `internal/py*` packages, which Go's
+embed and invoke gpython from in-tree Go code. The Go runtime API lives in `internal/pytypes` (the object model) and `internal/python` (interpreter startup) plus the split `internal/py*` packages, which Go's
 `internal` rule makes available only to packages inside the `github.com/go-python/gpython` module.
 
 Of interest, gpython is able to run multiple interpreter instances simultaneously,

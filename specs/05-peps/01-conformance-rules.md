@@ -116,12 +116,12 @@ Each group has a default test style, from `04-code-style-and-testing.md`:
 
 | Group | Default test | Oracle |
 |---|---|---|
-| L language and compiler | style 4 (parser, symtable, compile golden data) plus a differential case under `internal/vm/tests/` or `internal/python/tests/` | CPython 3.15.2 generated golden data; `make difftest` over `python3.15` |
-| I import system | Go unit tests in `internal/python/` (style 2) plus differential cases in `internal/python/tests/import_pipeline.py` and `internal/python/tests/module_spec.py` | `python3.15` for the probe values |
+| L language and compiler | style 4 (parser, symtable, compile golden data) plus a differential case under `internal/vm/tests/` or `internal/pytypes/tests/` | CPython 3.15.2 generated golden data; `make difftest` over `python3.15` |
+| I import system | Go unit tests in `internal/pytypes/` and `internal/importbootstrap/` (style 2) plus differential cases in `internal/pytypes/tests/import_pipeline.py` and `internal/pytypes/tests/module_spec.py` | `python3.15` for the probe values |
 | R runtime and stdlib | style 1 for `python`, style 3 for a stdlib module (`testdata/test_golden.txt`), recreated cases from `04-cpython-testing/` | CPython 3.15 test suite and `python3.15` |
 | B building and testing | `make check` (fmt, vet, staticcheck, test) | the Makefile and CI, not CPython |
 
-A differential case is added to `internal/python/tests/` or `internal/vm/tests/` and must print the
+A differential case is added to `internal/pytypes/tests/` or `internal/vm/tests/` and must print the
 same stdout under `python3.15` and `bin/gpython`; the harness is `make difftest`.
 A case whose output differs because of a recorded deviation asserts the
 deviation explicitly and does not print the CPython-only value.

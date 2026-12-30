@@ -30,15 +30,23 @@ is normalized so both produce byte-identical output. Where a 3.15.2 and 3.15.3
 behaviour was compared and differs, that is called out. Claims that could not
 be confirmed against the source or a probe are marked as unconfirmed.
 
-**Implementation status (2026-12-30, fourth decision).** The refactor this
-spec designs landed after the 8ceff31 measurement: the Go import pipeline is
-now `internal/importbootstrap`, `_imp` is in `internal/stdlib/imp`, and
-`_frozen_importlib`/`_frozen_importlib_external` plus the minimal `abc`,
-`types` and `typing` shims are in `internal/stdlib/frozenimportlib` (code
-commit `8eeb0d7`, test commit `2435ff5`). The component map in section 4.1 and
+**Implementation status (2026-12-30, fourth and fifth decisions).** The
+refactor this spec designs landed after the 8ceff31 measurement: the Go import
+pipeline is now `internal/importbootstrap`, `_imp` is in
+`internal/stdlib/imp`, and `_frozen_importlib`/`_frozen_importlib_external`
+plus the minimal `abc`, `types` and `typing` shims are in
+`internal/stdlib/frozenimportlib` (code commit `8eeb0d7`, test commit
+`2435ff5`). The fifth decision then split the Python object model out of
+`internal/python` into the leaf package `internal/pytypes` (no internal
+imports), leaving interpreter startup and the embed mount registry in
+`internal/python`; the str predicate tables moved from
+`internal/stdlib/unicodedata` into `internal/pytypes` (code commits `1d73384`
+and `957a643`, test commits `7c53b5c` and `d383c00`). The component map in
+section 4.1 and
 the deviation list in section 5 preserve the pre-refactor file names and line
 references as the evidence for the split; the target package column names the
-post-refactor locations.
+post-refactor locations, and the object model is `internal/pytypes` unless
+noted.
 
 ## Sources
 
@@ -714,18 +722,20 @@ Points that matter for gpython:
 | `_imp` (`Python/import.c:4960-5674`) | `imp.go` (module table, `is_builtin`, frozen helpers, siphash, lazy attribute hook) | `internal/stdlib/imp` |
 | `_frozen_importlib` / `_frozen_importlib_external` (`Lib/importlib/_bootstrap*.py` frozen) | `frozen_importlib.go`: two shim modules, `shimFunction`, `_LoaderBasics`, `registerImportlibShims` | `internal/stdlib/frozenimportlib` |
 | `abc`, `types`, `typing` shims | registered by `registerImportlibShims` in `frozen_importlib.go:931-989` | `internal/stdlib/frozenimportlib` |
-| Carried 3.15 `importlib` source (`Lib/importlib/*.py`) | `internal/importlib` (`sources.go` generated, registered with `python.RegisterSourceModule`) | stays `internal/importlib` (imports `internal/python` only) |
-| Object model, `Module`, `ModuleStore`, `ModuleImpl`, registries, `Context`, `run.go`, `embedfs.go` | `internal/python` (`module.go`, `run.go`, `embedfs.go`, ...) | stays `internal/python` |
-| Embed mounts (`RegisterEmbeddedPath`, `EmbeddedLibPath`, `EmbeddedLibMarker`, `FindCarriedLib`) | `embedfs.go`, `run.go` | stays `internal/python`; the finder consumes an exported mount lookup |
+| Carried 3.15 `importlib` source (`Lib/importlib/*.py`) | `internal/importlib` (`sources.go` generated, registered with `pytypes.RegisterSourceModule`) | stays `internal/importlib` (imports `internal/pytypes` only) |
+| Object model, `Module`, `ModuleStore`, `ModuleImpl`, registries, `Context` | `internal/pytypes` (`context.go`, `module.go`, `modulestore.go`, ...; moved from `internal/python` in the fifth decision) | stays `internal/pytypes` |
+| Startup and embed mounts (`ContextOpts`, `DefaultContextOpts`, `RunFile`, `RegisterEmbeddedPath`, `EmbeddedLibPath`, `EmbeddedLibMarker`, `FindCarriedLib`) | `internal/python` (`run.go`, `embedfs.go`) | stays `internal/python`; imports `internal/pytypes`, and the finder consumes an exported mount lookup |
 
 Dependency direction after the refactor:
 
 ```
-internal/importbootstrap -> internal/python
-internal/stdlib/imp -> internal/python, internal/importbootstrap
-internal/stdlib/frozenimportlib -> internal/python, internal/importbootstrap
-internal/stdlib -> internal/python, internal/vm, internal/importlib (blank), imp (blank), frozenimportlib (blank)
-internal/python -> (no internal package except internal/stdlib/unicodedata)
+internal/pytypes -> (no internal imports; Go standard library only)
+internal/python -> internal/pytypes
+internal/importbootstrap -> internal/python, internal/pytypes
+internal/stdlib/imp -> internal/importbootstrap, internal/pytypes
+internal/stdlib/frozenimportlib -> internal/importbootstrap, internal/pytypes
+internal/stdlib -> internal/importbootstrap, internal/importlib, internal/python, internal/pytypes, internal/vm (plus its modules and blank shims)
+internal/stdlib/unicodedata -> (no internal imports; leaf, no consumer below phase 59)
 ```
 
 #### 4.2 Why the boundary falls here
@@ -735,7 +745,7 @@ The split follows CPython's own file boundary:
 - `Python/import.c` plus `_imp` is the C seam. In gpython the analogue is
   `internal/stdlib/imp` for the `_imp` surface, with the default import
   algorithm living in `internal/importbootstrap` because gpython's bootstrap
-  and algorithm are both Go. `imp` calls only `internal/python` and
+  and algorithm are both Go. `imp` calls only `internal/pytypes` and
   `internal/importbootstrap`; `importbootstrap` does not import `imp`, so
   there is no cycle.
 - `Lib/importlib/_bootstrap.py` and `_bootstrap_external.py` are the
@@ -743,11 +753,12 @@ The split follows CPython's own file boundary:
   the path hooks, `ModuleSpec` construction and `_init_module_attrs`. All of
   that is `internal/importbootstrap`.
 - The language object model (`Module`, `ModuleType`, `ModuleStore`,
-  `ModuleImpl`, the registries, `Context`, the embed mount table, `run.go`) is
-  `internal/python`. A module is both a language object and an import record,
-  but only the record side (`__spec__`, `__loader__`, find/load) belongs to
-  the pipeline; the object itself, its dict, its attributes and its
-  construction primitive stay core.
+  `ModuleImpl`, the registries, `Context`) is `internal/pytypes`; the embed
+  mount table and the startup half of `run.go` are `internal/python`. A module
+  is both a language object and an import record, but only the record side
+  (`__spec__`, `__loader__`, find/load) belongs to the pipeline; the object
+  itself, its dict, its attributes and its construction primitive stay in the
+  object-model package.
 - `abc`, `types` and `typing` in CPython 3.15.2 are not all frozen: `abc` is in
   `stdlib_modules` (`Python/frozen.c:86`), while `types.py` and `typing.py`
   are source files. The gpython minimal shims exist only so the carried 3.15
@@ -1129,12 +1140,12 @@ Go tests in `internal/python` that exercise the pipeline and move with it:
   (`embedfs_test.go`, `embedfs_internal_test.go`), as the brief's test section
   requires to be decided by their compiled dependencies.
 
-Python test scripts under `internal/python/tests/` that must keep their output
+Python test scripts under `internal/pytypes/tests/` that must keep their output
 or golden: `import_pipeline.py` (compared against the CPython 3.15.2 oracle by
 the Go test), `importlib_315.py`, `import_opcodes.py`, `lazy_import.py`,
 `lazy_import_syntax.py` (golden `lazy_import_syntax_golden.txt`), plus
 `libtest.py` which the embedded-directory fallback imports. `TestPy` runs every
-`.py` under `tests/` (`internal/python/py_test.go:13-14`).
+`.py` under `tests/` (`internal/pytypes/py_test.go:13-14`).
 
 `internal/importlib/importlib_test.go` checks the carried package's spec
 origin and `__file__` (`:171-190`) and must be updated only for the
@@ -1216,15 +1227,17 @@ above.
    `bootstrap_is_frozen_mod: True`, `bootstrap_loader: type FrozenImporter`,
    and `bootstrap_file: importlib/_bootstrap.py`.
 3. Confirm section 2's error texts by running the existing `import_pipeline`
-   tests (`internal/python/import_pipeline_test.go` and
-   `internal/python/tests/import_pipeline.py`) against the oracle; they are
+   tests (`internal/importbootstrap/import_pipeline_test.go` and
+   `internal/pytypes/tests/import_pipeline.py`) against the oracle; they are
    the executable form of the table in 2.1 and 2.6.
 4. Confirm the boundary in section 4 by checking the target dependency edges:
-   `go list -deps ./internal/python` must not contain
-   `internal/importbootstrap`, and `go list -deps
-   ./internal/importbootstrap` must contain only `internal/python` among the
-   module's internal packages. `internal/stdlib/imp` and
-   `internal/stdlib/frozenimportlib` may import both.
+   `go list -deps ./internal/pytypes` must contain only
+   `internal/pytypes` among the module's internal packages, `go list -deps
+   ./internal/python` must import only `internal/pytypes` among internal
+   packages, and `go list -deps ./internal/importbootstrap` must contain only
+   `internal/python` and `internal/pytypes` among the module's internal
+   packages. `internal/stdlib/imp` and `internal/stdlib/frozenimportlib` import
+   `internal/importbootstrap` and `internal/pytypes`.
 5. Confirm section 6.2: `diff -rq Lib/test/test_importlib
    <tarball>/Lib/test/test_importlib` is empty, and running the package under
    `bin/gpython` fails at `_ast` exactly as measured, which is the baseline

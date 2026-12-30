@@ -88,21 +88,27 @@ The repository uses the standard Go layout decided on 2026-12-30:
   `cmd/makeunicodedata`, `cmd/parse-html5-entities`, `cmd/generate-token`,
   `cmd/generate-sre-constants`, `cmd/generate-re-casefix`,
   `cmd/generate-stdlib-module-names` and `cmd/var-access-benchmark`.
-- `internal/` holds every implementation package: `internal/python` (the common
-  runtime core, package name `python`; split on 2026-12-30 into the `internal/py*`
-  packages `internal/pycodec`, `internal/pyio`, `internal/pyrange`,
-  `internal/pyexec`, `internal/pyformat`, `internal/pyutil` and
-  `internal/pyintrospect`, with stdlib-homed code under `internal/stdlib/`),
+- `internal/` holds every implementation package: `internal/pytypes` (the Python
+  object model, package name `pytypes`; a leaf that imports only the Go standard
+  library), `internal/python` (the interpreter startup layer, package name
+  `python`; imports `internal/pytypes` and holds `ContextOpts`,
+  `DefaultContextOpts*`, `FindCarriedLib`, `UserSitePackages`,
+  `RunFile`/`RunSrc`/`RunCode`, the `NewContext`/`Compile`/`InputHook`
+  variables and `embedfs.go`), the split `internal/py*` packages
+  `internal/pycodec`, `internal/pyio`, `internal/pyrange`, `internal/pyexec`,
+  `internal/pyformat`, `internal/pyutil` and `internal/pyintrospect`,
   `internal/importbootstrap` (the Go import pipeline, changes 2 to 5 of the
-  fourth decision below), `internal/parser`, `internal/pegen`, `internal/pegenrt`,
-  `internal/symtable`, `internal/compile`, `internal/vm`, `internal/stdlib`,
-  `internal/repl`, `internal/gpytest` and `internal/importlib`. The stdlib
-  bootstrap shims live in `internal/stdlib/imp` (`_imp`) and
-  `internal/stdlib/frozenimportlib` (`_frozen_importlib`,
-  `_frozen_importlib_external`, minimal `abc`/`types`/`typing`).
+  fourth decision below), `internal/parser`, `internal/pegen`,
+  `internal/pegenrt`, `internal/symtable`, `internal/compile`, `internal/vm`,
+  `internal/stdlib`, `internal/repl`, `internal/gpytest` and
+  `internal/importlib`. The stdlib bootstrap shims live in
+  `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib`
+  (`_frozen_importlib`, `_frozen_importlib_external`, minimal
+  `abc`/`types`/`typing`).
 - `ast/` stays at the repository root and is the only public root package
   (import path `github.com/go-python/gpython/ast`); it imports
-  `github.com/go-python/gpython/internal/python`. **Change 2026-12-30 (second
+  `github.com/go-python/gpython/internal/pytypes` (and `internal/python` where
+  startup symbols are used). **Change 2026-12-30 (second
   decision):** the whole `py/` package moved to `internal/python/` (import path
   `github.com/go-python/gpython/internal/python`, package name `python`) by
   the user's decision, so the runtime API is module-internal now; the
@@ -211,6 +217,37 @@ packages. Code commit `8eeb0d7`, test commits `2435ff5` and `e3719a8` (the secon
 `00-foundations/01-scope-and-baseline.md` carry the new layout table and
 dependency graph.
 
+**Change 2026-12-30 (fifth decision): the object model moved to
+`internal/pytypes` and `internal/python` became the startup layer.** The
+48-file object model (types, values, callables, descriptors, exceptions,
+code/frame, module object model and registry, typing generics,
+protocol/arithmetic helpers, `importhooks.go`/`lazystate.go`, and the
+`Context` interface with `CompileMode`/`CompileOpts`/`CompileOut` in the new
+`context.go`) moved from `internal/python` into `internal/pytypes` (package
+`pytypes`), a leaf that imports only the Go standard library. The three
+generated string tables (`stringtables.go`, `stringcasefold.go`,
+`stringranges.go`) moved from `internal/stdlib/unicodedata` into
+`internal/pytypes` with unexported identifiers, so `internal/pytypes` imports
+no internal package. `internal/python` keeps `run.go`'s sys.path discovery and
+runner half (`CarriedLibEnv`, `EmbeddedLibPath`, `EmbeddedLibMarker`,
+`PythonPathEnv`, `DefaultCoreSysPaths`, `DefaultAuxSysPaths`,
+`FindCarriedLib`, `UserSitePackages`, `ContextOpts`, `DefaultContextOpts`,
+`DefaultContextOptsForScript`, the `NewContext`/`Compile`/`InputHook`
+variables, `RunFile`/`RunSrc`/`RunCode`) and `embedfs.go`, and imports
+`internal/pytypes`. `internal/importbootstrap` imports `internal/pytypes` for
+the object model and `internal/python` for the startup symbols
+(`Compile`, `EmbeddedLibPath`, `EmbeddedLibMarker`, the embedded-mount
+lookups). Every caller, generator and template follows the new qualifier.
+The moved Go tests and the Python differential suite
+(`internal/pytypes/tests/`) moved in the test commit, with the new
+`internal/pytypes/imports_test.go` leaf invariant and
+`internal/python/startup_boundary_test.go`. Code commits `1d73384` and
+`957a643`; test commits `7c53b5c` and `d383c00` (the second updates the
+moved suite path comments). The project guide
+(`02-language-upgrade/07-repository-guide.md`) and
+`00-foundations/01-scope-and-baseline.md` carry the new layout table and
+dependency graph.
+
 ## The state today
 
 Measured on 2026-12-29 at the commit this file was added to, re-measured on
@@ -222,7 +259,7 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Go toolchain | go 1.27 in go.mod; Go 1.27 upgrade and the Makefile are done | `06-porting-and-build-system.md` Parts 1 to 2 |
 | Makefile targets | build, test, check, cover, difftest, generate, generate-testdata and the rest are present | `make help` |
 | `import importlib` | works: loads the carried 3.15 importlib source package, `__file__` `/lib/python3.15/importlib/__init__.py` (phase 16); before phase 16 it failed with `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-30 |
-| Import pipeline | Go pipeline in `internal/importbootstrap` (facade `bootstrap.go`, hooks `hooks.go`); `_imp` in `internal/stdlib/imp`; `_frozen_importlib`, `_frozen_importlib_external`, `abc`, `types`, `typing` in `internal/stdlib/frozenimportlib` (2026-12-30 fourth decision). `internal/importbootstrap` imports only `internal/python`; `internal/python` imports only `internal/stdlib/unicodedata` | `go list -deps` measured 2026-12-30 |
+| Import pipeline | Go pipeline in `internal/importbootstrap` (facade `bootstrap.go`, hooks `hooks.go`); `_imp` in `internal/stdlib/imp`; `_frozen_importlib`, `_frozen_importlib_external`, `abc`, `types`, `typing` in `internal/stdlib/frozenimportlib` (2026-12-30 fourth decision). The object model is the leaf package `internal/pytypes` (no internal imports); `internal/python` holds the startup layer and imports `internal/pytypes`; `internal/importbootstrap` imports `internal/pytypes` and `internal/python`; `internal/stdlib/unicodedata` is a leaf with no consumer below phase 59 (2026-12-30 fifth decision) | `go list -deps` measured 2026-12-30 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; the 16 set methods landed in phase 9, so all 127 are done (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |

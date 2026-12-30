@@ -6,7 +6,7 @@
 the repository root as `Lib/`, with one rule:
 
 > `Lib/` carries only Python standard-library modules that are not Go
-> libraries. A module implemented in Go lives in `internal/` (or `internal/python/` for the
+> libraries. A module implemented in Go lives in `internal/` (or `internal/pytypes/` for the
 > interpreter core) and must not be duplicated in `Lib/`.
 
 The carried files are byte-identical to the archive. They are the input to the
@@ -474,7 +474,7 @@ C-extension loader: `_imp.extension_suffixes()` returns `[]` and a missing
 module raises `ImportError`. The rules for the migration phase are:
 
 1. **A Go package provides the Python module name directly.** By convention a
-   stdlib Go package lives in `internal/stdlib/<name>` (or `internal/python/` for
+   stdlib Go package lives in `internal/stdlib/<name>` (or `internal/pytypes/` for
    interpreter-core modules) and registers its Python module name with
    `python.RegisterModule` or `python.RegisterSourceModule`. A Lib file keeps its
    import statement when the Go package registers that same name: the import

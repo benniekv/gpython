@@ -429,7 +429,7 @@ instead of +15.6 MB and including `Lib/test` and `Lib/MANIFEST.md`.
   package directory for `__init__.py`.
 - `internal/importbootstrap/finder.go:653-666` (`initSysImportState`) installs
   `sys.path_hooks` as the single FileFinder path hook; `internal/python/meta_path_test.go:198`
-  asserts `len(sys.path_hooks) == 1`, and `internal/python/tests/meta_path.py:37` asserts
+  asserts `len(sys.path_hooks) == 1`, and `internal/pytypes/tests/meta_path.py:37` asserts
   at least one with the FileFinder hook last.
 - `internal/importbootstrap/loader.go:66-123` (`SourceFileLoader`) has `Name`/`Path` and
   `get_filename`, `get_source` (`os.ReadFile(loader.Path)` at line 201),
@@ -674,7 +674,7 @@ phase decides exact identifiers and tests them.
   changes) needs doc comments, a BSD licence header with the exact two-space
   "Authors.  All rights reserved." line, tests, and no simultaneous
   code/test commit. Do not weaken existing tests (`internal/python/meta_path_test.go`,
-  `internal/python/tests/meta_path.py`, `TestLibTreeExclusions`) to accommodate the new
+  `internal/pytypes/tests/meta_path.py`, `TestLibTreeExclusions`) to accommodate the new
   path; extend them only in a test-only commit if expectations genuinely
   change, and report failures per hard rule 3.
 - **Dependency order.** `python` is the base package; `python` must not import the
@@ -723,7 +723,7 @@ virtual specs/attributes, `internal/stdlib/frozenimportlib/frozenimportlib.go` f
 `internal/python/run.go` and `internal/stdlib/stdlib.go` for the `sys.path` ordering
 decision (coordinated with `12-cpython-lib.md` Part 5), `cmd/gpython` to
 import/register the embed, `Makefile`/`go:generate` for the pattern-list
-generator, tests (`*_test.go` and/or `internal/python/tests`), and this spec plus the
+generator, tests (`*_test.go` and/or `internal/pytypes/tests`), and this spec plus the
 Part 5 row in `specs/02-language-upgrade/12-cpython-lib.md` and
 `specs/02-language-upgrade/07-repository-guide.md` if the parent asks for the
 layout/baseline updates.

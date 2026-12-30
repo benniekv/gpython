@@ -41,13 +41,13 @@ The stdlib port order and per-module inventories are in
 | 519 | `os.PathLike` and `__fspath__` accepted by path-taking functions. | 63 | difftest case |
 | 524 | `os.urandom()` blocks until the kernel CSPRNG is seeded on Linux; gpython uses Go's `crypto/rand`, recorded as a deviation. | deviation (phase 63) | deviation test |
 | 540 | UTF-8 mode: `-X utf8`, `sys.flags.utf8_mode`, the locale-independent defaults. | 33 (with 686) | difftest case |
-| 553 | Builtin `breakpoint()` and `sys.breakpointhook`. | 4 (done) | unit test in `internal/python/` |
+| 553 | Builtin `breakpoint()` and `sys.breakpointhook`. | 4 (done) | unit test in `internal/pytypes/` |
 | 557 | `dataclasses`: `@dataclass`, fields, defaults, frozen, ordering, `asdict`, `replace`, slots. | 57 | recreated `test_dataclasses` |
 | 560 | The `typing` generic machinery: `Generic[...]`, `__class_getitem__`, `TypeVar`. | 57 | recreated `test_typing` |
 | 564 | The nanosecond time functions (`time.time_ns`, `time_ns`, `perf_counter_ns`). | 62 | difftest case |
 | 567 | `contextvars`: `ContextVar`, `Context`, `copy_context`, `Token`. | 67 | recreated `test_contextvars` |
 | 574 | `pickle` protocol 5 and out-of-band buffers (`PickleBuffer`, `buffer_callback`). | 66 | recreated `test_pickle` |
-| 578 | Runtime audit hooks: `sys.addaudithook`, `sys.audit`, the import audit event. | 13 for the import event; `sys.audit` surface not named | `internal/python/` unit test |
+| 578 | Runtime audit hooks: `sys.addaudithook`, `sys.audit`, the import audit event. | 13 for the import event; `sys.audit` surface not named | `internal/pytypes/` unit test |
 | 584 | `dict` union operators `|` and `|=` (3.9). | not named; phase 8 is the natural home | difftest case |
 | 585 | Builtin generic aliases: `list[int]`, `dict[str, int]`, the `types.GenericAlias` type. | 27 | difftest case |
 | 594 | The 19 "dead batteries" removed in 3.11 must not be ported (and must not resolve as modules). | the removal list applies to phases 51 to 78 | absence test |
@@ -97,7 +97,7 @@ The stdlib port order and per-module inventories are in
 
 ### Verification
 
-- `go test -tags=ci ./internal/stdlib/... ./internal/python/`: the stdlib golden-file style 3 tests
+- `go test -tags=ci ./internal/stdlib/... ./internal/pytypes/ ./internal/python/ ./internal/importbootstrap/`: the stdlib golden-file style 3 tests
   and the `python` unit tests.
 - `make difftest`: the differential stdlib cases; `make test` runs the
   recreated cases of `04-cpython-testing/` via `gpytest`.

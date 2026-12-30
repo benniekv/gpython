@@ -11,8 +11,9 @@ named artifact first and mention the alternative in one line. Do not stop at a p
 gpython is a Python 3.4 interpreter written in Go. It parses Python, compiles it to a
 bytecode-like instruction set, and runs it in a multi-context VM. Module path:
 `github.com/go-python/gpython`. Go 1.27 in `go.mod` (CI runs 1.27.x and 1.26.x). `ast/`
-is public at the root; runtime code is `internal/python` plus split `internal/py*` packages,
-stdlib-homed code under `internal/stdlib/`; other packages under `internal/`, commands
+is public at the root; `internal/pytypes` is the leaf object model and `internal/python`
+is interpreter startup, with other runtime pieces split into `internal/py*` packages,
+stdlib-homed code under `internal/stdlib/`, other packages under `internal/`, commands
 under `cmd/`, grammars in `Grammar/`. **Layout, dependency graph, generators and style:
 `specs/02-language-upgrade/07-repository-guide.md`.**
 ## Commands
@@ -59,20 +60,19 @@ Every commit message ends with the attribution line, on its own line:
     Authored-By: Bennie Kahler-Venter <bennie@obsidian.co.za>
 
 Never write a `Co-Authored-By:` trailer, and never name a model, vendor, or agent in
-a commit message. Both the author and the committer must be
-`Bennie Kahler-Venter <bennie@obsidian.co.za>`. Never rewrite other people's commits.
+a commit message. Both author and committer are `Bennie Kahler-Venter <bennie@obsidian.co.za>`.
+Never rewrite other people's commits.
 ## Working in this repo
-- Commit at the end of every prompt. Stage all changes, run the project's checks,
-  commit, then push to `origin HEAD`. Never force push. Do not rewrite published
-  history.
+- Commit at the end of every prompt. Stage all changes, run the checks, commit, then
+  push to `origin HEAD`. Never force push. Do not rewrite published history.
 - Do not commit generated files unless the repository already tracks them.
 - `internal/parser/y.go` and `internal/parser/y.output` come from goyacc. Never hand-edit them; use
   `make generate-grammar`.
 - `Grammar/python.gram`, `Grammar/Tokens` and `Grammar/metagrammar.gram` are carried CPython v3.15.2 files: never modify them (sha256 pinned by `TestCarriedGrammarSHA256`).
-- The `*_data_test.go` golden files need the right CPython version. Treat them as
-  read-only unless the task is about changing the expected output.
-- Keep dependency order intact: `internal/pycodec` and `internal/stdlib/unicodedata` sit
-  below `internal/python`; other `internal/py*` packages import it; reverse imports are errors.
+- The `*_data_test.go` golden files need the right CPython version: treat them as read-only unless the task changes expected output.
+- Keep dependency order intact: `internal/pytypes` is the leaf base (Go stdlib only);
+  `internal/python` is startup and imports `internal/pytypes`; other `internal/py*`
+  packages import `internal/pytypes`; reverse imports are errors.
 - Do not touch `LICENSE`, `.goreleaser.yml`, or the CI workflow unless the task is
   about packaging or CI.
 ## Hard requirements

@@ -347,7 +347,7 @@ Python source files to parse:
 |---|---|---|
 | `internal/parser/tests/*.py` | - | The parser's own test files |
 | `internal/stdlib/*/tests/*.py` | - | The stdlib module tests |
-| `internal/python/tests/*.py` | - | The runtime tests |
+| `internal/pytypes/tests/*.py` | - | The runtime tests |
 | `internal/vm/tests/*.py` | - | The VM tests |
 | `testdata/` | - | The golden data |
 | `Grammar/python.gram` | - | **Not Python source**, but a stress case |

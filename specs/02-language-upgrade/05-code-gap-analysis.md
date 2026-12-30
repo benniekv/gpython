@@ -384,7 +384,7 @@ files, but the new runtime objects - `frozendict`, `sentinel`, exception
 groups, coroutines - will not be covered by anything.
 
 **Only 27% of Go files have a sibling `_test.go`** (25 of 91). The `internal/python/`
-package is covered by `internal/python/tests/*.py` instead (22 Python files for 48 Go
+package is covered by `internal/pytypes/tests/*.py` instead (22 Python files for 48 Go
 files), so the real coverage is higher than the sibling-test ratio suggests
 for `internal/python/` and much lower for everything else.
 

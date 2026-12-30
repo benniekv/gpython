@@ -96,7 +96,7 @@ Spring Break itinerary:
 ## Takeways
 
   - `main.go` demonstrates high-level convenience functions such as `python.RunFile()`.
-  - Embedding a Go `struct` as a Python object only requires that it implement `python.Object`, which is a single function: 
-    `Type() *python.Type`
-  - See [internal/python/run.go](https://github.com/go-python/gpython/tree/main/internal/python/run.go) for more about interpreter instances and `python.Context`
+  - Embedding a Go `struct` as a Python object only requires that it implement `pytypes.Object`, which is a single function: 
+    `Type() *pytypes.Type`
+  - See [internal/python/run.go](https://github.com/go-python/gpython/tree/main/internal/python/run.go) for more about interpreter instances and `pytypes.Context`; the object model lives in [internal/pytypes/](https://github.com/go-python/gpython/tree/main/internal/pytypes)
   - Helper functions are available in [internal/pyutil/util.go](https://github.com/go-python/gpython/tree/main/internal/pyutil/util.go) and your contributions are welcome!

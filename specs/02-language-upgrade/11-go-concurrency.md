@@ -154,7 +154,7 @@ probes in 1.4. "Scope" is `global` (one per Go process) or `context` (one per
 | Singleton exception objects (`errClosed`, `expectingDict`, `floatDivisionByZero`, `NotImplemented`, `None`, `True`, `False`) | `internal/python/exception.go`, `internal/python/float.go`, `internal/pyio/file.go` | global | none | shared `*Exception` with a mutable `Dict StringDict`; safe only if no Python code sets attributes on the instance |
 | `VmEvalCode`, `VmRunFrame`, `NewContext`, `Compile`, `InputHook`, `DefaultContextOpts` | `internal/python/py.go`, `internal/python/run.go` | global function variables | none | written once at init (`vm`, `stdlib`), `InputHook` set by `repl`; read on every call |
 | `DefaultCoreSysPaths`, `DefaultAuxSysPaths` | `internal/python/run.go:75-93` | global slices, exported | none | read (copied) by `DefaultContextOpts`; an embedder mutating them races with readers |
-| Unicode tables `stringLowerSpecial`, `stringUpperSpecial`, `stringTitleSpecial`, `stringCasefoldSpecial` (maps) | `internal/stdlib/unicodedata/stringtables.go` | global | never written after init | read-safe |
+| Unicode tables `lowerSpecial`, `upperSpecial`, `titleSpecial`, `casefoldSpecial` (maps) | `internal/pytypes/stringtables.go` | global | never written after init | read-safe |
 | `ModuleStore` fields (see 1.1) | `internal/python/module.go:80-108` | context | none | **unsafe** if two goroutines touch one context |
 | `Module.Globals`, `Module.Context` | `internal/python/module.go:285-289` | context (object) | none | unsafe if shared; the `Globals` copy shares values with the prototype |
 | `Frame`, `Vm` | `internal/python/frame.go`, `internal/vm/vm.go` | context/object | none | safe while owned by the executing goroutine only |
