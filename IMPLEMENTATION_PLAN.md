@@ -188,7 +188,7 @@ D must be done, and the language features its modules need must be present.
 | 20 | f-strings, basic (PEP 498) | 17, 18 | Done |
 | 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Done |
 | 22 | Walrus (PEP 572) | 17 | Done |
-| 23 | Comprehension inlining (PEP 709) | 17 | Not started |
+| 23 | Comprehension inlining (PEP 709) | 17 | Done |
 | 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Not started |
 | 25 | Pattern matching (PEP 634) | 22, 23, 24 | Not started |
 | 26 | Async and await (PEP 492) | 3, 17 | Not started |
@@ -1095,6 +1095,166 @@ tests comes from CPython 3.15.2.
 - Exit: the comprehension scope and traceback probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 6; `01-language-gap.md`, "The
   compiler changes".
+- State: implemented (measured 2026-12-30), not committed; no existing test
+  expectations were edited.
+  - Oracle measurements (python3.15.3 at /home/linuxbrew/.linuxbrew/bin and
+    3.15.2 in /home/bennie/.hermes/cache/scratch/cpyt/py3152, identical on
+    every probe): `symtable.symtable` reports no child entry for list, set
+    or dict comprehensions; the iteration variable `x` is a local of the
+    enclosing function (or module/class block), while a generator expression
+    still has a nested `<genexpr>` FunctionBlock with implicit `.0` and its
+    own `x`. `dis` shows the inline sequence
+    `LOAD_FAST_AND_CLEAR` x, `SWAP`, container start, `FOR_ITER`, loop body,
+    `END_FOR`, restore `STORE_FAST`; the outermost iterable is evaluated once
+    before the save, a `SETUP_FINALLY` cleanup restores saved names on an
+    exception, and no `<listcomp>` code object or traceback frame exists.
+    `locals()` inside a function comprehension returns the enclosing locals
+    plus the current iteration variable (`{'lst': [1], 'y': 10, 'x': 1}`);
+    an error in `caller` -> `boom` inside a list comprehension has frames
+    `['<module>', 'caller', 'boom']` (a module-level error only
+    `['<module>']`); a class-body comprehension does not see the class's own
+    `z` (`NameError`) but sees module globals and outer-function closures;
+    the outer local `x` is restored after an exception; generator
+    expressions remain nested functions. CPython 3.15's own bytecode uses
+    `SWAP N`, virtual iterators and `POP_ITER` after `END_FOR`; gpython does
+    not.
+  - Symtable design: list/set/dict comprehensions create a detached lexical
+    FunctionBlock scope (kept in the enclosing scope's LookupChild for the
+    compiler, not in Children) with the same compIterVars and iterExprDepth
+    PEP 572 guards as before. Its raw symbols merge into the enclosing scope
+    before analysis (so iteration targets become locals of the enclosing
+    function/module/class and uses do not force enclosing names into cells),
+    and child scopes created inside it (lambdas, generator expressions) are
+    re-parented to the enclosing scope. After analysis,
+    `ResolveInlinedComprehension` fills the detached scope's SymTable scopes
+    from the analyzed enclosing scope: bound names are fast locals (cells
+    when the enclosing scope needs one), enclosing function locals and cells
+    keep their scope, free variables stay free, class locals resolve as
+    globals (invisible), module names resolve as globals. Generator
+    expressions keep the old nested child scope.
+  - Compiler design: `inlinedComprehension` evaluates the outermost iterable
+    once in the enclosing scope, saves every target name with
+    `LOAD_FAST_AND_CLEAR` into a hidden temporary fast local, wraps the loop
+    in `SETUP_FINALLY`/`POP_BLOCK`/`END_FINALLY` so an exception restores the
+    saved values, keeps the container below the iterators with `ROT_TWO`,
+    switches `c.SymTable` to the detached comprehension scope for the body,
+    and restores targets both after `POP_BLOCK` and in the cleanup handler.
+    The hidden temporaries are recorded in the new `py.Code.HiddenVarnames`
+    map so `Frame.FastToLocals`/`LocalsToFast` never expose them through
+    `locals()`. At module/class scope the iteration targets also live in
+    hidden fast locals of the enclosing code object (through the compiler's
+    `compVarMap`), so they never enter the module/class namespace; class-body
+    comprehension names use `LOAD_GLOBAL`, reproducing CPython's `NameError`
+    for class locals. Function-scope targets use the real local slot (visible
+    in `co_varnames` and `locals()`, restored afterwards). `END_FOR` is now
+    emitted after every `FOR_ITER` loop exit (for loops, nested generator
+    expressions), and `FOR_ITER` leaves the iterator on the stack when
+    exhausted so `END_FOR` pops it (CPython 3.12's pairing; CPython 3.15's
+    virtual-iterator `POP_ITER` is not implemented). `getRefType` walks the
+    detached scope's Parent chain for closure names that only a lambda inside
+    the comprehension uses.
+  - Opcodes: `LOAD_FAST_AND_CLEAR` remains gpython number 163 and `END_FOR`
+    164, already defined as phase 17 stubs; this phase implements their
+    handlers in `vm/eval.go` and dispatches them in `vm/jumptable.go` rather
+    than adding numbers above 174. `LOAD_FAST_AND_CLEAR` pushes the previous
+    local (nil when unbound) and clears it; `END_FOR` removes TOS (equivalent
+    to POP_TOP, CPython 3.15.2's documented semantics). The stringer
+    entries already existed, so no generated file changed. `MAKE_CELL` and
+    `COPY_FREE_VARS` remain phase 22/23 stubs; phase 23 did not need them.
+  - Traceback support added for the Python test: `BaseException.__traceback__`
+    (get/set), `Frame.f_code`, `Code.co_name`, traceback `tb_next`/`tb_frame`/
+    `tb_lineno` aliases (alongside the existing dunders), and the VM attaches
+    its traceback to the caught exception value. This is the minimal surface
+    the phase 23 test needs; full frame and class introspection stays phase
+    36 and code object properties phase 65.
+  - Tests added: `internal/symtable/comprehension_inlining_test.go` (no child
+    scope, merged targets/uses, every Resolve parent branch, PEP 572 errors);
+    `internal/compile/comprehension_inlining_test.go` (no nested list/set/
+    dict code, bytecode shape/order/END_FOR/SETUP_FINALLY, module/class hidden
+    slots and LOAD_GLOBAL, nested comps, unpack targets, generator expression
+    still nested, walrus STORE_FAST/STORE_GLOBAL);
+    `internal/vm/comprehension_opcodes_test.go` (handlers and FOR_ITER/END_FOR
+    pairing); `internal/vm/comprehension_inlining_test.go` (runtime list/set/
+    dict/nested/locals/restore/no-leak/exception/class visibility and
+    traceback frame names); `py/comprehension_support_test.go` (hidden
+    varnames, traceback properties); `py/tests/comprehension_inlining.py`
+    (assertions verified against python3.15.2 and 3.15.3, including locals()
+    and traceback frames with no `<listcomp>`).
+  - Measured smoke results: `go build ./...`, `go vet ./...` clean;
+    `gofmt -l -s .` lists only the baseline `cmd/tokcmp/corpus.go`;
+    `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves both
+    generated files byte-identical; staticcheck on touched packages reports
+    only pre-existing `py/lazy_import.go` SA4023 and `py/string.go` SA4006
+    findings. Targeted `go test -tags=ci ./internal/symtable/
+    ./internal/compile/ ./internal/vm/ ./internal/parser/ ./py/ ./internal/repl/
+    ./cmd/gpython/`: new tests all pass; baseline failures unchanged except
+    the recorded new/expected ones below. `make difftest` is 63 files: 56 pass
+    on both, 0 fail on both, 1 disagree (vm/tests/decorators.py), 6 oracle
+    failures (new py/tests/comprehension_inlining.py passes on both). `make
+    test`: gpytest is 556 failing detail lines, unchanged from baseline.
+    Coverage: symtable 86.2% -> 91.0%, compile 91.9% -> 90.8%, vm 83.0% ->
+    83.2%; new functions parseInlinedComprehension 100%, merge 100%,
+    Resolve 75.8%, inlinedComprehension 94.3%,
+    comprehensionGeneratorInline 96.4%, the three opcode handlers 100%.
+    `bin/gpython` probes over list/set/dict (string keys), nested,
+    multi-generator, unpacking, evaluated-once, locals(), restore/no-leak,
+    exception restore and traceback frame lists are byte-identical to
+    python3.15; the no-leak script matches too.
+  - Existing expectations this phase changes (not edited): new failures are
+    `internal/symtable TestSymTable` (the CPython 3.4 golden data expects a
+    nested listcomp/setcomp/dictcomp child with .0/_[1]; the spec change
+    removes it; genexpr golden cases still match), `internal/compile TestCompile`
+    (golden data now disagrees on the comprehension cases, and every `for`
+    loop case changed because END_FOR is emitted and FOR_ITER no longer pops
+    the iterator; "code differs" lines rose from 13 to 31),
+    `TestWalrusCompileComprehensionEnclosingFunction` and
+    `TestWalrusCompileComprehensionModule` (they assert the old nested
+    `<listcomp>` with STORE_DEREF/STORE_GLOBAL), `internal/vm
+    TestNewOpcodeStubs` (its pinned stub table still lists
+    LOAD_FAST_AND_CLEAR and END_FOR, which are now implemented; the same
+    test-only update phase 18 needed for its seven opcodes), and
+    `internal/parser TestParseBenchCorpusMatchesComparator` (its pinned
+    85-file corpus now has 86 because the new py/tests file is in the
+    corpus). Baseline failures unchanged: parser TestGrammar,
+    TestParserGeneratorIsReproducible, TestScannerTokens (4 subtests); vm
+    decorators.py; py TestImportPipelineErrorTexts; repl TestREPL.
+  - Recorded deviations: gpython uses hidden temporary fast locals plus
+    ROT_TWO/ROT_THREE instead of CPython's stack saves and SWAP N, so the
+    hidden names appear in `co_varnames` (hidden from locals() through
+    HiddenVarnames) and `co_varnames` is not exposed yet; module/class
+    iteration targets likewise have hidden slots instead of CPython's
+    CO_FAST_HIDDEN flag. CPython 3.15's `locals()` inside a module or class
+    comprehension returned only the iteration variable in the probe, while
+    gpython returns the module/class locals without the hidden target; the
+    function-scope locals() mapping matches (dict insertion order differs
+    from CPython, a pre-existing Frame.FastToLocals ordering trait). A cell
+    iteration variable is not restored to a pre-existing enclosing value
+    because gpython has no MAKE_CELL/COPY_FREE_VARS and the cell lives only
+    in CellAndFreeVars; measured FIXME case:
+    `def f():\n    x = 99\n    r = [(lambda: x)() for x in [1, 2]]\n    return r, x`
+    gives `([1, 2], 2)` where CPython 3.15.2 gives `([1, 2], 99)` (recorded
+    at symtable.ResolveInlinedComprehension and compile.restoreTargets;
+    immediate and stored closure reads otherwise match). Dict comprehensions
+    with non-string keys still hit the pre-existing StringDict limitation
+    (`{x: x for x in [1]}` raises `KeyError: 'FIXME can only have string
+    keys!: 1'`), unrelated to phase 23 and worked around in the tests with
+    string keys. CPython 3.15's exception-table cleanup is replaced by
+    gpython's SETUP_FINALLY block stack; locals restore correctly but a
+    leftover iterable/previous-exception stack slot remains until the outer
+    block unwinds. `getRefType` now walks `Parent` for closure names in
+    detached comprehension scopes.
+  - Found for a later phase: cell iteration variable restore needs
+    MAKE_CELL/COPY_FREE_VARS (or a cell-aware save/restore) and is a
+    candidate for a follow-up; dict comp non-string keys remains the
+    StringDict gap; module/class locals() ordering and content remains a
+    Frame.f_locals alignment item (phase 36/65); generator expressions still
+    use the old `.0` argument prologue and are not inlined.
+- What phase 24 starts from: MAKE_CELL and COPY_FREE_VARS remain stubs at
+  their existing phase numbers; LOAD_FAST_AND_CLEAR (163) and END_FOR (164)
+  are implemented and dispatched; FOR_ITER leaves its iterator on exhaustion
+  for END_FOR to pop and every for-loop/comprehension/genexpr loop emits
+  END_FOR; exception-group opcodes remain phase 24 stubs. New
+  HiddenVarnames and traceback introspection code is documented and tested.
 
 ### Phase 24 - Exception groups and except* (PEP 654)
 
