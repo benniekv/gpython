@@ -236,7 +236,9 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 
 // TestInittabAndFrozenTable checks that the builtin inittab is derived from
 // the registered module implementations, that the frozen table holds frozen
-// entries separately, and that each inittab Init creates a fresh module.
+// entries separately, and that each inittab Init creates a fresh bare module
+// (CPython's create-only _inittab init function: no Context, no ModuleSpec,
+// no __spec__ attribute) per spec 04 section 4.4.
 func TestInittabAndFrozenTable(t *testing.T) {
 	const builtinName = "__phase10_it_builtin__"
 	const frozenName = "__phase10_it_frozen__"
@@ -289,20 +291,20 @@ func TestInittabAndFrozenTable(t *testing.T) {
 		if v, _ := moduleGlobal(m1, "answer"); v != pytypes.Object(pytypes.Int(42)) {
 			t.Errorf("Init module global answer = %v, want 42", v)
 		}
-		spec1, _ := moduleGlobal(m1, "__spec__")
-		spec2, _ := moduleGlobal(m2, "__spec__")
-		if spec1 == spec2 {
-			t.Error("two Init calls share a ModuleSpec")
+		// Inittab Init is the create-only step, CPython's _inittab init
+		// function (PyObject *(*)(void)): it builds a bare module from the
+		// ModuleImpl with a nil Context and does not run the pipeline's
+		// module_from_spec path, so __spec__ is absent. The import pipeline
+		// (importbootstrap.NewModule/NewModuleWithSpec) attaches the spec and
+		// initialises the attributes.
+		if m1.Context != nil {
+			t.Errorf("Init module Context = %v, want nil", m1.Context)
 		}
-		spec, ok := spec1.(*importbootstrap.ModuleSpec)
-		if !ok {
-			t.Fatalf("__spec__ = %T, want *ModuleSpec", spec1)
+		if v, ok := moduleGlobal(m1, "__spec__"); ok {
+			t.Errorf("Init module sets __spec__ = %v, want absent", v)
 		}
-		if spec.Origin != pytypes.Object(pytypes.String("built-in")) {
-			t.Errorf("builtin spec origin = %v, want built-in", spec.Origin)
-		}
-		if spec.Loader != importbootstrap.BuiltinImporter {
-			t.Errorf("builtin spec loader = %v, want BuiltinImporter", spec.Loader)
+		if v, ok := moduleGlobal(m2, "__spec__"); ok {
+			t.Errorf("second Init module sets __spec__ = %v, want absent", v)
 		}
 	}
 	if !seenBuiltin {
