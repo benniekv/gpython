@@ -17,6 +17,11 @@ phase, not an invented fact. Everything marked **Measured** comes from a
 command run on 2026-12-30 against HEAD `87490a4` with Go 1.27.5 and is
 reproducible from the commands recorded below.
 
+**Phase 94 implementation (2026-12-30).** The recommended non-test pattern
+list was implemented at HEAD `0013218`; the measured results, implementation
+choices and deviations are recorded in "Phase 94 implementation results" at
+the end of this file. The design sections below stay as the research record.
+
 Short answer: `go:embed` can carry `Lib/` only from a Go package whose
 directory contains `Lib/`. There is no Go package at the repository root today,
 so a **root package `gpython` with a generated `//go:embed` pattern list**
@@ -797,6 +802,166 @@ is added for the dev on-disk `Lib/` rule, record its startup cost.
   binary is needed).
 - Whether any compression or zip alternative is revisited; the measured raw
   embed is the recommended baseline and needs no new dependency.
+
+## Phase 94 implementation results (2026-12-30)
+
+**State.** Done in the working tree at HEAD `0013218` (uncommitted), measured
+with Go 1.27.5 linux/amd64. The recommended 180-pattern directive was chosen
+over `all:Lib`; the runtime mount, root package, generator, tests and the
+`sys.path` ordering are implemented as described below.
+
+### Chosen directive and embedded tree
+
+- **Directive:** the generated 180-pattern list
+  `//go:embed all:Lib/<entry>` for every top-level entry of `Lib/` except
+  `test` and `MANIFEST.md`, in generated root `embed.go`
+  (`package gpython`, `var LibFS embed.FS`). Chosen over `all:Lib` because it
+  excludes `Lib/test` (1,819 files, 36,554,552 bytes) and keeps the binary
+  delta at about +15.66 MB rather than +52.3 MB. `all:` remains required for
+  the 272 underscore/dot files (`Lib/_pyio.py`, every `__init__.py`).
+- **Root package:** `github.com/go-python/gpython` at the module root:
+  `doc.go` (package docs and `//go:generate go run ./cmd/genlibembed -o
+  embed.go`), generated `embed.go`, and `embed_test.go`. It imports only
+  `embed`. `go list -deps ./py ./internal/stdlib | grep -c
+  '^github.com/go-python/gpython$'` is **0**; only `cmd/gpython` (and the root
+  package's own test) imports it.
+- **Generator:** `cmd/genlibembed` (Go only, no Python) reads the top-level
+  `Lib/` entries, sorts them, excludes `test` and `MANIFEST.md`, rejects
+  embed-prohibited names and emits gofmt-clean `embed.go`. Wired by the
+  `go:generate` directive in `doc.go` and `make generate-libembed` (part of
+  `make generate`). `cmd/genlibembed/main_test.go` checks selection, rejection,
+  determinism and that the committed `embed.go` equals a fresh generation.
+- **Embedded set (measured, root test):** **789 files /
+  15,515,939 bytes**; `Lib/_pyio.py` present at 96,790 bytes,
+  `Lib/encodings/__init__.py` present, `Lib/test`, `Lib/test/test_math.py` and
+  `Lib/MANIFEST.md` absent. The root test also parses `embed.go` and asserts
+  the pattern list equals the current `Lib/` top-level entries minus `test`
+  and `MANIFEST.md` (180 entries).
+- **Binary size and cold build time** (fresh empty `GOCACHE`, `GOPROXY=off`,
+  `go build -o ... ./cmd/gpython`, same method as Part 2.3):
+
+| Build (2026-12-30) | Binary bytes | Delta | Cold wall (s) |
+|---|---:|---:|---:|
+| baseline before phase 94 (HEAD `0013218`) | 9,523,865 | - | 4.906 |
+| phase 94 non-test 180-pattern directive | 25,188,620 | +15,664,755 | 5.290 |
+
+  The earlier research probe at HEAD `87490a4` measured baseline 9,513,745 /
+  4.847 s and non-test 25,113,815 / 5.016 s; the pre-phase binary measured on
+  this tree is 9,523,865 bytes. Cold build time is dominated by compiling the
+  Go program and varies by a few tenths of a second on this host; the binary
+  delta tracks the 15,515,939 payload bytes plus Go embed metadata.
+
+### Runtime mount design and choices
+
+- **Registry (`py/embedfs.go`):** `RegisterEmbeddedPath(virtualPath string,
+  fsys fs.FS)` mounts an `fs.FS` at an absolute slash path under a
+  `sync.RWMutex`-guarded process-wide table; registering a path again replaces
+  it; nil `fsys` or an empty path panics as a programmer error. `unregisterEmbeddedPath`
+  is unexported for package `py` test isolation. Lookup takes the longest
+  matching prefix and returns the mount-relative `fs.FS` path (`"."` at the
+  root), so `/lib/python3.15/argparse.py` maps to `argparse.py` in the mounted
+  tree. `py.EmbeddedLibPath` is the constant `"/lib/python3.15"`, reusing the
+  virtual prefix `internal/importlib` already reports.
+- **Registration (`cmd/gpython/main.go` `init`):**
+  `fs.Sub(gpython.LibFS, "Lib")` is registered at `py.EmbeddedLibPath` before
+  `main`/`xmain` creates a context. `internal/stdlib/stdlib.go` needed no
+  change; it already applies `ContextOpts.SysPaths`.
+- **`sys.path` order (`py/run.go`):** `DefaultContextOpts` is core paths,
+  non-empty `PYTHONPATH`, the on-disk carried `Lib` (`FindCarriedLib`:
+  `GPYTHON_LIB`, development checkout relative to executable, installed
+  prefix, cwd checkout), then `EmbeddedLibPath` **only when an exact mount is
+  registered**, then `DefaultAuxSysPaths`, then existing user site-packages.
+  `DefaultContextOptsForScript` keeps `sys.path[0]` as the absolute script
+  directory and the remaining entries follow. A development on-disk `Lib/`
+  therefore still wins; `GPYTHON_LIB` names an on-disk directory.
+- **Finder (`py/finder.go`):** `sys.path_hooks` remains the single
+  `fileFinderPathHook` entry (`py/meta_path_test.go` stays green). The hook
+  accepts a path equal to or beneath a mount when the corresponding directory
+  exists in the FS and returns the same `FileFinder` type with unexported FS
+  backing fields (`fsys`, `fsPath`, `fsRoot`). The FS branch of
+  `findSpecFor` checks a package `__init__.py`, a plain `.py`, then a
+  namespace directory, using slash paths and `fs.Stat`/`fs.ReadDir`; package
+  `__path__`, `__file__` and `origin` are virtual paths. `repr` remains
+  `FileFinder('/lib/python3.15')`.
+- **Loader (`py/loader.go`):** `SourceFileLoader` gains unexported FS backing
+  (`fsys`, `fsRoot`, `fsPath`, constructor `newFSFileLoader`). `Path` stays
+  the virtual origin. `get_filename`/`get_source` read from the FS;
+  `is_package` uses slash basename for an embedded loader; `get_data(path)` is
+  added and maps a virtual path under the mount into the FS, raising
+  `FileNotFoundError` for a missing path or a path outside the mount,
+  `IsADirectoryError` for a directory and `OSError` for other read failures
+  (the disk loader reads the path directly with the same errors). Identity
+  `M__eq__`/`M__ne__` were added to `SourceFileLoader` because
+  `linecache._bless_my_loader` compares `module.__loader__` with
+  `__spec__.loader` and CPython's default object equality is identity.
+- **Compile path (`py/import.go`, `py/frozen_importlib.go`):**
+  `loadUnlocked` and `shimExecWithLoader` read an FS loader's source into
+  `ModuleImpl.CodeSrc` and skip disk `Context.ResolveAndCompile`;
+  `PrepareModuleImpl` compiles with `impl.Info.FileDesc` (the virtual path) as
+  the code filename. Syntax errors carry the virtual path in
+  `SyntaxError.filename`, module attributes show the virtual origin and
+  tracebacks use that filename. A load-time read failure removes the module
+  from `sys.modules` and raises `OSError`/`FileNotFoundError` (tested with a
+  failing `fs.FS`).
+- **`__cached__`:** stays absent for embedded modules (`spec.Cached` stays
+  `None`); no `.pyc` is read from or written to a read-only mount.
+  `importlib.reload` of an embedded module re-reads the source from the FS
+  (tested).
+
+### Deviations and limitations (phase 94)
+
+- A mounted path is virtual, not a file on disk: `__file__`, `__spec__.origin`,
+  package `__path__` and compiled code filenames use `/lib/python3.15/...`, and
+  the mount is read-only.
+- The FS-backed finder recognises `.py` source only; the embedded tree has no
+  `.pyc` files and no bytecode cache is written, so `__cached__` is absent.
+- An embedded `get_source` read failure still returns `None` rather than CPython's
+  `ImportError` (matching the existing disk loader contract); `get_data`
+  rejects a path outside the mount.
+- `linecache`'s loader-side lazy cache entry (`_make_lazycache_entry` ->
+  `_bless_my_loader` -> `loader.get_source`) works with the FS loader and is
+  tested; `linecache.getline(..., module_globals)` succeeds in the test with
+  context-local `tokenize`/`os` stubs. The real carried `Lib/tokenize.py` uses
+  `lazy import` syntax gpython's parser currently rejects with `SyntaxError`,
+  and the Go `os` module has no `stat`; those pre-existing gaps are outside
+  the embed mount. Without module globals, `linecache.getline` on a bare
+  virtual path returns `""` because the path is not a host file and the
+  `FileFinder` carries no archive-style `get_data` hook; this is tested and
+  recorded rather than worked around.
+- A syntax error's `str()` text remains `"invalid syntax"` because
+  `MakeSyntaxError`'s FIXME formatting predates phase 94, but
+  `SyntaxError.filename` and the traceback filename are the virtual path.
+- `go vet ./...` is clean; `gofmt -l -s .` reports only the pre-existing
+  `cmd/tokcmp/corpus.go` (the touched `py/frozen_importlib.go` was gofmt-ed,
+  removing its old trailing blank line, so it is no longer in the baseline
+  pair); staticcheck is clean on the root package, `cmd/genlibembed`,
+  `cmd/gpython` and all touched `py/` code, with the pre-existing
+  `py/lazy_import.go` and `py/string.go` findings unchanged.
+- Smoke: the root tests, generator tests, new `py/` tests,
+  `internal/stdlib` probes and `TestLibTreeExclusions` pass; the known
+  baselines are unchanged (`make test`: 555 `gpytest.go:` detail lines,
+  `TestCompile`, `TestGrammar` + 4 `TestScannerTokens` +
+  `TestParserGeneratorIsReproducible`, `py`
+  `TestImportPipelineErrorTexts`, `internal/vm` `decorators.py`; `make
+  difftest`: 62 files, 55 pass both, 0 fail both, 1 disagree, 6 oracle
+  failures). The embedded end-to-end run from a scratch directory with
+  `GPYTHON_LIB` unset and no repository `Lib/` on `sys.path` printed
+  `colorsys.__file__: /lib/python3.15/colorsys.py`,
+  `colorsys.origin: /lib/python3.15/colorsys.py`,
+  `colorsys.loader: SourceFileLoader`, `colorsys.has_cached: False`,
+  `colorsys.get_source: True`, `colorsys.result: (0.0, 1.0, 1)`,
+  `email.__file__: /lib/python3.15/email/__init__.py`,
+  `email.__path__: ['/lib/python3.15/email']` and
+  `email.errors.__file__: /lib/python3.15/email/errors.py`, with `sys.path[0]`
+  the absolute scratch directory and `/lib/python3.15` before the aux paths.
+
+**What phase 95 starts from.** The carried `Lib/` tree is present inside
+`bin/gpython` via the root package and mounts at `/lib/python3.15` when no
+on-disk `Lib/` wins; the root package, `cmd/genlibembed`, `make
+generate-libembed`, the single FileFinder path hook and the `sys.path` order
+are in place. Phase 95 (carrying the usable CPython Tools/Programs into `cmd/`)
+is independent of the embed mount; it starts from the same HEAD plus this
+uncommitted phase 94 work.
 
 ## Verification
 

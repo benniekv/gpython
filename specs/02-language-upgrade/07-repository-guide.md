@@ -16,7 +16,7 @@ Every claim was measured against the gpython checkout:
 |---|---|
 | `find` and `wc -l` over the tree | The layout table and the file sizes |
 | `grep` over the non-test imports | The package dependency graph |
-| `grep -rn 'go:generate'` | The four code generators |
+| `go:generate` across the tree | The code generators |
 | `go build`, `go vet`, `go test`, `gofmt -l` | The baseline state of each check |
 | `git ls-files` | Which files are tracked |
 
@@ -26,7 +26,7 @@ Every claim was measured against the gpython checkout:
 
 | Path | Contents |
 |---|---|
-| `py/` | Runtime object model: types, values, exceptions, frames, generators. The core public package. |
+| `py/` | Runtime object model: types, values, exceptions, frames, generators. The core public package. `py/embedfs.go` holds the embedded filesystem mount registry (`RegisterEmbeddedPath`, `EmbeddedLibPath`). |
 | `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The other public package. |
 | `Grammar/` | Carried CPython v3.15.2 grammars: `python.gram`, `Tokens`, `metagrammar.gram` and the provenance in `README.md`. |
 | `internal/parser/` | Hand-written lexer, goyacc grammar (`grammar.y`, `y.go`) and the pegen-generated structural parser (`parser_gen.go`). `Grammar` is the legacy 3.4 grammar file. |
@@ -39,7 +39,8 @@ Every claim was measured against the gpython checkout:
 | `internal/repl/` | Interactive mode: `internal/repl/cli` for the terminal REPL. |
 | `internal/gpytest/` | The one Go test harness: the recreated CPython test-suite cases (`gen/` generators, `testdata/`) plus the `RunTests`/`RunScript` harness in `runtests.go` that runs Python test files against golden output (merged from the former pytest package). |
 | `internal/importlib/` | Import machinery as carried CPython 3.15 source (`sources.go` is generated). |
-| `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. |
+| `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. Its `init` mounts the root embedded `LibFS` at `/lib/python3.15`. |
+| `cmd/genlibembed/` | Go generator for the root `embed.go` `//go:embed` pattern list (phase 94; no Python). |
 | `cmd/pegen/` | The pegen CLI. |
 | `cmd/testparser/` | Parser tester command, shell driver and Python compile helper. |
 | `cmd/tokcmp/` | Scanner comparison tool. |
@@ -52,11 +53,21 @@ Every claim was measured against the gpython checkout:
 | `examples/` | `embedding/` and `multi-context/` show how to host gpython in a Go program. |
 | `specs/` | The specification set. Read `specs/README.md` for the index. |
 
+The module root also holds the root package `gpython` (phase 94): `doc.go`
+(package docs and `//go:generate`) plus generated `embed.go`, which declares
+`var LibFS embed.FS` with one `all:Lib/<entry>` pattern per top-level `Lib/`
+entry except `test` and `MANIFEST.md` (789 files / 15,515,939 bytes). It
+imports only `embed`; only `cmd/gpython` and its own test import it. The
+runtime mount exists as virtual `sys.path` entry `/lib/python3.15` after the
+on-disk carried `Lib/` and before `DefaultAuxSysPaths` (see
+`02-language-upgrade/14-lib-embed.md`).
+
 ### The package dependency graph
 
 Measured from the non-test imports:
 
 ```
+gpython (root)     -> (only embed; never imported by py or internal/stdlib)
 py                 (base: no internal package imports)
 ast          -> py
 internal/parser    -> ast, internal/pegenrt, py
@@ -69,6 +80,7 @@ internal/stdlib    -> internal/importlib, internal/stdlib/*, internal/vm, py
 internal/importlib -> py
 internal/repl      -> internal/vm, py
 internal/gpytest   -> internal/compile, internal/stdlib, py
+cmd/gpython        -> gpython (root), internal/repl, internal/stdlib, py
 ```
 
 **`py` is the base.** It imports no other internal package. A new import that
@@ -86,6 +98,7 @@ tempting.
 | Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
 | pegen metagrammar | `internal/pegen/meta.go:12` | `Grammar/metagrammar.gram` | `internal/pegen/metagrammar_gen.go` | `go run ../../cmd/pegen` |
 | pegen Python parser | `internal/parser/parser.go:16` | `Grammar/python.gram`, `Grammar/Tokens` | `internal/parser/parser_gen.go` | `go run ../../cmd/pegen` |
+| Lib embed | `doc.go` `go run ./cmd/genlibembed -o embed.go` | `Lib/` top-level entries minus `test` and `MANIFEST.md` | `embed.go` | `go run ./cmd/genlibembed` (Go only) |
 | ASDL | none | `ast/Python.asdl` | `ast/Python-ast.go` | `ast/asdl_go.py` |
 
 The two pegen directives run through `make generate-pegen-parser`;
@@ -98,8 +111,9 @@ slower than goyacc over the corpus, so the build path stays on
 The directive says `stringer -type=Scope,BlockType -output stringer.go`,
 which fails with `no packages matching .` from the repository root.
 
-**The generators do not emit the licence header**, but every tracked
+**Most generators do not emit the licence header**, but every tracked
 generated file carries it. The Makefile's `_add-license` target prepends it.
+`cmd/genlibembed` is the exception: it writes the licence header itself.
 
 **Details and the exact regeneration diffs:**
 `specs/02-language-upgrade/06-porting-and-build-system.md`.
@@ -241,7 +255,7 @@ go list -deps ./... | grep go-python/gpython | sort -u
 grep -rn 'go:generate' --include=*.go . | grep -v _test
 ```
 
-Expect six directives.
+Expect seven directives.
 
 **4. Confirm the golden files are tracked and the stdlib goldens are not
 mixed in.**
