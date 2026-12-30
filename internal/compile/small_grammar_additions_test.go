@@ -14,6 +14,7 @@ package compile
 import (
 	"testing"
 
+	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
@@ -290,4 +291,50 @@ func TestPep798CompileErrors(t *testing.T) {
 			t.Errorf("Compile(%q) error = %q, want %q", tc.src, got, tc.msg)
 		}
 	}
+}
+
+// TestPep798LegacyComprehensionItemHelper covers the legacy nested-scope
+// comprehension item selection for list, set and dict nodes and the panic
+// branches of both item-emission helpers. It calls the helpers directly so
+// every branch is exercised without constructing an unreachable legacy scope.
+func TestPep798LegacyComprehensionItemHelper(t *testing.T) {
+	elt := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, N: pytypes.Int(1)}
+	for _, test := range []struct {
+		name string
+		ast  ast.Ast
+		want vm.OpCode
+	}{
+		{"list", &ast.ListComp{}, vm.LIST_APPEND},
+		{"set", &ast.SetComp{}, vm.SET_ADD},
+		{"dict", &ast.DictComp{}, vm.MAP_ADD},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			c := newCompiler(nil, compilerScopeModule)
+			c.emitLegacyComprehensionItem(test.ast, elt, elt, 2)
+			code := &pytypes.Code{Code: string(c.OpCodes.Assemble())}
+			if _, ok := smallGrammarOp(t, code, test.want); !ok {
+				t.Errorf("legacy %s helper did not emit %v", test.name, test.want)
+			}
+		})
+	}
+
+	t.Run("legacy unknown kind panics", func(t *testing.T) {
+		defer func() {
+			if recover() == nil {
+				t.Error("emitLegacyComprehensionItem with an unknown node did not panic")
+			}
+		}()
+		c := newCompiler(nil, compilerScopeModule)
+		c.emitLegacyComprehensionItem(&ast.Pass{}, elt, nil, 2)
+	})
+
+	t.Run("unknown kind panics", func(t *testing.T) {
+		defer func() {
+			if recover() == nil {
+				t.Error("emitComprehensionItem with an unknown kind did not panic")
+			}
+		}()
+		c := newCompiler(nil, compilerScopeModule)
+		c.emitComprehensionItem(comprehensionKind(99), elt, nil, 2)
+	})
 }
