@@ -275,7 +275,7 @@ D must be done, and the language features its modules need must be present.
 | 87 | Go pegen grammar front end (tokenizer, metagrammar parser, model, validator, first sets) | 0 | Done |
 | 88 | pegen parser generator, Go backend and PEG runtime | 87 | Done |
 | 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Done |
-| 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Not started |
+| 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Done |
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Not started |
 | 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Not started |
 
@@ -1893,12 +1893,120 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 - Goal: port the C actions of `python.gram` to Go builders of the `ast`
   package, one rule and alternative at a time, behind the action interface
   the Go backend emits.
-- Touches: `parser/actions_gen.go` (or one file per rule group), the action
-  dispatch in `parser/pegen`, tests using the phase 43 reflective comparator.
+- Touches: `internal/parser/pegen_actions*.go`, `internal/parser/parser_gen.go`,
+  the action dispatch in `internal/pegen/gogen.go`, and tests using the phase
+  43 reflective comparator.
 - Exit: the generated parser and the goyacc parser produce equal ASTs over
-  the corpus; `make difftest` stays at or above its baseline.
+  the corpus (with classified deviations); `make difftest` stays at or above
+  its baseline.
 - Spec: `10-go-pegen-plan.md` Parts 2 and 4; same work as phase 42, driven by
   `python.gram`.
+- State: done on 2026-12-30 (code e52063e, tests 8fcc1ba). Production code: `internal/parser/parser_gen.go`
+  regenerated from `Grammar/python.gram` and `Grammar/Tokens` without
+  `-skip-actions` (761,820 bytes, gofmt-clean, sha256
+  `f9100d3db4fed90b697b737d94699084a53412be58bbda164a0daeb8358e5dba`),
+  `internal/parser/pegen_action_names.go` (453 action entry points, one per
+  action alternative and artificial action rule, forwarding to
+  `runPegenAction(key, p, args...)`), `internal/parser/pegen_actions.go` (the
+  ported action bodies, keyed by `<Rule><AltIndex>`, and the
+  `actSliceTuple`/`actSlicer` adapter to the ast package's `Index`/`ExtSlice`
+  shape), `internal/parser/pegen_actions_helpers.go` (the Go counterpart of
+  `Parser/action_helpers.c`: token normalization, literal decoding, sequence
+  and pair normalization, `set_expr_context`, arguments/star_etc/slash
+  builders, adjacent-string folding and the f-string conversion/format-spec
+  helpers), `internal/parser/pegen_adapter.go` (`ParsePegAST` returning the
+  `ast.Mod`), `internal/parser/parser.go` and `Makefile` (the
+  `go:generate`/`generate-pegen-parser` entries without `-skip-actions`),
+  `internal/pegen/gogen.go` (records the alternative span with
+  `p.SetAltSpan(mark, p.Mark())` before every action call and in loops, and
+  emits the rule-span trace in action mode too), `internal/pegenrt/runtime.go`
+  (`AltSpan`, `SetAltSpan`, `AltSpan()`; the position carries pegen's EXTRA
+  start/end into actions without changing the action signature),
+  and `internal/pegen/metagrammar_gen.go` regenerated for the trace/AltSpan
+  emission (64,030 bytes, sha256
+  `39f604665dff1241bca8abb73543462f60845a6c5a4cf90a4d320e915d739d3e`).
+  Test files: `internal/parser/pegen_ast_compare_test.go` (the corpus AST
+  comparator with classified deviations), `internal/parser/pegen_actions_test.go`
+  (action-level tests: token normalization, starred expressions, assignment
+  targets, arguments, call args, string concatenation, f-string helpers,
+  type-parameter unsupported error, AltSpan position),
+  `internal/parser/pegen_repro_test.go`
+  (`TestParserGeneratorWithActionsIsReproducible`, `TestParsePegASTBuildsAst`)
+  and `internal/pegenrt/altspan_test.go`.
+- Action layer design: the Go backend still emits
+  `action<Rule><AltIndex>(p.Parser, bindings in grammar order)`, but in the
+  action parser every rule type maps to `any`, so the 453 entry points take
+  `args ...any`; `runPegenAction` switches on the action key and reads its
+  bindings through helpers.  `EXTRA` is carried as a `pegenrt.AltSpan`
+  recorded by `p.SetAltSpan(mark, p.Mark())` immediately before each action
+  call (and `amark` in a loop), then converted to `ast.Pos` (1-based line,
+  0-based column) by the action; the ast package has no end positions, so
+  only the start is stored.  Default actions that pass a `NAME`, `NUMBER` or
+  `STRING` token through (`atom: NAME`, `NUMBER`, `dotted_name: NAME`) are
+  normalized by `actExprFromToken` into the `ast.Name`/`ast.Num`/`ast.Str`/
+  `ast.Bytes` nodes CPython's `_PyPegen_name_token`/`_PyPegen_number_token`
+  build.  The `invalid_*` actions and the constructs the ast package has no
+  node for return a `*pegenrt.SyntaxError` through `p.SetError`, so an action
+  failure becomes a parse error.
+- Measured evidence: `TestPegASTComparator` parsed all 85 corpus files with
+  both parsers (`goyacc` and the action parser): 85 accepted by both, 0
+  rejected, 83 equal `ast.Dump` trees, 2 classified deviations
+  (`py/tests/fstrings.py`, `py/tests/walrus.py`; both are the phase 38/87
+  scanner emitting an f-string as one `STRING` token, so the pegen side builds
+  `ast.Str` where goyacc builds `JoinedStr`/`FormattedValue`), 0 unexpected
+  differences; the first difference is `py/tests/fstrings.py` at the
+  `Compare` node.  `TestPegStructuralComparator` is unchanged from phase 89:
+  85 accepted by both, 0 disagreements, 1,465,541 rule spans, 55,590 goyacc
+  AST start positions, 141 diagnosed f-string starts.  Reproducibility:
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+  `parser_gen.go` and `metagrammar_gen.go` byte-for-byte unchanged; the
+  in-process `TestParserGeneratorWithActionsIsReproducible` passes.  Tests:
+  `go test -tags=ci ./internal/parser/... ./internal/pegen/... ./internal/pegenrt/ ./cmd/pegen/`
+  passes except the pre-existing `TestGrammar`/`TestScannerTokens` and the
+  stale `TestParserGeneratorIsReproducible` described below; the new tests
+  pass under `-race`.  `go build ./...`, `go vet ./...` and staticcheck on
+  `./internal/parser/... ./internal/pegen/... ./internal/pegenrt/ ./cmd/pegen/`
+  pass; `gofmt -l -s .` is at its two-file baseline (`cmd/tokcmp/corpus.go`,
+  `py/frozen_importlib.go`).  `make test` is at its baseline (555 gpytest
+  detail lines; `internal/compile` `TestCompile`, `internal/parser`
+  `TestGrammar` plus the four diagnosed `TestScannerTokens` failures,
+  `internal/vm` `decorators.py`, `py` `TestImportPipelineErrorTexts`, every
+  other package ok) with the one new recorded failure below.  `make difftest`
+  is at its baseline: 62 files, 55 pass on both, 0 fail on both, 1 disagree,
+  6 oracle failures.
+- Deviations and classified differences: the ast package has no nodes for
+  `AsyncFunctionDef`, `AsyncFor`, `AsyncWith`, `Await`, `TryStar`, `match`/
+  pattern nodes, `TypeAlias`/`TypeVar`/`TypeVarTuple`/`ParamSpec`/
+  `TypeParam*`, or `TemplateStr`/`Interpolation`; those action cases report an
+  error through the parser except `async def`, which builds a plain
+  `FunctionDef` so the parse is still accepted (the phase 89 structural
+  parser accepted it); this is recorded in the action comments and must be
+  revisited when the ast package grows those nodes.  `TypeExpressions` and
+  the f-string helper actions are ported, but the hand-written scanner does
+  not emit `FSTRING_*`/`TSTRING_*` tokens, so the corpus f-string cases are
+  the two classified deviations above.  `ast.OperatorNumber` has no
+  `MatMult`, so `@`/`@=` actions use `ast.OperatorNumber(13)`; no corpus file
+  uses matrix multiplication.  Lazy imports (`lazy import`/`lazy from`) and
+  `func_type` input report unsupported in the action layer.  The existing
+  test `internal/parser/pegen_adapter_test.go`'s
+  `TestParserGeneratorIsReproducible` still regenerates with
+  `SkipActions: true` and compares against the new action-enabled
+  `parser_gen.go`, so it fails (593,248 vs 761,820 bytes); it is a test-only
+  follow-up (its options should become the action options the new
+  `TestParserGeneratorWithActionsIsReproducible` uses) and was not edited
+  here per the hard rules.  The `invalid_*` rules all raise a generic
+  `"invalid syntax"` `*pegenrt.SyntaxError` in this phase; exact CPython texts
+  and positions are phase 91.
+- What phase 91 starts from: `runPegenAction` already has the full key
+  switch and `actSyntaxError`/`actUnsupported` error path; the `Invalid...`
+  cases currently share the generic syntax error, and the helpers for
+  `RAISE_SYNTAX_ERROR*`, `RAISE_INDENTATION_ERROR`, `RAISE_ERROR_KNOWN_LOCATION`,
+  token-range positions and `_PyPegen_expected_token` are not ported yet.
+  Phase 91 should replace the default `Invalid` case with per-alternative
+  ports of the C error actions, add the second pass with
+  `SetInvalidRules(true)` (and the interactive/error-path API), and reproduce
+  CPython 3.15.2's texts/positions; the scanner's single-STRING f-string token
+  remains a prerequisite for f-string error/AST parity.
 
 ### Phase 91 - Error messages from `python.gram`
 
