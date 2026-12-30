@@ -29,7 +29,7 @@ Every claim was measured against the gpython checkout:
 | `py/` | Runtime object model: types, values, exceptions, frames, generators. The core public package. `py/embedfs.go` holds the embedded filesystem mount registry (`RegisterEmbeddedPath`, `EmbeddedLibPath`). |
 | `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The other public package. |
 | `Grammar/` | Carried CPython v3.15.2 grammars: `python.gram`, `Tokens`, `metagrammar.gram` and the provenance in `README.md`. |
-| `internal/parser/` | Hand-written lexer, goyacc grammar (`grammar.y`, `y.go`) and the pegen-generated structural parser (`parser_gen.go`). `Grammar` is the legacy 3.4 grammar file. |
+| `internal/parser/` | Hand-written scanner and token layer, the pegen-generated production parser (`parser_gen.go`), and the goyacc oracle (`grammar.y`, `y.go`, `ParseGoyacc`/`ParseStringGoyacc`). `Grammar` is the legacy 3.4 grammar file. |
 | `internal/pegen/` | Go port of pegen: grammar scanner, metagrammar parser, model, analysis, generator, Go backend (`metagrammar_gen.go` is generated). `testdata/` holds the CPython-generated goldens. |
 | `internal/pegenrt/` | PEG runtime for pegen-generated parsers: cursor, mark/reset, expect, lookahead, memo, errors. |
 | `internal/symtable/` | Symbol table construction and scope analysis. |
@@ -103,11 +103,11 @@ tempting.
 | Generator | `go:generate` directive | Input | Output | Tool |
 |---|---|---|---|---|
 | Arithmetic | `py/py.go:9` `go run gen.go` | a table in `py/gen.go` | `py/arithmetic.go` | none, just `go run` |
-| Grammar | `internal/parser/parser.go:15` | `internal/parser/grammar.y` | `internal/parser/y.go`, `internal/parser/y.output` | `goyacc` |
+| Grammar | `internal/parser/parser.go:18` | `internal/parser/grammar.y` | `internal/parser/y.go`, `internal/parser/y.output` | `goyacc` (oracle, `ParseGoyacc`) |
 | Stringer | `internal/symtable/symtable.go:27` | `internal/symtable/symtable.go` | `internal/symtable/stringer.go` | `stringer` |
 | Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
 | pegen metagrammar | `internal/pegen/meta.go:12` | `Grammar/metagrammar.gram` | `internal/pegen/metagrammar_gen.go` | `go run ../../cmd/pegen` |
-| pegen Python parser | `internal/parser/parser.go:16` | `Grammar/python.gram`, `Grammar/Tokens` | `internal/parser/parser_gen.go` | `go run ../../cmd/pegen` |
+| pegen Python parser | `internal/parser/parser.go:19` | `Grammar/python.gram`, `Grammar/Tokens` | `internal/parser/parser_gen.go` | `go run ../../cmd/pegen` (production parser, `Parse`/`ParseString`) |
 | Lib embed | `doc.go` `go run ./cmd/genlibembed -o embed.go` | `Lib/` top-level entries minus `test` and `MANIFEST.md` | `embed.go` | `go run ./cmd/genlibembed` (Go only) |
 | Token table | none; `make generate-token` | `Grammar/Tokens` | `internal/parser/token_table_gen.go` | `go run ./cmd/generate-token` (Go only) |
 | SRE constants | none; `make generate-sre-constants` | `Lib/re/_constants.py` | `internal/stdlib/sre/constants_gen.go` | `go run ./cmd/generate-sre-constants` (Go only) |
@@ -122,11 +122,14 @@ plus arithmetic, grammar, stringer and Lib embed. `generate-importlib` (needs
 CPython 3.15) stays a standalone target, and `generate-unicodedata` is
 explicit because it needs a local `UCD_DATA` directory.
 
-The two pegen directives run through `make generate-pegen-parser`;
-`internal/parser/parser_gen.go` is generated with the action layer and held
-as the pegen competitor to goyacc.  The phase 92 performance gate measured it
-slower than goyacc over the corpus, so the build path stays on
-`grammar.y`/`y.go` and `make generate` does not touch `parser_gen.go`.
+The two pegen directives run through `make generate-pegen-parser`, which is
+part of `make generate`.  `internal/parser/parser_gen.go` is generated with
+the action layer and is the production parse path (`parser.Parse` and
+`parser.ParseString` dispatch to it for exec, eval and single).  The phase 92
+performance gate measured it slower than goyacc, but the user decision of
+2026-12-30 switched production to pegen anyway and accepted the 9.75x
+slowdown; `grammar.y`/`y.go` stay as the `ParseGoyacc`/`ParseStringGoyacc`
+oracle.
 
 **The `stringer` invocation must run from inside the package directory.**
 The directive says `stringer -type=Scope,BlockType -output stringer.go`,

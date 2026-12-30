@@ -277,7 +277,7 @@ D must be done, and the language features its modules need must be present.
 | 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Done |
 | 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Done |
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Done |
-| 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Blocked by measurement (gate fails; goyacc stays) |
+| 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Done (switch applied by user decision 2026-12-30; gate failed; goyacc is the oracle) |
 
 The carried `Grammar/python.gram`, `Grammar/Tokens` and
 `Grammar/metagrammar.gram` are CPython v3.15.2's own sources, not this
@@ -1022,6 +1022,13 @@ tests comes from CPython 3.15.2.
   same-quote nested f-strings and the five-level nesting guarantee. Found for
   phase 22: the field scanner treats the colon of a walrus at top level as the
   start of a format spec.
+- Overlap with phase 92 (2026-12-30): the pegen scanner adapter now
+  tokenises f-strings into FSTRING_START/FSTRING_MIDDLE/replacement-field/
+  FSTRING_END tokens (including same-quote nested strings, nested f-strings,
+  comments/backslashes in field expressions and debug '='), so the grammar's
+  f-string rules build JoinedStr/FormattedValue in the production path.  The
+  full PEP 701 formalisation (five-level nesting guarantee and the remaining
+  tokenizer corners) still belongs to phase 29; TSTRING_* stays phase 31.
 
 ### Phase 21 - Variable annotations and parameter kinds (PEP 526, PEP 570)
 
@@ -2154,10 +2161,12 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   tests) still returns `err == nil` for a plain mismatch, so its existing test
   and contract are unchanged; `ParsePegAST` is the error-reporting entry.
 - What phase 92 starts from: phases 89-91 are complete at the equivalence and
-  error-text level: the generated action parser is the competitor to goyacc
+  error-text level: the generated action parser was the competitor to goyacc
+  (it is the production parser after the user decision of 2026-12-30)
   and produces CPython 3.15.2's SyntaxError texts/positions for 309 probes
-  (29 classified deviations), while `internal/parser/y.go`/`grammar.y` remain
-  the build path.  The phase 92 benchmark measures the generated parser against
+  (29 classified deviations), while `internal/parser/y.go`/`grammar.y` were
+  the build path at that point (the switch later replaced them).  The phase 92
+  benchmark measures the generated parser against
   goyacc and CPython's C parser and decides the switch; the
   `parser_gen.go` reproducibility test with actions passes, and the stale
   phase 89 `TestParserGeneratorIsReproducible` (SkipActions true vs the
@@ -2175,16 +2184,21 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   (kept as the oracle until then).
 - Spec: `10-go-pegen-plan.md` Part 5; `09-hand-written-parser-plan.md` Part 10.
 - State: blocked by measurement on 2026-12-30: the gate FAILED, the switch was
-  not applied, and the build path stays on goyacc (`grammar.y`/`y.go` and
-  `make generate-grammar` are unchanged).  New test file:
+  not applied, and the build path stayed on goyacc at that time.  **User
+  decision (2026-12-30): the gate is overridden; production `parser.Parse` and
+  `parser.ParseString` now dispatch to the pegen-generated parser, and the
+  goyacc entry points are renamed `ParseGoyacc`/`ParseStringGoyacc` and kept
+  as the oracle.**  New test file:
   `internal/parser/pegen_bench_test.go` (`BenchmarkParseGoyacc`,
   `BenchmarkParsePegen`, `BenchmarkParseBoth`, `BenchmarkParsePerFile`, the
   env-gated `TestParsePerFileTable` and `TestParseBenchCorpusMatchesComparator`);
   the gate constants are `parseGateMinMargin = 0.20` and
-  `parseGateMaxLossFrac = 0.10`.  Production change is documentation only:
-  the phase 92/switch comments in `internal/parser/parser.go`,
-  `internal/parser/pegen_adapter.go` and the `Makefile` now record the failed
-  gate; no parser code changed.
+  `parseGateMaxLossFrac = 0.10`.  The initial phase 92 production change was
+  documentation only; the switch decision then added the pegen scanner
+  f-string tokenisation (`internal/parser/scanner_fstring.go`), mode start
+  rules (`ParsePegASTMode` in `internal/parser/pegen_parse.go`), the pegen
+  `Parse`/`ParseString` dispatch with py.SyntaxError conversion, and
+  `ParseGoyacc`/`ParseStringGoyacc` in `internal/parser/lexer.go`.
 - Measured evidence (2026-12-30, Intel Core Ultra 7 155H, Go 1.27.5
   linux/amd64): `go test -tags=ci -run '^$' -bench
   '^BenchmarkParse(Goyacc|Pegen|Both)$' -benchmem -benchtime=3s
@@ -2223,11 +2237,58 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   variadic `args ...any` string-switch action dispatch with direct typed
   calls) are recorded in `10-go-pegen-plan.md` Part 10; the gap is 9-10x, so
   phase 92 did not tune toward parity (the gate is a measurement).
-- What phase 93 starts from: the build path is still the goyacc parser
-  (`parser.Parse` is unchanged), the pegen action parser stays in the tree as
-  the measured competitor, and the parser switch is not a prerequisite for
-  the `Lib/` migration; phase 93 starts with the carried `Lib/` tree and the
-  goyacc parser as production.
+- Switch measured evidence (2026-12-30, after the user decision): the f-string
+  scanner adapter produces `FSTRING_START`/`FSTRING_MIDDLE`/field tokens/
+  `FSTRING_END` (nested same-quote strings and nested f-strings included;
+  debug `=` emits the literal as `FSTRING_MIDDLE` before `{`; t-strings stay a
+  single `STRING` token and are not f-strings).  The scanner also ignores
+  comment-only lines for indentation and gives single mode its terminating
+  NEWLINE after DEDENTs (the interactive grammar needs it); `internal/repl`
+  now treats pegen's "expected an indented block" as a continuation prompt.
+  `TestPegASTComparator`: 85 files, 85 equal, 0 classified deviations, 0
+  unexpected; `TestPegStructuralComparator`: 85 accepted by both, 0
+  disagreements, 1,469,303 rule spans, 0 diagnosed goyacc AST starts inside a
+  pegen token (baseline 141); `TestPegErrorComparator`: 338 probes, 310 match,
+  28 classified, 0 unexpected (`phase47_walrus_30` no longer classified).
+  Mode support: `ParsePegASTMode` uses `file` for exec, `eval` for eval and
+  `interactive` for single with the same two-pass protocol; `parser.Parse`
+  reads the source and converts a `pegenrt.SyntaxError` to py.SyntaxError /
+  IndentationError / TabError with filename, lineno, offset, line,
+  end_lineno and end_offset (py.MakeSyntaxError's contract).  `ParseString`
+  dispatches to the same pegen path; `internal/compile`, `cmd/testparser` and
+  `cmd/freeze` keep calling `parser.Parse` and now use pegen.  New tests:
+  `internal/parser/pegen_fstring_test.go`, `internal/parser/pegen_mode_test.go`;
+  the phase 91/92 oracle tests call `ParseStringGoyacc`/`ParseGoyacc`
+  mechanically.  The embedded standard library is the first `sys.path` entry,
+  spelled with the marker `"..."` (`py.EmbeddedLibMarker`; there is no
+  GPYTHONPATH), so `bin/gpython` probes import `importlib` through that entry.
+- Test outcomes after the switch (compared with the baseline of the same
+  date): `go test -tags=ci ./internal/parser/... ./internal/compile/...
+  ./internal/symtable/... ./internal/vm/... ./py/ ./cmd/gpython/...
+  ./internal/gpytest/ ./cmd/freeze/ ./internal/repl/ ./internal/stdlib/` keeps
+  the same baseline failures and adds two: one gpytest case,
+  `test.test_compile.TestSpecifics.test_debug_assignment` (single-mode pegen
+  accepts `__debug__ = 1`; gpython has no `__debug__` assignment check and
+  goyacc happened to reject the input without a trailing newline; gpytest
+  detail lines 555 -> 556), and `internal/repl` `TestREPL` now fails only the
+  stale `if` offset expectation (pegen reports offset 3 where goyacc reported
+  2; the multi-line continuation prompts pass again after the repl.go
+  detection update).  `internal/compile` `TestCompile` (already failing) gains
+  three error-text differences at `compile_test.go:180`: `f() = 1`,
+  `f() += 1`, `del f()` now carry CPython 3.15 pegen texts instead of the
+  goyacc 3.4 texts.  `TestGrammar`, `TestParserGeneratorIsReproducible`
+  (stale phase 89 test) and the four `TestScannerTokens` cases are the
+  unchanged baseline failures; `internal/stdlib`'s Lib import probe is green
+  again after the comment-indent fix; `make difftest` stays 62 files, 55 pass
+  both, 0 fail both, 1 disagree, 6 oracle failures.  Real probes: `bin/gpython`
+  imports `importlib` (`importlib ok importlib importlib.util`) and runs a
+  small f-string script.  `go generate -run pegen ./internal/parser/
+  ./internal/pegen/` reproduces both generated files byte for byte
+  (`parser_gen.go` sha256 05484ca8..., `metagrammar_gen.go` 39f60466...).
+- What phase 93 starts from: the production path is the pegen-generated parser
+  (`parser.Parse` and `parser.ParseString`); goyacc stays in the tree as the
+  oracle (`ParseGoyacc`/`ParseStringGoyacc`), the 9.75x slowdown is accepted,
+  and the carried `Lib/` tree imports and parses through the pegen path.
 
 ## Part K - The carried Lib tree and the CPython tools
 
@@ -2258,8 +2319,8 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   and is not migrated; `Lib/MANIFEST.md` records the Go-provided modules;
   the Go test harness is `internal/gpytest` (no `pytest` package); the
   layout is `cmd/` + `internal/` + `Grammar/` + `Lib/` with `py`/`ast` public
-  at the root; production parser is the goyacc parser (phase 92 gate failed;
-  the pegen action parser stays the measured competitor).
+  at the root; production parser is the pegen-generated parser (phase 92
+  switch, user decision 2026-12-30; goyacc is the `ParseGoyacc` oracle).
 - State: done in the working tree on 2026-12-30 (not committed at the time
   of writing).
 - sys.path rule decided (Part 5): `py.FindCarriedLib` resolves `GPYTHON_LIB`

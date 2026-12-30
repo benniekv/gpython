@@ -26,9 +26,11 @@ code: they are copied verbatim and must never be edited (sha256 pinned by
 see `Grammar/README.md`). A change to one of them is a re-carry from a new
 CPython tag recorded here and in `Grammar/README.md`.
 
-The goyacc parser stays in the tree as the oracle until the new parser passes
-the equivalence test and the performance gate (phase 92), exactly as
-`09-hand-written-parser-plan.md` already requires for a replacement parser.
+The goyacc parser stays in the tree as the oracle (`ParseGoyacc`/
+`ParseStringGoyacc`). It was the production parser until phase 92's gate;
+after the gate failed, the user decision of 2026-12-30 switched production to
+the pegen-generated parser anyway and recorded the 9.75x slowdown as accepted
+(see the switch section at the end of this file).
 
 This file is the plan. The method it builds on is
 `08-hand-written-parsers.md` Parts 2 and 3 and the article; the existing
@@ -225,7 +227,7 @@ AST node and action results returned by value.
 | 89 | `python.gram` structural parser | With `--skip-actions`, the generated Go parser over `python.gram` parses the corpus and agrees with the goyacc parser on accept/reject for valid inputs, on the token span consumed, and on the start/end positions of every rule (the comparators from phases 43 to 45). |
 | 90 | AST actions | The C actions of `python.gram` are ported rule by rule to Go builders of the `ast` package; the reflective AST comparator shows the generated parser and the goyacc parser produce equal ASTs over the corpus; `make difftest` stays at or above its baseline. |
 | 91 | Error messages | The `invalid_*` rules, `RAISE_SYNTAX_ERROR`, `_PyPegen_expected_token` and the soft-keyword rules reproduce CPython 3.15.2's `SyntaxError` texts and positions (the phase 47 probes, now against `python.gram`). |
-| 92 | Performance gate and switch | Parse-only benchmark over the corpus: the generated Go parser against goyacc (a Go comparison) and, separately, a measurement of CPython's C parser on the same input with the same method. The build switches to the generated parser only if it is faster and the equivalence tests of phases 89 to 91 pass. Until then `internal/parser/y.go` stays the build path and the generated parser the competitor. |
+| 92 | Performance gate and switch | Parse-only benchmark over the corpus: the generated Go parser against goyacc (a Go comparison) and, separately, a measurement of CPython's C parser on the same input with the same method. The build switches to the generated parser only if it is faster and the equivalence tests of phases 89 to 91 pass. Until then `internal/parser/y.go` stays the build path and the generated parser the competitor. (Superseded by the user decision of 2026-12-30: the switch was applied after the gate failed; y.go is the oracle.) |
 
 Phase 87 starts immediately; 88 to 92 depend on the one before.
 
@@ -246,6 +248,12 @@ CPython's `Parser/parser.c` on every file; the gate reports the ratio per file
 and the aggregate, and the switch criterion is "faster than goyacc and not
 slower than the baseline in `09-hand-written-parser-plan.md` Part 10". The
 comparison with C is reported in the phase 92 entry either way.
+
+**User decision (2026-12-30):** the gate is overridden.  The pegen-generated
+parser is the production parse path (`parser.Parse`/`parser.ParseString`), the
+goyacc entries are `ParseGoyacc`/`ParseStringGoyacc` and remain the oracle,
+and the measured 9.75x slowdown is accepted.  The switch details, the
+f-string tokenisation and the test outcomes are in Part 11.
 
 ### Part 6 - What this plan does not do
 
@@ -542,9 +550,10 @@ protocol.
 ### Part 10 - Phase 92 measured results and the gate verdict (2026-12-30)
 
 The gate failed: the pegen-generated Go parser is 9.75x slower than the
-goyacc parser on the 85-file corpus total and loses on all 85 files, so the
-build path stays on `grammar.y`/`y.go`.  No production parser code changed
-and the switch was not applied.
+goyacc parser on the 85-file corpus total and loses on all 85 files.  At the
+time of measurement the build path stayed on `grammar.y`/`y.go`; the user
+decision of 2026-12-30 later switched production to pegen anyway and accepted
+the slowdown (Part 11).
 
 Host and versions: Intel Core Ultra 7 155H (22 threads), Go 1.27.5
 linux/amd64, CPython 3.15.2 at
@@ -622,6 +631,97 @@ string-switch action dispatch with direct typed action calls.  Those are
 structural changes across the generator, runtime and action layer, not a
 minimal fix, and the gap is 9-10x, so phase 92 records the measurement and
 leaves the build on goyacc as the gate requires.
+
+### Part 11 - The switch to pegen (user decision 2026-12-30)
+
+**Decision.** The user decided to stop using the goyacc sources as the primary
+parser and switch the production parser to the pegen-generated parser even
+though phase 92's performance gate failed.  The measured 9.75x slowdown is
+recorded as accepted.  `parser.Parse(in, filename, mode)` and
+`parser.ParseString(in, mode)` dispatch to the pegen parser for exec, eval and
+single; the goyacc entry points are renamed `ParseGoyacc` and
+`ParseStringGoyacc` (behaviour and doc comments kept) and remain the oracle
+for the comparators and benchmarks.  `internal/compile`, `cmd/testparser` and
+`cmd/freeze` keep calling `parser.Parse` and now use pegen.
+
+**F-string tokenisation.**  The pegen scanner adapter (`scanSource`) now
+expands an f-string in the hand-written scanner (`scanner_fstring.go`) into
+the token stream `Grammar/python.gram` expects: `FSTRING_START` (prefix and
+quote text), `FSTRING_MIDDLE` pieces, each replacement field's ordinary
+tokens including `{`/`}`/`:`/`!`/conversion `NAME`/debug `=`, and
+`FSTRING_END`.  Nested same-quote strings, nested f-strings, comments and
+backslashes in field expressions, doubled-brace escapes, conversions and
+nested format-spec fields follow the goyacc scanner's shapes and error texts;
+the debug `=` literal (`x=`) is emitted as `FSTRING_MIDDLE` before the field's
+`{`.  The `Fstring*` actions now merge adjacent literals and leave the debug
+literal to the scanner, so the pegen AST matches goyacc's
+`JoinedStr`/`FormattedValue` shape.  `TSTRING_*` stays phase 31: a `t"..."` or
+`t'...'` literal remains one `STRING` token and is never classified as an
+f-string.  `TestPegASTComparator` over the 85 corpus files: **85 equal, 0
+classified deviations, 0 unexpected** (the two f-string entries were removed
+from the classified list).  The `TestPegErrorComparator` now matches
+`phase47_walrus_30` as well (310 matches, 28 classified).  To align the
+structural comparator's token-position oracle with the now-visible f-string
+tokens, the goyacc lexer's `appendExprTokens` adds the base column on the
+expression's first line and its `}`/`:` past a conversion use the delimiter's
+actual position; those are oracle position fixes only.
+
+**Scanner and REPL follow-ups.**  The switch exposed two hand-written scanner
+gaps that the goyacc lexer did not have: comment-only lines indented
+differently from the enclosing block were treated as INDENT/DEDENT tokens
+(now ignored, matching CPython), and single mode lacked the terminating
+NEWLINE the interactive grammar's `single_compound_stmt NEWLINE` expects after
+a DEDENT (now queued once at EOF).  With those fixes the `Lib/` import probe
+is green and `internal/repl` prompts for continuation on pegen's "expected an
+indented block" error.  The embedded standard library is the first `sys.path`
+entry, spelled with the marker `"..."` (`py.EmbeddedLibMarker`; there is no
+GPYTHONPATH); `bin/gpython` imports `importlib` through it.
+
+**Modes and error conversion.**  `ParsePegASTMode(src, mode)` selects the
+start rule: `file` for exec (through the generated `pegenParseSource`,
+including the scanner-parser pipeline), `eval` for eval and `interactive` for
+single (`parseEval`/`parseInteractive`).  All three run the two-pass error
+protocol and return `ast.Mod` (`*ast.Module`, `*ast.Expression`,
+`*ast.Interactive`).  `Parse` reads the source, calls `ParsePegASTMode` with
+the filename so error positions and virtual filenames are right, and converts
+a `*pegenrt.SyntaxError` to a
+`*py.Exception` of `py.SyntaxError`, `py.IndentationError` or `py.TabError`
+carrying CPython 3.15.2's message and `filename`, `lineno`, `offset`, `line`,
+`end_lineno` and `end_offset` (py.MakeSyntaxError's contract kept).
+`ParseString` dispatches to `Parse` with the virtual filename `<string>`.
+
+**Tests and outcomes after the switch.**  New tests:
+`internal/parser/pegen_fstring_test.go` (token stream, nested quotes/nested
+f-strings, debug/spec AST, t-string not f-string) and
+`internal/parser/pegen_mode_test.go` (eval/single modes, error positions,
+`Parse` dispatch, py exception conversion).  Mechanical oracle renames in
+`pegen_ast_compare_test.go`, `pegen_compare_test.go`, `pegen_bench_test.go`
+and `grammar_test.go` call `ParseStringGoyacc`/`ParseGoyacc`; no existing
+assertion was changed.  The f-string and phase47_walrus_30 classifications
+were removed because those probes now match.  Full gate: the registered
+package test set keeps its baseline failures and adds two: one gpytest case,
+`test.test_compile.TestSpecifics.test_debug_assignment` (single-mode pegen
+accepts `__debug__ = 1`; gpython has no `__debug__` assignment check and goyacc
+happened to reject the input without a trailing newline; gpytest detail lines
+555 -> 556), and `internal/repl` `TestREPL` fails only its stale `if` offset
+expectation (pegen reports offset 3 vs goyacc's 2; the continuation prompts
+pass after the repl.go update).  `internal/compile` `TestCompile` (already
+failing) gains three error-text differences for `f() = 1`, `f() += 1`,
+`del f()` (CPython 3.15 pegen texts replace the goyacc 3.4 texts).
+`TestGrammar`, `TestParserGeneratorIsReproducible` (stale phase 89 test) and
+the four `TestScannerTokens` cases are unchanged baseline failures;
+`internal/stdlib`'s Lib import probe is green again after the comment-indent
+fix.  `make test` and `make difftest` (62 files, 55 pass both, 0 fail both, 1
+disagree, 6 oracle failures) stay at the baseline apart from those recorded
+differences.
+
+**Verification.**  `go build ./...`, `go vet ./...`, `gofmt -l -s .` (baseline
+`cmd/tokcmp/corpus.go` only), staticcheck on the touched packages,
+`go generate -run pegen ./internal/parser/ ./internal/pegen/` (both generated
+files unchanged; `parser_gen.go` sha256 `05484ca8773179abff701a4836e2680c194966218f5fed6ad4c9848ab459c466`,
+`metagrammar_gen.go` `39f604665dff1241bca8abb73543462f60845a6c5a4cf90a4d320e915d739d3e`),
+and the real `bin/gpython` probes importing `importlib` and running a small
+f-string script all pass.
 
 ### Verification
 
