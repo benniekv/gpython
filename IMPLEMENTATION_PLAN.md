@@ -233,7 +233,7 @@ D must be done, and the language features its modules need must be present.
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 87 | Go pegen grammar front end (tokenizer, metagrammar parser, model, validator, first sets) | 0 | Done |
-| 88 | pegen parser generator, Go backend and PEG runtime | 87 | Not started |
+| 88 | pegen parser generator, Go backend and PEG runtime | 87 | Done |
 | 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Not started |
 | 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Not started |
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Not started |
@@ -1673,6 +1673,90 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   `parser_gen.go` and `metagrammar_gen.go`, and `make generate-pegen-parser`
   runs the same commands.
 - Spec: `10-go-pegen-plan.md` Parts 1, 3 and 4.
+- State: done on 2026-12-30 (code 73da304, tests 09250d2). Production code: `parser/pegen/generate.go` (the
+  `.pea` lowering: artificial `_tmp`/`_loop0`/`_loop1`/`_gather` rules,
+  groups, repeats, lookaheads, cuts, left recursion via
+  `ComputeLeftRecursives`, memoization selection), `parser/pegen/gogen.go`
+  (the Go backend), `parser/pegen/meta_actions.go` (58 Go actions for
+  metagrammar.gram), the generated `parser/pegen/metagrammar_gen.go`,
+  `parser/pegen/meta.go` (`Parse` now over the generated parser plus the
+  `scanSource` scanner hook; `ruleName`/`decodeStringLiteral`/`dedupeStrings`
+  stay), `parser/pegen/analysis.go` (`NewTokenDefinitions`),
+  `parser/pegen/cmd/pegen/main.go` (`generate` subcommand with `-pkg`, `-o`,
+  `-skip-actions`, `-memo-all`, `-concurrency`), `parser/pegenrt/runtime.go`
+  (the PEG runtime), and the `Makefile` `generate-pegen-parser` target (not
+  added to `make generate`: it writes `parser/parser_gen.go`, which does not
+  compile until phases 89 and 90, documented in the target comment).  Test
+  files: `parser/pegenrt/runtime_test.go`, `parser/pegen/generate_test.go`,
+  `parser/pegen/gogen_compile_test.go`, `parser/pegen/selfhost_test.go`,
+  `parser/pegen/meta_actions_test.go`, `parser/pegen/meta_oracle_test.go`
+  (the hand-written parser of phase 87 kept as the comparison oracle),
+  `parser/pegen/bench_test.go`, and
+  `parser/pegen/cmd/pegen/generate_cli_test.go`.
+- Measured evidence: the generated metagrammar parser and the oracle produce
+  deeply equal models (positions included) and equal clean/full dumps for
+  both carried grammars; the clean and full dumps still equal the CPython
+  v3.15.2 goldens.  `go generate -run pegen ./parser/pegen/` reproduces
+  `metagrammar_gen.go` (60,079 bytes) byte for byte and
+  `TestMetagrammarGeneratorIsReproducible` confirms it in-process;
+  `make generate-pegen-parser` runs the same two entry commands.
+  `go generate -run pegen ./parser/` writes `parser/parser_gen.go` (699 KB,
+  gofmt-clean) which at 88 does not compile: it needs the phase 89
+  `scanSource` adapter and the phase 90 action functions (`actionFile0` etc.),
+  so it is not committed; phase 89 owns bringing it into the build.
+  Runtime tests cover mark/reset, expect_token/literal/keyword/soft keyword,
+  ordered choice, lookahead, memo lookup/store/cached failure, cut,
+  furthest-failure accounting, the stream parser with Cancel and the
+  goroutine-leak check, and Clone/Adopt/Cancelled.  Concurrency (Part 8):
+  all four `-concurrency` modes (`off|a|ab|abc`, default `ab`); no
+  package-level mutable state, `ParseParallel(sources, workers)` returns one
+  `ParseResult` per source in input order with per-source failures contained;
+  the pipeline runs the scanner on its own goroutine with a 4096-token batch
+  channel, threshold 32 KiB, and a done channel on error; `abc` speculates
+  multi-alternative rules on cloned parsers with ordered selection, cut and
+  error propagation and a shared atomic cancel flag.  Benchmarks (host Intel
+  Ultra 7 155H, `go test -tags=ci -run '^$' -bench BenchmarkParse
+  -benchtime=1s ./parser/pegen/`): metagrammar slice 576 us vs pipeline
+  621 us (below threshold, so the default takes the slice path); python.gram
+  slice 10.54 ms, pipeline 9.29 ms, single-source `Parse` 9.31 ms (169 ms
+  for the hand-written oracle; 11 s for the generated parser without
+  `-memo-all`); `ParseParallel` on eight copies of python.gram: 1 worker
+  75.0 ms, 2 workers 45.6 ms, 4 workers 27.3 ms, 8 workers 19.5 ms (1.0x,
+  1.65x, 2.74x, 3.84x).  The `abc` equivalence test runs the sequential and
+  speculative parsers over ordered-choice, cut and action-error inputs under
+  `go run -race` in a temporary module with a goroutine-leak assertion.
+  `go test -tags=ci -race ./parser/pegen/ ./parser/pegenrt/` is clean;
+  `go build ./...`, `go vet ./...`, staticcheck on the changed packages and
+  `gofmt -l -s parser/pegen parser/pegenrt` are clean.
+- Deviations and corrections recorded: `parser_generator.py` has no first-set
+  code and no pegen backend uses first sets for code generation
+  (`first_sets.py` is a diagnostic); the Go backend does not guard with them
+  because pegen's first-set visitor is unsound for negative lookaheads (an
+  alternative like `!NAME NAME` gets an empty set).  Memoization default is
+  the C backend policy (`(memo)` flags only); `-memo-all` implements the
+  Python backend policy CPython uses for its metagrammar parser and the
+  self-host uses it (without it the metagrammar parse of python.gram took
+  11 s).  The pipeline batches tokens per channel send because per-token
+  sends were 7-12% slower even at 1 MiB; the 32 KiB threshold encodes the
+  measured crossover.  The generated type is `PegParser` embedding
+  `*pegenrt.Parser`; `Parse` returns the start rule's value; the hosting
+  package provides `scanSource`; `pegenSoftKeywords` avoids the collision
+  with `parser/tokens.go`'s `softKeywords`.  The FSTRING_* `target_atom`
+  alternatives are unreachable with the phase 87 scanner and are covered by
+  direct action tests.  `10-go-pegen-plan.md` Part 9 records the details.
+- Existing test failure to resolve with a test-only commit:
+  `parser/pegen/cmd/pegen/main_test.go`'s `TestGenerateBackendDeferred`
+  asserts the phase 87 deferral (a bare `pegen generate` exits 1 and prints
+  "phase 88"); the command is now implemented and a bare `generate` is a
+  usage error (exit 2).  The test was not edited (it is existing test code).
+- What phase 89 starts from: `parser/parser.go`'s `go:generate` entry writes
+  `parser/parser_gen.go` (gofmt-clean, `--skip-actions` not yet in the
+  entry) and the phase 89 work is to add the `scanSource` adapter for
+  package parser's scanner, the token kind mapping, the `--skip-actions`
+  generation (or `-skip-actions` in the entry), the equivalence comparator
+  against goyacc, and to commit `parser/parser_gen.go` once it compiles.
+  Phase 90 supplies the `action<Rule><Alt>` functions; the CLI `c`/`python`
+  subcommands remain unimplemented (Go backend only).
 
 ### Phase 89 - Structural parser over `python.gram`
 
