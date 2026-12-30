@@ -37,6 +37,7 @@ Read in this order. Each file assumes the ones before it.
 | 16 | `02-language-upgrade/10-go-pegen-plan.md` | **The Go pegen plan**: port CPython's pegen to Go, generate the parser from `Grammar/python.gram` in the hand-written style of the Gopher Academy article; phases 87 to 92 |
 | 17 | `02-language-upgrade/11-go-concurrency.md` | **Go concurrency in gpython**: the measured shared-state inventory, the race-detector probes, PEP 703 and the Go memory model, Jython and IronPython prior art, options A to D, the ownership contract, the `_gochan`/`_gosync` extension modules and the proposed phases 93 to 99 |
 | 18 | `02-language-upgrade/12-cpython-lib.md` | **The carried CPython Lib tree**: `Lib/` holds only Python stdlib modules not implemented in Go; the v3.15.2 source pin, exclusions, Go-provided module table, C-dependency inventory, migration rules and the proposed phase after 87-92 |
+| 19 | `02-language-upgrade/13-cpython-tools.md` | **The CPython Tools and Programs inventory**: every top-level entry of `Tools/` and `Programs/` at v3.15.2 with files and bytes, the carry into `cmd/<name>/`, conceptual and not-applicable dispositions, the reverse-engineered carried tools, the closed `peg_generator` record and the proposed phase |
 
 ## The three workstreams
 
