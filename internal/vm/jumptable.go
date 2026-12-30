@@ -224,4 +224,7 @@ func init() {
 	jumpTable[MAKE_TYPE_ALIAS] = do_MAKE_TYPE_ALIAS
 	jumpTable[SET_FUNCTION_TYPE_PARAMS] = do_SET_FUNCTION_TYPE_PARAMS
 	jumpTable[UNPACKED_ALIAS] = do_UNPACKED_ALIAS
+	// Phase 31 implements the PEP 750 t-string opcodes.
+	jumpTable[BUILD_INTERPOLATION] = do_BUILD_INTERPOLATION
+	jumpTable[BUILD_TEMPLATE] = do_BUILD_TEMPLATE
 }

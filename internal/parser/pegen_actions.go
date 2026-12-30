@@ -1094,13 +1094,29 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	case "Fstring0":
 		return actJoinedStr(actToken(args, 0), actExprs(actArg(args, 1)))
 
+	// ----------------------------------------------------------- t-strings
+	case "TstringMiddle1":
+		return actConstantFromToken(actToken(args, 0))
+	case "TstringFormatSpec0":
+		return actDecodedConstantFromToken(actToken(args, 0))
+	case "TstringFullFormatSpec0":
+		return actSetupFullFormatSpec(p, actToken(args, 0), actExprs(actArg(args, 1)), pos)
+	case "TstringReplacementField0":
+		debug := actToken(args, 2)
+		return actInterpolation(p, actArg(args, 1), debug, actArg(args, 3), actArg(args, 4), actToken(args, 5), pos)
+	case "TstringFormatSpecReplacementField0":
+		debug := actToken(args, 2)
+		return actFormattedValue(p, actArg(args, 1), debug, actArg(args, 3), actArg(args, 4), actToken(args, 5), pos)
+	case "Tstring0":
+		return actTemplateStr(actToken(args, 0), actExprs(actArg(args, 1)))
+
 	// ------------------------------------------------------------- literals
 	case "String0":
 		return actStringExpr(actToken(args, 0))
 	case "Strings1":
 		return actJoinStrings(p, actExprs(actArg(args, 0)), pos)
 	case "Strings2":
-		return actUnsupported(p, "t-string literals")
+		return actConcatenateTStrings(p, actExprs(actArg(args, 0)), pos)
 
 	case "List0":
 		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Load}

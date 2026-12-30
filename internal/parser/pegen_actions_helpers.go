@@ -786,20 +786,26 @@ type actResultTokenWithMetadata struct {
 // actFStringConversion is _PyPegen_check_fstring_conversion.  CPython 3.15
 // requires the conversion NAME to be adjacent to the '!' (in the same line,
 // starting at its end column) and to be a single s, r or a; the errors use
-// the '!' to NAME range and the NAME token's location.
+// the '!' to NAME range and the NAME token's location.  The message prefix is
+// CPython's "%c-string", where the letter is the enclosing literal's kind:
+// t-string for a conversion inside a t-string.
 func actFStringConversion(p *pegenrt.Parser, convToken pegenrt.Token, convName pegenrt.Token) *actResultTokenWithMetadata {
+	kind := "f"
+	if convToken.StringPrefix == "t" {
+		kind = "t"
+	}
 	convStart := convToken.Col - 1
 	convEnd := convStart + len(convToken.Text)
 	nameStart := convName.Col - 1
 	if convToken.Line != convName.Line || convEnd != nameStart {
 		actRaiseSyntaxErrorRange(p, convToken, convName,
-			"f-string: conversion type must come right after the exclamation mark")
+			kind+"-string: conversion type must come right after the exclamation mark")
 		return nil
 	}
 	id := convName.Text
 	if len(id) != 1 || !strings.ContainsRune("sra", rune(id[0])) {
 		actRaiseSyntaxErrorAt(p, convName,
-			"f-string: invalid conversion character "+actPythonReprString(id)+": expected 's', 'r', or 'a'")
+			kind+"-string: invalid conversion character "+actPythonReprString(id)+": expected 's', 'r', or 'a'")
 		return nil
 	}
 	return &actResultTokenWithMetadata{

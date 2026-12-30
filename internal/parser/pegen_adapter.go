@@ -252,12 +252,13 @@ func scanSourceMode(src []byte, mode py.CompileMode, emit func(pegenrt.Token) bo
 			line = 1
 		}
 		out := pegenrt.Token{
-			Kind:     pegenTokenKind(tok),
-			Text:     sc.Text(),
-			Line:     line,
-			Col:      pos.ColOffset + 1,
-			Raw:      sc.Raw(),
-			Metadata: sc.Metadata(),
+			Kind:         pegenTokenKind(tok),
+			Text:         sc.Text(),
+			Line:         line,
+			Col:          pos.ColOffset + 1,
+			Raw:          sc.Raw(),
+			Metadata:     sc.Metadata(),
+			StringPrefix: sc.StringPrefix(),
 		}
 		if tok == tokEOF {
 			out.Kind = "ENDMARKER"
@@ -300,6 +301,12 @@ func pegenTokenKind(tok Token) string {
 		return "FSTRING_MIDDLE"
 	case tokFstringEnd:
 		return "FSTRING_END"
+	case tokTstringStart:
+		return "TSTRING_START"
+	case tokTstringMiddle:
+		return "TSTRING_MIDDLE"
+	case tokTstringEnd:
+		return "TSTRING_END"
 	}
 	if _, ok := keywords[tok.String()]; ok {
 		return "NAME"

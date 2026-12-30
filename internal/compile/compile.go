@@ -3354,9 +3354,10 @@ func (c *compiler) Exprs(exprs []ast.Expr) {
 	}
 }
 
-// conversionArg maps an f-string FormattedValue conversion code (the ASCII
-// value of 's', 'r' or 'a') to CPython 3.15's CONVERT_VALUE argument (1 for
-// str, 2 for repr, 3 for ascii).
+// conversionArg maps an f-string FormattedValue or t-string Interpolation
+// conversion code (the ASCII value of 's', 'r' or 'a') to CPython 3.15's
+// CONVERT_VALUE and BUILD_INTERPOLATION conversion codes (1 for str, 2 for
+// repr, 3 for ascii).
 func conversionArg(conv int) uint32 {
 	switch conv {
 	case int('s'):
@@ -3366,7 +3367,7 @@ func conversionArg(conv int) uint32 {
 	case int('a'):
 		return 3
 	default:
-		panic(fmt.Sprintf("compile: unknown f-string conversion %d", conv))
+		panic(fmt.Sprintf("compile: unknown conversion %d", conv))
 	}
 }
 
@@ -3737,6 +3738,14 @@ func (c *compiler) Expr(expr ast.Expr) {
 	case *ast.JoinedStr:
 		// Values []Expr
 		c.joinedStr(node)
+	case *ast.TemplateStr:
+		// Values []Expr
+		c.templateStr(node)
+	case *ast.Interpolation:
+		// A standalone Interpolation is not produced by the parser (it only
+		// appears inside a TemplateStr), but compile it the same way so a
+		// hand-built AST still works.
+		c.interpolation(node)
 	case *ast.FormattedValue:
 		// Standalone FormattedValue is not produced by the parser (it only
 		// appears inside JoinedStr), but compile it the same way so a

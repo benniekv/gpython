@@ -675,6 +675,33 @@ type FormattedValue struct {
 	FormatSpec Expr
 }
 
+// TemplateStr is a t-string (PEP 750), CPython 3.15's TemplateStr node. Values
+// is the sequence of literal pieces (gpython's *Str, CPython 3.15's Constant)
+// and *Interpolation replacement fields in source order. An empty t-string has
+// no values.
+type TemplateStr struct {
+	ExprBase
+	Values []Expr
+}
+
+// Interpolation is one replacement field of a TemplateStr. Value is the
+// expression inside the braces and Str is the source text of that expression
+// as the tokenizer recorded it (the text between '{' and the conversion, the
+// format spec or the closing brace; for a debug field the text up to and
+// including '=', with trailing whitespace and the '=' removed). Conversion is
+// -1 for no conversion, or the ASCII code of the conversion character: 115
+// ('s'), 114 ('r') or 97 ('a'). FormatSpec is the JoinedStr built from the
+// text after ':', or nil when the field has no format specification; an
+// explicit empty ':' produces an empty *JoinedStr rather than nil, matching
+// CPython 3.15.
+type Interpolation struct {
+	ExprBase
+	Value      Expr
+	Str        string
+	Conversion int
+	FormatSpec Expr
+}
+
 // NamedExpr is a PEP 572 assignment expression (`x := expr`), matching
 // CPython 3.15's NamedExpr(target, value) node. Target is always a *Name in
 // Store context; the parser rejects every other target with CPython 3.15's
@@ -1065,6 +1092,8 @@ var _ Expr = (*NameConstant)(nil)
 var _ Expr = (*Ellipsis)(nil)
 var _ Expr = (*JoinedStr)(nil)
 var _ Expr = (*FormattedValue)(nil)
+var _ Expr = (*TemplateStr)(nil)
+var _ Expr = (*Interpolation)(nil)
 var _ Expr = (*NamedExpr)(nil)
 var _ Expr = (*Attribute)(nil)
 var _ Expr = (*Subscript)(nil)
@@ -1183,6 +1212,8 @@ var NameConstantType = ExprBaseType.NewType("NameConstant", "NameConstant Node",
 var EllipsisType = ExprBaseType.NewType("Ellipsis", "Ellipsis Node", nil, nil)
 var JoinedStrType = ExprBaseType.NewType("JoinedStr", "JoinedStr Node", nil, nil)
 var FormattedValueType = ExprBaseType.NewType("FormattedValue", "FormattedValue Node", nil, nil)
+var TemplateStrType = ExprBaseType.NewType("TemplateStr", "TemplateStr Node", nil, nil)
+var InterpolationType = ExprBaseType.NewType("Interpolation", "Interpolation Node", nil, nil)
 var NamedExprType = ExprBaseType.NewType("NamedExpr", "NamedExpr Node", nil, nil)
 var AttributeType = ExprBaseType.NewType("Attribute", "Attribute Node", nil, nil)
 var SubscriptType = ExprBaseType.NewType("Subscript", "Subscript Node", nil, nil)
@@ -1305,6 +1336,8 @@ func (o *NameConstant) Type() *py.Type   { return NameConstantType }
 func (o *Ellipsis) Type() *py.Type       { return EllipsisType }
 func (o *JoinedStr) Type() *py.Type      { return JoinedStrType }
 func (o *FormattedValue) Type() *py.Type { return FormattedValueType }
+func (o *TemplateStr) Type() *py.Type    { return TemplateStrType }
+func (o *Interpolation) Type() *py.Type  { return InterpolationType }
 func (o *NamedExpr) Type() *py.Type      { return NamedExprType }
 func (o *Attribute) Type() *py.Type      { return AttributeType }
 func (o *Subscript) Type() *py.Type      { return SubscriptType }

@@ -326,6 +326,16 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 	case vm.BUILD_STRING:
 		// Pops oparg strings and pushes their concatenation.
 		return 1 - int(oparg)
+	case vm.BUILD_INTERPOLATION:
+		// Pops value, expression string and, when bit 0 is set, the format
+		// spec; pushes the Interpolation.
+		if oparg&1 != 0 {
+			return -2
+		}
+		return -1
+	case vm.BUILD_TEMPLATE:
+		// Pops the interpolations and strings tuples, pushes the Template.
+		return -1
 	case vm.MAKE_FUNCTION:
 		return -1 - nArgs(oparg) - ((int(oparg) >> 16) & 0xffff)
 	case vm.MAKE_CLOSURE:

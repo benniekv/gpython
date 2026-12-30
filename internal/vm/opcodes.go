@@ -390,6 +390,19 @@ const (
 	// UNPACKED_ALIAS replaces TOS with the starred GenericAlias CPython
 	// creates for a TypeVarTuple default like *tuple[int, ...].
 	UNPACKED_ALIAS OpCode = 200
+
+	// PEP 750 t-strings (phase 31), appended above the phase 28 block.
+	// CPython 3.15 builds an Interpolation and a Template with the
+	// BUILD_INTERPOLATION and BUILD_TEMPLATE opcodes; gpython numbers its
+	// own opcodes from 201 and uses the same stack shape and
+	// BUILD_INTERPOLATION argument encoding (bit 0: a format spec is on
+	// the stack; bits 2..3: 0 none, 1 's', 2 'r', 3 'a'; base 2 for the
+	// value and expression-source operands). BUILD_TEMPLATE is argless and
+	// is listed in hasArgExcept.
+	BUILD_INTERPOLATION OpCode = 201
+	// BUILD_TEMPLATE pops the interpolations tuple and the strings tuple
+	// and pushes a string.templatelib.Template.
+	BUILD_TEMPLATE OpCode = 202
 )
 
 // Rich comparison opcodes
@@ -438,7 +451,7 @@ func hasArgExcept(op OpCode) bool {
 		END_SEND, ASYNC_GEN_WRAP, ASYNC_WITH_CLEANUP,
 		ASYNC_WITH_CLEANUP_FINISH,
 		LOAD_LOCALS, MAKE_TYPE_ALIAS, SET_FUNCTION_TYPE_PARAMS,
-		UNPACKED_ALIAS:
+		UNPACKED_ALIAS, BUILD_TEMPLATE:
 		return true
 	default:
 		return false

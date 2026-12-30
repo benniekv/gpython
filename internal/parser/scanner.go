@@ -156,9 +156,24 @@ func (s *Scanner) Raw() bool {
 }
 
 // Metadata returns the source metadata of the last token returned by Scan.
-// It is set on the delimiter token of a debug f-string replacement field.
+// It is set on the delimiter token of a debug f-string replacement field and
+// on the delimiters of every t-string replacement field.
 func (s *Scanner) Metadata() string {
 	return s.lastMetadata
+}
+
+// StringPrefix returns CPython's TOK_GET_STRING_PREFIX for the scanner's
+// current tokenizer mode: "t" while inside a t-string (literal text or a
+// replacement field), "f" while inside an f-string, and "" outside both.  The
+// pegen adapter copies it onto every token for the conversion check action.
+func (s *Scanner) StringPrefix() string {
+	if len(s.fstringModes) == 0 {
+		return ""
+	}
+	if s.fstringModes[len(s.fstringModes)-1].tstring {
+		return "t"
+	}
+	return "f"
 }
 
 // scanError is a lexical error.
@@ -432,15 +447,21 @@ func (s *Scanner) Scan() (Token, error) {
 
 		// Now scan one token from the line.
 		startPos := s.pos
-		// An f-string starts a new tokenizer mode: emit FSTRING_START and
-		// let the literal step scan the middle next.
-		if prefix, raw, _, ok := stringPrefix(s.line); ok && isFStringPrefix(prefix) {
-			text, err := s.startFString(prefix, raw, startPos)
+		// An f-string or t-string starts a new tokenizer mode: emit
+		// FSTRING_START or TSTRING_START and let the literal step scan
+		// the middle next.
+		if prefix, raw, _, ok := stringPrefix(s.line); ok && (isFStringPrefix(prefix) || isTStringPrefix(prefix)) {
+			tstring := isTStringPrefix(prefix)
+			text, err := s.startFString(prefix, raw, tstring, startPos)
 			if err != nil {
 				return tokIllegal, err
 			}
+			startTok := tokFstringStart
+			if tstring {
+				startTok = tokTstringStart
+			}
 			s.lineHasToken = true
-			s.queueAt(tokFstringStart, text, startPos)
+			s.queueAt(startTok, text, startPos)
 			continue
 		}
 		tok, err := s.scanToken()
@@ -571,13 +592,13 @@ func (s *Scanner) scanToken() (Token, error) {
 			return tokColon, nil
 		}
 	}
-	// A single '}' at the top level of an f-string literal is a
+	// A single '}' at the top level of an f-string or t-string literal is a
 	// tokenizer error in CPython, not the parser's unmatched bracket.
 	if ch == '}' {
 		if mode, ok := s.topFStringExpr(); ok && mode.curlyBracketDepth == 0 {
 			s.cut(1)
 			return tokIllegal, &scanError{
-				msg:         "f-string: single '}' is not allowed",
+				msg:         mode.stringKind() + ": single '}' is not allowed",
 				pos:         s.pos,
 				filename:    s.filename,
 				rangeSet:    true,
@@ -638,7 +659,7 @@ func (s *Scanner) scanToken() (Token, error) {
 				if op.text[0] != want {
 					msg := "closing parenthesis '" + op.text + "' does not match opening parenthesis '" + string(top) + "'"
 					if mode, ok := s.topFStringExpr(); ok && top == '{' && mode.curlyBracketDepth-1 == mode.curlyExprStartDepth {
-						msg = "f-string: unmatched '" + op.text + "'"
+						msg = mode.stringKind() + ": unmatched '" + op.text + "'"
 					}
 					return tokIllegal, &scanError{
 						msg:         msg,

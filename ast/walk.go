@@ -489,6 +489,20 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 			walk(node.FormatSpec)
 		}
 
+	case *TemplateStr:
+		// Values []Expr
+		walkExprs(node.Values)
+
+	case *Interpolation:
+		// Value      Expr
+		// Str        string
+		// Conversion int
+		// FormatSpec Expr
+		walk(node.Value)
+		if node.FormatSpec != nil {
+			walk(node.FormatSpec)
+		}
+
 	case *NamedExpr:
 		// Target Expr (always a *Name in Store context)
 		// Value  Expr

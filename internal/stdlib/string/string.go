@@ -20,7 +20,7 @@ func init() {
 		Methods: []*py.Method{
 			py.MustNewMethod("capwords", capwords, 0, capwords_doc),
 		},
-		Globals: py.NewStringDictFromItems(py.DictItem{Key: "whitespace", Value: whitespace}, py.DictItem{Key: "ascii_lowercase", Value: ascii_lowercase}, py.DictItem{Key: "ascii_uppercase", Value: ascii_uppercase}, py.DictItem{Key: "ascii_letters", Value: ascii_letters}, py.DictItem{Key: "digits", Value: digits}, py.DictItem{Key: "hexdigits", Value: hexdigits}, py.DictItem{Key: "octdigits", Value: octdigits}, py.DictItem{Key: "punctuation", Value: punctuation}, py.DictItem{Key: "printable", Value: printable}),
+		Globals: py.NewStringDictFromItems(py.DictItem{Key: "__path__", Value: py.NewList()}, py.DictItem{Key: "whitespace", Value: whitespace}, py.DictItem{Key: "ascii_lowercase", Value: ascii_lowercase}, py.DictItem{Key: "ascii_uppercase", Value: ascii_uppercase}, py.DictItem{Key: "ascii_letters", Value: ascii_letters}, py.DictItem{Key: "digits", Value: digits}, py.DictItem{Key: "hexdigits", Value: hexdigits}, py.DictItem{Key: "octdigits", Value: octdigits}, py.DictItem{Key: "punctuation", Value: punctuation}, py.DictItem{Key: "printable", Value: printable}),
 	})
 }
 

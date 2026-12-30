@@ -41,11 +41,18 @@ type Token struct {
 	// action can skip escape decoding without scanner state.
 	Raw bool
 	// Metadata is the token's source metadata, the counterpart of CPython
-	// token.metadata: for the delimiter token ('!', ':' or '}') of a debug
-	// f-string replacement field it is the raw expression text from after
-	// the '{' to the delimiter, with comments stripped by the scanner the
-	// way CPython's set_ftstring_expr does.  It is empty otherwise.
+	// token.metadata: for the delimiter token ('!', ':' or '}') of a
+	// replacement field it is the raw expression text from after the '{' to
+	// the delimiter, with comments stripped by the scanner the way CPython's
+	// set_ftstring_expr does.  It is set on every top-level delimiter of a
+	// t-string field (Interpolation.str needs it) and on the delimiters of a
+	// debug f-string field.  It is empty otherwise.
 	Metadata string
+	// StringPrefix is CPython's TOK_GET_STRING_PREFIX for the token: "t"
+	// for a token inside a t-string, "f" for a token inside an f-string and
+	// empty outside either.  The conversion check action uses it to choose
+	// the "t-string:" or "f-string:" error text.
+	StringPrefix string
 }
 
 // AltSpan is the source range of the grammar alternative currently being

@@ -140,6 +140,12 @@ const (
 	tokFstringStart
 	tokFstringMiddle
 	tokFstringEnd
+	// The t-string pieces (PEP 750) the pegen grammar consumes; they are
+	// separate token kinds from the f-string ones, as CPython 3.15's
+	// TSTRING_START, TSTRING_MIDDLE and TSTRING_END are.
+	tokTstringStart
+	tokTstringMiddle
+	tokTstringEnd
 	tokBang
 )
 
@@ -243,6 +249,9 @@ var tokenNames = map[Token]string{
 	tokFstringStart:   "FSTRING_START",
 	tokFstringMiddle:  "FSTRING_MIDDLE",
 	tokFstringEnd:     "FSTRING_END",
+	tokTstringStart:   "TSTRING_START",
+	tokTstringMiddle:  "TSTRING_MIDDLE",
+	tokTstringEnd:     "TSTRING_END",
 	tokBang:           "!",
 }
 

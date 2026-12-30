@@ -263,6 +263,8 @@ func actGetExprName(v any) string {
 		return "set display"
 	case *ast.JoinedStr, *ast.FormattedValue:
 		return "f-string expression"
+	case *ast.TemplateStr, *ast.Interpolation:
+		return "t-string expression"
 	case *ast.NameConstant:
 		switch x.Value {
 		case py.None:

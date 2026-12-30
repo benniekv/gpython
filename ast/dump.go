@@ -21,6 +21,10 @@ func dumpItem(v interface{}) string {
 		return fmt.Sprintf("'%s'", string(x))
 	case py.Bytes:
 		return fmt.Sprintf("b'%s'", string(x))
+	case string:
+		// Interpolation.Str is a Go string; CPython's ast.dump shows the
+		// expression source text as a quoted string.
+		return fmt.Sprintf("'%s'", x)
 	case Identifier:
 		if x == "" {
 			return "None"

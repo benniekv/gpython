@@ -4,18 +4,23 @@
 
 package parser
 
-// This file implements PEP 701 f-string tokenisation in the hand-written
-// scanner.  It is the counterpart of CPython 3.15's tok_get_fstring_mode and
-// the f-string branch of tok_get_normal_mode in Parser/lexer/lexer.c: a stack
-// of f-string modes, each either scanning literal text (FSTRING_START,
-// FSTRING_MIDDLE, FSTRING_END) or scanning the ordinary Python tokens of a
-// replacement field between '{' and '}', with ':' switching back to literal
-// mode for the format specification and '}' closing the field.  The literal
-// text is emitted raw, as CPython's tokenizer emits it; escape decoding is
-// the parser action's job (Fstring0 and FstringFormatSpec0).
+// This file implements PEP 701 f-string tokenisation and PEP 750 t-string
+// tokenisation in the hand-written scanner.  It is the counterpart of CPython
+// 3.15's tok_get_fstring_mode and the f-string branch of tok_get_normal_mode
+// in Parser/lexer/lexer.c: a stack of f-string modes, each either scanning
+// literal text (FSTRING_START, FSTRING_MIDDLE, FSTRING_END for an f-string;
+// TSTRING_START, TSTRING_MIDDLE, TSTRING_END for a t-string) or scanning the
+// ordinary Python tokens of a replacement field between '{' and '}', with ':'
+// switching back to literal mode for the format specification and '}' closing
+// the field.  The literal text is emitted raw, as CPython's tokenizer emits
+// it; escape decoding is the parser action's job (Fstring0, Tstring0 and the
+// format-spec actions).
 //
-// A t-string prefix is deliberately left to scanString as one STRING token:
-// template strings are phase 31 and must never be mistaken for f-strings.
+// A t-string shares the whole state machine with an f-string; the tstring flag
+// of the mode selects the TSTRING_* token kinds, the "t-string:" error prefix
+// and CPython's rule that the tokenizer records the expression text after
+// every top-level field delimiter so Interpolation.str is available without a
+// debug '='.
 
 import (
 	"bytes"
@@ -56,6 +61,10 @@ type fstringMode struct {
 	// raw reports an r/R prefix, which suppresses escape decoding and the
 	// \N{...} named-escape special case of the literal scanner.
 	raw bool
+	// tstring reports a t/T prefix (with an optional r/R), so this mode is
+	// a PEP 750 template string rather than an f-string: it emits the
+	// TSTRING_* token kinds and the "t-string:" error texts.
+	tstring bool
 	// startPos is the start of the FSTRING_START token (the prefix), used
 	// for CPython's unterminated-literal error location.
 	startPos ast.Pos
@@ -100,6 +109,33 @@ func isFStringPrefix(prefix string) bool {
 	return hasF
 }
 
+// isTStringPrefix reports whether prefix is a t-string prefix: an optional r
+// or R combined with one t or T.  Bytes, unicode and f-string prefixes answer
+// false.
+func isTStringPrefix(prefix string) bool {
+	hasT := false
+	for i := 0; i < len(prefix); i++ {
+		switch prefix[i] {
+		case 't', 'T':
+			hasT = true
+		case 'r', 'R':
+		default:
+			return false
+		}
+	}
+	return hasT
+}
+
+// stringKind is CPython's "%c-string" word for the mode: "t-string" for a
+// template string and "f-string" for an f-string.  The tokenizer errors use
+// this text regardless of the prefix letter's case.
+func (m *fstringMode) stringKind() string {
+	if m.tstring {
+		return "t-string"
+	}
+	return "f-string"
+}
+
 // fsSkipNewline consumes the line break at the current position and reads the
 // next physical line.  The caller has already checked that a line break is
 // present.
@@ -122,10 +158,11 @@ func (s *Scanner) topFStringExpr() (*fstringMode, bool) {
 	return mode, true
 }
 
-// startFString consumes an f-string prefix and opening quote and pushes a
-// literal mode.  It returns the FSTRING_START text (prefix plus quote) and
+// startFString consumes an f-string or t-string prefix and opening quote and
+// pushes a literal mode.  tstring selects a PEP 750 template string.  It
+// returns the FSTRING_START or TSTRING_START text (prefix plus quote) and
 // reports CPython's nesting-limit error when the stack is full.
-func (s *Scanner) startFString(prefix string, raw bool, startPos ast.Pos) (string, error) {
+func (s *Scanner) startFString(prefix string, raw, tstring bool, startPos ast.Pos) (string, error) {
 	// stringPrefix guarantees that the byte after the prefix is a quote.
 	rest := s.line[len(prefix):]
 	quote := rest[0]
@@ -151,6 +188,7 @@ func (s *Scanner) startFString(prefix string, raw bool, startPos ast.Pos) (strin
 		quote:               quote,
 		quoteSize:           quoteSize,
 		raw:                 raw,
+		tstring:             tstring,
 		startPos:            startPos,
 		firstLine:           startPos.Lineno,
 		curlyExprStartDepth: -1,
@@ -174,13 +212,14 @@ func (s *Scanner) fsErrorOffset(line, off int, msg string) error {
 	}
 }
 
-// fsUnterminatedError is CPython's unterminated f-string error: the message
-// names the line where the end was detected, while the location is the start
-// of the FSTRING_START token (prefix) on the string's first line.
+// fsUnterminatedError is CPython's unterminated f-string or t-string error:
+// the message names the line where the end was detected, while the location
+// is the start of the FSTRING_START/TSTRING_START token (prefix) on the
+// string's first line.
 func (s *Scanner) fsUnterminatedError(mode *fstringMode, detectedLine int) error {
-	kind := "f-string"
+	kind := mode.stringKind()
 	if mode.quoteSize == 3 {
-		kind = "triple-quoted f-string"
+		kind = "triple-quoted " + kind
 	}
 	msg := "unterminated " + kind + " literal (detected at line " + strconv.Itoa(detectedLine) + ")"
 	off := mode.startPos.ColOffset + 1
@@ -196,27 +235,29 @@ func (s *Scanner) fsUnterminatedError(mode *fstringMode, detectedLine int) error
 }
 
 // fsNewlineFormatSpecError is CPython's error for a newline inside a
-// single-quoted f-string format specification, located at the cursor after
-// the newline.
-func (s *Scanner) fsNewlineFormatSpecError() error {
+// single-quoted f-string or t-string format specification, located at the
+// cursor after the newline.
+func (s *Scanner) fsNewlineFormatSpecError(mode *fstringMode) error {
 	off := s.pos.ColOffset + 1
+	kind := mode.stringKind()
 	return s.fsErrorOffset(s.lineNo, off,
-		"f-string: newlines are not allowed in format specifiers for single quoted f-strings")
+		kind+": newlines are not allowed in format specifiers for single quoted "+kind+"s")
 }
 
 // unterminatedStringError reports CPython's special error for an unterminated
-// string literal inside an f-string expression whose quote character and
-// quote size match the enclosing f-string: the tokenizer takes that as a
-// missing '}' and reports it at the string's opening quote.  It returns nil
-// when the string does not match the enclosing f-string.
+// string literal inside an f-string or t-string expression whose quote
+// character and quote size match the enclosing literal: the tokenizer takes
+// that as a missing '}' and reports it at the string's opening quote.  It
+// returns nil when the string does not match the enclosing literal.
 func (s *Scanner) unterminatedStringError(quotePos ast.Pos, quoteChar byte, quoteSize int) error {
 	mode, ok := s.topFStringExpr()
 	if !ok || mode.quote != quoteChar || mode.quoteSize != quoteSize {
 		return nil
 	}
-	msg := "f-string: expecting '}'"
+	kind := mode.stringKind()
+	msg := kind + ": expecting '}'"
 	if mode.lastExprStart.Lineno != 0 && mode.lastExprStart.Lineno != quotePos.Lineno {
-		msg = "f-string: expecting '}' to close '{' on line " + strconv.Itoa(mode.lastExprStart.Lineno)
+		msg = kind + ": expecting '}' to close '{' on line " + strconv.Itoa(mode.lastExprStart.Lineno)
 	}
 	return s.fsErrorOffset(quotePos.Lineno, quotePos.ColOffset+1, msg)
 }
@@ -245,16 +286,21 @@ func (s *Scanner) fsEnterExpr(mode *fstringMode) error {
 	mode.curlyExprStartDepth++
 	if mode.curlyExprStartDepth >= maxExprNesting {
 		return s.fsErrorOffset(pos.Lineno, pos.ColOffset,
-			"f-string: expressions nested too deeply")
+			mode.stringKind()+": expressions nested too deeply")
 	}
 	return nil
 }
 
-// queueFStringMiddle queues an FSTRING_MIDDLE token with the mode's raw flag.
-// Empty pieces are emitted: CPython's tokenizer emits an empty middle token
-// before a '}' that closes an empty format spec or a field in a spec.
+// queueFStringMiddle queues an FSTRING_MIDDLE or TSTRING_MIDDLE token with
+// the mode's raw flag.  Empty pieces are emitted: CPython's tokenizer emits an
+// empty middle token before a '}' that closes an empty format spec or a field
+// in a spec.
 func (s *Scanner) queueFStringMiddle(mode *fstringMode, text string, pos ast.Pos) {
-	s.queueAt(tokFstringMiddle, text, pos)
+	tok := tokFstringMiddle
+	if mode.tstring {
+		tok = tokTstringMiddle
+	}
+	s.queueAt(tok, text, pos)
 	s.pending[len(s.pending)-1].raw = mode.raw
 }
 
@@ -268,7 +314,7 @@ func (s *Scanner) scanFStringLiteralStep() (bool, error) {
 		if s.lineHasNewline && !s.eof {
 			if mode.quoteSize == 1 {
 				if mode.inFormatSpec {
-					return false, s.fsNewlineFormatSpecError()
+					return false, s.fsNewlineFormatSpecError(mode)
 				}
 				return false, s.fsUnterminatedError(mode, s.lineNo)
 			}
@@ -284,7 +330,11 @@ func (s *Scanner) scanFStringLiteralStep() (bool, error) {
 			s.cut(mode.quoteSize)
 			s.fstringModes = s.fstringModes[:len(s.fstringModes)-1]
 			s.lineHasToken = true
-			s.queueAt(tokFstringEnd, quoteStr, pos)
+			endTok := tokFstringEnd
+			if mode.tstring {
+				endTok = tokTstringEnd
+			}
+			s.queueAt(endTok, quoteStr, pos)
 			if s.line == "" && s.bracketDepth == 0 {
 				s.queueAt(tokNewline, "", s.pos)
 				s.lineHasToken = false
@@ -321,7 +371,7 @@ func (s *Scanner) scanFStringMiddle(mode *fstringMode) (bool, error) {
 			if s.lineHasNewline && !s.eof {
 				if mode.quoteSize == 1 {
 					if mode.inFormatSpec {
-						return false, s.fsNewlineFormatSpecError()
+						return false, s.fsNewlineFormatSpecError(mode)
 					}
 					return false, s.fsUnterminatedError(mode, s.lineNo)
 				}
@@ -499,14 +549,17 @@ func fsStripDebugComments(expr string) string {
 // emitted tok at startPos: it attaches CPython's debug metadata to the
 // delimiter tokens ('!', ':' or '}'), switches to format-spec literal mode on
 // a top-level ':', tracks bracket depth, closes the field on its matching
-// '}', and records a top-level debug '='.
+// '}', and records a top-level debug '='.  For a t-string the tokenizer
+// records the expression text on every top-level delimiter, not only for a
+// debug field (CPython's set_ftstring_expr keeps it when string_kind is
+// TSTRING), because Interpolation.str is taken from that metadata.
 func (s *Scanner) afterExprToken(tok Token, startPos ast.Pos) (string, error) {
 	mode, ok := s.topFStringExpr()
 	if !ok {
 		return "", nil
 	}
 	meta := ""
-	if mode.inDebug && (tok == tokBang || tok == tokColon || tok == tokRBrace) {
+	if (mode.inDebug || mode.tstring) && (tok == tokBang || tok == tokColon || tok == tokRBrace) {
 		cursor := mode.curlyBracketDepth - 1
 		valid := cursor == 0 || (cursor == 1 && (mode.inDebug || mode.inFormatSpec))
 		if valid {
