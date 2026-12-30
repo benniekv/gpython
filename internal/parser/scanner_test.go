@@ -10,6 +10,9 @@ package parser
 // it. A scanner bug would be much harder to find through the parser.
 
 import (
+	"bufio"
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -20,16 +23,26 @@ import (
 // scanAll scans src to completion and returns the tokens.
 func scanAll(t *testing.T, src string) ([]Token, error) {
 	t.Helper()
+	toks, _, err := scanAllWithText(t, src)
+	return toks, err
+}
+
+// scanAllWithText scans src to completion and returns the tokens and the
+// source text of each token.
+func scanAllWithText(t *testing.T, src string) ([]Token, []string, error) {
+	t.Helper()
 	s := NewScanner(strings.NewReader(src), "<test>", pytypes.ExecMode)
 	var toks []Token
+	var texts []string
 	for {
 		tok, err := s.Scan()
 		if err != nil {
-			return toks, err
+			return toks, texts, err
 		}
 		toks = append(toks, tok)
+		texts = append(texts, s.Text())
 		if tok == tokEOF {
-			return toks, nil
+			return toks, texts, nil
 		}
 		if len(toks) > 10000 {
 			t.Fatal("scanner did not terminate")
@@ -37,182 +50,160 @@ func scanAll(t *testing.T, src string) ([]Token, error) {
 	}
 }
 
-// TestScannerTokens checks the token stream for a set of inputs.
-func TestScannerTokens(t *testing.T) {
-	tests := []struct {
-		name string
-		src  string
-		want []Token
-	}{
-		{
-			name: "empty",
-			src:  "",
-			want: []Token{tokNewline, tokEOF},
-		},
-		{
-			name: "name",
-			src:  "x",
-			want: []Token{tokName, tokNewline, tokEOF},
-		},
-		{
-			name: "keyword",
-			src:  "def",
-			want: []Token{tokDef, tokNewline, tokEOF},
-		},
-		{
-			name: "soft keyword is a name",
-			src:  "match",
-			want: []Token{tokName, tokNewline, tokEOF},
-		},
-		{
-			name: "number",
-			src:  "123",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "float",
-			src:  "1.5",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "float with exponent",
-			src:  "1.5e-3",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "leading dot float",
-			src:  ".5",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "hex",
-			src:  "0xFF",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "octal",
-			src:  "0o777",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "binary",
-			src:  "0b1010",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "imaginary",
-			src:  "1j",
-			want: []Token{tokNumber, tokNewline, tokEOF},
-		},
-		{
-			name: "string",
-			src:  `"hello"`,
-			want: []Token{tokString, tokNewline, tokEOF},
-		},
-		{
-			name: "single quoted string",
-			src:  `'hello'`,
-			want: []Token{tokString, tokNewline, tokEOF},
-		},
-		{
-			name: "triple quoted string",
-			src:  `"""hello"""`,
-			want: []Token{tokString, tokNewline, tokEOF},
-		},
-		{
-			name: "raw string",
-			src:  `r"a\nb"`,
-			want: []Token{tokString, tokNewline, tokEOF},
-		},
-		{
-			name: "bytes string",
-			src:  `b"abc"`,
-			want: []Token{tokString, tokNewline, tokEOF},
-		},
-		{
-			name: "raw bytes string",
-			src:  `rb"abc"`,
-			want: []Token{tokString, tokNewline, tokEOF},
-		},
-		{
-			name: "operators",
-			src:  "+ - * /",
-			want: []Token{tokAdd, tokSub, tokMul, tokDiv, tokNewline, tokEOF},
-		},
-		{
-			name: "longest match wins",
-			src:  "**",
-			want: []Token{tokPow, tokNewline, tokEOF},
-		},
-		{
-			name: "floor division",
-			src:  "//",
-			want: []Token{tokFloorDiv, tokNewline, tokEOF},
-		},
-		{
-			name: "walrus",
-			src:  ":=",
-			want: []Token{tokWalrus, tokNewline, tokEOF},
-		},
-		{
-			name: "ellipsis",
-			src:  "...",
-			want: []Token{tokEllipsis, tokNewline, tokEOF},
-		},
-		{
-			name: "arrow",
-			src:  "->",
-			want: []Token{tokArrow, tokNewline, tokEOF},
-		},
-		{
-			name: "comment is skipped",
-			src:  "# a comment\nx",
-			want: []Token{tokNewline, tokName, tokNewline, tokEOF},
-		},
-		{
-			name: "newline",
-			src:  "x\ny",
-			want: []Token{tokName, tokNewline, tokName, tokNewline, tokEOF},
-		},
-		{
-			name: "indent",
-			src:  "if x:\n    y\n",
-			want: []Token{tokIf, tokName, tokColon, tokNewline, tokIndent, tokName, tokNewline, tokDedent, tokNewline, tokEOF},
-		},
-		{
-			name: "two indents",
-			src:  "if x:\n    if y:\n        z\n",
-			want: []Token{
-				tokIf, tokName, tokColon, tokNewline,
-				tokIndent,
-				tokIf, tokName, tokColon, tokNewline,
-				tokIndent,
-				tokName, tokNewline,
-				tokDedent, tokDedent,
-				tokNewline,
-				tokEOF,
-			},
-		},
-	}
+// scannerGoldenCase is one record of the CPython tokenize golden.
+type scannerGoldenCase struct {
+	Name   string      `json:"name"`
+	Src    string      `json:"src"`
+	Tokens [][2]string `json:"tokens"`
+}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			got, err := scanAll(t, test.src)
+// loadScannerGolden reads testdata/scanner_tokens_golden.jsonl, skipping the
+// provenance header lines.
+func loadScannerGolden(t *testing.T) []scannerGoldenCase {
+	t.Helper()
+	f, err := os.Open("testdata/scanner_tokens_golden.jsonl")
+	if err != nil {
+		t.Fatalf("open scanner golden: %v", err)
+	}
+	defer f.Close()
+	var cases []scannerGoldenCase
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		var rec scannerGoldenCase
+		if err := json.Unmarshal([]byte(line), &rec); err != nil {
+			t.Fatalf("scanner golden line %q: %v", line, err)
+		}
+		cases = append(cases, rec)
+	}
+	if err := sc.Err(); err != nil {
+		t.Fatalf("read scanner golden: %v", err)
+	}
+	if len(cases) == 0 {
+		t.Fatal("scanner golden has no records")
+	}
+	return cases
+}
+
+// keywordTokenSet is the set of hard keyword tokens, built from keywords so
+// that scannerTokenKind can map a keyword back to CPython's NAME.
+var keywordTokenSet = func() map[Token]bool {
+	m := make(map[Token]bool, len(keywords))
+	for _, tok := range keywords {
+		m[tok] = true
+	}
+	return m
+}()
+
+// operatorTokenSet is the set of operator tokens, built from
+// scannerOperators so that scannerTokenKind can map them to CPython's OP.
+var operatorTokenSet = func() map[Token]bool {
+	m := make(map[Token]bool, len(scannerOperators))
+	for _, op := range scannerOperators {
+		m[op.tok] = true
+	}
+	return m
+}()
+
+// scannerTokenKind maps a scanner token kind to the kind CPython's tokenize
+// reports for the same token.
+//
+// tokenize calls every identifier and every keyword NAME, and every operator
+// OP. The scanner names a keyword after its source spelling (tokDef, tokIf),
+// so a keyword token maps back to NAME; the scanner's operator tokens map to
+// OP. The structural tokens keep their own names, and the scanner's
+// end-of-input token, EOF, is tokenize's ENDMARKER. Any other token keeps
+// its scanner name so a mismatch is reported instead of being mislabelled.
+func scannerTokenKind(tok Token) string {
+	switch tok {
+	case tokName:
+		return "NAME"
+	case tokNumber:
+		return "NUMBER"
+	case tokString:
+		return "STRING"
+	case tokNewline:
+		return "NEWLINE"
+	case tokIndent:
+		return "INDENT"
+	case tokDedent:
+		return "DEDENT"
+	case tokEOF:
+		return "ENDMARKER"
+	}
+	if keywordTokenSet[tok] {
+		return "NAME"
+	}
+	if operatorTokenSet[tok] {
+		return "OP"
+	}
+	return tok.String()
+}
+
+// scannerTokenHasText reports whether the golden compares a token's source
+// text. tokenize records the newline text for NEWLINE and the indentation
+// whitespace for INDENT, while the scanner deliberately stores no text for
+// NEWLINE, INDENT, DEDENT and ENDMARKER, so those four compare the kind
+// alone.
+func scannerTokenHasText(kind string) bool {
+	switch kind {
+	case "NEWLINE", "INDENT", "DEDENT", "ENDMARKER":
+		return false
+	}
+	return true
+}
+
+// TestScannerTokens checks the scanner's token stream against the CPython
+// 3.15.2 tokenize golden in testdata/scanner_tokens_golden.jsonl.
+//
+// The golden records, per case, CPython's tokenize kind name and the source
+// text of each token. tokenize calls every keyword and every operator NAME
+// and OP, so scannerTokenKind maps the scanner's keyword tokens back to NAME
+// and its operator tokens to OP. COMMENT and NL are not in the golden: the
+// scanner discards comments and non-logical newlines. NEWLINE, INDENT, DEDENT
+// and ENDMARKER have no source text in the scanner, so those four compare
+// the kind alone.
+//
+// The golden is generated from CPython by make_scanner_tokens_golden.py and
+// is never regenerated from gpython.
+func TestScannerTokens(t *testing.T) {
+	for _, test := range loadScannerGolden(t) {
+		t.Run(test.Name, func(t *testing.T) {
+			got, texts, err := scanAllWithText(t, test.Src)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
-			if len(got) != len(test.want) {
-				t.Fatalf("got %d tokens %v, want %d %v",
-					len(got), got, len(test.want), test.want)
+			if len(got) != len(test.Tokens) {
+				t.Fatalf("got %d tokens, want %d (got kinds %v texts %q; want %v)",
+					len(got), len(test.Tokens), scannerKinds(got), texts, test.Tokens)
 			}
-			for i := range got {
-				if got[i] != test.want[i] {
-					t.Fatalf("token %d: got %v, want %v (all: %v)",
-						i, got[i], test.want[i], got)
+			for i, want := range test.Tokens {
+				kind := scannerTokenKind(got[i])
+				if kind != want[0] {
+					t.Fatalf("token %d: got kind %s, want %s (all kinds: %v)",
+						i, kind, want[0], scannerKinds(got))
+				}
+				if scannerTokenHasText(want[0]) && texts[i] != want[1] {
+					t.Fatalf("token %d (%s): got text %q, want %q",
+						i, kind, texts[i], want[1])
 				}
 			}
 		})
 	}
+}
+
+// scannerKinds maps every token in toks to its CPython tokenize kind name,
+// for a readable failure report.
+func scannerKinds(toks []Token) []string {
+	kinds := make([]string, len(toks))
+	for i, tok := range toks {
+		kinds[i] = scannerTokenKind(tok)
+	}
+	return kinds
 }
 
 // TestScannerNumbers checks the value of each numeric literal.

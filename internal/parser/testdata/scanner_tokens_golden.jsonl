@@ -1,0 +1,37 @@
+# scanner tokens golden, generated from CPython 3.15.2
+# oracle: /home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15
+# python: 3.15.2 (build at /home/bennie/.hermes/cache/scratch/cpyt/py3152)
+# date: 2026-12-30
+# command: /home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15 internal/parser/make_scanner_tokens_golden.py
+# cases: 28
+# sha256: 1d7389b18f6e0d8443c91fe7d54e39b442c4654a59f378692ffc963c64a8e239 (of the record lines below)
+# normalisation: COMMENT and NL tokens are dropped (the scanner discards comments and non-logical newlines); every other token keeps CPython's kind name and source text unchanged
+# the golden comes from CPython's tokenize module, never from gpython
+{"name": "empty", "src": "", "tokens": [["ENDMARKER", ""]]}
+{"name": "name", "src": "x", "tokens": [["NAME", "x"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "keyword", "src": "def", "tokens": [["NAME", "def"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "soft keyword is a name", "src": "match", "tokens": [["NAME", "match"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "number", "src": "123", "tokens": [["NUMBER", "123"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "float", "src": "1.5", "tokens": [["NUMBER", "1.5"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "float with exponent", "src": "1.5e-3", "tokens": [["NUMBER", "1.5e-3"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "leading dot float", "src": ".5", "tokens": [["NUMBER", ".5"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "hex", "src": "0xFF", "tokens": [["NUMBER", "0xFF"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "octal", "src": "0o777", "tokens": [["NUMBER", "0o777"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "binary", "src": "0b1010", "tokens": [["NUMBER", "0b1010"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "imaginary", "src": "1j", "tokens": [["NUMBER", "1j"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "string", "src": "\"hello\"", "tokens": [["STRING", "\"hello\""], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "single quoted string", "src": "'hello'", "tokens": [["STRING", "'hello'"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "triple quoted string", "src": "\"\"\"hello\"\"\"", "tokens": [["STRING", "\"\"\"hello\"\"\""], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "raw string", "src": "r\"a\\nb\"", "tokens": [["STRING", "r\"a\\nb\""], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "bytes string", "src": "b\"abc\"", "tokens": [["STRING", "b\"abc\""], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "raw bytes string", "src": "rb\"abc\"", "tokens": [["STRING", "rb\"abc\""], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "operators", "src": "+ - * /", "tokens": [["OP", "+"], ["OP", "-"], ["OP", "*"], ["OP", "/"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "longest match wins", "src": "**", "tokens": [["OP", "**"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "floor division", "src": "//", "tokens": [["OP", "//"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "walrus", "src": ":=", "tokens": [["OP", ":="], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "ellipsis", "src": "...", "tokens": [["OP", "..."], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "arrow", "src": "->", "tokens": [["OP", "->"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "comment is skipped", "src": "# a comment\nx", "tokens": [["NAME", "x"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "newline", "src": "x\ny", "tokens": [["NAME", "x"], ["NEWLINE", "\n"], ["NAME", "y"], ["NEWLINE", ""], ["ENDMARKER", ""]]}
+{"name": "indent", "src": "if x:\n    y\n", "tokens": [["NAME", "if"], ["NAME", "x"], ["OP", ":"], ["NEWLINE", "\n"], ["INDENT", "    "], ["NAME", "y"], ["NEWLINE", "\n"], ["DEDENT", ""], ["ENDMARKER", ""]]}
+{"name": "two indents", "src": "if x:\n    if y:\n        z\n", "tokens": [["NAME", "if"], ["NAME", "x"], ["OP", ":"], ["NEWLINE", "\n"], ["INDENT", "    "], ["NAME", "if"], ["NAME", "y"], ["OP", ":"], ["NEWLINE", "\n"], ["INDENT", "        "], ["NAME", "z"], ["NEWLINE", "\n"], ["DEDENT", ""], ["DEDENT", ""], ["ENDMARKER", ""]]}
