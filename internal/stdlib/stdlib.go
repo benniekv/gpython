@@ -27,6 +27,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/glob"
 	_ "github.com/go-python/gpython/internal/stdlib/math"
 	_ "github.com/go-python/gpython/internal/stdlib/os"
+	_ "github.com/go-python/gpython/internal/stdlib/sre"
 	_ "github.com/go-python/gpython/internal/stdlib/stdio"
 	_ "github.com/go-python/gpython/internal/stdlib/string"
 	_ "github.com/go-python/gpython/internal/stdlib/sys"

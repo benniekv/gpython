@@ -695,6 +695,15 @@ func hashObject(obj Object) (int64, error) {
 			h *= 1099511628211
 		}
 		return int64(h), nil
+	case Bytes:
+		// FNV-1a, like String; bytes is hashable in CPython and re.Pattern
+		// hashes its source pattern.
+		var h uint64 = 14695981039346656037
+		for i := 0; i < len(v); i++ {
+			h ^= uint64(v[i])
+			h *= 1099511628211
+		}
+		return int64(h), nil
 	case Tuple:
 		var h int64 = 0x345678
 		for _, item := range v {

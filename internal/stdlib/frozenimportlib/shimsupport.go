@@ -374,8 +374,12 @@ func registerImportlibShims() {
 	pytypes.RegisterModule(&pytypes.ModuleImpl{
 		Info: pytypes.ModuleInfo{
 			Name: "types",
-			Doc:  "Minimal types shim needed by CPython 3.15 importlib.",
+			Doc:  "Minimal types shim needed by CPython 3.15 importlib, enum and re.",
 		},
+		// DynamicClassAttribute is the Python descriptor enum.property derives
+		// from; MappingProxyType is the Go mappingproxy pulled forward with
+		// pytypes.MappingProxy for phase 54 (re.Pattern.groupindex) and phase 56.
+		CodeSrc: typesDynamicClassAttributeSrc,
 		Globals: pytypes.NewStringDictFromItems(
 			pytypes.DictItem{Key: "ModuleType", Value: pytypes.ModuleType},
 			pytypes.DictItem{Key: "FunctionType", Value: pytypes.FunctionType},
@@ -384,6 +388,7 @@ func registerImportlibShims() {
 			pytypes.DictItem{Key: "NoneType", Value: pytypes.None.Type()},
 			pytypes.DictItem{Key: "GenericAlias", Value: pytypes.GenericAliasType},
 			pytypes.DictItem{Key: "UnionType", Value: pytypes.UnionTypeType},
+			pytypes.DictItem{Key: "MappingProxyType", Value: pytypes.MappingProxyType},
 		),
 	})
 
@@ -406,6 +411,47 @@ func registerImportlibShims() {
 	})
 
 }
+
+// typesDynamicClassAttributeSrc defines types.DynamicClassAttribute in
+// Python, matching CPython 3.15's Lib/types.py descriptor surface as far as
+// enum.property needs it (fget/fset/fdel, __get__, __set__, __delete__,
+// getter/setter/deleter). The full types module is phase 56.
+const typesDynamicClassAttributeSrc = `__doc__ = "Minimal types shim needed by CPython 3.15 importlib, enum and re."
+
+class DynamicClassAttribute:
+    def __init__(self, fget=None, fset=None, fdel=None, doc=None):
+        self.fget = fget
+        self.fset = fset
+        self.fdel = fdel
+        self.__doc__ = doc or getattr(fget, "__doc__", None)
+        self.__isabstractmethod__ = getattr(fget, "__isabstractmethod__", False)
+
+    def __get__(self, instance, ownerclass=None):
+        if instance is None:
+            return self
+        if self.fget is None:
+            raise AttributeError("unreadable attribute")
+        return self.fget(instance)
+
+    def __set__(self, instance, value):
+        if self.fset is None:
+            raise AttributeError("can't set attribute")
+        self.fset(instance, value)
+
+    def __delete__(self, instance):
+        if self.fdel is None:
+            raise AttributeError("can't delete attribute")
+        self.fdel(instance)
+
+    def getter(self, fget):
+        return type(self)(fget, self.fset, self.fdel, self.__doc__)
+
+    def setter(self, fset):
+        return type(self)(self.fget, fset, self.fdel, self.__doc__)
+
+    def deleter(self, fdel):
+        return type(self)(self.fget, self.fset, fdel, self.__doc__)
+`
 
 // BuiltinModuleNames returns the sorted names of the builtin modules in the
 // inittab, the tuple exposed as sys.builtin_module_names.

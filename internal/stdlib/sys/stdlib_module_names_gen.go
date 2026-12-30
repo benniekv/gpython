@@ -36,6 +36,7 @@ var StdlibModuleNames = []string{
 	"_pylong",
 	"_pyrepl",
 	"_sitebuiltins",
+	"_sre",
 	"_strptime",
 	"_threading_local",
 	"_weakrefset",
@@ -210,5 +211,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (197).
-const StdlibModuleCount = 197
+// StdlibModuleCount is the number of names in StdlibModuleNames (198).
+const StdlibModuleCount = 198

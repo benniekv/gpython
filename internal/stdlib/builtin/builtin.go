@@ -57,7 +57,7 @@ func init() {
 		pytypes.MustNewMethod("hash", builtin_hash, 0, hash_doc),
 		pytypes.MustNewMethod("help", builtin_help, 0, help_doc),
 		pytypes.MustNewMethod("hex", builtin_hex, 0, hex_doc),
-		// pytypes.MustNewMethod("id", builtin_id, 0, id_doc),
+		pytypes.MustNewMethod("id", builtin_id, 0, idDoc),
 		pytypes.MustNewMethod("input", builtin_input, 0, input_doc),
 		pytypes.MustNewMethod("isinstance", builtin_isinstance, 0, isinstance_doc),
 		pytypes.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
@@ -83,8 +83,7 @@ func init() {
 	}
 	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "None", Value: pytypes.None}, pytypes.DictItem{Key: "Ellipsis", Value: pytypes.Ellipsis}, pytypes.DictItem{Key: "False", Value: pytypes.False}, pytypes.DictItem{Key: "True", Value: pytypes.True}, pytypes.DictItem{Key: "bool", Value: pytypes.BoolType}, pytypes.DictItem{
 		// "memoryview":     python.MemoryViewType,
-		// "bytearray":      python.ByteArrayType,
-		Key: "bytes", Value: pytypes.BytesType}, pytypes.DictItem{Key: "classmethod", Value: pytypes.ClassMethodType}, pytypes.DictItem{Key: "complex", Value: pytypes.ComplexType}, pytypes.DictItem{Key: "dict", Value: pytypes.StringDictType}, pytypes.DictItem{ // FIXME
+		Key: "bytearray", Value: pytypes.ByteArrayType}, pytypes.DictItem{Key: "bytes", Value: pytypes.BytesType}, pytypes.DictItem{Key: "classmethod", Value: pytypes.ClassMethodType}, pytypes.DictItem{Key: "complex", Value: pytypes.ComplexType}, pytypes.DictItem{Key: "dict", Value: pytypes.StringDictType}, pytypes.DictItem{ // FIXME
 		Key: "enumerate", Value: EnumerateType}, pytypes.DictItem{Key: "filter", Value: FilterType}, pytypes.DictItem{Key: "float", Value: pytypes.FloatType}, pytypes.DictItem{Key: "frozenset", Value: pytypes.FrozenSetType}, pytypes.DictItem{
 		Key: "property", Value: pytypes.PropertyType}, pytypes.DictItem{
 		Key: "int", Value: pytypes.IntType}, pytypes.DictItem{ // FIXME LongType?
