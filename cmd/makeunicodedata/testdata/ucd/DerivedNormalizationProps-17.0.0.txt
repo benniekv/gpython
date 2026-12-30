@@ -1,0 +1,2 @@
+00C9; NFC_QC; N
+00E9; NFD_QC; N

@@ -1,0 +1,3 @@
+# Synthetic fixture
+0000..10FFFF;N
+0041;W

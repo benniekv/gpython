@@ -1,0 +1,11 @@
+0041; Uppercase
+0041; XID_Start
+0041; XID_Continue
+0061; Lowercase
+0061; XID_Start
+0061; XID_Continue
+0061; InCB; Linker
+00C9; Uppercase
+00DF; Lowercase
+00DF; Cased
+00DF; Case_Ignorable
