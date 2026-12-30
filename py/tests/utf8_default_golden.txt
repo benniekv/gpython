@@ -1,0 +1,37 @@
+default utf-8
+fs utf-8 surrogateescape
+flags 1 flags sys
+stdout utf-8 surrogateescape
+stderr utf-8 backslashreplace
+stdin utf-8 surrogateescape
+flags_repr sys.flags(debug=0, inspect=0, interactive=0, optimize=0, dont_write_bytecode=0, no_user_site=0, no_site=0, ignore_environment=0, verbose=0, bytes_warning=0, quiet=0, hash_randomization=1, isolated=0, dev_mode=False, utf8_mode=1, warn_default_encoding=0, safe_path=False, int_max_str_digits=4300)
+open utf-8 strict None
+write_count 0
+raw b'caf\xc3\xa9 \xe2\x82\xac'
+roundtrip True
+latin1_open latin-1 strict
+latin1_raw b'caf\xe9'
+iso_open iso-8859-1
+upper_open UTF-8
+replace_raw b'caf? ?'
+ignore_raw b'caf '
+backslash_raw b'caf\\xe9 \\u20ac'
+xmlcharref_raw b'caf&#233; &#8364;'
+enc_err 'ascii' codec can't encode character '\xe9' in position 3: ordinal not in range(128)
+unknown LookupError unknown encoding: nope
+bin_enc binary mode doesn't take an encoding argument
+bin_err binary mode doesn't take an errors argument
+bin_nl binary mode doesn't take a newline argument
+nl_bogus illegal newline value: bogus
+dec_err 'utf-8' codec can't decode byte 0xe9 in position 3: unexpected end of data
+dec_replace caf�
+dec_ignore caf
+dec_backslash caf\xe9
+dec_latin1 café
+bin_attr_encoding AttributeError
+bin_attr_errors AttributeError
+bin_attr_newlines AttributeError
+lazy_errors OK
+bogus_err unknown error handler name 'bogus'
+text_bytes write() argument must be str, not bytes
+bin_str a bytes-like object is required, not 'str'
