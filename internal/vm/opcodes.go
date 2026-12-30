@@ -276,6 +276,9 @@ const (
 	// not invent one. Phase 25 adds the opcodes its code shape needs.
 
 	// PEP 649 deferred annotations and __annotate__ (phase 30).
+	// SET_FUNCTION_ATTRIBUTE sets one function attribute selected by its
+	// argument (CPython 3.15 flags: 1 defaults, 2 kwdefaults, 4 annotations,
+	// 8 closure, 16 annotate) with the function on TOS and the value below.
 	SET_FUNCTION_ATTRIBUTE OpCode = 174
 
 	// CONVERT_VALUE converts TOS with the f-string conversion named by its

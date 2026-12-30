@@ -311,6 +311,9 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 	case vm.SET_FUNCTION_TYPE_PARAMS:
 		// Pops the type params tuple and the function, pushes the function.
 		return -1
+	case vm.SET_FUNCTION_ATTRIBUTE:
+		// Pops the attribute value and the function, pushes the function.
+		return -1
 	case vm.UNPACKED_ALIAS:
 		// Replaces TOS with its starred alias wrapper.
 		return 0

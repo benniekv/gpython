@@ -198,6 +198,22 @@ type SymTable struct {
 	// in the enclosing class namespace before module globals, matching
 	// CPython's LOAD_FROM_DICT_OR_GLOBALS.
 	ClassDictScope bool
+	// AnnotateScopes maps a FunctionDef or AsyncFunctionDef node to the
+	// synthesized __annotate__ AnnotationBlock scope holding its parameter and
+	// return annotations (PEP 649). The scope is a child of the enclosing
+	// block, or of the TypeParamsBlock for a generic function.
+	AnnotateScopes map[ast.Ast]*SymTable
+	// OwnAnnotate is the __annotate__ AnnotationBlock scope holding a module's
+	// or class's own annotated-assignment annotations (AnnAssign). It is nil
+	// when the block has no simple annotation at its own level.
+	OwnAnnotate *SymTable
+	// ConditionalAnnotations is true for a class block that has at least one
+	// simple annotation inside a compound statement (if, for, while, try,
+	// with or match); the compiler tracks those annotations in a hidden
+	// __conditional_annotations__ cell. Module blocks always track every
+	// annotation (PEP 749 partial-module semantics), so the flag is not used
+	// there.
+	ConditionalAnnotations bool
 }
 
 // Make a new top symbol table from the ast supplied
@@ -231,7 +247,10 @@ func newSymTable(Type BlockType, Name string, parent *SymTable) *SymTable {
 		st.Global = st
 	} else {
 		st.Global = parent.Global
-		st.Nested = parent.Nested || (parent.Type == FunctionBlock)
+		// CPython marks a child of a function or of a PEP 695 type
+		// parameter scope as nested; an annotation scope inside a module or
+		// a top-level class stays unnested.
+		st.Nested = parent.Nested || parent.Type == FunctionBlock || parent.Type == TypeParamsBlock
 		st.Filename = parent.Filename
 	}
 	return st
@@ -423,6 +442,198 @@ func isAnnotationBlock(t BlockType) bool {
 	return false
 }
 
+// newAnnotationScope creates the synthesized __annotate__ AnnotationBlock
+// child of parent for a PEP 649 annotation function. It carries CPython
+// 3.15's `.format` parameter (DefParam and DefUse, so it is both a Varname
+// and referenced) and is a class-namespace scope when parent is a class or
+// nested in one, exactly like the PEP 695 annotation scopes.
+func newAnnotationScope(node ast.Ast, parent *SymTable, needsClassDict bool) *SymTable {
+	var ann *SymTable
+	if needsClassDict {
+		ann = newClassDictScope(node, AnnotationBlock, "__annotate__", parent)
+	} else {
+		ann = newSymTableBlock(node, AnnotationBlock, "__annotate__", parent)
+	}
+	ann.Nested = parent.Nested || parent.Type == FunctionBlock || parent.Type == TypeParamsBlock
+	ann.AddDef(node, ".format", DefParam|DefUse)
+	return ann
+}
+
+// argumentAnnotationsPresent reports whether args or returns carry any
+// annotation, so the annotation scope only takes the classdict lookup path
+// when there is an annotation expression to evaluate.
+func argumentAnnotationsPresent(args *ast.Arguments, returns ast.Expr) bool {
+	if returns != nil {
+		return true
+	}
+	if args == nil {
+		return false
+	}
+	for _, arg := range args.Posonlyargs {
+		if arg != nil && arg.Annotation != nil {
+			return true
+		}
+	}
+	for _, arg := range args.Args {
+		if arg != nil && arg.Annotation != nil {
+			return true
+		}
+	}
+	if args.Vararg != nil && args.Vararg.Annotation != nil {
+		return true
+	}
+	for _, arg := range args.Kwonlyargs {
+		if arg != nil && arg.Annotation != nil {
+			return true
+		}
+	}
+	if args.Kwarg != nil && args.Kwarg.Annotation != nil {
+		return true
+	}
+	return false
+}
+
+// setAnnotateScope records ann as the annotation scope of the function
+// definition node on st.
+func (st *SymTable) setAnnotateScope(node ast.Ast, ann *SymTable) {
+	if st.AnnotateScopes == nil {
+		st.AnnotateScopes = make(map[ast.Ast]*SymTable)
+	}
+	st.AnnotateScopes[node] = ann
+}
+
+// ensureOwnAnnotate returns the module's or class's own __annotate__ scope,
+// creating it on the first simple annotated assignment.
+func (st *SymTable) ensureOwnAnnotate(node ast.Ast) *SymTable {
+	if st.OwnAnnotate == nil {
+		st.OwnAnnotate = newAnnotationScope(node, st, true)
+	}
+	return st.OwnAnnotate
+}
+
+// stmtsHaveConditionalAnnotation reports whether stmts contain a simple
+// annotated assignment inside a compound statement (if, for, while, try,
+// with or match) at this block level. Nested function and class bodies are
+// skipped because their annotations belong to their own __annotate__ scopes.
+func stmtsHaveConditionalAnnotation(stmts []ast.Stmt) bool {
+	for _, stmt := range stmts {
+		switch s := stmt.(type) {
+		case *ast.If:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.For:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.AsyncFor:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.While:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.With:
+			if stmtsContainAnnotation(s.Body) {
+				return true
+			}
+		case *ast.AsyncWith:
+			if stmtsContainAnnotation(s.Body) {
+				return true
+			}
+		case *ast.Try:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) || stmtsContainAnnotation(s.Finalbody) {
+				return true
+			}
+			for _, h := range s.Handlers {
+				if stmtsContainAnnotation(h.Body) {
+					return true
+				}
+			}
+		case *ast.TryStar:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) || stmtsContainAnnotation(s.Finalbody) {
+				return true
+			}
+			for _, h := range s.Handlers {
+				if stmtsContainAnnotation(h.Body) {
+					return true
+				}
+			}
+		case *ast.Match:
+			for _, c := range s.Cases {
+				if stmtsContainAnnotation(c.Body) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// stmtsContainAnnotation reports whether stmts contain a simple annotated
+// assignment at this block level, descending into compound statement bodies
+// but not into nested function or class bodies.
+func stmtsContainAnnotation(stmts []ast.Stmt) bool {
+	for _, stmt := range stmts {
+		switch s := stmt.(type) {
+		case *ast.AnnAssign:
+			if s.Simple == 1 {
+				return true
+			}
+		case *ast.If:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.For:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.AsyncFor:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.While:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) {
+				return true
+			}
+		case *ast.With:
+			if stmtsContainAnnotation(s.Body) {
+				return true
+			}
+		case *ast.AsyncWith:
+			if stmtsContainAnnotation(s.Body) {
+				return true
+			}
+		case *ast.Try:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) || stmtsContainAnnotation(s.Finalbody) {
+				return true
+			}
+			for _, h := range s.Handlers {
+				if stmtsContainAnnotation(h.Body) {
+					return true
+				}
+			}
+		case *ast.TryStar:
+			if stmtsContainAnnotation(s.Body) || stmtsContainAnnotation(s.Orelse) || stmtsContainAnnotation(s.Finalbody) {
+				return true
+			}
+			for _, h := range s.Handlers {
+				if stmtsContainAnnotation(h.Body) {
+					return true
+				}
+			}
+		case *ast.Match:
+			for _, c := range s.Cases {
+				if stmtsContainAnnotation(c.Body) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // Panics abount a syntax error at this line and col
 func (st *SymTable) panicSyntaxErrorLinenof(lineno, offset int, format string, a ...interface{}) {
 	err := py.ExceptionNewf(py.SyntaxError, format, a...)
@@ -546,16 +757,17 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 
 			if len(node.TypeParams) > 0 {
 				// PEP 695 generic function: decorators and default values
-				// evaluate in the enclosing scope; annotations, the type
-				// parameters and the body's closure live in the type
-				// parameter scope.
+				// evaluate in the enclosing scope; the type parameters and
+				// the annotation scope live in the type parameter scope.
 				for _, expr := range node.DecoratorList {
 					st.Parse(expr)
 				}
 				st.parseArgumentDefaults(node.Args)
 				tp := st.parseTypeParamList(node, name, node.TypeParams)
-				tp.parseArgumentAnnotations(node.Args)
-				tp.Parse(node.Returns)
+				ann := newAnnotationScope(node, tp, argumentAnnotationsPresent(node.Args, node.Returns))
+				ann.parseArgumentAnnotations(node.Args)
+				ann.Parse(node.Returns)
+				tp.setAnnotateScope(node, ann)
 				tp.AddDef(node, ".defaults", DefParam)
 				if hasNonNilKwDefault(node.Args) {
 					tp.AddDef(node, ".kwdefaults", DefParam)
@@ -569,17 +781,19 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				return false
 			}
 
-			// Walk these things in original symbol table
-			if node.Args != nil {
-				st.Parse(node.Args)
-			}
+			// Defaults and decorators are evaluated in the enclosing scope;
+			// annotations live in the synthesized __annotate__ scope (PEP 649).
+			st.parseArgumentDefaults(node.Args)
 			for _, expr := range node.DecoratorList {
 				st.Parse(expr)
 			}
-			st.Parse(node.Returns)
+			ann := newAnnotationScope(node, st, argumentAnnotationsPresent(node.Args, node.Returns))
+			ann.parseArgumentAnnotations(node.Args)
+			ann.Parse(node.Returns)
+			st.setAnnotateScope(node, ann)
 
 			// Make a new symtable
-			stNew := newSymTableBlock(Ast, FunctionBlock, name, st)
+			stNew := newSymTableBlock(node, FunctionBlock, name, st)
 
 			// Add the arguments to the new symbol table
 			stNew.addArgumentsToSymbolTable(node.Args)
@@ -604,8 +818,10 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				}
 				st.parseArgumentDefaults(node.Args)
 				tp := st.parseTypeParamList(node, name, node.TypeParams)
-				tp.parseArgumentAnnotations(node.Args)
-				tp.Parse(node.Returns)
+				ann := newAnnotationScope(node, tp, argumentAnnotationsPresent(node.Args, node.Returns))
+				ann.parseArgumentAnnotations(node.Args)
+				ann.Parse(node.Returns)
+				tp.setAnnotateScope(node, ann)
 				tp.AddDef(node, ".defaults", DefParam)
 				if hasNonNilKwDefault(node.Args) {
 					tp.AddDef(node, ".kwdefaults", DefParam)
@@ -622,14 +838,15 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				}
 				return false
 			}
-			if node.Args != nil {
-				st.Parse(node.Args)
-			}
+			st.parseArgumentDefaults(node.Args)
 			for _, expr := range node.DecoratorList {
 				st.Parse(expr)
 			}
-			st.Parse(node.Returns)
-			stNew := newSymTableBlock(Ast, FunctionBlock, name, st)
+			ann := newAnnotationScope(node, st, argumentAnnotationsPresent(node.Args, node.Returns))
+			ann.parseArgumentAnnotations(node.Args)
+			ann.Parse(node.Returns)
+			st.setAnnotateScope(node, ann)
+			stNew := newSymTableBlock(node, FunctionBlock, name, st)
 			stNew.Coroutine = true
 			stNew.addArgumentsToSymbolTable(node.Args)
 			for _, stmt := range node.Body {
@@ -656,6 +873,10 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				}
 				stNew := newSymTableBlock(node, ClassBlock, name, tp)
 				stNew.Private = name
+				stNew.ConditionalAnnotations = stmtsHaveConditionalAnnotation(node.Body)
+				if stNew.ConditionalAnnotations {
+					stNew.AddDef(node, "__conditional_annotations__", DefUse)
+				}
 				stNew.AddDef(node, "__type_params__", DefLocal)
 				stNew.AddDef(node, "__parameters__", DefLocal)
 				stNew.AddDef(node, ".type_params", DefUse)
@@ -675,8 +896,12 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				st.Parse(expr)
 			}
 			// Make a new symtable
-			stNew := newSymTableBlock(Ast, ClassBlock, name, st)
+			stNew := newSymTableBlock(node, ClassBlock, name, st)
 			stNew.Private = name // set name of class
+			stNew.ConditionalAnnotations = stmtsHaveConditionalAnnotation(node.Body)
+			if stNew.ConditionalAnnotations {
+				stNew.AddDef(node, "__conditional_annotations__", DefUse)
+			}
 			// Parse body in new symtable
 			for _, stmt := range node.Body {
 				stNew.Parse(stmt)
@@ -791,22 +1016,33 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				st.panicSyntaxErrorf(node, "'async with' outside async function")
 			}
 		case *ast.AnnAssign:
-			// A simple module- or class-level annotation needs the scope's
-			// __annotations__ dict; CPython sets ste_annotations for the
-			// same condition. The target Name is recorded by the *ast.Name
-			// case from its Store context and the annotation expression is
-			// walked as a use, as CPython 3.6-3.13 did. CPython 3.15 puts
-			// annotation expressions in a separate __annotate__ scope
-			// (PEP 649, phase 30); recording them as uses here is the
-			// pre-3.14 behaviour and is recorded as a deviation.
+			// A simple module- or class-level annotation is stored in the
+			// block's synthesized __annotate__ scope (PEP 649), not in the
+			// declaring scope. The target still binds in the declaring block
+			// and the value expression is walked there. Function-local and
+			// non-simple annotations are neither stored nor evaluated, so
+			// their annotation expression is not walked in any scope.
 			if node.Simple == 1 && (st.Type == ModuleBlock || st.Type == ClassBlock) {
+				st.Parse(node.Target)
+				if node.Value != nil {
+					st.Parse(node.Value)
+				}
 				st.HasAnnotations = true
-				// The compiler needs a symbol-table entry for
-				// __annotations__ so NameOp emits LOAD_NAME (module/class
-				// scopes) instead of panicking on an unknown scope. CPython
-				// 3.6-3.13's compiler adds the same implicit local.
-				st.AddDef(node, "__annotations__", DefLocal)
+				if st.Type == ModuleBlock {
+					// Every module annotation is indexed in the runtime
+					// __conditional_annotations__ set so a partially executed
+					// module reports only the annotations it reached (PEP 749).
+					st.AddDef(node, "__conditional_annotations__", DefUse)
+				}
+				ann := st.ensureOwnAnnotate(node)
+				ann.Parse(node.Annotation)
+				return false
 			}
+			st.Parse(node.Target)
+			if node.Value != nil {
+				st.Parse(node.Value)
+			}
+			return false
 		case *ast.Yield:
 			st.Generator = true
 		case *ast.YieldFrom:

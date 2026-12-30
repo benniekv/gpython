@@ -216,7 +216,7 @@ func init() {
 	jumpTable[ASYNC_GEN_WRAP] = do_ASYNC_GEN_WRAP
 	jumpTable[ASYNC_WITH_CLEANUP] = do_ASYNC_WITH_CLEANUP
 	jumpTable[ASYNC_WITH_CLEANUP_FINISH] = do_ASYNC_WITH_CLEANUP_FINISH
-	jumpTable[SET_FUNCTION_ATTRIBUTE] = notImplementedOpcode(SET_FUNCTION_ATTRIBUTE, 30)
+	jumpTable[SET_FUNCTION_ATTRIBUTE] = do_SET_FUNCTION_ATTRIBUTE
 	// Phase 28 implements the PEP 695 type parameter and type alias opcodes.
 	jumpTable[LOAD_LOCALS] = do_LOAD_LOCALS
 	jumpTable[LOAD_FROM_DICT_OR_GLOBALS] = do_LOAD_FROM_DICT_OR_GLOBALS

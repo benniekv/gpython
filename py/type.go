@@ -104,14 +104,6 @@ type Type struct {
 	Init     InitFunc
 	Flags    uint // Flags to define presence of optional/expanded features
 	Qualname string
-	// Annotations is the class's __annotations__ dict (PEP 526) when a
-	// Python class has none stored in Dict. CPython 3.15 keeps a class's
-	// annotations out of its __dict__ and behind a type descriptor; gpython
-	// uses this field for a class that has never been annotated and stores
-	// the dict in Dict when a class body created annotations through the
-	// compiler's annotation setup. Builtin types have no __annotations__
-	// attribute.
-	Annotations StringDict
 
 	/*
 	   Py_ssize_t tp_basicsize, tp_itemsize; // For allocation
@@ -1974,28 +1966,21 @@ func init() {
 			return Tuple{}, nil
 		},
 	})
-	// __annotations__ is a property on TypeType (PEP 526/649). CPython 3.15
-	// returns an empty dict for a heap class and raises AttributeError for a
-	// builtin type; measured with python3.15 3.15.3:
-	//   int.__annotations__  -> AttributeError: type object 'int' has no
-	//                           attribute '__annotations__'
+	// __annotations__ is a data descriptor on TypeType (PEP 649). Measured
+	// from CPython 3.15.2/3.15.3:
+	//   int.__annotations__            -> AttributeError: type object 'int'
+	//                                     has no attribute '__annotations__'
 	//   (class D: pass).__annotations__ -> {}
-	//   D.__annotations__ = {'z': int}  -> accepted and returned later
-	// A class whose body contains an annotation already has the dict in
-	// Type.Dict from the compiler's annotation setup, and GetAttrString returns
-	// that entry
-	// before calling this getter.
-	//
-	// Deviation from CPython 3.15: the dict for a class without annotations
-	// lives in Type.Annotations (hidden from __dict__, as in CPython), but a
-	// class with annotations keeps the dict in Type.Dict because the class
-	// body writes the namespace through that setup, so it appears in
-	// C.__dict__ and can be seen through an instance. CPython 3.15 keeps
-	// __annotations__ out of the class dict in both cases. The setter also
-	// requires a dict and raises TypeError for any other value, where
-	// CPython 3.13 and 3.15 accept `C.__annotations__ = 5` and return 5 on
-	// the next read; gpython's py.Function.__annotations__ setter has the
-	// same dict-only rule.
+	// A heap class keeps its annotation function in its dictionary under
+	// __annotate_func__ and the cached result under __annotations_cache__
+	// (the compiler stores __annotate_func__, None when the class has no
+	// class-level annotations; the getter lazily adds the key if absent and
+	// caches the dict on first access). Reading uses __annotations_cache__
+	// when present, otherwise calls __annotate_func__(1) and validates the
+	// result is a dict. Setting __annotations__ accepts any value (CPython
+	// 3.15 accepts `C.__annotations__ = 5`), stores it in the cache and
+	// removes __annotate_func__. Deleting succeeds only when the cache key
+	// exists: it removes both keys, otherwise AttributeError("__annotations__").
 	TypeType.Dict.Set("__annotations__", &Property{
 		Fget: func(self Object) (Object, error) {
 			t, ok := self.(*Type)
@@ -2005,26 +1990,90 @@ func init() {
 			if t.Flags&TPFLAGS_HEAPTYPE == 0 {
 				return nil, ExceptionNewf(AttributeError, "type object '%s' has no attribute '__annotations__'", t.Name)
 			}
-			if t.Annotations.IsZero() {
-				t.Annotations = NewStringDict()
+			if _, ok := t.Dict.Get("__annotate_func__"); !ok {
+				t.Dict.Set("__annotate_func__", None)
 			}
-			return t.Annotations, nil
+			if cached, ok := t.Dict.Get("__annotations_cache__"); ok {
+				return cached, nil
+			}
+			if af, ok := t.Dict.Get("__annotate_func__"); ok && !isNoneObject(af) && af != nil {
+				dict, err := callAnnotate(af)
+				if err != nil {
+					return nil, err
+				}
+				t.Dict.Set("__annotations_cache__", dict)
+				return dict, nil
+			}
+			dict := NewStringDict()
+			t.Dict.Set("__annotations_cache__", dict)
+			return dict, nil
 		},
 		Fset: func(self, value Object) error {
 			t, ok := self.(*Type)
 			if !ok || t.Flags&TPFLAGS_HEAPTYPE == 0 {
 				return typeAttrError("__annotations__", self)
 			}
-			annotations, ok := value.(StringDict)
-			if !ok {
-				return ExceptionNewf(TypeError, "__annotations__ must be set to a dict")
+			if t.Dict.data == nil {
+				return ExceptionNewf(SystemError, "nil Dict in %s", t.Type().Name)
 			}
-			if _, inDict := t.Dict.Get("__annotations__"); inDict {
-				t.Dict.Set("__annotations__", annotations)
-			} else {
-				t.Annotations = annotations
+			t.Dict.Set("__annotations_cache__", value)
+			t.Dict.Delete("__annotate_func__")
+			return nil
+		},
+		Fdel: func(self Object) error {
+			t, ok := self.(*Type)
+			if !ok || t.Flags&TPFLAGS_HEAPTYPE == 0 {
+				return typeAttrError("__annotations__", self)
+			}
+			if t.Dict.Delete("__annotations_cache__") {
+				t.Dict.Delete("__annotate_func__")
+				return nil
+			}
+			return ExceptionNewf(AttributeError, "__annotations__")
+		},
+	})
+	// __annotate__ is the PEP 649 annotation function descriptor on
+	// TypeType. A heap class stores the callable (or None) in its dictionary
+	// under __annotate_func__; reading __annotate__ inserts None when the key
+	// is absent, matching CPython 3.15. Setting accepts only a callable or
+	// None and a callable clears the cached __annotations_cache__ (setting
+	// None keeps the cached annotations); deletion always raises TypeError
+	// with CPython 3.15's "cannot delete __annotate__ attribute" text.
+	TypeType.Dict.Set("__annotate__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__annotate__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			if t.Flags&TPFLAGS_HEAPTYPE == 0 {
+				return nil, ExceptionNewf(AttributeError, "type object '%s' has no attribute '__annotate__'", t.Name)
+			}
+			if af, ok := t.Dict.Get("__annotate_func__"); ok {
+				return af, nil
+			}
+			t.Dict.Set("__annotate_func__", None)
+			return None, nil
+		},
+		Fset: func(self, value Object) error {
+			t, ok := self.(*Type)
+			if !ok || t.Flags&TPFLAGS_HEAPTYPE == 0 {
+				return typeAttrError("__annotate__", self)
+			}
+			if t.Dict.data == nil {
+				return ExceptionNewf(SystemError, "nil Dict in %s", t.Type().Name)
+			}
+			v, err := validateAnnotateValue(value)
+			if err != nil {
+				return err
+			}
+			t.Dict.Set("__annotate_func__", v)
+			if !isNoneObject(v) {
+				t.Dict.Delete("__annotations_cache__")
 			}
 			return nil
+		},
+		Fdel: func(self Object) error {
+			return ExceptionNewf(TypeError, "cannot delete __annotate__ attribute")
 		},
 	})
 }

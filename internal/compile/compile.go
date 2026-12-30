@@ -100,6 +100,12 @@ type compiler struct {
 	// comprehensions (saved iteration values and module/class iteration
 	// slots) so every hidden name in one code object is unique.
 	hiddenID int
+	// annotationEntries lists the PEP 649 annotations of the current module
+	// or class block in source order, and annotationIndex maps each simple
+	// AnnAssign node to its index in that list (for the runtime
+	// __conditional_annotations__ set and the __annotate__ function).
+	annotationEntries []annotationEntry
+	annotationIndex   map[*ast.AnnAssign]int
 }
 
 // Set in py to avoid circular import
@@ -246,6 +252,116 @@ func (c *compiler) newCompilerScope(compilerScope compilerScopeType, Ast ast.Ast
 	return newC
 }
 
+// annotationEntry is one PEP 649 annotation compiled into a generated
+// __annotate__ function: its dictionary key, the annotation expression, the
+// AnnAssign node for block annotations, and whether it is guarded by the
+// runtime conditional-annotations set.
+type annotationEntry struct {
+	key         string
+	expr        ast.Expr
+	conditional bool
+	node        *ast.AnnAssign
+}
+
+// collectStmtAnnotations appends the simple annotated assignments at this
+// block level to out in source order. forceConditional marks every entry
+// conditional (module annotations are always guarded so a partially executed
+// module reports only the annotations it reached, PEP 749). Nested function
+// and class bodies are skipped because their annotations belong to their own
+// annotation scopes.
+func collectStmtAnnotations(stmts []ast.Stmt, conditional, forceConditional bool, out *[]annotationEntry) {
+	for _, stmt := range stmts {
+		switch s := stmt.(type) {
+		case *ast.AnnAssign:
+			if s.Simple != 1 {
+				continue
+			}
+			name, ok := s.Target.(*ast.Name)
+			if !ok {
+				continue
+			}
+			*out = append(*out, annotationEntry{
+				key:         string(name.Id),
+				expr:        s.Annotation,
+				conditional: conditional || forceConditional,
+				node:        s,
+			})
+		case *ast.If:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+			collectStmtAnnotations(s.Orelse, true, forceConditional, out)
+		case *ast.For:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+			collectStmtAnnotations(s.Orelse, true, forceConditional, out)
+		case *ast.AsyncFor:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+			collectStmtAnnotations(s.Orelse, true, forceConditional, out)
+		case *ast.While:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+			collectStmtAnnotations(s.Orelse, true, forceConditional, out)
+		case *ast.With:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+		case *ast.AsyncWith:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+		case *ast.Try:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+			for _, h := range s.Handlers {
+				collectStmtAnnotations(h.Body, true, forceConditional, out)
+			}
+			collectStmtAnnotations(s.Orelse, true, forceConditional, out)
+			collectStmtAnnotations(s.Finalbody, true, forceConditional, out)
+		case *ast.TryStar:
+			collectStmtAnnotations(s.Body, true, forceConditional, out)
+			for _, h := range s.Handlers {
+				collectStmtAnnotations(h.Body, true, forceConditional, out)
+			}
+			collectStmtAnnotations(s.Orelse, true, forceConditional, out)
+			collectStmtAnnotations(s.Finalbody, true, forceConditional, out)
+		case *ast.Match:
+			for _, c := range s.Cases {
+				collectStmtAnnotations(c.Body, true, forceConditional, out)
+			}
+		}
+	}
+}
+
+// setBlockAnnotations computes the current block's annotation entries and
+// index map. forceConditional is true for module scopes.
+func (c *compiler) setBlockAnnotations(body []ast.Stmt, forceConditional bool) {
+	c.annotationEntries = nil
+	c.annotationIndex = make(map[*ast.AnnAssign]int)
+	collectStmtAnnotations(body, false, forceConditional, &c.annotationEntries)
+	for i, entry := range c.annotationEntries {
+		if entry.node != nil {
+			c.annotationIndex[entry.node] = i
+		}
+	}
+}
+
+// collectFunctionAnnotations returns a function definition's parameter and
+// return annotations in CPython 3.15's dictionary-key order: positional-only,
+// positional-or-keyword, *args, keyword-only, **kwargs, then return.
+func collectFunctionAnnotations(args *ast.Arguments, returns ast.Expr) []annotationEntry {
+	var entries []annotationEntry
+	if args != nil {
+		addArgs := func(list ...*ast.Arg) {
+			for _, arg := range list {
+				if arg != nil && arg.Annotation != nil {
+					entries = append(entries, annotationEntry{key: string(arg.Arg), expr: arg.Annotation})
+				}
+			}
+		}
+		addArgs(args.Posonlyargs...)
+		addArgs(args.Args...)
+		addArgs(args.Vararg)
+		addArgs(args.Kwonlyargs...)
+		addArgs(args.Kwarg)
+	}
+	if returns != nil {
+		entries = append(entries, annotationEntry{key: "return", expr: returns})
+	}
+	return entries
+}
+
 // Compile an Ast with the current compiler
 func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, dont_inherit bool, SymTable *symtable.SymTable) (err error) {
 	defer func() {
@@ -266,23 +382,31 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		c.FindId("__classdict__", code.Cellvars) < 0 {
 		code.Cellvars = append(code.Cellvars, "__classdict__")
 	}
+	// A class whose simple annotations include a conditional one owns a
+	// hidden __conditional_annotations__ cell (CPython's PEP 649 conditional
+	// annotations). It is not a symtable symbol; getRefType maps it here.
+	if SymTable.Type == symtable.ClassBlock && SymTable.ConditionalAnnotations &&
+		c.FindId("__conditional_annotations__", code.Cellvars) < 0 {
+		code.Cellvars = append(code.Cellvars, "__conditional_annotations__")
+	}
 	code.Freevars = append(code.Freevars, SymTable.Find(symtable.ScopeFree, symtable.DefFreeClass)...)
 	code.Flags = c.codeFlags(SymTable) | int32(futureFlags&py.CO_COMPILER_FLAGS_MASK)
 	valueOnStack := false
 	c.SetLineno(Ast)
 	switch node := Ast.(type) {
 	case *ast.Module:
-		// A module scope with a simple annotation gets its __annotations__
-		// dict at scope start, matching CPython's annotation setup emitted
-		// from the scope's symbol table; a module with none gets the empty
-		// dict lazily at attribute lookup (py.Module.moduleGetattr).
-		if SymTable.HasAnnotations {
-			c.setupAnnotations()
+		// A module with a simple annotation gets its __annotate__ function
+		// and the runtime __conditional_annotations__ set at scope start
+		// (PEP 649). A module without annotations has neither.
+		if SymTable.HasAnnotations && SymTable.OwnAnnotate != nil {
+			c.setBlockAnnotations(node.Body, true)
+			c.emitModuleAnnotate(SymTable.OwnAnnotate)
 		}
 		c.Stmts(c.docString(node.Body, false))
 	case *ast.Interactive:
-		if SymTable.HasAnnotations {
-			c.setupAnnotations()
+		if SymTable.HasAnnotations && SymTable.OwnAnnotate != nil {
+			c.setBlockAnnotations(node.Body, true)
+			c.emitModuleAnnotate(SymTable.OwnAnnotate)
 		}
 		c.interactive = true
 		c.Stmts(node.Body)
@@ -323,6 +447,10 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		c.Stmts(c.docString(node.Body, true))
 	case *ast.ClassDef:
 		code.Name = string(node.Name)
+		// PEP 649 annotations for the class's own AnnAssign statements are
+		// collected before the body is compiled; the __annotate__ function is
+		// created at the end of the body (CPython 3.15's class body shape).
+		c.setBlockAnnotations(node.Body, false)
 		/* load (global) __name__ ... */
 		c.NameOp("__name__", ast.Load)
 		/* ... and store it as __module__ */
@@ -348,6 +476,17 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 			c.OpArg(vm.STORE_DEREF, uint32(i))
 		}
 
+		// A class with conditional annotations initializes the hidden
+		// __conditional_annotations__ set cell before its body runs.
+		if SymTable.ConditionalAnnotations {
+			i := c.FindId("__conditional_annotations__", code.Cellvars)
+			if i < 0 {
+				panic("__conditional_annotations__ cellvar missing")
+			}
+			c.OpArg(vm.BUILD_SET, 0)
+			c.OpArg(vm.STORE_DEREF, uint32(i))
+		}
+
 		// A generic class stores its PEP 695 type parameter tuple (built in
 		// the wrapping type parameter scope and captured as the .type_params
 		// free variable) as __type_params__ and __parameters__, matching
@@ -359,16 +498,24 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 			c.NameOp("__parameters__", ast.Store)
 		}
 
-		// A class body with a simple annotation creates its __annotations__
-		// dict in the class namespace at body start, as CPython 3.6-3.13's
-		// annotation setup does. A class without annotations gets the empty
-		// dict from the TypeType __annotations__ property in py/type.go.
-		if SymTable.HasAnnotations {
-			c.setupAnnotations()
-		}
-
 		/* compile the body proper */
 		c.Stmts(c.docString(node.Body, false))
+
+		// Create the class's own __annotate__ function after the body, as
+		// CPython 3.15 does, and store it in the class namespace under the
+		// hidden name __annotate_func__. The annotation function closes over
+		// __classdict__ and (when conditional annotations exist) the
+		// __conditional_annotations__ cell and any PEP 695 type parameters.
+		if SymTable.OwnAnnotate != nil {
+			extraFree := ""
+			if SymTable.ConditionalAnnotations {
+				extraFree = "__conditional_annotations__"
+			}
+			ann := c.compileAnnotateScope(SymTable.OwnAnnotate, c.annotationEntries,
+				c.aliasQualname("__annotate__"), extraFree, false)
+			c.makeClosure(ann.Code, 0, ann, ann.qualname)
+			c.OpName(vm.STORE_NAME, "__annotate_func__")
+		}
 
 		if SymTable.NeedsClassClosure {
 			/* return the (empty) __class__ cell */
@@ -581,6 +728,11 @@ func (c *compiler) getRefType(name string) symtable.Scope {
 	if c.SymTable.Type == symtable.ClassBlock && name == "__classdict__" && c.SymTable.NeedsClassDict {
 		return symtable.ScopeCell
 	}
+	// A class with conditional annotations owns the hidden
+	// __conditional_annotations__ cell used by its __annotate__ closure.
+	if c.SymTable.Type == symtable.ClassBlock && name == "__conditional_annotations__" && c.SymTable.ConditionalAnnotations {
+		return symtable.ScopeCell
+	}
 	scope := c.SymTable.GetScope(name)
 	// An inlined comprehension's lexical scope has no symbol for a name that
 	// only a nested closure (lambda or generator expression) created inside it
@@ -721,9 +873,6 @@ func (c *compiler) setQualname() {
 // keyword, *args, keyword-only, **kwargs, then return.
 func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Args *ast.Arguments, DecoratorList []ast.Expr, Returns ast.Expr) {
 	newC := c.newCompilerScope(compilerScope, Ast, "")
-	newC.Code.Argcount = int32(len(Args.Posonlyargs) + len(Args.Args))
-	newC.Code.Posonlyargcount = int32(len(Args.Posonlyargs))
-	newC.Code.Kwonlyargcount = int32(len(Args.Kwonlyargs))
 
 	// Decorators are loaded first so they sit below the defaults, keyword
 	// defaults and annotations that MAKE_FUNCTION pops from the stack.
@@ -732,6 +881,20 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 	// called the default value as the decorator (found by the phase 16
 	// importlib.abc bootstrap: @staticmethod def f(x, y=1)).
 	c.Exprs(DecoratorList)
+
+	// PEP 649: function annotations are compiled into a separate __annotate__
+	// scope child and attached with SET_FUNCTION_ATTRIBUTE 16. The annotation
+	// closure is pushed before the defaults so MAKE_FUNCTION/MAKE_CLOSURE
+	// consume the defaults above it and leave [.., annotate, function].
+	annEntries := collectFunctionAnnotations(Args, Returns)
+	if len(annEntries) > 0 {
+		annSym := c.SymTable.AnnotateScopes[Ast]
+		if annSym == nil {
+			panic("compile: function annotations without an annotation symtable scope")
+		}
+		ann := c.compileAnnotateScope(annSym, annEntries, newC.qualname+".__annotate__", "", false)
+		c.makeClosure(ann.Code, 0, ann, ann.qualname)
+	}
 
 	// Defaults
 	c.Exprs(Args.Defaults)
@@ -752,36 +915,14 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 		kwdefaultsCount++
 	}
 
-	// Annotations
-	annotations := py.Tuple{}
-	addAnnotation := func(args ...*ast.Arg) {
-		for _, arg := range args {
-			if arg != nil && arg.Annotation != nil {
-				c.Expr(arg.Annotation)
-				annotations = append(annotations, py.String(arg.Arg))
-			}
-		}
-	}
-	addAnnotation(Args.Posonlyargs...)
-	addAnnotation(Args.Args...)
-	addAnnotation(Args.Vararg)
-	addAnnotation(Args.Kwonlyargs...)
-	addAnnotation(Args.Kwarg)
-	if Returns != nil {
-		c.Expr(Returns)
-		annotations = append(annotations, py.String("return"))
-	}
-	num_annotations := uint32(len(annotations))
-	if num_annotations > 0 {
-		num_annotations++ // include the tuple
-		c.LoadConst(annotations)
-	}
-
 	// Make function or closure, leaving it on the stack
 	posdefaults := uint32(len(Args.Defaults))
 	kwdefaults := uint32(kwdefaultsCount)
-	args := uint32(posdefaults + (kwdefaults << 8) + (num_annotations << 16))
+	args := uint32(posdefaults + (kwdefaults << 8))
 	c.makeClosure(newC.Code, args, newC, newC.qualname)
+	if len(annEntries) > 0 {
+		c.OpArg(vm.SET_FUNCTION_ATTRIBUTE, 16)
+	}
 
 	// Call decorators
 	for range DecoratorList {
@@ -820,6 +961,92 @@ func (c *compiler) finishGeneratedCode() {
 	code.Nlocals = int32(len(code.Varnames))
 	code.Lnotab = string(c.OpCodes.Lnotab())
 	code.InitCell2arg()
+}
+
+// compileAnnotateScope compiles the body of a PEP 649 __annotate__ function
+// in sym into a generated function code object. The function has one
+// positional-only parameter named format (matching CPython 3.15's
+// co_argcount=1/co_posonlyargcount=1 and varnames ('format',)); it raises
+// NotImplementedError when format > 2 (Format.VALUE_WITH_FAKE_GLOBALS is
+// accepted, FORWARDREF and STRING are not implemented by the compiler), then
+// builds the annotation dict in source order. Module annotations are guarded
+// by the module's global __conditional_annotations__ set (moduleConditional
+// true); a class's conditional annotations load the set from the extra free
+// variable named extraFree. Unconditional class annotations are stored
+// directly. The result is returned in the function's ReturnValue.
+func (c *compiler) compileAnnotateScope(sym *symtable.SymTable, entries []annotationEntry, qualname, extraFree string, moduleConditional bool) *compiler {
+	ann := c.newGeneratedScopeCompiler(sym, "__annotate__", qualname)
+	ann.Code.Argcount = 1
+	ann.Code.Posonlyargcount = 1
+	ann.Code.Kwonlyargcount = 0
+	ann.Code.Varnames = []string{"format"}
+	condIndex := -1
+	if extraFree != "" {
+		if ann.FindId(extraFree, ann.Code.Freevars) < 0 {
+			ann.Code.Freevars = append(ann.Code.Freevars, extraFree)
+		}
+		condIndex = ann.FindId(extraFree, ann.Code.Freevars)
+		// Recompute CO_NOFREE now that the hidden free variable is listed.
+		ann.Code.Flags = ann.codeFlags(sym)
+	}
+	ann.Lineno = c.Lineno
+
+	// if format > 2: raise NotImplementedError
+	ann.OpArg(vm.LOAD_FAST, 0)
+	ann.LoadConst(py.Int(2))
+	ann.OpArg(vm.COMPARE_OP, vm.PyCmp_GT)
+	okLabel := new(Label)
+	ann.Jump(vm.POP_JUMP_IF_FALSE, okLabel)
+	ann.OpArg(vm.LOAD_GLOBAL, ann.Name("NotImplementedError"))
+	ann.OpArg(vm.RAISE_VARARGS, 1)
+	ann.Label(okLabel)
+
+	// result = {}
+	ann.OpArg(vm.BUILD_MAP, 0)
+	for i, entry := range entries {
+		var skip *Label
+		if entry.conditional {
+			ann.LoadConst(py.Int(int64(i)))
+			if moduleConditional {
+				ann.OpArg(vm.LOAD_GLOBAL, ann.Name("__conditional_annotations__"))
+			} else {
+				if condIndex < 0 {
+					panic("compile: conditional annotation without __conditional_annotations__ free variable")
+				}
+				ann.OpArg(vm.LOAD_DEREF, uint32(len(ann.Code.Cellvars)+condIndex))
+			}
+			ann.OpArg(vm.COMPARE_OP, vm.PyCmp_IN)
+			skip = new(Label)
+			ann.Jump(vm.POP_JUMP_IF_FALSE, skip)
+		}
+		// gpython's STORE_SUBSCR takes [value, dict, key] with key on top.
+		// Duplicate the result dict, evaluate the value, swap the dict above
+		// it, push the key and store, leaving the result dict on the stack.
+		ann.Op(vm.DUP_TOP)
+		ann.Expr(entry.expr)
+		ann.Op(vm.ROT_TWO)
+		ann.LoadConst(py.String(entry.key))
+		ann.Op(vm.STORE_SUBSCR)
+		if skip != nil {
+			ann.Label(skip)
+		}
+	}
+	ann.Op(vm.RETURN_VALUE)
+	ann.finishGeneratedCode()
+	return ann
+}
+
+// emitModuleAnnotate emits the module-level PEP 649 setup: create the
+// __annotate__ function (closed over any free variables the module annotation
+// scope sees) and store it in the module globals, then initialize the
+// __conditional_annotations__ set every simple module annotation adds its
+// index to.
+func (c *compiler) emitModuleAnnotate(sym *symtable.SymTable) {
+	ann := c.compileAnnotateScope(sym, c.annotationEntries, "__annotate__", "", true)
+	c.makeClosure(ann.Code, 0, ann, ann.qualname)
+	c.OpName(vm.STORE_NAME, "__annotate__")
+	c.OpArg(vm.BUILD_SET, 0)
+	c.OpName(vm.STORE_NAME, "__conditional_annotations__")
 }
 
 // compileAnnotationThunk compiles expr into a zero-argument annotation-scope
@@ -935,6 +1162,29 @@ func (c *compiler) compileGenericFunc(node ast.Ast, name ast.Identifier, args *a
 	// qualname computation).
 	bodyC := wrapper.newCompilerScope(compilerScopeFunction, node, "")
 
+	// PEP 649: function annotations are compiled into the annotation scope
+	// child of the type parameter scope so they see the type parameters, and
+	// attached with SET_FUNCTION_ATTRIBUTE 16. The closure is pushed above
+	// the __type_params__ tuple and below the defaults MAKE_FUNCTION consumes.
+	annEntries := collectFunctionAnnotations(args, returns)
+	if len(annEntries) > 0 {
+		annSym := tpSym.AnnotateScopes[node]
+		if annSym == nil {
+			panic("compile: generic function annotations without an annotation symtable scope")
+		}
+		// CPython 3.15.2/3.15.3's measured qualname for a module-level
+		// generic function's annotation function is "__annotate__" (the
+		// enclosing module qualname is empty), while a generic method or a
+		// nested generic function uses its full qualname
+		// (C.gf.__annotate__, outer.<locals>.gf.__annotate__).
+		annQualname := bodyC.qualname + ".__annotate__"
+		if c.qualname == "" {
+			annQualname = "__annotate__"
+		}
+		ann := wrapper.compileAnnotateScope(annSym, annEntries, annQualname, "", false)
+		wrapper.makeClosure(ann.Code, 0, ann, ann.qualname)
+	}
+
 	// Positional defaults were evaluated in the enclosing scope and passed
 	// in the .defaults tuple parameter.
 	for i := range args.Defaults {
@@ -957,36 +1207,13 @@ func (c *compiler) compileGenericFunc(node ast.Ast, name ast.Identifier, args *a
 		kwdefaultsCount++
 	}
 
-	// Annotations are evaluated in the type parameter scope so they see the
-	// type parameters.
-	annotations := py.Tuple{}
-	addAnnotation := func(argList ...*ast.Arg) {
-		for _, arg := range argList {
-			if arg != nil && arg.Annotation != nil {
-				wrapper.Expr(arg.Annotation)
-				annotations = append(annotations, py.String(arg.Arg))
-			}
-		}
-	}
-	addAnnotation(args.Posonlyargs...)
-	addAnnotation(args.Args...)
-	addAnnotation(args.Vararg)
-	addAnnotation(args.Kwonlyargs...)
-	addAnnotation(args.Kwarg)
-	if returns != nil {
-		wrapper.Expr(returns)
-		annotations = append(annotations, py.String("return"))
-	}
-	numAnnotations := uint32(len(annotations))
-	if numAnnotations > 0 {
-		numAnnotations++ // include the names tuple
-		wrapper.LoadConst(annotations)
-	}
-
 	posdefaults := uint32(len(args.Defaults))
 	kwdefaults := uint32(kwdefaultsCount)
-	makeArgs := uint32(posdefaults + (kwdefaults << 8) + (numAnnotations << 16))
+	makeArgs := uint32(posdefaults + (kwdefaults << 8))
 	wrapper.makeClosure(bodyC.Code, makeArgs, bodyC, bodyC.qualname)
+	if len(annEntries) > 0 {
+		wrapper.OpArg(vm.SET_FUNCTION_ATTRIBUTE, 16)
+	}
 	wrapper.Op(vm.SET_FUNCTION_TYPE_PARAMS)
 	wrapper.Op(vm.RETURN_VALUE)
 	wrapper.finishGeneratedCode()
@@ -1823,129 +2050,69 @@ func (c *compiler) importFrom(node *ast.ImportFrom) {
 	c.Op(vm.POP_TOP)
 }
 
-// setupAnnotations emits the scope setup that CPython 3.6-3.13 performs with
-// its SETUP_ANNOTATIONS opcode: ensure the current namespace has a dict under
-// "__annotations__" before a simple annotated assignment stores into it.
-//
-// For a class body the namespace is always fresh (__build_class__ allocates
-// it), so the setup is simply `__annotations__ = {}`. CPython's
-// SETUP_ANNOTATIONS checks the class namespace only; a LOAD_NAME fallback
-// would find a module-level __annotations__ and the class's annotations would
-// be stored into the module's dict instead. That bug was found by the phase
-// 21 probe (`class C: a: int` after a module-level `x: int` printed C.ann {}
-// and polluted the module annotations).
-//
-// For a module scope the setup is equivalent to:
-//
-//	try:
-//	    __annotations__
-//	except NameError:
-//	    __annotations__ = {}
-//
-// so an existing mapping (a pre-populated globals dict for exec, which CPython
-// 3.13 preserves) is kept, and a non-dict value is left in place so the later
-// STORE_SUBSCR raises the same TypeError ("'<type>' object does not support
-// item assignment").
-//
-// This uses a synthetic ast.Try rather than a dedicated opcode because
-// internal/vm/opcodes_test.go's TestOpcodeProbe asserts a hard-coded list of 129
-// defined opcodes; adding SETUP_ANNOTATIONS made it 130 and failed that test,
-// and existing test files may not be edited under the phase's rules. The
-// synthetic nodes are local to the compiler and never reach the parser or
-// ast.Walk.
-//
-// Deviation from CPython 3.15: 3.15 has no annotation setup because PEP 649
-// generates a __annotate__ function instead (phase 30). In the module form
-// the NameError lookup resolves through LOAD_NAME as ordinary Python code
-// would, so a user global named NameError would shadow the handler's type
-// check; CPython's SETUP_ANNOTATIONS has no such lookup.
-func (c *compiler) setupAnnotations() {
-	pos := ast.Pos{Lineno: c.Lineno}
-	name := func(id string, ctx ast.ExprContext) *ast.Name {
-		return &ast.Name{ExprBase: ast.ExprBase{Pos: pos}, Id: ast.Identifier(id), Ctx: ctx}
-	}
-	if c.scopeType == compilerScopeClass {
-		// A class body always starts with an empty namespace, so no
-		// existence check is needed.
-		c.OpArg(vm.BUILD_MAP, 0)
-		c.NameOp("__annotations__", ast.Store)
-		return
-	}
-	c.Stmt(&ast.Try{
-		StmtBase: ast.StmtBase{Pos: pos},
-		Body: []ast.Stmt{
-			&ast.ExprStmt{StmtBase: ast.StmtBase{Pos: pos}, Value: name("__annotations__", ast.Load)},
-		},
-		Handlers: []*ast.ExceptHandler{{
-			Pos:      pos,
-			ExprType: name("NameError", ast.Load),
-			Body: []ast.Stmt{
-				&ast.Assign{
-					StmtBase: ast.StmtBase{Pos: pos},
-					Targets:  []ast.Expr{name("__annotations__", ast.Store)},
-					Value:    &ast.Dict{ExprBase: ast.ExprBase{Pos: pos}},
-				},
-			},
-		}},
-	})
-}
-
-// annAssign compiles a PEP 526 variable annotation.
+// annAssign compiles a PEP 526 variable annotation under PEP 649.
 //
 // The value, when present, is evaluated and assigned first, as CPython 3.15
 // does. For a simple target (an unparenthesised Name, Simple == 1) in a
-// module or class scope, the annotation is then evaluated and stored in
-// __annotations__ under the target name. The scope's __annotations__ dict is
-// created by setupAnnotations at the start of the scope (symtable
-// HasAnnotations).
+// module or class scope the annotation is NOT evaluated here: it was compiled
+// into the block's __annotate__ function. The runtime conditionally executed
+// annotation index is added to the module's __conditional_annotations__ set
+// (all module annotations are guarded so a partially executed module reports
+// only the annotations it reached, PEP 749), or to the class's hidden
+// __conditional_annotations__ cell when the class has conditional annotations
+// and this assignment is one of them. Unconditional class annotations need no
+// index update.
 //
-// Function-local annotations are not stored and their annotation expression
-// is not evaluated, matching CPython 3.15 (measured: `x: ann = val` in a
-// function evaluates only val) and PEP 526. A non-simple target (attribute,
-// subscript, or parenthesized name) is assigned its value when present and
-// its annotation is neither stored nor evaluated; CPython 3.15 also does not
-// evaluate it (measured: `o.x: ann = val` at module and class level runs only
-// val), whereas 3.6-3.13 evaluated the annotation without storing it. gpython
-// follows the 3.15 oracle.
-//
-// Deviation from CPython 3.15: 3.15 evaluates and stores simple annotations
-// lazily through a compiler-generated __annotate__ function (PEP 649, phase
-// 30). gpython evaluates the annotation expression eagerly at definition time
-// and keeps a plain dict in __annotations__; the dict contents match, but
-// annotation side effects happen at definition instead of on the first
-// access to __annotations__, and an annotation expression that only later
-// phases implement (for example `int | str`, PEP 604, phase 27) raises at
-// definition time here where 3.15 tolerates it until the annotations are
-// accessed.
+// Function-local annotations are not stored and their annotation expression is
+// never evaluated or compiled, matching CPython 3.15 (measured: `x: ann = val`
+// in a function evaluates only val). A non-simple target (attribute,
+// subscript, or parenthesized name) is assigned its value when present and its
+// annotation is neither stored nor evaluated.
 //
 // A bare local annotation leaves the name local but emits no code, so an
 // unbound read later goes through do_LOAD_FAST: CPython 3.15 raises
-// UnboundLocalError while gpython raises NameError (the pre-existing FIXME
-// at do_LOAD_FAST in internal/vm/eval.go).
+// UnboundLocalError while gpython raises NameError (the pre-existing FIXME at
+// do_LOAD_FAST in internal/vm/eval.go).
 func (c *compiler) annAssign(node *ast.AnnAssign) {
-	functionScope := c.SymTable.Type == symtable.FunctionBlock
+	stmtScope := c.SymTable.Type == symtable.ModuleBlock || c.SymTable.Type == symtable.ClassBlock
 
-	// The value (if any) is assigned before the annotation is stored.
+	// The value (if any) is assigned before the annotation index is recorded.
 	if node.Value != nil {
 		c.Expr(node.Value)
 		c.Expr(node.Target)
 	}
 
-	// Nothing else to do for a function-local annotation or a non-simple
-	// target: neither is recorded in __annotations__ and neither annotation
-	// expression is evaluated.
-	if node.Simple != 1 || functionScope {
+	// Nothing else to do for a function-local annotation or a non-simple target.
+	if node.Simple != 1 || !stmtScope {
 		return
 	}
 
-	name, ok := node.Target.(*ast.Name)
-	if !ok {
+	if _, ok := node.Target.(*ast.Name); !ok {
 		panic(fmt.Sprintf("compile: simple AnnAssign target is %T, not a Name", node.Target))
 	}
-	c.Expr(node.Annotation)
-	c.NameOp("__annotations__", ast.Load)
-	c.LoadConst(py.String(name.Id))
-	c.Op(vm.STORE_SUBSCR)
+	idx, ok := c.annotationIndex[node]
+	if !ok {
+		panic("compile: simple AnnAssign missing from the block's annotation table")
+	}
+	switch c.SymTable.Type {
+	case symtable.ModuleBlock:
+		c.NameOp("__conditional_annotations__", ast.Load)
+		c.LoadConst(py.Int(int64(idx)))
+		c.OpArg(vm.SET_ADD, 1)
+		c.Op(vm.POP_TOP)
+	case symtable.ClassBlock:
+		if !c.annotationEntries[idx].conditional {
+			return
+		}
+		i := c.FindId("__conditional_annotations__", c.Code.Cellvars)
+		if i < 0 {
+			panic("compile: conditional class annotation without __conditional_annotations__ cellvar")
+		}
+		c.OpArg(vm.LOAD_DEREF, uint32(i))
+		c.LoadConst(py.Int(int64(idx)))
+		c.OpArg(vm.SET_ADD, 1)
+		c.Op(vm.POP_TOP)
+	}
 }
 
 // Compile statements

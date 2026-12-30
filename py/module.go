@@ -296,6 +296,78 @@ var ModuleType = NewType("module", "module object")
 // acceptable base type".
 func init() {
 	ModuleType.Flags |= TPFLAGS_BASETYPE
+	// __annotations__ is a data descriptor on module (PEP 649). Measured
+	// from CPython 3.15.2/3.15.3: a module's globals hold __annotate__ when
+	// the compiler generated one and __annotations__ once cached; reading
+	// __annotations__ returns the cached value when present, otherwise calls
+	// __annotate__(1) and stores the validated dict, or stores an empty dict.
+	// Setting __annotations__ accepts any value and deletes __annotate__;
+	// deleting requires the __annotations__ key and also clears __annotate__
+	// (PEP 749), otherwise AttributeError("__annotations__").
+	ModuleType.Dict.Set("__annotations__", &Property{
+		Fget: func(self Object) (Object, error) {
+			m := self.(*Module)
+			if v, ok := m.Globals.Get("__annotations__"); ok {
+				return v, nil
+			}
+			if af, ok := m.Globals.Get("__annotate__"); ok && !isNoneObject(af) && af != nil {
+				dict, err := callAnnotate(af)
+				if err != nil {
+					return nil, err
+				}
+				m.Globals.Set("__annotations__", dict)
+				return dict, nil
+			}
+			dict := NewStringDict()
+			m.Globals.Set("__annotations__", dict)
+			return dict, nil
+		},
+		Fset: func(self, value Object) error {
+			m := self.(*Module)
+			m.Globals.Set("__annotations__", value)
+			m.Globals.Delete("__annotate__")
+			return nil
+		},
+		Fdel: func(self Object) error {
+			m := self.(*Module)
+			if _, ok := m.Globals.Get("__annotations__"); !ok {
+				return ExceptionNewf(AttributeError, "__annotations__")
+			}
+			m.Globals.Delete("__annotations__")
+			m.Globals.Delete("__annotate__")
+			return nil
+		},
+	})
+	// __annotate__ is the PEP 649 annotation function on a module. Reading
+	// inserts __annotate__ = None when the key is absent (measured CPython
+	// 3.15); setting accepts only a callable or None, and a callable clears
+	// the cached __annotations__ global (None keeps it); deletion always
+	// raises TypeError "cannot delete __annotate__ attribute".
+	ModuleType.Dict.Set("__annotate__", &Property{
+		Fget: func(self Object) (Object, error) {
+			m := self.(*Module)
+			if v, ok := m.Globals.Get("__annotate__"); ok {
+				return v, nil
+			}
+			m.Globals.Set("__annotate__", None)
+			return None, nil
+		},
+		Fset: func(self, value Object) error {
+			m := self.(*Module)
+			v, err := validateAnnotateValue(value)
+			if err != nil {
+				return err
+			}
+			m.Globals.Set("__annotate__", v)
+			if !isNoneObject(v) {
+				m.Globals.Delete("__annotations__")
+			}
+			return nil
+		},
+		Fdel: func(self Object) error {
+			return ExceptionNewf(TypeError, "cannot delete __annotate__ attribute")
+		},
+	})
 }
 
 // Type of this object
@@ -344,22 +416,9 @@ func (m *Module) Call(name string, args Tuple, kwargs StringDict) (Object, error
 // return a Go bound method instead of the module's own function in its
 // dictionary, unlike CPython.
 func (m *Module) moduleGetattr(name string) (Object, error) {
-	// CPython 3.15 resolves a module's __annotations__ to a cached dict even
-	// when a PEP 562 __getattr__ hook is present (measured: the hook is not
-	// called for __annotations__), and it materialises the dict in the
-	// module globals on first access. The compiler creates the dict eagerly
-	// through the compiler's annotation setup (CPython's SETUP_ANNOTATIONS)
-	// for a module that has annotations; this is the fallback for a module
-	// with none, so every module has a dict.
-	//
-	// Deviation from CPython 3.15: an annotated module has
-	// globals()["__annotations__"] from the start of execution (the
-	// pre-3.14 model) rather than only after the attribute is first read.
-	if name == "__annotations__" {
-		annotations := NewStringDict()
-		m.Globals.Set(name, annotations)
-		return annotations, nil
-	}
+	// __annotations__ and __annotate__ are ModuleType data descriptors since
+	// phase 30 (PEP 649); GetAttrString resolves them before this fallback,
+	// so a PEP 562 __getattr__ hook is not called for either name.
 	// Check the lazy submodule declarations before the PEP 562 fallback,
 	// following module_getattro: a pending child is imported and bound into
 	// the module dictionary on first attribute access.
