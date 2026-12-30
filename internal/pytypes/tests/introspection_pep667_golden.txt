@@ -1,0 +1,91 @@
+f1 (1, 2, False)
+f2 (1, 2)
+f3 (False, {'x': 1, 'l': {'x': 1, 'y': 9}})
+f4 {'x': 1, 'y': 9}
+f5 1
+f6 (1, 2, False)
+f7 (False, False, 1, 2)
+f8 KeyError
+f9 (1, False, False)
+f10 ['a', 'b', 'c']
+module 2 True 2
+class_scope 2 2 2
+class_fl dict True
+class_trace 2 2
+f11 [{'x': 1, 'i': 0}, {'x': 1, 'i': 1}]
+f12 [1, 1]
+f13 (1, 5)
+f14 (1, 1)
+f15 1
+f16 (5, 1)
+proxy_repr {'x': 1, 'y': 2, 'e': ValueError(), 'fl': {...}}
+proxy_str {'x': 1, 'y': 2, 'e': ValueError(), 'fl': {...}}
+proxy_type FrameLocalsProxy builtins
+proxy_keys ['x', 'y']
+proxy_len_extra 3
+proxy_views list list list
+proxy_view_keys ['x', 'y']
+proxy_write 5 5
+proxy_extra True 7 7
+proxy_get 5 None 42
+proxy_setdefault 5 5
+proxy_setdefault_new 11 True
+proxy_update 8 12 True
+proxy_pop_fast !! ValueError cannot remove local variables from FrameLocalsProxy
+proxy_pop_fast_default !! ValueError cannot remove local variables from FrameLocalsProxy
+proxy_pop_extra 12
+proxy_pop_missing !! KeyError 'nope'
+proxy_pop_missing_default gone
+proxy_del_fast !! ValueError cannot remove local variables from FrameLocalsProxy
+proxy_del_extra None
+proxy_del_missing !! KeyError 'nope'
+proxy_get_missing !! KeyError "local variable ''nope'' is not defined"
+proxy_copy dict 8 11
+proxy_eq True True False
+proxy_ne True
+proxy_or dict 1 8
+proxy_ror dict 1 8
+proxy_ior True 2
+proxy_intkey one one True
+proxy_del_intkey => None
+proxy_pop_intkey => 'gone'
+proxy_unhashable !! TypeError unhashable type: 'list'
+proxy_truth T
+proxy_dir ['copy', 'get', 'items', 'keys', 'pop', 'setdefault', 'update', 'values']
+proxy_attr_missing !! AttributeError 'FrameLocalsProxy' object has no attribute 'clear'
+proxy_keys_bad !! TypeError FrameLocalsProxy.keys() takes no arguments (1 given)
+proxy_get_bad !! TypeError get expected 1 or 2 arguments
+proxy_update_bad !! TypeError update() argument must be dict or another FrameLocalsProxy
+proxy_copy_bad !! TypeError FrameLocalsProxy.copy() takes no arguments (1 given)
+closure_write 9 9
+closure_del !! ValueError cannot remove local variables from FrameLocalsProxy
+proxy_exec_write 5 5
+proxy_exec_extra True 7
+proxy_eval_read 6
+proxy_eval_walrus True 10
+static_empty ()
+static_types tuple int
+static_simple ('a', 'b')
+static_other ()
+static_assigned ('x',)
+static_aug ()
+static_nested_fn ('a', 'b')
+static_nested_class ('outer',) ('innerattr',)
+static_classmethod ()
+static_async ('async_attr',)
+static_property ('prop_attr',)
+static_multi ('a', 'b')
+static_override ('a',) 999
+static_bodyonly ()
+static_child ('par',) ('chi',)
+static_outer () ('inn',)
+type_absent False False
+type_present 5 ('x',)
+set_attrs 77 ('q',)
+del_first => (None, False)
+del_static => (None, False)
+module_reset changed False
+line_doc 379 'doc'
+firstlineno_relative True True 386
+multiline 393
+annotated ('b',) 399
