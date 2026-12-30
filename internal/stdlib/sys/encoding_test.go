@@ -125,6 +125,12 @@ func TestFlagsAttributes(t *testing.T) {
 		t.Fatal("sys.flags.nope succeeded, want AttributeError")
 	} else if !py.IsException(py.AttributeError, err) {
 		t.Errorf("sys.flags.nope error = %v, want AttributeError", err)
+	} else if exc, ok := err.(*py.Exception); !ok {
+		t.Errorf("sys.flags.nope error is %T, want *py.Exception", err)
+	} else if msg, strErr := py.Str(exc); strErr != nil {
+		t.Errorf("Str(sys.flags.nope) failed: %v", strErr)
+	} else if msg != py.Object(py.String("'sys.flags' object has no attribute 'nope'")) {
+		t.Errorf("sys.flags.nope message = %#v, want 'sys.flags' object has no attribute 'nope'", msg)
 	}
 }
 
