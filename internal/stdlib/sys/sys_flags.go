@@ -107,6 +107,9 @@ func (f *Flags) M__getattr__(name string) (py.Object, error) {
 			return field.value, nil
 		}
 	}
+	// SMOKE-FIX: flagsprobe.py exposed that gpython reported "'flags' object has
+	// no attribute 'nope'" where CPython 3.15.2 reports "'sys.flags' object has
+	// no attribute 'nope'"; fixed by naming sys.flags in the AttributeError.
 	return nil, py.ExceptionNewf(py.AttributeError, "'sys.flags' object has no attribute '%s'", name)
 }
 
