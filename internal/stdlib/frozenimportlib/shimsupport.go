@@ -298,11 +298,19 @@ var frozenExternalModule = &pytypes.ModuleImpl{
 	},
 }
 
-// abcRegister implements the no-op ABCMeta.register on all class objects.
+// abcRegister implements ABCMeta.register on all class objects. The relation
+// is recorded in the pytypes virtual-subclass registry so issubclass and
+// isinstance see it (phase 52 added the registry for the _io ABCs); gpython
+// still does not enforce abstract methods or subclass hooks.
 func abcRegister(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	var subclass pytypes.Object
 	if err := pytypes.UnpackTuple(args, kwargs, "register", 1, 1, &subclass); err != nil {
 		return nil, err
+	}
+	if base, ok := self.(*pytypes.Type); ok {
+		if sub, ok := subclass.(*pytypes.Type); ok {
+			pytypes.RegisterVirtualSubclass(base, sub)
+		}
 	}
 	return subclass, nil
 }
@@ -347,7 +355,7 @@ func registerImportlibShims() {
 	// ABCMeta is aliased to type; make type.register accept the virtual
 	// subclass registrations importlib.abc performs.
 	pytypes.TypeType.Dict.Set("register", pytypes.MustNewMethod("register", abcRegister, 0,
-		"Register a virtual subclass (no-op shim for abc.ABCMeta.register)."))
+		"Register a virtual subclass (abc.ABCMeta.register shim)."))
 	pytypes.RegisterModule(&pytypes.ModuleImpl{
 		Info: pytypes.ModuleInfo{
 			Name: "abc",

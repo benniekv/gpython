@@ -22,6 +22,7 @@ var StdlibModuleNames = []string{
 	"_frozen_importlib",
 	"_frozen_importlib_external",
 	"_imp",
+	"_io",
 	"_ios_support",
 	"_markupbase",
 	"_opcode_metadata",
@@ -208,5 +209,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (195).
-const StdlibModuleCount = 195
+// StdlibModuleCount is the number of names in StdlibModuleNames (196).
+const StdlibModuleCount = 196

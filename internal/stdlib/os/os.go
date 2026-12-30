@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-python/gpython/internal/pyio"
 	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/pyutil"
+	stdio "github.com/go-python/gpython/internal/stdlib/stdio"
 )
 
 var (
@@ -118,7 +118,9 @@ func closefd(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict)
 	return pytypes.None, nil
 }
 
-const fdopen_doc = `# Supply os.fdopen()`
+const fdopen_doc = `fdopen(fd, mode="r", buffering=-1, encoding=None) -> file object
+
+Open a file descriptor through the _io stream stack.`
 
 func fdopen(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	var (
@@ -136,33 +138,33 @@ func fdopen(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) 
 		return nil, err
 	}
 
-	// FIXME(sbinet): handle buffering
-	// FIXME(sbinet): handle encoding
-
 	var (
 		fd   = uintptr(pyfd.(pytypes.Int))
 		name = strconv.Itoa(int(fd))
 		mode string
 	)
-
 	switch v := pymode.(type) {
 	case pytypes.String:
 		mode = string(v)
 	case pytypes.Bytes:
 		mode = string(v)
 	}
-
-	perm, _, _, err := pyio.FileModeFrom(mode)
+	buffering, err := pytypes.MakeGoInt(pybuffering)
 	if err != nil {
 		return nil, err
 	}
-
 	f := os.NewFile(fd, name)
 	if f == nil {
 		return nil, pytypes.ExceptionNewf(pytypes.OSError, "Bad file descriptor")
 	}
-
-	return &pyio.File{File: f, FileMode: perm}, nil
+	obj, err := stdio.OpenFD(f, pyfd, mode, buffering, pyencoding)
+	if err != nil {
+		// The fd was wrapped by os.NewFile above and is not owned by any
+		// returned stream when OpenFD fails; closing it releases it.
+		_ = f.Close()
+		return nil, err
+	}
+	return obj, nil
 }
 
 // getCwd returns the current working directory.
