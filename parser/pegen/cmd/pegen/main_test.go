@@ -49,17 +49,30 @@ func TestDumpMetagrammar(t *testing.T) {
 	}
 }
 
-// TestGenerateBackendDeferred checks that the c and python targets report a
-// clear phase 88 error and exit 1.
-func TestGenerateBackendDeferred(t *testing.T) {
-	for _, cmd := range []string{"c", "python", "generate"} {
+// TestCPythonBackendsAreNotPartOfThePort checks that the c and python targets
+// report that CPython's backends are not part of the Go port and exit 1. The
+// Go backend is the generate subcommand.
+func TestCPythonBackendsAreNotPartOfThePort(t *testing.T) {
+	for _, cmd := range []string{"c", "python"} {
 		var out, errOut bytes.Buffer
 		if code := run([]string{cmd}, &out, &errOut); code != 1 {
 			t.Errorf("run(%q) exit %d, want 1", cmd, code)
 		}
-		if !strings.Contains(errOut.String(), "phase 88") {
-			t.Errorf("run(%q) stderr %q does not mention phase 88", cmd, errOut.String())
+		if !strings.Contains(errOut.String(), "not part of the Go port") {
+			t.Errorf("run(%q) stderr %q does not say the backend is not part of the Go port", cmd, errOut.String())
 		}
+	}
+}
+
+// TestGenerateWithoutGrammarIsUsageError checks that generate with no grammar
+// argument is a usage error and exits 2.
+func TestGenerateWithoutGrammarIsUsageError(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"generate"}, &out, &errOut); code != 2 {
+		t.Errorf("run(generate) exit %d, want 2", code)
+	}
+	if !strings.Contains(errOut.String(), "usage: pegen generate") {
+		t.Errorf("run(generate) stderr = %q", errOut.String())
 	}
 }
 
