@@ -39,6 +39,7 @@ Read in this order. Each file assumes the ones before it.
 | 18 | `02-language-upgrade/12-cpython-lib.md` | **The carried CPython Lib tree**: `Lib/` holds only Python stdlib modules not implemented in Go; the v3.15.2 source pin, exclusions, Go-provided module table, C-dependency inventory, the migration rules and phase 93 |
 | 19 | `02-language-upgrade/13-cpython-tools.md` | **The CPython Tools and Programs inventory**: every top-level entry of `Tools/` and `Programs/` at v3.15.2 with files and bytes, the carry into `cmd/<name>/`, conceptual and not-applicable dispositions, the reverse-engineered carried tools, the closed `peg_generator` record, the `freeze`/`jit` feasibility notes and phases 95 (`cmd/`) and 96 (`cmd/freeze`) |
 | 20 | `02-language-upgrade/14-lib-embed.md` | **Embedding `Lib/` in the gpython binary**: the Go 1.27 `go:embed` rules for `Lib/`, measured probes (pattern list vs `all:Lib`, binary size, build time, `Lib/test`), the root-package placement, the `embed.FS` mount on `sys.path`, the runtime integration design and phase 94 |
+| 21 | `01-module-system/04-cpython-import-architecture.md` | **The two-layer CPython 3.15.2 import architecture and the gpython refactor map**: C core plus `_imp`, frozen bootstrap provenance, the pure-Python `importlib` package, pipeline steps, the module-level view, the gpython component map, the `internal/importbootstrap` facade, recorded deviations and verification probes |
 
 ## The three workstreams
 

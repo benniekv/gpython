@@ -13,7 +13,11 @@ in C (`Python/import.c`, `Python/importdl.c`). A Go implementation should follow
 the same split in spirit: an orchestrator that is easy to read, and a small
 native layer for the things Go cannot do natively.
 
-Everything in this file was read from the CPython **v3.15.2** source.
+Everything in this file was read from the CPython **v3.15.2** source, with
+citations from the 3.15.2 tarball. The layer split, the frozen-freeze
+provenance, the module-level view and the gpython package boundary for the
+`internal/importbootstrap` refactor are in
+`04-cpython-import-architecture.md`.
 
 ## Sources
 
