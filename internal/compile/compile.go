@@ -31,6 +31,12 @@ const (
 	// exceptStarLoop marks the handler region of a PEP 654 TryStar; a
 	// break, continue or return that would unwind past it is a SyntaxError.
 	exceptStarLoop
+	// SMOKE-FIX: probe sx2.py printed "ERR lazy import not allowed inside
+	// try/except blocks 2 5 2 19" for
+	// "with open('/dev/null') as f:\n    lazy import os\n" at module scope;
+	// fixed by giving with and async with a withLoop marker that
+	// inExceptionHandler ignores.
+	//
 	// withLoop marks the body of a with or async with statement. It unwinds
 	// like finallyTryLoop for break and continue, but CPython's
 	// _PyCompile_InExceptionHandler does not treat a with block as an

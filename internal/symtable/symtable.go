@@ -969,13 +969,20 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			if node.Rest != "" {
 				st.AddDef(node, node.Rest, DefLocal)
 			}
+		// SMOKE-FIX: probe sx2.py reported "SyntaxError: import * only
+		// allowed at module level" with no end_lineno for
+		// "def f():\n    lazy from os import *\n" (expected "lazy from ...
+		// import not allowed inside functions"); fixed by handling ImportFrom
+		// aliases here and letting the compiler validate lazy placements
+		// before the lazy star error.
+		//
+		// Handle the aliases here so a PEP 810 lazy star import is not
+		// rejected by the plain import * module-level rule: CPython
+		// lets the compiler validate lazy placements first, reporting
+		// "lazy from ... import not allowed inside functions" and
+		// friends, and only then "lazy from ... import * is not
+		// allowed".
 		case *ast.ImportFrom:
-			// Handle the aliases here so a PEP 810 lazy star import is not
-			// rejected by the plain import * module-level rule: CPython
-			// lets the compiler validate lazy placements first, reporting
-			// "lazy from ... import not allowed inside functions" and
-			// friends, and only then "lazy from ... import * is not
-			// allowed".
 			for _, alias := range node.Names {
 				name := alias.Name
 				if alias.AsName != "" {
