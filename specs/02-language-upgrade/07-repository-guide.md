@@ -42,6 +42,7 @@ Every claim was measured against the gpython checkout:
 | `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. Its `init` mounts the root embedded `LibFS` at `/lib/python3.15`. |
 | `cmd/genlibembed/` | Go generator for the root `embed.go` `//go:embed` pattern list (phase 94; no Python). |
 | `cmd/freezemodule/` | Compile one Python module with gpython's compiler and marshal it into a Go frozen-module table (`NAME IN OUT`, `-pkg`, `-is-package`, `-check`). |
+| `cmd/freeze/` | Freeze a Python application and its static import closure into one Go executable (phase 96): walks imports with `internal/parser`, stages a Go module with `//go:embed`, runs `go build` (`-o`, `-m`, `-x`, `-minimal`, `-keep`, `-gpython-root`). |
 | `cmd/generate-token/` | Regenerate/check `Lib/token.py` from `Grammar/Tokens` and emit `internal/parser/token_table_gen.go` (`-check`). |
 | `cmd/generate-sre-constants/` | Parse `Lib/re/_constants.py` and emit `internal/stdlib/sre/constants_gen.go` (`-check`). |
 | `cmd/generate-re-casefix/` | Generate/check `Lib/re/_casefix.py` and `internal/stdlib/sre/casefix_gen.go` from the vendored Unicode 17.0.0 UCD (`-check`). |

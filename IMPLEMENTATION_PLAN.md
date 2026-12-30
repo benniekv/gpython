@@ -302,7 +302,7 @@ tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
 | 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Done (code 7543d47, tests 3772bba, docs 0013218) |
 | 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Done (code deb8218, tests 8069c4a, docs 93c365b) |
 | 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Done (code f5a39ed, tests c8c4f85, docs 35331bf) |
-| 96 | Freeze a Python application into a single Go executable (`cmd/freeze`) | 94, 95 | Not started |
+| 96 | Freeze a Python application into a single Go executable (`cmd/freeze`) | 94, 95 | Done (working tree, uncommitted) |
 
 ### Part J - Go concurrency (no GIL)
 
@@ -2564,6 +2564,51 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   with `-m`, as in CPython freeze); no C extensions (Go stdlib modules are
   linked in); the Go toolchain is required on the build machine; no JIT
   (phase 96 does not add one).
+- State: done on 2026-12-30 in the working tree (not committed).
+  - Evidence: `cmd/freeze/` is implemented with `main.go`, `walk.go`,
+    `stage.go`, `freeze.go`, `README.md`, `testdata/sampleapp/` and tests
+    (`walk_test.go`, `stage_test.go`, `freeze_test.go`);
+    `go test -tags=ci ./cmd/freeze/ -v` passes (walker, golden-string staging,
+    end-to-end freeze + `go build` + scratch run, minimal size/LibFS check,
+    determinism, build-failure reporting and flag/usage tests). The sample
+    freeze (3 app files incl. `mypkg/__init__.py` and `mypkg/helper.py`, 1
+    carried lib file `colorsys.py`) runs from an empty scratch directory with
+    `GPYTHON_LIB`/`PYTHONPATH` unset and prints `frozen: True`,
+    `file: /app/main.py`, `name: __main__`, `path: ['/app',
+    '/lib/python3.15']`, `greet: hello world`, `helper: from helper`,
+    `colorsys file: /lib/python3.15/colorsys.py`, `colorsys hsv: (0.0, 1.0,
+    1.0)`.
+  - Staging shape verified: Go's path-based internal-package rule rejects
+    `import github.com/go-python/gpython/internal/stdlib` from `module probe`
+    (`use of internal package ... not allowed`) and allows it from
+    `module github.com/go-python/gpython/frozen/probe` with
+    `require github.com/go-python/gpython v0.0.0` and a local `replace`; the
+    staging module is `github.com/go-python/gpython/frozen/app` with that
+    replace, so no exported helper package was added to the repository.
+  - Flags: `-o` (default script base name without `.py`), repeatable `-m`,
+    repeatable `-x`, `-minimal`, `-keep`, `-gpython-root`; positional modules
+    after `script.py` are extra modules like `-m`. The import walk follows
+    absolute/relative static imports through app packages and carried `Lib/`
+    (phase 93 discovery or the embedded `LibFS` fallback), skips Go-provided
+    modules, never collects `Lib/test`, records guarded/carried-Lib
+    unresolved imports and dynamic-import warnings, and rejects unresolved
+    application imports and parse errors.
+  - `-minimal` sizes (sample app, Go 1.27.5 linux/amd64): default
+    **24,570,476 bytes** with the `github.com/go-python/gpython.LibFS` symbol;
+    `-minimal` **8,993,108 bytes** with no `LibFS` symbol. Two freezes give
+    identical staged files (`go.mod`/`embed.go`/`main.go` and collected
+    sources); two runs of a frozen binary give identical output. The
+    generated `go.mod` is deterministic, `embed.go` and `main.go` are
+    gofmt-clean golden-tested, and `go build -o <output> .` runs once per
+    freeze.
+  - Deviations recorded: static imports only (dynamic imports via `-m`,
+    recorded as warnings), no C extensions (Go stdlib modules are linked in),
+    Go toolchain required at freeze time, no JIT, virtual `/app` and
+    `/lib/python3.15` paths are embedded (not disk files), and `sys.path` is
+    exactly `["/app", "/lib/python3.15"]` with no host `PYTHONPATH`/`Lib/`/
+    site-packages search. Default mode stages the `lib/` closure for
+    validation but embeds only `app/` and mounts the root `gpython.LibFS`;
+    minimal mode embeds `app/` and the `lib/` closure only.
 
 ## Part J - Go concurrency (no GIL)
 

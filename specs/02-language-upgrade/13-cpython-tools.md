@@ -194,7 +194,7 @@ dispositions differ inside a selected directory.
 | `Tools/cases_generator` | 22 | 241,558 | Python, markdown | Code generators that read the `Python/bytecodes.c` instruction-definition DSL and emit CPython's interpreter/optimizer C cases, opcode ids/targets and opcode metadata. | Not applicable | - |
 | `Tools/check-c-api-docs` | 3 | 6,113 | Python | Checks that public C API headers are documented in `Doc/c-api`, using an ignore list for exceptions. | Not applicable | - |
 | `Tools/clinic` | 22 | 285,862 | Python, config | Argument Clinic: preprocesses `//[clinic]` blocks in C/Python sources and generates C argument parsing boilerplate and introspection signatures. | Not applicable | - |
-| `Tools/freeze` | 18 | 70,677 | Python, HTML, config | Legacy freeze: parses imports and compiles a script plus its modules to marshalled C arrays, then writes `frozen.c`, `config.c` and a Makefile linked with libpython for a standalone executable. | Not applicable | - |
+| `Tools/freeze` | 18 | 70,677 | Python, HTML, config | Legacy freeze: parses imports and compiles a script plus its modules to marshalled C arrays, then writes `frozen.c`, `config.c` and a Makefile linked with libpython for a standalone executable. | Conceptual | `cmd/freeze/` (gpython-native, phase 96) |
 | `Tools/ftscalingbench` | 1 | 11,744 | Python | Benchmarks for scaling bottlenecks in the free-threaded interpreter (object call, C call, context manager, generator, method, dataclass, descriptor, etc.). | Not applicable | - |
 | `Tools/gdb` | 1 | 73,476 | Python | Python extension loaded inside gdb that pretty-prints libpython C objects (strings, lists, dicts, frames). | Not applicable | - |
 | `Tools/i18n` | 4 | 42,459 | Python, config | Gettext tools: `pygettext.py` extracts `.pot` from Python source, `msgfmt.py` compiles `.po` to binary `.mo`, `makelocalealias.py` converts the X11 `locale.alias` file to a `locale.py` mapping. | Not applicable | - |
@@ -441,6 +441,75 @@ the engine in one executable): **yes, and the shape is close to CPython's.**
 
 Recorded with the details of the module list and the staging layout; the
 implementation is a moderate Go command once phase 94 lands.
+
+**Implementation results (phase 96, 2026-12-30, working tree, Go 1.27.5
+linux/amd64).** Implemented as `cmd/freeze/` (Go only, no Python at build or
+test time): `main.go` (flags `-o`, repeatable `-m`, repeatable `-x`,
+`-minimal`, `-keep`, `-gpython-root`; usage `freeze [flags] script.py
+[module...]`, with positional modules treated as extra `-m` entries),
+`walk.go` (the static-import closure walk over the goyacc `internal/parser`
+AST), `stage.go` (staging layout and the generated `go.mod`, `embed.go`,
+`main.go`), `freeze.go` (discovery and the single `go build -o <output> .`
+invocation), `README.md`, and tests under `cmd/freeze/*_test.go` with the
+sample application in `cmd/freeze/testdata/sampleapp/`.
+
+- **Import closure.** The entry script and each newly reached file are parsed
+  with `internal/parser.Parse`; `import` and `from ... import` statements are
+  followed through the application directory (script directory, package
+  `__init__.py`, submodules, namespace directories) and then the carried
+  `Lib/` tree. Absolute and relative imports are resolved, `-m`/positional
+  modules are added by hand, `-x` excludes a module or package prefix, and
+  `Lib/test` is never collected (recorded as excluded). Go-provided modules
+  registered in the running freeze tool (`py.GetModuleImpl`: builtins, frozen
+  modules and the registered `importlib` source package) are skipped because
+  the generated binary imports the same engine. Unknown application imports
+  are rejected; `try:`/`except ImportError:` guarded imports and unresolved
+  imports inside carried `Lib` modules are recorded in the result instead
+  (the carried `Lib/stat.py` `_stat` accelerator is the measured example).
+  Dynamic `__import__`/`import_module` calls with string-literal arguments are
+  recorded as warnings; parse errors are rejected.
+- **Staging shape verified.** A Go internal-package probe showed that a
+  staging module named `github.com/go-python/gpython/frozen/probe` with a
+  `replace github.com/go-python/gpython => <repo>` builds and may import
+  `github.com/go-python/gpython/internal/stdlib`, while a staging module named
+  `probe` fails with `use of internal package
+  github.com/go-python/gpython/internal/stdlib not allowed` (Go's
+  internal-package rule is path-based). The staged module therefore uses
+  `module github.com/go-python/gpython/frozen/app` with
+  `require github.com/go-python/gpython v0.0.0` and the local `replace`; no
+  new exported helper package is needed. `internal/stdlib` is required to
+  wire `py.NewContext`/`py.Compile` and the Go stdlib modules.
+- **Generated files.** `embed.go` has `//go:embed all:app` (and adds
+  `//go:embed all:lib` in `-minimal` mode); `main.go` mounts `app/` at `/app`
+  and the carried library at `py.EmbeddedLibPath` (`/lib/python3.15`), sets
+  `sys.path` to `["/app", "/lib/python3.15"]`, sets `sys.frozen = True`, and
+  compiles and runs the entry script as `__main__` with the virtual path
+  `/app/<entry>` as `__file__` (also handling `SystemExit`). The default
+  build imports the root `gpython` package and mounts `fs.Sub(gpython.LibFS,
+  "Lib")`; `-minimal` imports only `py`, `internal/stdlib` and embeds the
+  collected `lib/` closure. The collected Lib closure is still staged under
+  `lib/` in default mode for closure validation and inspection, but only the
+  minimal build embeds it. `go build` runs once with `GOWORK=off`; a build
+  failure reports the compiler output and keeps the staging directory when
+  `-keep` is set.
+- **Measured sample.** `cmd/freeze/testdata/sampleapp` (entry `main.py` with a
+  relative import inside package `mypkg` plus carried `Lib/colorsys.py`; 3
+  app files and 1 lib file) froze and ran from an empty scratch directory
+  with `GPYTHON_LIB` and `PYTHONPATH` unset, printing `frozen: True`,
+  `file: /app/main.py`, `name: __main__`, `path: ['/app',
+  '/lib/python3.15']`, `greet: hello world`, `helper: from helper`,
+  `colorsys file: /lib/python3.15/colorsys.py`, `colorsys hsv: (0.0, 1.0,
+  1.0)`. Binary sizes on this host: default **24,570,476 bytes**, `-minimal`
+  **8,993,108 bytes**; `go tool nm` finds `github.com/go-python/gpython.LibFS`
+  in the default binary and no `LibFS` symbol in the minimal one. Two freezes
+  of the same input produced identical staged file snapshots (generated
+  `go.mod`/`embed.go`/`main.go` and collected sources), and two runs of a
+  frozen binary produced identical output.
+- **Deviations recorded.** Static imports only (dynamic imports listed with
+  `-m`), no C extensions (Go stdlib modules are linked in), the Go toolchain
+  is required on the build machine, no JIT, virtual embedded paths are not
+  files on disk, and the frozen program's `sys.path` is exactly the two
+  mounts (no host `PYTHONPATH`, on-disk `Lib/` or site-packages search).
 
 **`Tools/i18n/` (4 files)** - `pygettext.py` extracts gettext `.pot`
 catalogs from Python source using `tokenize`; `msgfmt.py` compiles `.po`
@@ -1256,7 +1325,7 @@ sub-tables.
 | `Tools/cases_generator` | Generates CPython's C interpreter switch and opcode metadata from `Python/bytecodes.c`; gpython's VM has its own Go opcodes. |
 | `Tools/check-c-api-docs` | Checks documentation coverage of the CPython C API. |
 | `Tools/clinic` | Argument Clinic generates C argument-parsing boilerplate; gpython has no C extension API. |
-| `Tools/freeze` | Legacy C freeze links a standalone C executable with libpython; gpython ships a Go binary. |
+| `Tools/freeze` | Legacy C freeze links a standalone C executable with libpython; gpython ships a Go binary. The gpython-native equivalent is `cmd/freeze` (phase 96). |
 | `Tools/ftscalingbench` | Benchmarks CPython's free-threaded runtime; gpython has no free-threaded interpreter mode. |
 | `Tools/gdb` | gdb pretty-printers for libpython C objects. |
 | `Tools/i18n` | Gettext `.pot`/`.mo`/locale-alias development tools; nothing in gpython builds or ships catalogs. Multilingual program support needs `Lib/gettext.py` and `Lib/locale.py` (carried) and the Go `_locale` accelerator (phase 62), not these tools (checked 2026-12-30, Part 5). |
