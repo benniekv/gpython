@@ -32,4 +32,18 @@ PYTHONPATH=Tools/peg_generator python3.15 -m pegen python Tools/peg_generator/pe
 PYTHONPATH=Tools/peg_generator python3.15 -c "import tokenize, pegen.grammar as g; from pegen.tokenizer import Tokenizer; from pegen.grammar_parser import GeneratedParser; f = open('Grammar/python.gram'); gr = GeneratedParser(Tokenizer(tokenize.generate_tokens(f.readline))).start(); g.SIMPLE_STR = False; print(str(gr))"
 ```
 
-The Go test `TestCarriedGrammarSHA256` checks the three sha256 values above.
+The Go test `TestCarriedGrammarSHA256` checks the three sha256 values above,
+and `TestGrammarDirectoryIsUnmodifiedCarry` (both in
+`internal/pegen/grammar_test.go`) also checks that this directory holds only
+these three files and this README.
+
+## Do not modify the carried files
+
+`python.gram`, `Tokens` and `metagrammar.gram` are CPython's own sources, not
+this project's code. Do not edit them, reformat them or add lines to them.
+Their sha256 values are pinned by `TestCarriedGrammarSHA256`, so an edit
+breaks the build. A change to one of them is a re-carry from a new CPython
+tag: copy the new file verbatim, update the table above and the pinned
+values in `internal/pegen/grammar_test.go`, and record the re-carry in
+`specs/02-language-upgrade/10-go-pegen-plan.md`. `Grammar/README.md` is the
+only file in this directory written by this project.

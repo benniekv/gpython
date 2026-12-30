@@ -18,6 +18,14 @@ This supersedes:
 - `02-gpython-work-plan.md` Layer 3 and "What is explicitly out of scope",
   which recommended against porting the PEG generator.
 
+The carried inputs `Grammar/python.gram`, `Grammar/Tokens` and
+`Grammar/metagrammar.gram` are CPython's own sources, not this project's
+code: they are copied verbatim and must never be edited (sha256 pinned by
+`TestCarriedGrammarSHA256` and the directory contents by
+`TestGrammarDirectoryIsUnmodifiedCarry`, both in `internal/pegen/grammar_test.go`;
+see `Grammar/README.md`). A change to one of them is a re-carry from a new
+CPython tag recorded here and in `Grammar/README.md`.
+
 The goyacc parser stays in the tree as the oracle until the new parser passes
 the equivalence test and the performance gate (phase 92), exactly as
 `09-hand-written-parser-plan.md` already requires for a replacement parser.

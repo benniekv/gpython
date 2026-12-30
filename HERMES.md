@@ -67,6 +67,7 @@ a commit message. Both the author and the committer must be
 - Do not commit generated files unless the repository already tracks them.
 - `internal/parser/y.go` and `internal/parser/y.output` come from goyacc. Never hand-edit them; use
   `make generate-grammar`.
+- `Grammar/python.gram`, `Grammar/Tokens` and `Grammar/metagrammar.gram` are carried CPython v3.15.2 files: never modify them (sha256 pinned by `TestCarriedGrammarSHA256`).
 - The `*_data_test.go` golden files need the right CPython version. Treat them as
   read-only unless the task is about changing the expected output.
 - Keep the package dependency order intact: `py` is the base package. An import that

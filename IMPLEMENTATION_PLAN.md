@@ -279,6 +279,14 @@ D must be done, and the language features its modules need must be present.
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Done |
 | 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Blocked by measurement (gate fails; goyacc stays) |
 
+The carried `Grammar/python.gram`, `Grammar/Tokens` and
+`Grammar/metagrammar.gram` are CPython v3.15.2's own sources, not this
+project's code: never modify them. Their sha256 is pinned by
+`TestCarriedGrammarSHA256` and the directory contents by
+`TestGrammarDirectoryIsUnmodifiedCarry` (both in
+`internal/pegen/grammar_test.go`); a change is a re-carry recorded in
+`Grammar/README.md` and `10-go-pegen-plan.md`.
+
 ### Part K - The carried Lib tree and the CPython tools
 
 The specs are `02-language-upgrade/12-cpython-lib.md` (the carry and its
