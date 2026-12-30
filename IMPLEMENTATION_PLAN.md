@@ -146,7 +146,7 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license landed in phase 4, dir in phase 11, property in phase 16, hash and issubclass in phase 27; still missing: bytearray, callable, format, id, memoryview, reversed and super (7 names, measured 2026-12-30 with `dir(__builtins__)` against python3.15) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
-| AST node types | the 22 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28); still missing are TemplateStr and Interpolation (phase 31) plus FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
+| AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
 | Differential harness | `make difftest` runs the 68 `tests/` files under CPython 3.15.3 and `bin/gpython`: 61 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2026-12-30 after phase 28) | measured 2026-12-30 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
@@ -230,7 +230,7 @@ D must be done, and the language features its modules need must be present.
 | 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Done (code 73d97ab, tests 6a4fb68) |
 | 29 | f-string formalisation (PEP 701) | 20 | Done (code 1e82389, tests 71668a3) |
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Done (code f2f71f9, tests 8d99148) |
-| 31 | t-strings (PEP 750) | 20 | Not started |
+| 31 | t-strings (PEP 750) | 20 | Done (code 82bc4c1, tests b4ab4f2) |
 | 32 | `lazy import` syntax (PEP 810) | 15, 17 | Not started |
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Not started |
 | 34 | frozendict (PEP 814) | 2 | Not started |
@@ -2937,6 +2937,155 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 - Touches: `ast`, `parser/lexer.go`, `parser/grammar.y`, `compile`, `py/`.
 - Exit: the PEP 750 probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 13.
+- State: done on 2026-12-30 (code 82bc4c1, tests b4ab4f2).
+  Production code: `ast/ast.go` adds `TemplateStr` (`Values []Expr`) and
+  `Interpolation` (`Value Expr`, `Str string`, `Conversion int`,
+  `FormatSpec Expr`) with their type objects, `Walk` cases and `Dump` support
+  (`dumpItem` quotes the Go `string` of `Interpolation.Str`, so field names
+  dump as `values`, `value`, `str`, `conversion`, `format_spec`).
+  `internal/parser/scanner_fstring.go` extends the phase 29 mode stack with a
+  `tstring` flag: `isTStringPrefix` accepts `t`/`T` with an optional `r`/`R`
+  in either order, `startFString` emits TSTRING_START and pushes the mode,
+  middle/end tokens are TSTRING_MIDDLE/TSTRING_END, the raw flag and doubled
+  brace splitting are shared with f-strings, and every tokenizer error takes
+  the `stringKind()` prefix (`t-string: single '}' is not allowed`, unmatched
+  bracket, `expressions nested too deeply`, `expecting '}'`, the single-quoted
+  format-spec newline message, and the unterminated text including
+  `triple-quoted t-string`).  The mode records `Interpolation.str` metadata on
+  every t-string field delimiter (`!`, `:` or `}`) at the top level (CPython's
+  `set_ftstring_expr` keeps it for TSTRING, not only debug f-strings), and
+  `Scanner.StringPrefix` plus the new `pegenrt.Token.StringPrefix` carry
+  CPython's `TOK_GET_STRING_PREFIX` so the shared conversion check action
+  reports `t-string:` for a t-string.  `tokens.go` adds tokTstringStart/Middle/
+  End, `pegen_adapter.go` maps them, `pegen_actions.go` dispatches the t-string
+  actions and Strings2, `pegen_tstring_actions.go` ports
+  `_PyPegen_interpolation` (debug Constant plus stripped `Str` via
+  `_strip_interpolation_debug_expr` including CPython's whitespace set,
+  default `!r` conversion for debug without a spec), `_PyPegen_template_str`
+  (raw decode, empty piece drop, adjacent literal folding) and
+  `_PyPegen_concatenate_tstrings`.  `pegen_errors.go` names the new nodes
+  `t-string expression`.
+  `internal/compile/tstring.go` compiles `TemplateStr` exactly like CPython
+  3.15's `codegen_template_str` (strings tuple, value, expression string,
+  optional format spec, BUILD_INTERPOLATION, interpolations tuple,
+  BUILD_TEMPLATE) and `Interpolation` like `codegen_interpolation`
+  (BUILD_INTERPOLATION argument base 2, bit 0 format spec, bits 2..3
+  conversion 1/2/3; `instructions.go` adds the stack effects).
+  `internal/vm/opcodes.go` numbers BUILD_INTERPOLATION 201 and BUILD_TEMPLATE
+  202 (gpython-owned numbers; CPython has its own numeric values and gpython
+  bytecode is not CPython bytecode), BUILD_TEMPLATE is argless and listed in
+  `hasArgExcept`, `template_ops.go` implements both handlers and
+  `internal/vm/stringer.go` is regenerated for the two names.
+  `py/template.go`, `py/templateiter.go` and `py/templatelib.go` implement
+  `string.templatelib.Template`, `Interpolation`, `TemplateIter` and
+  `convert`: CPython 3.15's module and type names, constructor argument
+  binding and exact error texts (including the `None` vs `NoneType` difference
+  between `_PyArg_BadArgument` and `%T`), the interleaving/string-merge
+  constructor rules, read-only member and property errors (`readonly
+  attribute` for members, `attribute 'values' of 'string.templatelib.Template'
+  objects is not writable` for set and delete), read-only `dir` of public
+  names, identity equality and hashing, `__repr__`, concatenation with the
+  measured TypeError, `Interpolation.__match_args__`, `__class_getitem__`,
+  TemplateIter's alternation skipping empty strings and its constructor
+  rejection.  The minimal `string.templatelib` shim is registered in
+  `registerImportlibShims` in the frozen table, because a dotted inittab name
+  is rejected by `cmd/generate-stdlib-module-names` and would leak into
+  `sys.builtin_module_names`; `internal/stdlib/string` adds an empty `__path__`
+  so the dotted module can be imported.  The full `string` package and
+  `string.templatelib` carry from `Lib/` remains phase 59.
+- Oracle measurements (2026-12-30): `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15`
+  (3.15.2) and `/home/linuxbrew/.linuxbrew/bin/python3.15` (3.15.3) agree
+  byte-for-byte on every probe (token streams and positions, AST fields and
+  column offsets, 43 SyntaxError texts and ranges, runtime reprs/errors).
+  Measured details: legal prefixes are t, T and every one-r/R one-t/T pair
+  (10 prefixes); TSTRING_START text is prefix plus quote with the full
+  triple-quote for `t"""`, TSTRING_MIDDLE raw text, TSTRING_END quotes only;
+  AST positions: TemplateStr at prefix, literal pieces at their first byte,
+  Interpolation at `{`, FormatSpec JoinedStr at `:`, debug Constant at `{`+1,
+  `t'{ x }'` gives Str `' x '`, `t'{x=}'` Constant `'x='` and Str `'x'`,
+  `t'{ x = }'` Constant `' x = '` and Str `' x '`, `t'{x=:>10}'` conversion
+  -1 (debug default `!r` only without a format spec), comment stripping keeps
+  the newline and whitespace before `#`; runtime Interpolation conversion is
+  None or the single character string, format_spec is always a str (None is
+  TypeError), Template repr is `Template(strings=..., interpolations=...)`,
+  str falls back to repr, iteration yields strings and Interpolations with
+  empty strings skipped, `t + "x"` is `can only concatenate
+  string.templatelib.Template (not "str") to string.templatelib.Template`,
+  `Template(None)` reports `got NoneType` while `Interpolation(1, None)`
+  reports `must be str, not None`, convert's missing-conversion text is
+  `convert() missing 2 required positional arguments: 'obj' and
+  'conversion'`.
+- Tests: `ast/tstring_test.go` (AST fields and positions, debug constants,
+  raw/escapes, Walk, Dump, node types), `internal/parser/tstring_test.go` and
+  `tstring_actions_test.go` (8 token-stream cases, AST/positions, debug and
+  concatenation probes, 10 prefixes, raw/escapes, 43 measured errors, stripper
+  and action edge cases), `internal/compile/tstring_test.go` (9 exact
+  instruction/argument/constant probes, stack sizes, symtable reach,
+  hand-built AST), `internal/vm/tstring_test.go` and
+  `template_ops_test.go` (25 runtime reprs, type/fields, compile errors, 2
+  handler isolation suites), `py/template_test.go`,
+  `template_convert_test.go`, `template_internal_test.go` (module shim,
+  constructors and all error texts, attributes/readonly, iteration and
+  concatenation, identity equality/hash, subclass rejection, generic alias,
+  match args, convert and its error paths, Go builders, malformed Go-only
+  paths), `py/tests/tstrings.py` + `py/tests/tstrings_golden.txt` (162 lines
+  generated from CPython 3.15.2, byte-identical under 3.15.3 and gpython) and
+  `py/tstrings_test.go`.  Two existing test files changed: `pegen_fstring_test.go`
+  moved `TestPegTStringIsNotFString` from the single-STRING stub expectation
+  to the implemented TSTRING tokens and TemplateStr, and `opcodes_test.go`
+  gained the mechanical `BUILD_INTERPOLATION`/`BUILD_TEMPLATE` entries and the
+  argless count 27 -> 28.
+- Coverage (`go test -tags=ci -cover`): ast 71.5% -> 72.0%, internal/parser
+  78.3% -> 80.5%, internal/pegenrt 86.3% (unchanged), internal/compile 92.4%
+  -> 92.5%, internal/vm 84.9% -> 85.1%, py 78.2% -> 78.8%, internal/stdlib/
+  string 91.3%.  New code: scanner_fstring.go and pegen_tstring_actions.go
+  100% of statements, compile/tstring.go 100%, vm/template_ops.go 100%, all
+  new functions in py/template.go, templateiter.go and templatelib.go 100%.
+- Smoke (2026-12-30): `go build ./...`, `go vet ./...` clean; `gofmt -l -s .`
+  at baseline (`cmd/tokcmp/corpus.go`); staticcheck on touched packages at
+  baseline only (py/lazy_import.go SA4023, py/string.go SA4006);
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+  `parser_gen.go` and `metagrammar_gen.go` byte-identical (only
+  `internal/vm/stringer.go` was regenerated by `make generate-stringer` for
+  the two new opcode names).  `make test`: 603 -> 600 `--- FAIL:` lines and
+  549 -> 546 `gpytest.go:187:` lines, no new failing test name; three
+  `TestRecreatedTestString` tests now pass
+  (`test.test_string.test_templatelib.TestTemplate.test_common` and `#01`,
+  `#02`).  `make difftest`: 71 files, 64 pass on both, 0 fail both, 1 disagree
+  (baseline vm/tests/decorators.py), 6 oracle failures (baseline); was 70/63,
+  the +1/+1 is `py/tests/tstrings.py`.  `bin/gpython` matches both CPython
+  3.15.2 and 3.15.3 byte-for-byte on `py/tests/tstrings.py` (162 lines).
+- Changed existing test outcomes (causes): `TestPegASTComparator` is
+  files=94 compared=87 equal=87 classifiedDeviations=0 unexpected=7 (was
+  files=93 unexpected=6); `TestPegStructuralComparator` is files=94
+  acceptedBoth=87 rejectedBoth=0 disagreements=8 tokenSpans=87
+  ruleSpans=1539110 rulePositionsOK=1539110 astStarts=58185
+  astStartsMissing=0 (was files=93 disagreements=7, other counts unchanged);
+  `TestParseBenchCorpusMatchesComparator` is corpus 94 vs pin 85 (was 93);
+  `TestPegErrorComparator` is probes=338 matches=337 classifiedDeviations=1
+  unexpected=0 (was matches=332 classified=6): the four t-string probes now
+  match CPython exactly and one other classified probe remains, while the
+  test still fails its classified-vs-want-28 assertion.  The new
+  `py/tests/tstrings.py` is rejected by the frozen goyacc 3.4 oracle and
+  accepted by pegen, adding one comparator corpus file.  Comparator tests and
+  corpus pins stay unedited per hard rule 3.
+- Deviations left/owned elsewhere: gpython opcodes 201/202 replace CPython's
+  numeric BUILD_INTERPOLATION/BUILD_TEMPLATE values with the same stack shape
+  and argument packing (next free opcode is 203); `string.templatelib` is a
+  frozen-table shim whose `__spec__.origin` is `frozen` (CPython uses a source
+  path) and which exposes Template, Interpolation and convert but not
+  `_template_unpickle` or pickling (phase 59 owns the full carry from `Lib/`;
+  replacing the shim must also replace the frozen registration and the empty
+  `string.__path__`); subclass TypeError texts print the plain type name
+  (`type 'Template' is not an acceptable base type`) rather than CPython's
+  module-qualified name, generic operator TypeErrors print `'Template'`
+  instead of `'string.templatelib.Template'` (so `t * 2` and `1 + t` texts are
+  not matched; `t + "x"` is matched by Template.M__add__), and missing
+  attributes report `'Template' has no attribute '...'`; `ast.Dump` prints
+  `values=[]` for an empty TemplateStr and literal pieces are `*ast.Str` with
+  no end positions, like the existing JoinedStr nodes.  Phase 32 can proceed
+  unchanged from the parser/scanner state; phase 31 did not touch
+  `Grammar/`, `Lib/`, `parser_gen.go` or `metagrammar_gen.go`.
 
 ### Phase 32 - lazy import syntax (PEP 810)
 
