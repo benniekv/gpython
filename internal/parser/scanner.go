@@ -45,6 +45,9 @@ type Scanner struct {
 	// mode is the compile mode, which decides whether the input is a
 	// file, an eval or a single interactive statement.
 	mode py.CompileMode
+	// eofNewlineQueued reports that the single-mode trailing NEWLINE has
+	// already been queued at EOF.
+	eofNewlineQueued bool
 
 	// pos is the position of the next character to read.
 	pos ast.Pos
@@ -268,6 +271,13 @@ func (s *Scanner) Scan() (Token, error) {
 				s.indentStack = s.indentStack[:len(s.indentStack)-1]
 				s.queue(tokDedent, "")
 			}
+			// Single (interactive) input ends with a NEWLINE
+			// after any DEDENTs, the token the interactive
+			// grammar's single_compound_stmt NEWLINE expects.
+			if s.mode == py.SingleMode && !s.eofNewlineQueued {
+				s.eofNewlineQueued = true
+				s.queue(tokNewline, "")
+			}
 			if len(s.pending) > 0 {
 				q := s.pending[0]
 				s.pending = s.pending[1:]
@@ -362,6 +372,21 @@ func (s *Scanner) Scan() (Token, error) {
 
 		// Now scan one token from the line.
 		startPos := s.pos
+		// An f-string expands into a whole token sequence; queue it here
+		// and let the loop drain it before reading more of the line.
+		if prefix, raw, _, ok := stringPrefix(s.line); ok && isFStringPrefix(prefix) {
+			endOfLine, err := s.scanFString(prefix, raw, startPos)
+			if err != nil {
+				return tokIllegal, err
+			}
+			if endOfLine {
+				s.lineHasToken = false
+				s.continuation = false
+			} else {
+				s.lineHasToken = true
+			}
+			continue
+		}
 		tok, err := s.scanToken()
 		if err != nil {
 			return tokIllegal, err
@@ -409,6 +434,12 @@ func (s *Scanner) handleIndent() (Token, bool, error) {
 
 	// A line with only whitespace does not change the indentation.
 	if strings.TrimSpace(s.line) == "" {
+		return tokIllegal, false, nil
+	}
+	// A comment-only line never changes the indentation, even when it is
+	// indented differently from the enclosing block (CPython's tokenizer
+	// ignores such lines for indentation).
+	if s.line[0] == '#' {
 		return tokIllegal, false, nil
 	}
 

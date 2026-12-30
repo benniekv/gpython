@@ -260,21 +260,39 @@ func actCallFromArgs(p *pegenrt.Parser, argList []ast.Expr, kwOrStarred []*actKe
 	return &ast.Call{ExprBase: ast.ExprBase{Pos: actPos(p)}, Func: actDummyName(actPos(p)), Args: args, Keywords: keywords}
 }
 
-// actFlattenJoinedValues flattens JoinedStr debug wrappers and drops empty
-// string pieces, as _PyPegen_joined_str does.
+// actFlattenJoinedValues flattens JoinedStr debug wrappers, drops empty
+// string pieces and folds adjacent literal *ast.Str pieces into one, as
+// _PyPegen_joined_str and goyacc's appendJoinedValue do.
 func actFlattenJoinedValues(vals []ast.Expr) []ast.Expr {
 	var out []ast.Expr
 	for _, v := range vals {
 		if js, ok := v.(*ast.JoinedStr); ok {
-			out = append(out, js.Values...)
+			for _, inner := range js.Values {
+				out = appendJoinedStrValue(out, inner)
+			}
 			continue
 		}
 		if s, ok := v.(*ast.Str); ok && len(s.S) == 0 {
 			continue
 		}
-		out = append(out, v)
+		out = appendJoinedStrValue(out, v)
 	}
 	return out
+}
+
+// appendJoinedStrValue appends v to values, merging adjacent *ast.Str pieces
+// the way goyacc's appendJoinedValue does.
+func appendJoinedStrValue(values []ast.Expr, v ast.Expr) []ast.Expr {
+	if v == nil {
+		return values
+	}
+	if s, ok := v.(*ast.Str); ok && len(values) > 0 {
+		if last, ok := values[len(values)-1].(*ast.Str); ok {
+			values[len(values)-1] = &ast.Str{ExprBase: last.ExprBase, S: last.S + s.S}
+			return values
+		}
+	}
+	return append(values, v)
 }
 
 // runPegenAction dispatches one action by its <Rule><AltIndex> key and

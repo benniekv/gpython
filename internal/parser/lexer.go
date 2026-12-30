@@ -1546,8 +1546,13 @@ func (s *fstringScan) appendExprTokens(src string, basePos ast.Pos) bool {
 			continue
 		}
 		pos := ast.Pos{
-			Lineno:    basePos.Lineno + val.pos.Lineno - 1,
+			Lineno: basePos.Lineno + val.pos.Lineno - 1,
+			// The first line of the expression starts at basePos's
+			// column; later lines keep their own source columns.
 			ColOffset: val.pos.ColOffset,
+		}
+		if val.pos.Lineno == 1 {
+			pos.ColOffset += basePos.ColOffset
 		}
 		s.emit(tok, val.obj, val.str, pos)
 	}
@@ -1903,11 +1908,12 @@ func (s *fstringScan) parseField(fieldPos ast.Pos) bool {
 		if debug {
 			conv = "r"
 		}
+		closePos := x.pos
 		s.consume(1)
 		if conv != "" {
 			s.emit(FSTRING_CONVERSION, nil, conv, pos)
 		}
-		s.emit('}', nil, "", pos)
+		s.emit('}', nil, "", closePos)
 	case ':':
 		s.consume(1)
 		s.emit(':', nil, "", pos)
@@ -1944,13 +1950,15 @@ func (s *fstringScan) parseField(fieldPos ast.Pos) bool {
 		}
 		switch x.line[0] {
 		case '}':
+			closePos := x.pos
 			s.consume(1)
 			s.emit(FSTRING_CONVERSION, nil, conv, pos)
-			s.emit('}', nil, "", pos)
+			s.emit('}', nil, "", closePos)
 		case ':':
+			colonPos := x.pos
 			s.consume(1)
 			s.emit(FSTRING_CONVERSION, nil, conv, pos)
-			s.emit(':', nil, "", pos)
+			s.emit(':', nil, "", colonPos)
 			if !s.scanSpec() {
 				return false
 			}
@@ -2108,8 +2116,10 @@ func SetDebug(level int) {
 	yyDebug = level
 }
 
-// Parse a file
-func Parse(in io.Reader, filename string, mode py.CompileMode) (mod ast.Mod, err error) {
+// ParseGoyacc parses a file with the goyacc-generated parser.  It is the
+// oracle side of the pegen comparators and is kept beside the production
+// pegen dispatcher Parse.
+func ParseGoyacc(in io.Reader, filename string, mode py.CompileMode) (mod ast.Mod, err error) {
 	lex, err := NewLex(in, filename, mode)
 	if err != nil {
 		return nil, err
@@ -2127,9 +2137,10 @@ func Parse(in io.Reader, filename string, mode py.CompileMode) (mod ast.Mod, err
 	return lex.mod, err
 }
 
-// Parse a string
-func ParseString(in string, mode py.CompileMode) (ast.Ast, error) {
-	return Parse(bytes.NewBufferString(in), "<string>", mode)
+// ParseStringGoyacc parses a string with the goyacc-generated parser.  It is
+// the oracle counterpart of ParseString.
+func ParseStringGoyacc(in string, mode py.CompileMode) (ast.Ast, error) {
+	return ParseGoyacc(bytes.NewBufferString(in), "<string>", mode)
 }
 
 // Lex a file only, returning a sequence of tokens

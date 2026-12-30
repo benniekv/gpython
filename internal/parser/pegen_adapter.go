@@ -7,8 +7,9 @@ package parser
 // This file is the host adapter for the pegen-generated parser in
 // parser_gen.go: it maps the hand-written scanner's tokens to the
 // pegenrt.Token stream the generated parser consumes, and provides the
-// structural entry point beside Parse.  The goyacc parser stays the build
-// path; Parse's behaviour is unchanged.
+// structural entry point beside Parse.  Parse dispatches to the pegen parser
+// for all three compile modes; the goyacc parser remains as ParseGoyacc, the
+// oracle the comparators measure against.
 
 import (
 	"bytes"
@@ -24,67 +25,18 @@ import (
 // any scanner or runtime error.
 //
 // The generated parser builds the ast nodes through the action layer in
-// pegen_actions*.go.  It is the competitor to Parse, which is the goyacc
-// parser the build uses; the phase 92 performance gate measured it slower
-// than goyacc on the corpus, so the build path stayed on goyacc.
+// pegen_actions*.go.  It is the structural parser Parse dispatches to for the
+// file start rule; ParseGoyacc is the goyacc oracle side of the comparators.
 func ParsePeg(src []byte) (ok bool, p *PegParser, err error) {
 	_, p, ok, err = pegenParseSource(src)
 	return ok, p, err
 }
 
-// ParsePegAST parses src with the pegen-generated action parser and returns
-// the ast.Mod value of the file rule.  When the grammar rejects src without
-// an action error it runs CPython's second pass with the invalid_* rules
-// enabled and returns a *pegenrt.SyntaxError carrying the specific message
-// and range, or the generic "invalid syntax" fallback located at the token
-// the first pass stopped at.  It exists for the comparator of phase 90 and
-// the error comparator of phase 91; the phase 92 gate measured it slower
-// than goyacc, so it does not replace Parse and the build path stays on
-// goyacc.
+// ParsePegAST parses src with the pegen-generated action parser for the exec
+// mode (the file start rule) and returns the ast.Mod value.  It is
+// ParsePegASTMode with py.ExecMode.
 func ParsePegAST(src []byte) (mod ast.Mod, p *PegParser, ok bool, err error) {
-	v, p, ok, err := pegenParseSource(src)
-	if err != nil {
-		if p != nil {
-			if override := unclosedParenError(p, err, src); override != nil {
-				return nil, p, false, override
-			}
-		}
-		return nil, p, false, finalizePegError(err, src)
-	}
-	if ok {
-		mod, _ = v.(ast.Mod)
-		return mod, p, ok, nil
-	}
-	// First pass failed without an error.  CPython saves the last filled
-	// token, resets the parser with the invalid_* rules enabled and parses
-	// again; a rule that matches raises its specific error, otherwise the
-	// generic error is located at the saved token.
-	lastToken, hasLast := p.ErrorToken(false)
-	if !p.CanSpeculate() {
-		// A streaming parser has stopped its scanner; rebuild a complete
-		// token slice for the error pass.
-		toks, serr := scanAllPegTokens(src)
-		if serr != nil {
-			return nil, p, false, finalizePegError(serr, src)
-		}
-		p = NewPegParser(toks)
-	}
-	p.Parser.SetSource(src)
-	p.Parser.ResetForErrorPass()
-	p.Parse()
-	if perr := p.Err(); perr != nil {
-		if override := unclosedParenError(p, perr, src); override != nil {
-			return nil, p, false, override
-		}
-		return nil, p, false, finalizePegError(perr, src)
-	}
-	gerr := genericPegError(p, lastToken, hasLast, src)
-	if se, ok := gerr.(*pegenrt.SyntaxError); ok {
-		if override := unclosedParenError(p, se, src); override != nil {
-			return nil, p, false, override
-		}
-	}
-	return nil, p, false, gerr
+	return ParsePegASTMode(src, py.ExecMode)
 }
 
 // unclosedParenError is _PyPegen_tokenize_full_source_to_check_for_errors:
@@ -140,6 +92,18 @@ func unclosedParenError(p *PegParser, err error, src []byte) error {
 	}
 	override.Finalize(src)
 	return override
+}
+
+// scanAllPegTokensMode scans src into a complete pegen token slice for mode.
+func scanAllPegTokensMode(src []byte, mode py.CompileMode) ([]pegenrt.Token, error) {
+	var toks []pegenrt.Token
+	if err := scanSourceMode(src, mode, func(tok pegenrt.Token) bool {
+		toks = append(toks, tok)
+		return true
+	}); err != nil {
+		return toks, err
+	}
+	return toks, nil
 }
 
 // scanAllPegTokens scans src into a complete pegen token slice.
@@ -253,7 +217,15 @@ func leadingIndentBytes(src []byte, lineno int) int {
 // hook the generated parser's slice path, pipeline and batch entry points
 // call.
 func scanSource(src []byte, emit func(pegenrt.Token) bool) error {
-	sc := NewScanner(bytes.NewReader(src), "<pegen>", py.ExecMode)
+	return scanSourceMode(src, py.ExecMode, emit)
+}
+
+// scanSourceMode is scanSource with a compile mode, so single (interactive)
+// mode gets its terminating NEWLINE after any DEDENTs.  The pegen eval and
+// single entry points use it; the exec path and the structural comparator use
+// scanSource.
+func scanSourceMode(src []byte, mode py.CompileMode, emit func(pegenrt.Token) bool) error {
+	sc := NewScanner(bytes.NewReader(src), "<pegen>", mode)
 	for {
 		tok, err := sc.Scan()
 		if err != nil {
@@ -305,6 +277,12 @@ func pegenTokenKind(tok Token) string {
 		return "ENDMARKER"
 	case tokIllegal:
 		return "ERRORTOKEN"
+	case tokFstringStart:
+		return "FSTRING_START"
+	case tokFstringMiddle:
+		return "FSTRING_MIDDLE"
+	case tokFstringEnd:
+		return "FSTRING_END"
 	}
 	if _, ok := keywords[tok.String()]; ok {
 		return "NAME"

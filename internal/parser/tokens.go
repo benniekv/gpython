@@ -133,6 +133,14 @@ const (
 	tokCase
 	tokType
 	tokLazy
+
+	// The f-string pieces the pegen grammar consumes, and the single '!'
+	// of an f-string conversion (operator tokens do not otherwise include
+	// a bare '!').  The goyacc lexer has its own FSTRING_* token IDs.
+	tokFstringStart
+	tokFstringMiddle
+	tokFstringEnd
+	tokBang
 )
 
 // tokenNames maps a token to its source spelling. It is used for error
@@ -232,6 +240,10 @@ var tokenNames = map[Token]string{
 	tokCase:           "case",
 	tokType:           "type",
 	tokLazy:           "lazy",
+	tokFstringStart:   "FSTRING_START",
+	tokFstringMiddle:  "FSTRING_MIDDLE",
+	tokFstringEnd:     "FSTRING_END",
+	tokBang:           "!",
 }
 
 // String returns the source spelling of the token, for error messages.

@@ -816,7 +816,11 @@ func isConstantExpr(e ast.Expr) bool {
 	return false
 }
 
-// actFormattedValue is _PyPegen_formatted_value.
+// actFormattedValue is _PyPegen_formatted_value.  The debug '=' literal
+// ("x=") is emitted by the scanner as an FSTRING_MIDDLE before the field, so
+// this action builds only the FormattedValue; when a debug '=' is present
+// without an explicit conversion or format spec it defaults the conversion to
+// 'r', as CPython 3.15 does.
 func actFormattedValue(p *pegenrt.Parser, expression any, debug pegenrt.Token, conversion any, format any, rbrace pegenrt.Token, pos ast.Pos) ast.Expr {
 	conv := -1
 	if m, ok := conversion.(*actResultTokenWithMetadata); ok && m != nil {
@@ -840,17 +844,12 @@ func actFormattedValue(p *pegenrt.Parser, expression any, debug pegenrt.Token, c
 	if m, ok := format.(*actResultTokenWithMetadata); ok && m != nil {
 		spec = actExpr(m.result)
 	}
-	fv := &ast.FormattedValue{
+	return &ast.FormattedValue{
 		ExprBase:   ast.ExprBase{Pos: pos},
 		Value:      actExpr(expression),
 		Conversion: conv,
 		FormatSpec: spec,
 	}
-	if actTokenPresent(debug) {
-		lit := &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: py.String("=")}
-		return &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: pos}, Values: []ast.Expr{lit, fv}}
-	}
-	return fv
 }
 
 // actConstantFromToken is _PyPegen_constant_from_token: the token's bytes

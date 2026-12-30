@@ -220,7 +220,7 @@ _add-license: $(LICENSE_HEADER)
 # carried importlib changes. generate-unicodedata is also explicit: it needs a
 # local UCD data directory via UCD_DATA and must never fall back to the network.
 .PHONY: generate
-generate: generate-arithmetic generate-grammar generate-stringer generate-libembed generate-token generate-sre-constants generate-re-casefix generate-stdlib-module-names generate-html5-entities ## Run every Python-free code generator
+generate: generate-arithmetic generate-grammar generate-stringer generate-libembed generate-pegen-parser generate-token generate-sre-constants generate-re-casefix generate-stdlib-module-names generate-html5-entities ## Run every Python-free code generator
 
 .PHONY: generate-libembed
 generate-libembed: ## Regenerate embed.go from the carried Lib tree
@@ -286,9 +286,8 @@ generate-grammar: $(GOYACC) ## Regenerate internal/parser/y.go from internal/par
 # Grammar/metagrammar.gram and internal/parser/parser_gen.go from
 # Grammar/python.gram with Grammar/Tokens, the same two commands as the
 # go:generate entries in internal/pegen/meta.go and internal/parser/parser.go.
-# internal/parser/parser_gen.go is the pegen action parser beside the goyacc
-# build path; the phase 92 performance gate measured it slower than goyacc, so
-# the build path stays on goyacc and this target stays out of `make generate`.
+# internal/parser/parser_gen.go is the production parser; the goyacc
+# grammar.y/y.go stay in the tree as the oracle (ParseGoyacc/ParseStringGoyacc).
 .PHONY: generate-pegen-parser
 generate-pegen-parser: ## Regenerate the pegen-generated parsers with the Go pegen
 	@echo "  internal/pegen/metagrammar_gen.go"

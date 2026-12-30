@@ -89,7 +89,7 @@ func (r *REPL) Run(line string) error {
 		// Detect that we should start a continuation line
 		// FIXME detect EOF properly!
 		errText := err.Error()
-		if strings.Contains(errText, "unexpected EOF while parsing") || strings.Contains(errText, "EOF while scanning triple-quoted string literal") {
+		if strings.Contains(errText, "unexpected EOF while parsing") || strings.Contains(errText, "EOF while scanning triple-quoted string literal") || strings.Contains(errText, "expected an indented block") {
 			stripped := strings.TrimSpace(toCompile)
 			isComment := len(stripped) > 0 && stripped[0] == '#'
 			if !isComment {

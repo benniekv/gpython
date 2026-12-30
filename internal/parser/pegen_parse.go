@@ -1,0 +1,205 @@
+// Copyright 2026 The go-python Authors.  All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package parser
+
+// This file wires the production parse entry points to the pegen-generated
+// parser.  Parse and ParseString dispatch to the pegen start rule of the
+// requested compile mode (file, eval or interactive), run CPython's two-pass
+// error protocol, and convert a pegenrt.SyntaxError into the py.SyntaxError,
+// IndentationError or TabError exception that py.Compile and the REPL expect.
+// The goyacc parser stays in the tree as ParseGoyacc/ParseStringGoyacc, the
+// oracle the comparators measure against.
+
+import (
+	"bytes"
+	"io"
+	"strings"
+
+	"github.com/go-python/gpython/ast"
+	"github.com/go-python/gpython/internal/pegenrt"
+	"github.com/go-python/gpython/py"
+)
+
+// ParsePegASTMode parses src with the pegen-generated action parser for the
+// compile mode: exec uses the file start rule, eval uses eval and single uses
+// interactive.  It returns the ast.Mod of the matched start rule, the parser
+// (for its furthest-failure position, rule trace and AltSpan), whether the
+// grammar matched, and any error.  When the grammar rejects src without an
+// action error it runs CPython's second pass with the invalid_* rules enabled
+// and returns a *pegenrt.SyntaxError with the specific message and range, or
+// the generic "invalid syntax" fallback located at the token the first pass
+// stopped at.
+func ParsePegASTMode(src []byte, mode py.CompileMode) (mod ast.Mod, p *PegParser, ok bool, err error) {
+	v, p, ok, err := pegenParseSourceMode(src, mode)
+	if err != nil {
+		if p != nil {
+			if override := unclosedParenError(p, err, src); override != nil {
+				return nil, p, false, override
+			}
+		}
+		return nil, p, false, finalizePegError(err, src)
+	}
+	if ok {
+		mod, _ = v.(ast.Mod)
+		return mod, p, ok, nil
+	}
+	// First pass failed without an error.  CPython saves the last filled
+	// token, resets the parser with the invalid_* rules enabled and parses
+	// again; a rule that matches raises its specific error, otherwise the
+	// generic error is located at the saved token.
+	if mode != py.ExecMode && mode != py.EvalMode && mode != py.SingleMode {
+		return nil, p, false, py.ExceptionNewf(py.ValueError, "compile mode must be 'exec', 'eval' or 'single'")
+	}
+	lastToken, hasLast := p.ErrorToken(false)
+	if !p.CanSpeculate() {
+		// A streaming parser has stopped its scanner; rebuild a complete
+		// token slice for the error pass.
+		toks, serr := scanAllPegTokensMode(src, mode)
+		if serr != nil {
+			return nil, p, false, finalizePegError(serr, src)
+		}
+		p = NewPegParser(toks)
+	}
+	p.Parser.SetSource(src)
+	p.Parser.ResetForErrorPass()
+	pegenRunStart(p, mode)
+	if perr := p.Err(); perr != nil {
+		if override := unclosedParenError(p, perr, src); override != nil {
+			return nil, p, false, override
+		}
+		return nil, p, false, finalizePegError(perr, src)
+	}
+	gerr := genericPegError(p, lastToken, hasLast, src)
+	if se, ok := gerr.(*pegenrt.SyntaxError); ok {
+		if override := unclosedParenError(p, se, src); override != nil {
+			return nil, p, false, override
+		}
+	}
+	return nil, p, false, gerr
+}
+
+// pegenParseSourceMode parses src with the start rule of mode.  The exec mode
+// keeps the generated pegenParseSource path (including its scanner-parser
+// pipeline for large sources); eval and single scan into a token slice and
+// call the generated parseEval/parseInteractive methods.
+func pegenParseSourceMode(src []byte, mode py.CompileMode) (any, *PegParser, bool, error) {
+	switch mode {
+	case py.ExecMode:
+		return pegenParseSource(src)
+	case py.EvalMode, py.SingleMode:
+		toks, err := scanAllPegTokensMode(src, mode)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		p := NewPegParser(toks)
+		p.Parser.SetSource(src)
+		v, ok := pegenRunStart(p, mode)
+		if err := p.Err(); err != nil {
+			return nil, p, false, err
+		}
+		return v, p, ok, nil
+	default:
+		return nil, nil, false, py.ExceptionNewf(py.ValueError, "compile mode must be 'exec', 'eval' or 'single'")
+	}
+}
+
+// pegenRunStart calls the generated start rule method for mode.
+func pegenRunStart(p *PegParser, mode py.CompileMode) (any, bool) {
+	switch mode {
+	case py.EvalMode:
+		return p.parseEval()
+	case py.SingleMode:
+		return p.parseInteractive()
+	default:
+		return p.Parse()
+	}
+}
+
+// Parse parses Python source from in with the pegen-generated parser in the
+// requested compile mode and returns the ast.Mod of the file, eval or
+// interactive start rule.  A syntax error becomes a *py.Exception of the
+// SyntaxError, IndentationError or TabError class carrying CPython 3.15.2's
+// message and the filename, lineno, offset, end_lineno and end_offset
+// attributes.
+func Parse(in io.Reader, filename string, mode py.CompileMode) (mod ast.Mod, err error) {
+	src, err := io.ReadAll(in)
+	if err != nil {
+		return nil, err
+	}
+	mod, _, ok, perr := ParsePegASTMode(src, mode)
+	if perr != nil {
+		return nil, pegenErrorToPy(perr, filename, src)
+	}
+	if !ok {
+		return nil, pegenErrorToPy(
+			&pegenrt.SyntaxError{Type: pegenrt.SyntaxErr, Line: 1, Col: 1, EndLine: 1, EndCol: 1, Message: "invalid syntax"},
+			filename, src)
+	}
+	return mod, nil
+}
+
+// ParseString parses Python source from a string with the pegen-generated
+// parser in the requested compile mode.  It is Parse with the virtual
+// filename "<string>".
+func ParseString(in string, mode py.CompileMode) (ast.Ast, error) {
+	mod, err := Parse(bytes.NewBufferString(in), "<string>", mode)
+	if err != nil {
+		return nil, err
+	}
+	return mod, nil
+}
+
+// pegenErrorToPy converts a parser error to the Python exception py.Compile
+// and the REPL surface.  A *pegenrt.SyntaxError becomes a py.SyntaxError,
+// py.IndentationError or py.TabError with the message as the exception
+// argument and filename, lineno, offset, line, end_lineno and end_offset in
+// its dictionary, following py.MakeSyntaxError's contract.
+func pegenErrorToPy(err error, filename string, src []byte) error {
+	if exc, ok := err.(*py.Exception); ok {
+		return exc
+	}
+	se, ok := err.(*pegenrt.SyntaxError)
+	if !ok {
+		return err
+	}
+	se.Finalize(src)
+	typ := py.SyntaxError
+	switch se.Type {
+	case pegenrt.IndentationErr:
+		typ = py.IndentationError
+	case pegenrt.TabErr:
+		typ = py.TabError
+	}
+	exc := py.ExceptionNewf(typ, "%s", se.Message)
+	lineNo := se.Line
+	if lineNo == 0 {
+		lineNo = 1
+	}
+	exc = py.MakeSyntaxError(exc, filename, lineNo, se.Col, sourceLineText(src, lineNo))
+	exc.Dict.Set("end_lineno", py.Int(se.EndLine))
+	exc.Dict.Set("end_offset", py.Int(se.EndCol))
+	return exc
+}
+
+// sourceLineText returns the 1-based source line including its newline, or the
+// line with an implicit newline appended when the input has none, matching
+// CPython's SyntaxError.text convention.
+func sourceLineText(src []byte, lineno int) string {
+	if lineno <= 0 {
+		return ""
+	}
+	lines := strings.SplitAfter(string(src), "\n")
+	if lineno > len(lines) {
+		return ""
+	}
+	line := lines[lineno-1]
+	if line != "" && !strings.HasSuffix(line, "\n") {
+		line += "\n"
+	}
+	if line == "" && lineno == len(lines) {
+		return "\n"
+	}
+	return line
+}
