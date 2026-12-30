@@ -1000,9 +1000,8 @@ follow-on if the phase must land on time.
 
 ### Part 8 - Proposed implementation phases
 
-The plan ends at phase 92 (`IMPLEMENTATION_PLAN.md`). These are the next block;
-the numbers are free and this file does not edit the plan. Each phase has an
-exit and a benchmark, consistent with the plan's style.
+These phases are recorded in `IMPLEMENTATION_PLAN.md` Part J (phases 93 to 99).
+Each phase has an exit and a benchmark, consistent with the plan's style.
 
 | Phase | Goal | Touch | Exit | Benchmark that proves it |
 |---:|---|---|---|---|
@@ -1087,41 +1086,15 @@ python3.15 -c 'import _gochan'   # ModuleNotFoundError: CPython has no such modu
 | 3 | `_imp.lock_held()` / `acquire_lock()`: process-wide or per context | **per context** (default) - a field on the context or kept in the store; measure the differential probe against python3.15 in phase 93 |
 | 4 | Does any workload need option B (per-object locks) for shared containers | **no for this block** (default) - revisit only with a benchmark that shows a program not expressible as contexts; if ever added, follow PEP 703's critical-section rule |
 | 5 | What `_thread.get_ident()` returns | **an integer assigned at thread start** (default), kept in the logical-thread table; never a pointer or address; recorded deviation from CPython's `pthread_self()`-derived id |
+| 6 | `sys.setswitchinterval()` / `getswitchinterval()`: no-op or raise | **exist, validate, store per context and act as a no-op** (default) - CPython's `test.support.setswitchinterval` wraps it with no fallback and the suite calls it widely, and the recreated `test_sys.test_switchinterval` cases require `TypeError` for bad arguments and `ValueError` for `<= 0`; `getswitchinterval()` returns the stored value (0.005 initially); documented as a deviation because Go's runtime does the scheduling |
+| 7 | Race detector as a hard gate in `make check` | **yes, for phase 85** (default) - criterion is "no `DATA RACE` report", not "exit 0", with the three pre-existing failures (`TestImportPipelineErrorTexts`, `TestVm`, `TestCompile`) and the two parser failures recorded as known-failing, not races, until diagnosed with the person per hard requirement 3 |
+| 8 | `PrepareModuleImpl`: compile once per `ModuleImpl` or per context | **once per `ModuleImpl` behind a `sync.Once`, publishing `Code` atomically** (default) - the `*Code` is already documented as shareable and phase 97 needs it; this is the fix for the measured `NewContext` race |
+| 9 | One concurrency module or the `_gochan`/`_gosync` family | **the two-module family** (default) - each registered as a builtin through `py.RegisterModule`; a single module would be named for one half and carry one docstring for both surfaces |
+| 10 | Where the goroutine spawner lives, and whether it may run a closure | **`_gochan.spawn`, restricted to a module-level function of an importable module** (default) - a closure over the caller's `Globals` in a second goroutine would break the single-owner contract of Part 6; the Python-level spawn is `threading.Thread` (phase 96), a new context under option C |
+| 11 | `_gosync.Lock` and `threading.Lock`: both or one | **both, with `threading.Lock` implemented on `_gosync.Lock`** (default) - `_gosync` is the primitive layer and `threading` the CPython-compatible layer; the differential probes check `threading`, not `_gosync` |
 
-Settling these fixes the phase block's order: 93 (shared registry and
-per-context import lock), 94 (ownership contract and tests) before 96
-(`_thread`/`threading`), with no option A or B fallback in this block.
-
-## Open questions
-
-6. **Should `sys.setswitchinterval()` exist and be a no-op, or raise?** Recommended
-   default: **exist, store the value and act as a no-op**, so library startup
-   code that calls it does not fail; document the deviation.
-7. **Should the race detector become a hard gate in `make check`?** Recommended
-   default: **yes for phase 85**, but record the three pre-existing failures
-   (`TestImportPipelineErrorTexts`, `TestVm`, `TestCompile`) and the two
-   parser failures as known-failing, not as races; the gate criterion is "no
-   `DATA RACE` report", not "exit 0", until those are diagnosed with the person
-   per hard requirement 3.
-8. **Should `PrepareModuleImpl` compile once per `ModuleImpl` and be shared by
-   all contexts, or compile per context?** Recommended default: **compile once
-   per `ModuleImpl` behind a `sync.Once`, publishing `Code` atomically**;
-   the `*Code` is already documented as shareable and the phase 97 parallel
-   import work needs it. This is the fix for the measured race.
-9. **One concurrency module or the `_gochan`/`_gosync` family of Part 7?**
-   Recommended default: **the two-module family** (7.1), each registered as a
-   builtin through `py.RegisterModule`; a single module would have to be named
-   for one of the two halves and carry one docstring for both surfaces.
-10. **Where should the goroutine-spawning function live, and may it run a
-    closure?** Recommended default: **`_gochan.spawn`, restricted to a
-    module-level function of an importable module** (7.5), because running a
-    Python callable that closes over the caller's `Globals` in a second
-    goroutine would break the single-owner contract of Part 6; the Python-level
-    spawn is `threading.Thread` (phase 96), which is a new context under
-    option C.
-11. **Should the synchronisation primitives be named `_gosync.Lock` and also
-    exposed as `threading.Lock` in phase 96, or only one of the two?**
-    Recommended default: **both, with `threading.Lock` implemented on
-    `_gosync.Lock`**; `_gosync` is the primitive layer and `threading` the
-    CPython-compatible layer, and the differential probes check `threading`,
-    not `_gosync`.
+All eleven questions are settled (2026-12-30). The phase block 93-99 is in
+`IMPLEMENTATION_PLAN.md` Part J, with the decisions above folded into the
+phases (per-context import lock in 93, the `sync.Once` prepare in 93, the
+race gate in 85, the `_gochan`/`_gosync` family in 99, `threading` after the
+hardening in 96, `setswitchinterval` as a validated no-op with `_thread`).

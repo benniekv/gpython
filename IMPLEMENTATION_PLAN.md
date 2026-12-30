@@ -239,6 +239,24 @@ D must be done, and the language features its modules need must be present.
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Not started |
 | 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Not started |
 
+### Part J - Go concurrency (no GIL)
+
+The plan and the settled decisions are
+`02-language-upgrade/11-go-concurrency.md` (all eleven questions answered
+2026-12-30). The rule: a `py.Context` is owned by one goroutine (option C),
+parallelism is between contexts, only immutable objects cross, and
+non-VM work may run on goroutines (option D). No option A or B in this block.
+
+| # | Phase | Depends on | State |
+|---|---|---|---|
+| 93 | Shared registry immutable (prepare-once `ModuleImpl.Code`) and per-context import lock | 0 | Not started |
+| 94 | Context-ownership contract and its tests | 93 | Not started |
+| 95 | Blocking I/O audit (file, `os`, `time`) | 94 | Not started |
+| 96 | `_thread` and `threading` on goroutines | 93, 94 | Not started |
+| 97 | Parallel compilation and parallel import | 93, 88 | Not started |
+| 98 | Parallel test execution in `gpytest` | 94 | Not started |
+| 99 | `_gochan` and `_gosync`: Go concurrency modules | 93, 94 | Not started |
+
 ## Part A - Foundations and measured baseline
 
 ### Phase 0 - Differential harness and measured baseline
@@ -1699,6 +1717,104 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   `parser/grammar.y` and `make generate-grammar` stop being the build path
   (kept as the oracle until then).
 - Spec: `10-go-pegen-plan.md` Part 5; `09-hand-written-parser-plan.md` Part 10.
+
+## Part J - Go concurrency (no GIL)
+
+The plan, the measurements and the settled answers to the eleven questions are
+`02-language-upgrade/11-go-concurrency.md`. The contract: a `py.Context` is
+owned by one goroutine (option C); interpreters run in parallel as separate
+contexts; only immutable objects (`*py.Code`, a prepared `*py.ModuleImpl`, a
+readied `*py.Type`, tuples, bytes, strings) cross between them; non-VM work
+may run on goroutines over immutable or copy-on-write inputs (option D). No
+option A (process-wide lock) and no option B (per-object locks) in this block.
+The race gate lands in phase 85 (`make test-race` in `make check`, criterion
+"no `DATA RACE` report" with the known failures recorded).
+
+### Phase 93 - Shared registry immutable and per-context import lock
+
+- Goal: fix the measured `NewContext` race and make the shared registry
+  immutable. `PrepareModuleImpl` compiles once per `ModuleImpl` behind a
+  `sync.Once` and publishes `Code` atomically (settled answer 8);
+  `delayedReady` is made safe and stdlib types are readied eagerly; the
+  `_imp` import lock depth becomes per context (settled answer 3).
+- Touches: `py/module.go`, `py/type.go`, `py/imp.go`, `stdlib/stdlib.go`.
+- Exit: `go test -tags=ci -race ./...` reports no `DATA RACE`; the
+  `two-contexts` probe is clean; the pre-existing failures unchanged; N=8
+  concurrent `NewContext` calls finish in less than 8× the sequential time
+  (numbers recorded).
+- Spec: `11-go-concurrency.md` Parts 1, 3 and 8.
+
+### Phase 94 - Context-ownership contract and tests
+
+- Goal: document and test the single-owner contract (option C): `py/run.go`
+  doc comments, the concurrent probes of Part 6.2 in the suite, the
+  `examples/multi-context` note.
+- Touches: `py/run.go` docs, new `*_test.go` probes, `examples/multi-context`.
+- Exit: the probe table is in the suite and `-race` clean; the `same-context`
+  hazard is documented, not asserted; the 1/2/4/8-context speedup curve is
+  recorded.
+- Spec: `11-go-concurrency.md` Parts 3, 6 and 8.
+
+### Phase 95 - Blocking I/O audit
+
+- Goal: every blocking stdlib call yields the goroutine without a lock:
+  `py/file.go`, `stdlib/os`, `stdlib/time` (`time.sleep` to `time.Sleep`),
+  with the blocking operations listed in the spec.
+- Touches: `py/file.go`, `stdlib/os`, `stdlib/time`, the spec list.
+- Exit: each blocking call is documented as yielding; an N-goroutine file-read
+  probe does not serialise and beats the sequential wall time.
+- Spec: `11-go-concurrency.md` Part 4.
+
+### Phase 96 - `_thread` and `threading` on goroutines
+
+- Goal: implement `_thread` and CPython 3.15's `threading` on goroutines; each
+  Python thread is a new context (option C). `_thread.get_ident()` returns an
+  integer assigned at thread start and kept in the logical-thread table
+  (settled answer 5); `sys.setswitchinterval()` validates, stores per context
+  and is a no-op, `sys.getswitchinterval()` returns the stored value
+  (settled answer 6); `threading.Lock` is built on `_gosync.Lock` (settled
+  answer 11).
+- Touches: `stdlib/thread` (new), `stdlib/threading.py`, `stdlib/sys/sys.go`,
+  the `py` identity hooks, `_gosync` when phase 99 has not landed.
+- Exit: the Part 6.2 differential probes match `python3.15` or are recorded
+  deviations; CPython's `test_threading` cases that fit option C pass;
+  `_thread` and `threading` run clean under `-race`.
+- Spec: `11-go-concurrency.md` Parts 6 and 8; plan phase 67.
+
+### Phase 97 - Parallel compilation and parallel import
+
+- Goal: compile independent modules on goroutines and use the once-per-impl
+  prepare on the import path.
+- Touches: `py/import.go`, the compile entry path, `stdlib` startup.
+- Exit: `make difftest` unchanged; the parallel-compile probe stays `-race`
+  clean; compile and import ratios at 1..N goroutines recorded.
+- Spec: `11-go-concurrency.md` Parts 3, 4 and 8.
+
+### Phase 98 - Parallel test execution in `gpytest`
+
+- Goal: run `gpytest` cases in parallel contexts under `-race` with identical
+  outcomes.
+- Touches: `gpytest/`, `pytest.RunTestTasks` batching.
+- Exit: identical outcomes; wall time at 1..N workers recorded.
+- Spec: `11-go-concurrency.md` Part 8.
+
+### Phase 99 - `_gochan` and `_gosync`: the Go concurrency modules
+
+- Goal: the Part 7 surface as two builtin modules registered the approved
+  standard way (`stdlib/<name>/`, `init()` and `py.RegisterModule`, blank
+  import in `stdlib/stdlib.go`, builtin spec, non-empty docstring):
+  `_gochan` with `Channel` (buffered/unbuffered, send/recv/nowait/close/len/cap,
+  iteration, `with`), `select` with `default` and timeout, `spawn` restricted
+  to a module-level function of an importable module, `Future` and `TaskGroup`;
+  `_gosync` with `Lock`, `RWLock`, `Once`, `WaitGroup`, `Event`, `Condition`,
+  `Semaphore`, `AtomicInt`, `AtomicValue`.
+- Touches: new `stdlib/_gochan/` and `stdlib/_gosync/`, two blank imports in
+  `stdlib/stdlib.go`, tests.
+- Exit: the surface works under `-race`; two-context channel and primitive
+  tests are clean; the `queue.Queue`/`threading` differential pairs agree;
+  `sys.builtin_module_names` and `_imp.is_builtin` report both modules; the
+  deviation is recorded (CPython has no such modules).
+- Spec: `11-go-concurrency.md` Part 7.
 
 ## Not in this plan
 
