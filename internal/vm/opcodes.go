@@ -285,6 +285,18 @@ const (
 	// bytecode is not CPython bytecode. Phase 17 named this as the conversion
 	// opcode phase 20 would need instead of a combined FORMAT_VALUE.
 	CONVERT_VALUE OpCode = 175
+
+	// Phase 24 opcodes appended above the phase 17 block because gpython
+	// bytecode is not CPython bytecode. CPython 3.15 performs the except*
+	// reraising step through CALL_INTRINSIC_2 INTRINSIC_PREP_RERAISE_STAR and
+	// branches on None with POP_JUMP_IF_NONE/POP_JUMP_IF_NOT_NONE; gpython
+	// has no intrinsic opcodes, so it adds PREP_RERAISE_STAR (argless; pops
+	// the exceptions list and the original exception and pushes the result
+	// of py.PrepReraiseStar) and the two None branches, which take absolute
+	// jump targets like the other POP_JUMP_IF_* opcodes.
+	PREP_RERAISE_STAR    OpCode = 176
+	POP_JUMP_IF_NONE     OpCode = 177
+	POP_JUMP_IF_NOT_NONE OpCode = 178
 )
 
 // Rich comparison opcodes
@@ -327,7 +339,7 @@ func hasArgExcept(op OpCode) bool {
 		FORMAT_SIMPLE, FORMAT_WITH_SPEC,
 		END_FOR,
 		CHECK_EG_MATCH, CHECK_EXC_MATCH, PUSH_EXC_INFO, CLEANUP_THROW,
-		WITH_EXCEPT_START:
+		WITH_EXCEPT_START, PREP_RERAISE_STAR:
 		return true
 	default:
 		return false

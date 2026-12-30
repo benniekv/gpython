@@ -130,6 +130,14 @@ func (t Tuple) repr(start, end string) (Object, error) {
 		}
 		out.WriteString(str)
 	}
+	// CPython reprs a one-element tuple with a trailing comma: (1,). The
+	// phase 24 exception-group work exposed the missing comma through the
+	// wrapped naked exception repr ExceptionGroup('', (ValueError(5),))
+	// produced by CHECK_EG_MATCH; the smoke probe printed (ValueError(5))
+	// instead. Lists use "[" so they are unaffected.
+	if len(t) == 1 && start == "(" {
+		out.WriteString(",")
+	}
 	out.WriteString(end)
 	return String(out.String()), nil
 }

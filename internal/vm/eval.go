@@ -911,6 +911,266 @@ func do_END_FINALLY(vm *Vm, arg int32) error {
 	return nil
 }
 
+// do_CHECK_EG_MATCH implements PEP 654's CHECK_EG_MATCH. The stack holds the
+// current exception on top of the handler type (exc_value, match_type); the
+// opcode pops both, validates the handler type through
+// py.ExceptionGroupMatch, sets the VM's active exception to the match when it
+// is not None (so a bare raise inside an except* clause reraises the matched
+// part, as CPython's PyErr_SetHandledException does), and pushes rest then
+// match, leaving match on TOS.
+func do_CHECK_EG_MATCH(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "CHECK_EG_MATCH stack underflow")
+	}
+	matchType := vm.POP()
+	exc := vm.POP()
+	match, rest, err := py.ExceptionGroupMatch(exc, matchType)
+	if err != nil {
+		return err
+	}
+	if match != py.None && match != nil {
+		if e, ok := match.(*py.Exception); ok {
+			vm.exc.Type = e.Type()
+			vm.exc.Value = e
+			vm.exc.Traceback = nil
+			if tb, ok := e.Traceback.(*py.Traceback); ok {
+				vm.exc.Traceback = tb
+			}
+		}
+	}
+	vm.PUSH(rest)
+	vm.PUSH(match)
+	return nil
+}
+
+// do_CHECK_EXC_MATCH implements CPython 3.15's CHECK_EXC_MATCH: the stack
+// holds an exception (left) below the handler type (right); right is popped
+// after CPython 3.15's validation and a bool is pushed above left, so the net
+// stack effect is zero. gpython's existing try/except compiler still emits
+// COMPARE_OP EXC_MATCH (with the older error text); this opcode is for the
+// 3.11+ shape and its tests.
+func do_CHECK_EXC_MATCH(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "CHECK_EXC_MATCH stack underflow")
+	}
+	right := vm.POP()
+	left := vm.TOP()
+	valid := func(item py.Object) bool { return py.ExceptionClassCheck(item) }
+	if tuple, ok := right.(py.Tuple); ok {
+		for _, item := range tuple {
+			if !valid(item) {
+				return py.ExceptionNewf(py.TypeError,
+					"catching classes that do not inherit from BaseException is not allowed")
+			}
+		}
+	} else if !valid(right) {
+		return py.ExceptionNewf(py.TypeError,
+			"catching classes that do not inherit from BaseException is not allowed")
+	}
+	vm.PUSH(py.NewBool(py.ExceptionGivenMatches(left, right)))
+	return nil
+}
+
+// do_PUSH_EXC_INFO implements CPython 3.15's PUSH_EXC_INFO: it pops the
+// exception on TOS, sets the VM's active exception to it, and pushes the
+// previous active exception value then the new exception (exc -> prev_exc,
+// new_exc). The compiler does not emit it: gpython's unwinder already saves
+// the previous exception state as a three-value triple under the handler's
+// (traceback, value, type) triple, and TryStar's prologue adapts to that
+// stack instead (recorded as a deviation in IMPLEMENTATION_PLAN.md).
+func do_PUSH_EXC_INFO(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "PUSH_EXC_INFO stack underflow")
+	}
+	exc := vm.POP()
+	prev := vm.exc.Value
+	if prev == nil {
+		prev = py.None
+	}
+	if e, ok := exc.(*py.Exception); ok {
+		vm.exc.Type = e.Type()
+		vm.exc.Value = exc
+		vm.exc.Traceback = nil
+		if tb, ok := e.Traceback.(*py.Traceback); ok {
+			vm.exc.Traceback = tb
+		}
+	}
+	vm.PUSH(prev)
+	vm.PUSH(exc)
+	return nil
+}
+
+// do_CLEANUP_THROW implements CPython 3.15's CLEANUP_THROW for generator
+// throw cleanup. The stack holds (sub_iter, null_in, last_sent_val, exc_value)
+// with exc_value on top. A StopIteration is replaced by (None, null_in,
+// exc_value.value); any other exception is reraised. gpython has no NULL
+// stack slots and no coroutine throw machinery yet, so the NULL placeholders
+// are represented by None and the sub_iter value is discarded; the opcode is
+// implemented for the phase 24 opcode surface, not emitted by the compiler.
+func do_CLEANUP_THROW(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 4) {
+		return py.ExceptionNewf(py.SystemError, "CLEANUP_THROW stack underflow")
+	}
+	excValue := vm.POP()
+	_ = vm.POP() // last_sent_val
+	nullIn := vm.POP()
+	_ = vm.POP() // sub_iter
+	if py.ExceptionGivenMatches(excValue, py.StopIteration) {
+		value := py.Object(py.None)
+		if e, ok := excValue.(*py.Exception); ok {
+			if args, ok := e.Args.(py.Tuple); ok && len(args) > 0 {
+				value = args[0]
+			}
+		}
+		vm.PUSH(py.None)
+		vm.PUSH(nullIn)
+		vm.PUSH(value)
+		return nil
+	}
+	return py.MakeException(excValue)
+}
+
+// do_RERAISE implements CPython 3.15's RERAISE. It pops the exception on TOS
+// and returns it to the eval loop so the block stack unwinds. oparg counts
+// saved exception-table slots below the exception: CPython restores the frame
+// instruction pointer from the first one when oparg is 1; gpython has no
+// exception table or saved-lasti slot, so oparg > 0 drops one stack slot and
+// does not restore an instruction pointer (documented deviation; the compiler
+// only emits RERAISE 0).
+func do_RERAISE(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "RERAISE stack underflow")
+	}
+	exc := vm.POP()
+	if arg > 0 {
+		for i := int32(0); i < arg; i++ {
+			if callStackHas(vm, 1) {
+				vm.POP()
+			}
+		}
+	}
+	if exc == nil || exc == py.None {
+		return py.ExceptionNewf(py.SystemError, "RERAISE of None")
+	}
+	// Return the exception as an error so RunFrame sets whyException and
+	// unwinds the surrounding blocks with it.
+	return py.MakeException(exc)
+}
+
+// do_WITH_EXCEPT_START implements CPython 3.15's WITH_EXCEPT_START: the stack
+// holds exit_func, exit_self, lasti, unused, val (val on top). It calls
+// exit_func(type(val), val, val.__traceback__), passing exit_self first when
+// it is present (non-None), and pushes the result above the five inputs.
+// gpython's `with` statement still uses SETUP_WITH/WITH_CLEANUP, so this
+// opcode is implemented for the 3.11+ code shape and its tests, not emitted.
+//
+// Deviation from CPython 3.15: gpython has no NULL stack value, so an absent
+// exit_self is None; a bound method already carries its self.
+func do_WITH_EXCEPT_START(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 5) {
+		return py.ExceptionNewf(py.SystemError, "WITH_EXCEPT_START stack underflow")
+	}
+	val := vm.TOP()
+	_ = vm.SECOND() // unused previous exception
+	_ = vm.THIRD()  // lasti
+	exitSelf := vm.FOURTH()
+	exitFunc := vm.PEEK(5)
+	e, ok := val.(*py.Exception)
+	if !ok {
+		return py.ExceptionNewf(py.TypeError, "WITH_EXCEPT_START expects an exception instance")
+	}
+	tb := py.Object(py.None)
+	if t, ok := e.Traceback.(*py.Traceback); ok {
+		tb = t
+	}
+	args := py.Tuple{e.Type(), val, tb}
+	if exitSelf != nil && exitSelf != py.None {
+		args = py.Tuple{exitSelf, e.Type(), val, tb}
+	}
+	res, err := py.Call(exitFunc, args, py.StringDict{})
+	if err != nil {
+		return err
+	}
+	vm.PUSH(res)
+	return nil
+}
+
+// do_COPY implements CPython 3.11+'s COPY(n): it pushes a copy of the value
+// n positions from the top of the stack (PEEK(n)).
+func do_COPY(vm *Vm, arg int32) error {
+	if arg < 1 || !callStackHas(vm, int(arg)) {
+		return py.ExceptionNewf(py.SystemError, "COPY index %d out of range", arg)
+	}
+	vm.PUSH(vm.PEEK(int(arg)))
+	return nil
+}
+
+// do_SWAP implements CPython 3.11+'s SWAP(n): it swaps TOS with the value n
+// positions from the top (PEEK(n)). SWAP 1 is a no-op.
+func do_SWAP(vm *Vm, arg int32) error {
+	if arg < 1 || !callStackHas(vm, int(arg)) {
+		return py.ExceptionNewf(py.SystemError, "SWAP index %d out of range", arg)
+	}
+	if arg == 1 {
+		return nil
+	}
+	top := vm.TOP()
+	other := vm.PEEK(int(arg))
+	vm.SET_TOP(other)
+	vm.SET_VALUE(int(arg), top)
+	return nil
+}
+
+// do_RESUME implements CPython 3.15's RESUME. gpython has no monitoring,
+// tracing or inline-cache warmup state, so RESUME is a no-op; its argument is
+// consumed by the instruction decoder because RESUME HAS_ARG in gpython.
+func do_RESUME(vm *Vm, arg int32) error {
+	return nil
+}
+
+// do_PREP_RERAISE_STAR implements the phase 24 replacement for CPython 3.15's
+// CALL_INTRINSIC_2 INTRINSIC_PREP_RERAISE_STAR: the stack holds the original
+// caught exception below the list of raised/reraised exceptions (list on
+// top). It pops both, calls py.PrepReraiseStar and pushes the exception to
+// raise or None.
+func do_PREP_RERAISE_STAR(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "PREP_RERAISE_STAR stack underflow")
+	}
+	excs := vm.POP()
+	orig := vm.POP()
+	result, err := py.PrepReraiseStar(orig, excs)
+	if err != nil {
+		return err
+	}
+	vm.PUSH(result)
+	return nil
+}
+
+// do_POP_JUMP_IF_NONE implements CPython 3.11+'s POP_JUMP_IF_NONE: it pops
+// TOS and jumps to the absolute target when it is None.
+func do_POP_JUMP_IF_NONE(vm *Vm, target int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "POP_JUMP_IF_NONE stack underflow")
+	}
+	if vm.POP() == py.None {
+		vm.frame.Lasti = target
+	}
+	return nil
+}
+
+// do_POP_JUMP_IF_NOT_NONE implements CPython 3.11+'s POP_JUMP_IF_NOT_NONE: it
+// pops TOS and jumps to the absolute target when it is not None.
+func do_POP_JUMP_IF_NOT_NONE(vm *Vm, target int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "POP_JUMP_IF_NOT_NONE stack underflow")
+	}
+	if vm.POP() != py.None {
+		vm.frame.Lasti = target
+	}
+	return nil
+}
+
 // Loads the __build_class__ helper function to the stack which
 // creates a new class object.
 func do_LOAD_BUILD_CLASS(vm *Vm, arg int32) error {

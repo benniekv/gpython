@@ -179,6 +179,18 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walkStmts(node.Orelse)
 		walkStmts(node.Finalbody)
 
+	case *TryStar:
+		// Body      []Stmt
+		// Handlers  []*ExceptHandler
+		// Orelse    []Stmt
+		// Finalbody []Stmt
+		walkStmts(node.Body)
+		for _, h := range node.Handlers {
+			walk(h)
+		}
+		walkStmts(node.Orelse)
+		walkStmts(node.Finalbody)
+
 	case *Assert:
 		// Test Expr
 		// Msg  Expr

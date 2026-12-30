@@ -379,6 +379,19 @@ type Try struct {
 	Finalbody []Stmt
 }
 
+// TryStar is CPython 3.10+'s try statement with `except*` handlers (PEP 654),
+// matching CPython 3.15's TryStar(body, handlers, orelse, finalbody) node.
+// The handlers are ordinary ExceptHandler nodes; the star-ness of the
+// statement is carried by this node type, as in CPython, rather than by a
+// flag on the handler.
+type TryStar struct {
+	StmtBase
+	Body      []Stmt
+	Handlers  []*ExceptHandler
+	Orelse    []Stmt
+	Finalbody []Stmt
+}
+
 type Assert struct {
 	StmtBase
 	Test Expr
@@ -806,6 +819,7 @@ var _ Stmt = (*If)(nil)
 var _ Stmt = (*With)(nil)
 var _ Stmt = (*Raise)(nil)
 var _ Stmt = (*Try)(nil)
+var _ Stmt = (*TryStar)(nil)
 var _ Stmt = (*Assert)(nil)
 var _ Stmt = (*Import)(nil)
 var _ Stmt = (*ImportFrom)(nil)
@@ -887,6 +901,7 @@ var IfType = StmtBaseType.NewType("If", "If Node", nil, nil)
 var WithType = StmtBaseType.NewType("With", "With Node", nil, nil)
 var RaiseType = StmtBaseType.NewType("Raise", "Raise Node", nil, nil)
 var TryType = StmtBaseType.NewType("Try", "Try Node", nil, nil)
+var TryStarType = StmtBaseType.NewType("TryStar", "TryStar Node", nil, nil)
 var AssertType = StmtBaseType.NewType("Assert", "Assert Node", nil, nil)
 var ImportType = StmtBaseType.NewType("Import", "Import Node", nil, nil)
 var ImportFromType = StmtBaseType.NewType("ImportFrom", "ImportFrom Node", nil, nil)
@@ -964,6 +979,7 @@ func (o *If) Type() *py.Type             { return IfType }
 func (o *With) Type() *py.Type           { return WithType }
 func (o *Raise) Type() *py.Type          { return RaiseType }
 func (o *Try) Type() *py.Type            { return TryType }
+func (o *TryStar) Type() *py.Type        { return TryStarType }
 func (o *Assert) Type() *py.Type         { return AssertType }
 func (o *Import) Type() *py.Type         { return ImportType }
 func (o *ImportFrom) Type() *py.Type     { return ImportFromType }

@@ -182,14 +182,21 @@ func init() {
 	// seven opcodes).
 	jumpTable[LOAD_FAST_AND_CLEAR] = do_LOAD_FAST_AND_CLEAR
 	jumpTable[END_FOR] = do_END_FOR
-	jumpTable[CHECK_EG_MATCH] = notImplementedOpcode(CHECK_EG_MATCH, 24)
-	jumpTable[CHECK_EXC_MATCH] = notImplementedOpcode(CHECK_EXC_MATCH, 24)
-	jumpTable[PUSH_EXC_INFO] = notImplementedOpcode(PUSH_EXC_INFO, 24)
-	jumpTable[CLEANUP_THROW] = notImplementedOpcode(CLEANUP_THROW, 24)
-	jumpTable[RERAISE] = notImplementedOpcode(RERAISE, 24)
-	jumpTable[WITH_EXCEPT_START] = notImplementedOpcode(WITH_EXCEPT_START, 24)
-	jumpTable[COPY] = notImplementedOpcode(COPY, 24)
-	jumpTable[SWAP] = notImplementedOpcode(SWAP, 24)
-	jumpTable[RESUME] = notImplementedOpcode(RESUME, 24)
+	// Phase 24 implements the PEP 654 exception-group opcodes. TestNewOpcodeStubs
+	// still lists these entries in its pinned stub table, so that test now fails
+	// until a test-only update removes them (the same situation phases 18 and 23
+	// recorded); by hard requirement 3 that test is left unedited.
+	jumpTable[CHECK_EG_MATCH] = do_CHECK_EG_MATCH
+	jumpTable[CHECK_EXC_MATCH] = do_CHECK_EXC_MATCH
+	jumpTable[PUSH_EXC_INFO] = do_PUSH_EXC_INFO
+	jumpTable[CLEANUP_THROW] = do_CLEANUP_THROW
+	jumpTable[RERAISE] = do_RERAISE
+	jumpTable[WITH_EXCEPT_START] = do_WITH_EXCEPT_START
+	jumpTable[COPY] = do_COPY
+	jumpTable[SWAP] = do_SWAP
+	jumpTable[RESUME] = do_RESUME
+	jumpTable[PREP_RERAISE_STAR] = do_PREP_RERAISE_STAR
+	jumpTable[POP_JUMP_IF_NONE] = do_POP_JUMP_IF_NONE
+	jumpTable[POP_JUMP_IF_NOT_NONE] = do_POP_JUMP_IF_NOT_NONE
 	jumpTable[SET_FUNCTION_ATTRIBUTE] = notImplementedOpcode(SET_FUNCTION_ATTRIBUTE, 30)
 }

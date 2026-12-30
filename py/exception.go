@@ -46,9 +46,9 @@ var (
 	StopAsyncIteration = ExceptionType.NewType("StopAsyncIteration", "Signal the end from iterator.__anext__().", nil, nil)
 	// BaseExceptionGroup is the PEP 654 exception group. Its only base is
 	// BaseException, so it is not itself an Exception; ExceptionGroup adds
-	// Exception to its bases below. Constructed through exceptionGroupNew.
-	// FIXME phase 24: subgroup, split, derive and except* are not implemented
-	// yet. Only construction and the message/exceptions attributes exist.
+	// Exception to its bases below. Constructed through exceptionGroupNew;
+	// subgroup, split, derive and the except* helpers live in
+	// py/exceptiongroup.go (phase 24).
 	// New is installed in init(): referring to exceptionGroupNew here would
 	// create an initialization cycle because that function names
 	// ExceptionGroup, which in turn refers back to this type for its flags.
@@ -366,8 +366,8 @@ func exceptionGroupItems(obj Object) ([]Object, bool) {
 // plain BaseException ("Cannot nest BaseExceptions in an ExceptionGroup").
 // args is stored as (message, exceptions) with the caller's sequence object,
 // message and exceptions as attributes; exceptions is the tuple of items.
-//
-// FIXME phase 24: subgroup, split, derive and except* are not implemented.
+// The behaviour of subgroup, split, derive and the except* matching helpers
+// is implemented in py/exceptiongroup.go (phase 24).
 func exceptionGroupNew(t *Type, args Tuple, kwargs StringDict) (Object, error) {
 	if len(args) != 2 {
 		return nil, ExceptionNewf(TypeError, "BaseExceptionGroup.__new__() takes exactly 2 arguments (%d given)", len(args))
@@ -678,10 +678,26 @@ func (e *Exception) M__str__() (Object, error) {
 }
 
 func (e *Exception) M__repr__() (Object, error) {
+	if e.Base.IsSubtype(BaseExceptionGroup) {
+		return exceptionGroupRepr(e)
+	}
 	typ := e.Base.Name
 	args := e.Args.(Tuple)
-	if len(args) == 0 {
+	switch len(args) {
+	case 0:
 		return String(fmt.Sprintf("%s()", typ)), nil
+	case 1:
+		// A one-argument exception reprs its argument without tuple
+		// commas: ValueError(1), not ValueError(1,). This became visible
+		// when the phase 24 smoke test fixed Tuple.repr to add the trailing
+		// comma for one-element tuples; the old exception repr relied on
+		// that missing comma. CPython's BaseException repr special-cases
+		// len(args) == 1 the same way.
+		arg, err := ReprAsString(args[0])
+		if err != nil {
+			return nil, err
+		}
+		return String(fmt.Sprintf("%s(%s)", typ, arg)), nil
 	}
 	msg, err := args.M__repr__()
 	if err != nil {

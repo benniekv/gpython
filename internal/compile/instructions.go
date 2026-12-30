@@ -133,6 +133,34 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 		return 0
 	case vm.POP_EXCEPT:
 		return 0 /* -3 except if bad bytecode */
+	case vm.CHECK_EG_MATCH:
+		// Pops (exc, type) and pushes (rest, match).
+		return 0
+	case vm.CHECK_EXC_MATCH:
+		// Pops type, leaves exception, pushes bool.
+		return 0
+	case vm.PUSH_EXC_INFO:
+		// Pops one exception, pushes previous and new exception.
+		return 1
+	case vm.CLEANUP_THROW:
+		// Pops four values, pushes three.
+		return -1
+	case vm.RERAISE:
+		return -1 - int(oparg)
+	case vm.WITH_EXCEPT_START:
+		// Leaves the five inputs and pushes __exit__'s result.
+		return 1
+	case vm.COPY:
+		return 1
+	case vm.SWAP:
+		return 0
+	case vm.RESUME:
+		return 0
+	case vm.PREP_RERAISE_STAR:
+		// Pops original and exceptions list, pushes the result.
+		return -1
+	case vm.POP_JUMP_IF_NONE, vm.POP_JUMP_IF_NOT_NONE:
+		return -1
 	case vm.END_FINALLY:
 		return -1 /* or -2 or -3 if exception occurred */
 	case vm.STORE_NAME:
@@ -321,6 +349,9 @@ func (is Instructions) stackDepthWalk(baseIs Instructions, seen map[int]bool, st
 				opcode == vm.JUMP_FORWARD {
 				goto out // remaining code is dead
 			}
+		}
+		if oa, ok := instr.(*OpArg); ok && oa.Op == vm.RERAISE {
+			goto out // RERAISE never falls through
 		}
 	}
 out:

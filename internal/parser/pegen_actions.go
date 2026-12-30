@@ -616,21 +616,30 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			Finalbody: actOptStmts(actArg(args, 5)),
 		}
 	case "TryStmt3":
-		return actUnsupported(p, "try/except* statement")
-	case "ExceptBlock1", "ExceptStarBlock1":
+		// TryStmt3 is the `except*` form. CPython's grammar action builds a
+		// TryStar with ordinary ExceptHandler entries; the star-ness of the
+		// statement lives in the TryStar node, not in the handlers.
+		return &ast.TryStar{
+			StmtBase:  ast.StmtBase{Pos: pos},
+			Body:      actStmts(actArg(args, 2)),
+			Handlers:  actHandlerList(actArg(args, 3)),
+			Orelse:    actOptStmts(actArg(args, 4)),
+			Finalbody: actOptStmts(actArg(args, 5)),
+		}
+	case "ExceptBlock1":
 		return &ast.ExceptHandler{
 			Pos:      pos,
 			ExprType: actExpr(actArg(args, 1)),
 			Body:     actStmts(actArg(args, 3)),
 		}
-	case "ExceptBlock2", "ExceptStarBlock2":
+	case "ExceptBlock2":
 		return &ast.ExceptHandler{
 			Pos:      pos,
 			ExprType: actExpr(actArg(args, 1)),
 			Name:     ast.Identifier(actToken(args, 3).Text),
 			Body:     actStmts(actArg(args, 5)),
 		}
-	case "ExceptBlock3", "ExceptStarBlock3":
+	case "ExceptBlock3":
 		return &ast.ExceptHandler{
 			Pos:      pos,
 			ExprType: actExpr(actArg(args, 1)),
@@ -638,6 +647,30 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 		}
 	case "ExceptBlock4":
 		return &ast.ExceptHandler{Pos: pos, Body: actStmts(actArg(args, 2))}
+	// The except* rule has the extra '*' literal bound between 'except' and
+	// the expression (and between expression and 'as'/':'), so its binding
+	// indexes are shifted by one relative to except_block. CPython's
+	// _PyAST_ExceptHandler builds an ordinary handler; the statement node
+	// carrying the star-ness is ast.TryStar built by TryStmt3.
+	case "ExceptStarBlock1":
+		return &ast.ExceptHandler{
+			Pos:      pos,
+			ExprType: actExpr(actArg(args, 2)),
+			Body:     actStmts(actArg(args, 4)),
+		}
+	case "ExceptStarBlock2":
+		return &ast.ExceptHandler{
+			Pos:      pos,
+			ExprType: actExpr(actArg(args, 2)),
+			Name:     ast.Identifier(actToken(args, 4).Text),
+			Body:     actStmts(actArg(args, 6)),
+		}
+	case "ExceptStarBlock3":
+		return &ast.ExceptHandler{
+			Pos:      pos,
+			ExprType: actExpr(actArg(args, 2)),
+			Body:     actStmts(actArg(args, 4)),
+		}
 
 	case "SubjectExpr0":
 		return &ast.Tuple{

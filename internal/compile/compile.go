@@ -29,6 +29,9 @@ const (
 	exceptLoop
 	finallyTryLoop
 	finallyEndLoop
+	// exceptStarLoop marks the handler region of a PEP 654 TryStar; a
+	// break, continue or return that would unwind past it is a SyntaxError.
+	exceptStarLoop
 )
 
 // Loop - used to track loops, try/except and try/finally
@@ -461,7 +464,7 @@ func (c *compiler) NewLabel() *Label {
 func (c *compiler) Jump(Op vm.OpCode, Dest *Label) {
 	var instr Instruction
 	switch Op {
-	case vm.JUMP_IF_FALSE_OR_POP, vm.JUMP_IF_TRUE_OR_POP, vm.JUMP_ABSOLUTE, vm.POP_JUMP_IF_FALSE, vm.POP_JUMP_IF_TRUE, vm.CONTINUE_LOOP: // Absolute
+	case vm.JUMP_IF_FALSE_OR_POP, vm.JUMP_IF_TRUE_OR_POP, vm.JUMP_ABSOLUTE, vm.POP_JUMP_IF_FALSE, vm.POP_JUMP_IF_TRUE, vm.POP_JUMP_IF_NONE, vm.POP_JUMP_IF_NOT_NONE, vm.CONTINUE_LOOP: // Absolute
 		instr = &JumpAbs{OpArg: OpArg{Op: Op}, Dest: Dest}
 	case vm.JUMP_FORWARD, vm.SETUP_WITH, vm.FOR_ITER, vm.SETUP_LOOP, vm.SETUP_EXCEPT, vm.SETUP_FINALLY:
 		instr = &JumpRel{OpArg: OpArg{Op: Op}, Dest: Dest}
@@ -977,6 +980,199 @@ func (c *compiler) try(node *ast.Try) {
 	}
 }
 
+// exceptStarUnwindError is CPython 3.15's message when a break, continue or
+// return would unwind out of an except* handler region.
+const exceptStarUnwindError = "'break', 'continue' and 'return' cannot appear in an except* block"
+
+// exceptStarBetween reports whether an exceptStarLoop lies between the top of
+// the loop stack and the innermost loop. Break and continue unwind to the
+// innermost loop, so an except* block outside that loop forbids them; a loop
+// nested inside the except* handler stops the search before the marker.
+func (c *compiler) exceptStarBetween() bool {
+	for i := len(c.loops) - 1; i >= 0; i-- {
+		switch c.loops[i].Type {
+		case loopLoop:
+			return false
+		case exceptStarLoop:
+			return true
+		}
+	}
+	return false
+}
+
+// inExceptStar reports whether any active loop-stack entry is an exceptStarLoop.
+func (c *compiler) inExceptStar() bool {
+	for i := len(c.loops) - 1; i >= 0; i-- {
+		if c.loops[i].Type == exceptStarLoop {
+			return true
+		}
+	}
+	return false
+}
+
+// clearHandlerName resets an `except* ... as name` binding after its clause:
+// name = None; del name, as CPython 3.15 emits. Setting None before deleting
+// makes the delete safe even when the body already deleted the name.
+func (c *compiler) clearHandlerName(handler *ast.ExceptHandler) {
+	if handler.Name == "" {
+		return
+	}
+	c.LoadConst(py.None)
+	c.NameOp(string(handler.Name), ast.Store)
+	c.NameOp(string(handler.Name), ast.Del)
+}
+
+// tryStarFinally compiles a TryStar that has a finally clause: the finally
+// block wraps the except* handler code in the same SETUP_FINALLY shape as
+// tryFinally does for ast.Try.
+func (c *compiler) tryStarFinally(node *ast.TryStar) {
+	end := new(Label)
+	c.Jump(vm.SETUP_FINALLY, end)
+	c.tryStarExcept(node)
+	c.Op(vm.POP_BLOCK)
+	c.LoadConst(py.None)
+	c.Label(end)
+	c.loops.Push(loop{Type: finallyEndLoop})
+	c.Stmts(node.Finalbody)
+	c.loops.Pop()
+	c.Op(vm.END_FINALLY)
+}
+
+/*
+Code generated for "try: S except* E1 as V1: S1 except* E2 as V2: S2 ..." on
+gpython's block-stack VM (adapted from CPython 3.15's codegen_try_star_except;
+the deviations are recorded in IMPLEMENTATION_PLAN.md):
+
+At the handler label gpython's unwinder has pushed the previous exception
+state triple (old3) and the handler's own (tb, val, exc_type) triple, with
+vm.exc holding the caught exception. The prologue drops the extra exception
+type and traceback and leaves [old3, orig], then builds the result list and a
+copy of orig as the current exception to match:
+
+	POP_TOP                  drop exc_type
+	SWAP 2                   bring val below tb
+	POP_TOP                  drop tb
+	BUILD_LIST 0             [old3, orig, res]
+	COPY 2                   [old3, orig, res, orig]
+
+Each clause evaluates its type expression on top of the current exception,
+CHECK_EG_MATCH produces [rest, match], a match of None skips the clause, and
+an `as NAME` store or POP_TOP consumes the match. The clause body runs inside
+SETUP_FINALLY so an exception raised by the body is appended to res by the
+cleanup path (gpython's unwinder gives the cleanup handler its own triple;
+POP_EXCEPT restores the exception state and truncates back to
+[old3, orig, res, rest]). After all clauses the remaining rest is appended to
+res, PREP_RERAISE_STAR computes the exception to reraise (or None), and the
+no-reraise path pops the handler block with POP_EXCEPT while the reraise path
+saves the result in a hidden fast local across POP_EXCEPT and executes
+RERAISE 0.
+
+The body of each clause is compiled under an exceptStarLoop marker so break,
+continue and return that would leave the handler raise CPython's SyntaxError.
+*/
+func (c *compiler) tryStarExcept(node *ast.TryStar) {
+	c.loops.Push(loop{Type: exceptLoop})
+	except := new(Label)
+	orelse := new(Label)
+	end := new(Label)
+	c.Jump(vm.SETUP_EXCEPT, except)
+	c.Stmts(node.Body)
+	c.Op(vm.POP_BLOCK)
+	c.Jump(vm.JUMP_FORWARD, orelse)
+
+	c.Label(except)
+	// Prologue: [old3, tb, val, exc_type] -> [old3, orig, res, orig].
+	c.Op(vm.POP_TOP)
+	c.OpArg(vm.SWAP, 2)
+	c.Op(vm.POP_TOP)
+	c.OpArg(vm.BUILD_LIST, 0)
+	c.OpArg(vm.COPY, 2)
+
+	reraiseVar := c.Index(c.newHiddenVar("eg", "reraise"), &c.Code.Varnames)
+
+	c.loops.Push(loop{Type: exceptStarLoop})
+	for _, handler := range node.Handlers {
+		if handler.ExprType == nil {
+			c.panicSyntaxErrorf(handler, "expected one or more exception types")
+		}
+		noMatch := new(Label)
+		afterClause := new(Label)
+		cleanup := new(Label)
+
+		c.SetLineno(handler)
+		c.Expr(handler.ExprType)
+		c.Op(vm.CHECK_EG_MATCH)
+		c.OpArg(vm.COPY, 1)
+		c.Jump(vm.POP_JUMP_IF_NONE, noMatch)
+		if handler.Name != "" {
+			c.NameOp(string(handler.Name), ast.Store)
+		} else {
+			c.Op(vm.POP_TOP)
+		}
+
+		c.Jump(vm.SETUP_FINALLY, cleanup)
+		c.Stmts(handler.Body)
+		c.Op(vm.POP_BLOCK)
+		c.clearHandlerName(handler)
+		c.Jump(vm.JUMP_FORWARD, afterClause)
+
+		// Cleanup when the clause body raised: the unwinder has pushed the
+		// previous state triple and the new triple above [old3, orig, res,
+		// rest]; drop the exception type, append the exception value to res
+		// (six slots from the top after the pop), and POP_EXCEPT restores
+		// the exception state and truncates back to the working stack.
+		c.Label(cleanup)
+		c.clearHandlerName(handler)
+		c.Op(vm.POP_TOP)
+		c.OpArg(vm.LIST_APPEND, 6)
+		c.Op(vm.POP_EXCEPT)
+		c.Jump(vm.JUMP_FORWARD, afterClause)
+
+		c.Label(noMatch)
+		c.Op(vm.POP_TOP)
+		c.Label(afterClause)
+	}
+	c.loops.Pop()
+
+	// Append the unhandled remainder (possibly None) to res and compute the
+	// exception to reraise, mirroring CPython's reraise_star sequence.
+	c.OpArg(vm.LIST_APPEND, 1)
+	c.Op(vm.PREP_RERAISE_STAR)
+	c.OpArg(vm.COPY, 1)
+	reraise := new(Label)
+	c.Jump(vm.POP_JUMP_IF_NOT_NONE, reraise)
+	// Nothing to reraise.
+	c.Op(vm.POP_TOP)
+	c.Op(vm.POP_EXCEPT)
+	c.Jump(vm.JUMP_FORWARD, end)
+
+	c.Label(reraise)
+	// Deviation: CPython keeps the result on the stack across POP_EXCEPT
+	// (SWAP 2; POP_EXCEPT; RERAISE 0), but gpython's POP_EXCEPT truncates the
+	// stack down to the saved exception triple. Save the result in a hidden
+	// fast local instead, restore the exception state, reload and RERAISE 0.
+	c.OpArg(vm.STORE_FAST, reraiseVar)
+	c.Op(vm.POP_EXCEPT)
+	c.OpArg(vm.LOAD_FAST, reraiseVar)
+	c.OpArg(vm.RERAISE, 0)
+
+	c.loops.Pop()
+	// The else clause is not an exception handler: pop the exceptLoop before
+	// it, as tryExcept does, so an import there uses mode 0.
+	c.Label(orelse)
+	c.Stmts(node.Orelse)
+	c.Label(end)
+}
+
+// tryStar compiles an ast.TryStar.
+func (c *compiler) tryStar(node *ast.TryStar) {
+	if len(node.Finalbody) > 0 {
+		c.tryStarFinally(node)
+	} else {
+		c.tryStarExcept(node)
+	}
+}
+
 /*
 The IMPORT_NAME opcode was already generated.  This function
 
@@ -1271,6 +1467,9 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		if c.SymTable.Type != symtable.FunctionBlock {
 			c.panicSyntaxErrorf(node, "'return' outside function")
 		}
+		if c.inExceptStar() {
+			c.panicSyntaxErrorf(node, exceptStarUnwindError)
+		}
 		if node.Value != nil {
 			c.Expr(node.Value)
 		} else {
@@ -1419,6 +1618,12 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		// Orelse    []Stmt
 		// Finalbody []Stmt
 		c.try(node)
+	case *ast.TryStar:
+		// Body      []Stmt
+		// Handlers  []*ExceptHandler
+		// Orelse    []Stmt
+		// Finalbody []Stmt
+		c.tryStar(node)
 	case *ast.Assert:
 		// Test Expr
 		// Msg  Expr
@@ -1467,6 +1672,9 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		if l == nil {
 			c.panicSyntaxErrorf(node, "'break' outside loop")
 		}
+		if c.exceptStarBetween() {
+			c.panicSyntaxErrorf(node, exceptStarUnwindError)
+		}
 		c.Op(vm.BREAK_LOOP)
 	case *ast.Continue:
 		const loopError = "'continue' not properly in loop"
@@ -1475,6 +1683,9 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		if l == nil {
 			c.panicSyntaxErrorf(node, loopError)
 			panic("impossible")
+		}
+		if c.exceptStarBetween() {
+			c.panicSyntaxErrorf(node, exceptStarUnwindError)
 		}
 		switch l.Type {
 		case loopLoop:
