@@ -231,7 +231,7 @@ D must be done, and the language features its modules need must be present.
 | 29 | f-string formalisation (PEP 701) | 20 | Done (code 1e82389, tests 71668a3) |
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Done (code f2f71f9, tests 8d99148) |
 | 31 | t-strings (PEP 750) | 20 | Done (code 82bc4c1, tests b4ab4f2) |
-| 32 | `lazy import` syntax (PEP 810) | 15, 17 | Not started |
+| 32 | `lazy import` syntax (PEP 810) | 15, 17 | Done (code 3feac34, aaaeb12; tests 5777baf, cf90ad5) |
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Not started |
 | 34 | frozendict (PEP 814) | 2 | Not started |
 | 35 | sentinel (PEP 661) | 0 | Not started |
@@ -3096,6 +3096,136 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 - Exit: the lazy import statement probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 14; `03-import-bytecodes.md`,
   "The compile-time rules".
+- State: done on 2026-12-30 (code 3feac34, aaaeb12; tests 5777baf, cf90ad5).
+  Production code: `ast/ast.go` adds `IsLazy int` to `Import` and
+  `ImportFrom`; `ast/dump.go` names the field `is_lazy` in CPython's field
+  position and omits it when 0 so the CPython 3.4 grammar golden data for
+  plain imports stays byte-for-byte unchanged. `internal/parser/pegen_actions.go`
+  sets `IsLazy` from the optional `lazy` soft-keyword token in the ImportName0,
+  ImportFrom1 and ImportFrom2 actions; the carried grammar and
+  `parser_gen.go` already parsed the `lazy` rules, and the existing
+  `InvalidImportFrom0` action already produced the measured
+  `from ... lazy import` message and range, so no lexer, grammar, generator
+  or `parser_gen.go` change was needed (`go generate -run pegen
+  ./internal/parser/ ./internal/pegen/` leaves both generated files
+  byte-identical). `lazy` remains an ordinary name in assignments, aliases,
+  parameters, attributes and calls. `internal/compile/import_stmts.go`
+  moves the import statement compiler code out of `compile.go` (so the
+  oversized file shrinks) and chooses mode 1 for a validated PEP 810 lazy
+  import while keeping phase 14 modes 0 and 2 for plain imports; the new
+  `internal/compile/lazy_import.go` implements the measured compile-time
+  errors, validates them in CPython's order (exception region, then class or
+  function scope, then the lazy star check), and scans the compiler's source
+  text to report the full statement end position (`end_lineno`, `end_offset`).
+  `with` and `async with` bodies now push a separate `withLoop` that break and
+  continue still unwind but that `inExceptionHandler` does not count, so a
+  plain import inside `with` at module scope emits mode 0 as CPython does and
+  a lazy import inside `with` is accepted; a try or try* `else` clause sets an
+  `inTryElse` flag so a lazy import there is rejected with the try/except
+  message while a plain import there still uses mode 0.
+  `internal/symtable/symtable.go` handles `ImportFrom` aliases directly so a
+  lazy star import is not rejected by the plain `import * only allowed at
+  module level` rule before the compiler reports the lazy placement error, and
+  binds lazy from-import names as `DefImport`.
+- Oracle measurements (2026-12-30): the target 3.15.2 and host 3.15.3
+  interpreters agree on every lazy import probe (AST fields, mode bits,
+  messages, ranges and runtime results). Measured spec disagreement: the spec
+  table's `lazy imports only allowed in module scope` and `cannot lazy import *`
+  are not what either oracle raises. The measured messages are
+  `lazy import not allowed inside functions` (also inside async def),
+  `lazy import not allowed inside classes`,
+  `lazy import not allowed inside try/except blocks` (also try/finally,
+  try/else, try* and their handlers and finally bodies),
+  `lazy from ... import not allowed inside ...` for the same three places for
+  an ImportFrom, and `lazy from ... import * is not allowed` for a module-scope
+  lazy star import after placement validation. The order is exception region
+  first, then class or function scope, then the star check; a class or function
+  nested in a try reports its own scope message because the nested compiler
+  starts with an empty loop stack, while a try inside a function reports the
+  try/except message. Ranges are the whole statement, for example
+  `def f():\n    lazy import os\n` is 2:5-2:19 and
+  `try:\n    lazy import os\nexcept ImportError:\n    pass` is 2:5-2:19,
+  `class C:\n    lazy import os` is 2:5-2:19, `lazy from os import *` is
+  1:1-1:22, multiline parenthesised from-imports end after `)`, backslash
+  continuations end on the continued line, and trailing comments and
+  semicolons do not extend the range. `from os lazy import path` raises
+  `use 'lazy from ... ' instead of 'from ... lazy import'` at 1:9-1:13 (the
+  `lazy` token); `from . lazy import x` parses as `from .lazy import x` (module
+  `lazy`) with a CPython SyntaxWarning, no SyntaxError. AST: lazy Import and
+  ImportFrom carry `is_lazy=1`, plain ones `is_lazy=0`; `lazy = 1` is an
+  Assign, `import lazy` is a plain Import with `is_lazy=0`. Bytecode:
+  `lazy import os` and `lazy from os import path` emit IMPORT_NAME with
+  argument 1 at name index 0 (index << 2 | 1); module-scope lazy imports
+  inside if/for/while/with/match and after a future import keep mode 1;
+  `from os import *` remains mode 2.
+- Runtime: phase 15 owns the LazyImport machinery. The syntax is wired to it:
+  `lazy import lmod` binds a `*py.LazyImport` proxy in module globals and
+  registers `lmod` in `sys.lazy_modules` without adding it to `sys.modules`;
+  loading the name resolves it to a `*py.Module` and removes the lazy entry;
+  `lazy from lmod import VALUE` yields 42 and `lazy import lmod as lm` yields
+  the aliased value; a plain `import lmod` stays eager.
+- Tests: `ast/lazy_import_test.go` (fields, positions, Dump field order and
+  `is_lazy=0` omission, Walk, soft keyword as a name),
+  `internal/parser/lazy_import_test.go` (all lazy and plain forms, auxiliary
+  name uses, three invalid `from ... lazy import` ranges,
+  `from . lazy import x` parse),
+  `internal/symtable/lazy_import_test.go` (lazy star deferral and optImportStar
+  at module, function and class scope; plain star error; lazy from-import
+  bindings), `internal/compile/lazy_import_test.go` (mode 1 table including
+  if/for/while/with/match/future, plain mode 0/2 including the with body,
+  exact lazy bytecode, 31 measured compile-time error cases with multiline,
+  comment, semicolon, backslash, try else and nested scope precedence cases,
+  and scanner fallback/CRLF/UTF-8 cases),
+  `py/lazy_import_syntax_runtime_test.go` (proxy, resolution, from-import,
+  alias, plain eager import and runtime Compile rejection),
+  `py/tests/lazy_import_syntax.py` plus
+  `py/tests/lazy_import_syntax_golden.txt` (62 lines generated from CPython
+  3.15.2, byte-identical under CPython 3.15.3 and bin/gpython, 24 valid and 34
+  error probes plus 4 runtime lines) and `py/lazy_import_syntax_test.go`
+  (RunScript golden check).
+- Coverage (`go test -tags=ci -cover`): ast 72.0% -> 73.4%, internal/parser
+  80.5% -> 80.6%, internal/pegenrt 86.3% (unchanged), internal/symtable 91.8%,
+  internal/compile 92.5% -> 92.8%, internal/vm 85.1% (unchanged), py 78.8% ->
+  78.9%. New code: every new function in `import_stmts.go` is 100% except the
+  pre-existing unreachable `can only import *` panic branch in `importFrom`
+  (95%); `lazy_import.go` is 100% (`validateLazyImport`, `panicLazySyntaxError`,
+  `lazyStmtEnd`, `lazySourceIndex`), and the symtable ImportFrom case is fully
+  covered.
+- Smoke (2026-12-30): `go build ./...`, `go vet ./...` clean; `gofmt -l -s .`
+  at baseline (`cmd/tokcmp/corpus.go`); staticcheck on touched packages
+  (ast, internal/parser, internal/symtable, internal/compile) clean, and
+  `./...` at the baseline findings only (`py/lazy_import.go` SA4023 and
+  `py/string.go` SA4006). `go generate -run pegen ./internal/parser/
+  ./internal/pegen/` leaves `parser_gen.go` and `metagrammar_gen.go`
+  byte-identical. `make test`: 48 top-level `--- FAIL:` lines, 552 subtest
+  `--- FAIL:` lines and 546 `gpytest.go:187:` lines, identical to the phase 31
+  baseline, no new failing test names. `make difftest`: 72 test files, 65 pass
+  on both, 0 fail on both, 1 disagreement (baseline vm/tests/decorators.py),
+  6 oracle failures (baseline); was 71/64, the +1/+1 is
+  `py/tests/lazy_import_syntax.py`. `bin/gpython` matches CPython 3.15.2 and
+  3.15.3 byte-for-byte on `py/tests/lazy_import_syntax.py` (62 lines).
+- Changed existing test outcomes (causes): `TestPegASTComparator` is
+  files=95 compared=87 equal=87 classifiedDeviations=0 unexpected=8 (was
+  files=94 unexpected=7); `TestPegStructuralComparator` is files=95
+  acceptedBoth=87 rejectedBoth=0 disagreements=9 tokenSpans=87
+  ruleSpans=1539110 rulePositionsOK=1539110 astStarts=58185
+  astStartsMissing=0 (was files=94 disagreements=8, other counts unchanged);
+  `TestParseBenchCorpusMatchesComparator` is corpus 95 vs pin 85 (was 94).
+  The new `py/tests/lazy_import_syntax.py` is rejected by the frozen goyacc
+  3.4 oracle and accepted by pegen, adding one comparator corpus file.
+  Comparator tests and corpus pins stay unedited per hard rule 3.
+- Deviations left/owned elsewhere: the spec's two table messages disagree
+  with the 3.15.2 and 3.15.3 oracles, so the measured, more specific messages
+  are implemented and recorded at the code site (`lazy_import.go`) and here;
+  `ast.Dump` omits `is_lazy=0` where CPython 3.15's `ast.dump` includes it
+  (the golden-preserving is_async convention); `from . lazy import x` parses
+  as module `lazy` without CPython's SyntaxWarning because gpython has no
+  warnings machinery yet; the lazy runtime keeps the phase 15 deviations
+  (from-imports resolve at IMPORT_FROM and a cycle raises ImportError without
+  ImportCycleError, no `-X lazy_imports`). No new opcode was added (next free
+  opcode remains 203); no exported Go helpers were added beyond the two new
+  AST fields. Phase 33 can proceed unchanged; phase 32 did not touch
+  `Grammar/`, `Lib/`, `parser_gen.go` or `metagrammar_gen.go`.
 
 ### Phase 33 - UTF-8 default encoding (PEP 686)
 
