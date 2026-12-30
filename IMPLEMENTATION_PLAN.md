@@ -358,7 +358,7 @@ D must be done, and the language features its modules need must be present.
 | 32 | `lazy import` syntax (PEP 810) | 15, 17 | Done (code 3feac34, aaaeb12, c8b6d45; tests 5777baf, cf90ad5) |
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Done (code 3180032, b5a1651, 55a781f, af4c725; tests 51cf9c6, 07145ef) |
 | 34 | frozendict (PEP 814) | 2 | Done (code 4e37140, 1033c83; tests 01909d4) |
-| 35 | sentinel (PEP 661) | 0 | Not started |
+| 35 | sentinel (PEP 661) | 0 | Done (code 7323971; tests 506f828) |
 | 36 | Frame and class introspection (PEP 667, 699) | 17 | Not started |
 | 37 | Small grammar additions | 17 | In progress (PEP 614 in phase 16, PEP 696 in phase 28) |
 
@@ -3691,6 +3691,117 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 - Exit: the PEP 661 probes match CPython 3.15.2. Note `py/call_iterator.go`
   already has an unrelated field named `sentinel`.
 - Spec: `05-code-gap-analysis.md` Gap 6.
+- State: Done (code 7323971; tests 506f828).
+- Implementation: `internal/pytypes/sentinel.go` defines
+  `pytypes.SentinelType` (`sentinel`, module builtins, doc "Create a unique
+  sentinel object with the given name.", no `TPFLAGS_BASETYPE`, Mro
+  `[sentinel, object]`), `pytypes.Sentinel`, `pytypes.SentinelNew` and
+  `pytypes.CallWithGlobals`. `internal/pytypes/sentinel_attributes.go` holds
+  `M__getattribute__`, `M__setattr__`, `M__delattr__`, `M__format__` and the
+  bound dunder methods (`__repr__`, `__str__`, `__hash__`, `__eq__`,
+  `__ne__`, `__lt__`..`__ge__`, `__or__`, `__ror__`, `__format__`,
+  `__sizeof__`, `__getstate__`, `__copy__`, `__deepcopy__`, `__reduce__`,
+  `__reduce_ex__`, `__init__`, `__getattribute__`, `__setattr__`,
+  `__delattr__`). `internal/pytypes/type_immutability.go` and guards in
+  `SetAttrString`/`DeleteAttrString` reject attribute set and deletion on
+  builtin type objects with CPython 3.15's `cannot set '<name>' attribute of
+  immutable type '<type>'` TypeError. `internal/pytypes/uniontype.go`
+  `isUnionable` accepts sentinels; `internal/pytypes/arithmetic.go` `Eq`/`Ne`
+  fall back to identity for two sentinels when both slots return
+  `NotImplemented`. `internal/vm/eval.go` `callInternal` uses
+  `pytypes.CallWithGlobals` so `sentinel.__module__` records the caller's
+  globals `__name__`. `internal/stdlib/builtin/sentinel.go` registers
+  `builtins.sentinel` with the sibling-init pattern.
+- Probes (measured on CPython 3.15.2 and 3.15.3, identical output): `sentinel`
+  is a type whose `__name__`/`__qualname__` are `sentinel`, `__module__` is
+  `builtins`, metatype `type`; `sentinel(name, /, *, repr=None)` returns a new
+  unique instance (`type(s).__name__` `sentinel`); `s.__name__` is the name,
+  `s.__module__` is the creating module (`__main__` for a script), `s.__doc__`
+  is the type doc, `__qualname__` and `__dict__` are absent; `repr`/`str` are
+  the `repr=` text or the name (empty string allowed); truthiness is true;
+  equality and hashing are identity (two same-name sentinels are distinct and
+  compare unequal, `__eq__`/`__ne__` return `NotImplemented` for other
+  sentinels); `sentinel.attribute = "value"` raises `TypeError: cannot set
+  'attribute' attribute of immutable type 'sentinel'`; subclassing raises
+  `TypeError: type 'sentinel' is not an acceptable base type`. Constructor
+  errors match exactly: `sentinel() takes exactly 1 positional argument (0
+  given)`, `sentinel() takes at most 2 arguments (3 given)`, `sentinel() got
+  an unexpected keyword argument 'foo'`, `sentinel() argument 1 must be str,
+  not int` (and `None`, `bytes`), `sentinel() argument 'repr' must be str or
+  None, not int`. Instance attributes match: setting an unknown attribute
+  raises `AttributeError: 'sentinel' object has no attribute 'attribute' and
+  no __dict__ for setting new attributes`, `__name__` raises `readonly
+  attribute`, `__doc__` raises `'sentinel' object attribute '__doc__' is
+  read-only`, `__module__` is writable and deletable once (second delete
+  raises `AttributeError: __module__`), `__class__` assignment raises
+  `TypeError: __class__ assignment only supported for mutable types or
+  ModuleType subclasses` and deletion raises `TypeError: can't delete
+  __class__ attribute`. `__reduce__` and `__reduce_ex__(4)` return the name
+  (`'MISSING'`), `__getstate__()` is `None`, `__copy__()`/`__deepcopy__({})`
+  return the same object, `__sizeof__()` is 40, `__format__('')` returns the
+  repr, a non-empty format spec raises `unsupported format string passed to
+  sentinel.__format__`. `s | int` is a `typing.Union` (`__name__` `Union`,
+  `__module__` `typing`) with repr `MISSING | int` and args `(s, int)`;
+  `s | s is s`; `s | None` flattens to `NoneType`; `s | list[int]` and
+  `s | (int | str)` flatten; `s | 1` and `1 | s` raise the standard `|`
+  TypeError.
+- Deviations from CPython 3.15: the name must be a plain `str` (a str
+  subclass name cannot be preserved because gpython str subclass instances are
+  not string values); `__module__` is `None` for indirect calls through builtin
+  callbacks (`map(sentinel, ...)`) and for direct `type.__call__` or
+  `sentinel.__new__` calls because gpython has no caller frame there (direct
+  Python calls use `CallWithGlobals`); `__flags__` and `__text_signature__`
+  are absent from gpython types generally; `__sizeof__` returns the measured
+  CPython value 40; pickling/copy modules are absent in gpython, so only the
+  measured reduce/copy dunders exist; the inherited gpython gaps (`bool()`,
+  `callable()` and `format()` builtins missing) are unchanged; deleting a
+  dunder attribute of the sentinel type still goes through TypeType's
+  `Property` and raises `AttributeError: can't delete attribute` rather than
+  CPython's immutable-type TypeError (setting such attributes is fixed); the
+  ordering error for `<` uses gpython's generic `unsupported operand type(s)
+  for <` wording. `types.UnionType` is `typing.Union` in gpython (phase 27),
+  so the `|` probes match.
+- Tests: `internal/pytypes/sentinel_test.go`,
+  `internal/pytypes/sentinel_attributes_test.go`,
+  `internal/pytypes/sentinel_script_test.go`,
+  `internal/pytypes/tests/sentinel.py` and
+  `internal/pytypes/tests/sentinel_golden.txt` (100 lines, sha256
+  `df31b1ab94ad323bd98214e9dec5fa6ef67eb2516d2eca1ef4733a31c6b94208`,
+  generated from CPython 3.15.2, byte-identical under CPython 3.15.3 and
+  `bin/gpython`, run by `TestSentinelScript`), plus
+  `internal/stdlib/builtin/sentinel_test.go` registration test. Go unit tests
+  cover the type metadata, constructor and every error text, module capture,
+  repr/str, identity/equality/hash, attributes and mutability, dunder methods
+  and argument errors, union operands and the builtin-type immutability guard.
+  The two recreated `test_builtin` sentinel cases in `internal/gpytest` now
+  pass (no test edits).
+- Coverage (`go test -tags=ci -cover`): `internal/pytypes` 82.9% -> 83.3%; new
+  sentinel.go, sentinel_attributes.go and type_immutability.go are 100%
+  covered; `internal/stdlib/builtin` 68.2% -> 68.2% (its new init is covered by
+  `TestSentinelRegistered`); `internal/vm` 85.1% -> 85.1%.
+- Smoke (2026-12-30): `go build ./...`, `go vet ./...` clean; `gofmt -l -s .`
+  clean; staticcheck on `internal/pytypes`, `internal/stdlib/builtin` and
+  `internal/vm` at baseline findings only (`internal/pytypes/string.go:2483`
+  SA4006); `go generate -run pegen ./internal/parser/ ./internal/pegen/` left
+  `parser_gen.go` and `metagrammar_gen.go` byte-identical; `make test`: 48
+  top-level `--- FAIL:` lines (same names as the baseline), 546 subtest FAIL
+  lines (was 548) and 540 `gpytest.go:189:` lines (was 542) because the two
+  recreated `test_builtin` sentinel cases now pass; `make difftest`: 75 test
+  files, 68 pass on both, 0 fail on both, 1 disagreement
+  (`internal/vm/tests/decorators.py`), 6 oracle failures (was 74/67/0/1/6).
+  Comparator corpus counts because of the new test file: `TestPegASTComparator`
+  files=98 compared=90 equal=90 classifiedDeviations=0 unexpected=8
+  rejectedBoth=0 (was files=97 compared=89 equal=89 unexpected=8);
+  `TestPegStructuralComparator` files=98 acceptedBoth=90 rejectedBoth=0
+  disagreements=9 tokenSpans=90 ruleSpans=1645935 rulePositionsOK=1645935
+  astStarts=62045 astStartsMissing=0 (was files=97 acceptedBoth=89
+  disagreements=9 tokenSpans=89 ruleSpans=1616493 astStarts=60933);
+  `TestParseBenchCorpusMatchesComparator` corpus 98 vs pin 85 (was 97).
+  Comparator tests and pins stay unedited per hard rule 3. No new opcode was
+  added (next free opcode remains 203); no `Grammar/`, `Lib/`,
+  `parser_gen.go` or `metagrammar_gen.go` change. Phase 36 starts from clean
+  code with the new exported identifiers `pytypes.SentinelType`,
+  `pytypes.Sentinel`, `pytypes.SentinelNew` and `pytypes.CallWithGlobals`.
 
 ### Phase 36 - Frame and class introspection (PEP 667, 699)
 

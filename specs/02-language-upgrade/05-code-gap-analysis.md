@@ -309,9 +309,11 @@ field from PEP 696. Neither exists in gpython.
 **Two apparent positives are false positives**, and they are worth calling
 out because a grep would mislead:
 
-- **`sentinel`** matches `internal/stdlib/builtin/call_iterator.go`, but that is an unrelated
-  internal field named `sentinel Object`. PEP 661's `sentinel` builtin type
-  does not exist.
+- **`sentinel`** matched `internal/stdlib/builtin/call_iterator.go` only as an
+  unrelated internal field named `sentinel Object`; the gap analysis found no
+  PEP 661 `sentinel` builtin type at the time. It is now implemented in
+  `internal/pytypes/sentinel.go` (phase 35, with `internal/pytypes/sentinel_attributes.go`
+  and registration in `internal/stdlib/builtin/sentinel.go`).
 - **`exceptiontable`** appears in `internal/compile/compile.go`, but only in the
   generated golden-data file. `internal/python/code.go` has **`Lnotab` only**, with no
   `co_exceptiontable`, so the 3.11 exception machinery is absent.
@@ -577,7 +579,7 @@ grep -oE 'BytesType\.Dict\["[a-z_]+"\]'  internal/python/bytes.go | wc -l   # 1
 **8. Confirm the false positives.**
 
 ```bash
-grep -n 'sentinel' internal/stdlib/builtin/call_iterator.go      # PEP 661 is NOT implemented
+grep -n 'sentinel' internal/stdlib/builtin/call_iterator.go      # unrelated field; PEP 661 lives in internal/pytypes/sentinel.go (phase 35)
 grep -n 'Lnotab' internal/python/code.go                   # no co_exceptiontable
 grep -c 'exceptiontable' internal/python/code.go          # 0
 ```

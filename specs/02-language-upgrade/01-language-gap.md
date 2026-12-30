@@ -218,7 +218,7 @@ Every feature added between 3.5 and 3.15, with the PEP and the version.
 | 810 | `lazy import x`, `lazy from x import y` | Parser, compiler, runtime | Yes - the 3.15.2 grammar has the `lazy="lazy"?` production |
 | 798 | Unpacking in comprehensions: `[*L for L in lists]`, `{**d for d in dicts}` | Parser, compiler | Needs check |
 | 814 | `frozendict` builtin | Runtime: a new immutable mapping type | Needs check |
-| 661 | `sentinel` builtin | Runtime: a new singleton marker type | Needs check |
+| 661 | `sentinel` builtin | Runtime: a new singleton marker type | Implemented in phase 35 (`internal/pytypes/sentinel.go`) |
 | 686 | UTF-8 as the default encoding | Runtime, everywhere | Needs check |
 | 799 | `profiling` package | Stdlib | Needs check |
 | 829 | `.start` files for `site` | Stdlib | Needs check |
