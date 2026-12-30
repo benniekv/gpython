@@ -88,8 +88,10 @@ tempting.
 | ASDL | none | `ast/Python.asdl` | `ast/Python-ast.go` | `ast/asdl_go.py` |
 
 The two pegen directives run through `make generate-pegen-parser`;
-`internal/parser/parser_gen.go` is generated with `-skip-actions` until the
-phase 92 switch, so `make generate` does not touch it.
+`internal/parser/parser_gen.go` is generated with the action layer and held
+as the pegen competitor to goyacc.  The phase 92 performance gate measured it
+slower than goyacc over the corpus, so the build path stays on
+`grammar.y`/`y.go` and `make generate` does not touch `parser_gen.go`.
 
 **The `stringer` invocation must run from inside the package directory.**
 The directive says `stringer -type=Scope,BlockType -output stringer.go`,

@@ -531,6 +531,90 @@ parameters and except*.  `ParsePeg` keeps its structural no-error-on-mismatch
 contract; `ParsePegAST` is the error-reporting entry that runs the two-pass
 protocol.
 
+### Part 10 - Phase 92 measured results and the gate verdict (2026-12-30)
+
+The gate failed: the pegen-generated Go parser is 9.75x slower than the
+goyacc parser on the 85-file corpus total and loses on all 85 files, so the
+build path stays on `grammar.y`/`y.go`.  No production parser code changed
+and the switch was not applied.
+
+Host and versions: Intel Core Ultra 7 155H (22 threads), Go 1.27.5
+linux/amd64, CPython 3.15.2 at
+`/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15`.
+
+Harness: `internal/parser/pegen_bench_test.go` adds `BenchmarkParseGoyacc`,
+`BenchmarkParsePegen`, `BenchmarkParseBoth` (interleaved per file),
+`BenchmarkParsePerFile`, and the env-gated `TestParsePerFileTable`
+(`GPYTHON_PARSE_BENCH=1`).  It parses the same 85 files as
+`corpusFiles`, in `py.ExecMode`, plus `Grammar/python.gram` as the stress
+case (which is not Python source: all three parsers reject it, CPython at
+line 3, so its time is the rejection path: goyacc 11.2 us, pegen 145.5 us,
+CPython 606.7 us).  The gate constants live in the test:
+`parseGateMinMargin = 0.20`, `parseGateMaxLossFrac = 0.10`.
+
+Commands and results:
+
+```bash
+go test -tags=ci -run '^$' -bench '^BenchmarkParse(Goyacc|Pegen|Both)$' \
+    -benchmem -benchtime=3s ./internal/parser/
+GPYTHON_PARSE_BENCH=1 go test -tags=ci -run '^TestParsePerFileTable$' -v ./internal/parser/
+```
+
+- `BenchmarkParseGoyacc`: 32.57 ms/op, 8,868,391 B/op, 157,698 allocs/op
+  (35.05 ms/op in the profile run).
+- `BenchmarkParsePegen`: 437.12 ms/op, 380,936,246 B/op, 486,091 allocs/op.
+- `BenchmarkParseBoth`: goyacc 404,912 ns/file, pegen 3,605,373 ns/file,
+  `pegen/goyacc` 8.904 (8.9x-9.2x across runs).
+- Per-file table: goyacc total 32,422.9 us, pegen total 316,050.0 us,
+  aggregate ratio 9.748 (margin -874.8%), pegen wins 0, losses 85
+  (100% loss fraction).  Per-file ratios range from 1.89x
+  (`examples/embedding/lib/REPL-startup.py`, 4.8 us vs 9.7 us) to 14.4x
+  (`py/tests/float.py`); the small files are the least bad and every file
+  is slower.
+- Allocations: the pegen parser allocates 43x the bytes and 3.1x the objects
+  of goyacc over the same corpus.
+
+Profile (`go test -run '^$' -bench '^BenchmarkParsePegen$' -cpuprofile ...`
+and `-memprofile`, `go tool pprof -top`): goyacc time is
+`yyParserImpl.Parse` 40.05% flat / 88.54% cum and `yyLex.Lex` 39.92% cum
+(with `regexp.tryBacktrack` 10.33% cum inside the scanner).  Pegen time and
+allocations are dominated by the runtime, not by parsing:
+`pegenrt.(*Parser).NoteRule` is 63.86% of allocated bytes and 14.47% of CPU
+cum (`memprofile -alloc_space`), and `MemoStore` is 23.93% of allocated
+bytes; the map operations behind the memo table and keyword lookups are
+16.56% (`mapassign`) and 13.63% (`mapaccess2`) of CPU cum.  The action
+dispatch allocates through `runPegenActionBody` (15.70% of allocation
+objects) and the scanner adapter's `queueAt` is 18.04% of allocation
+objects.  The gate's profile condition (no single function dominating the
+loss) also fails: `NoteRule` alone is nearly two thirds of the allocation
+volume.
+
+CPython C parser comparison (one-off measurement, not a build or test
+dependency): script
+`/home/bennie/.hermes/cache/scratch/bench_c_parser.py`, run as
+
+```bash
+/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15 \
+    /home/bennie/.hermes/cache/scratch/bench_c_parser.py
+```
+
+It parses each of the 85 files with
+`compile(src, path, 'exec', ast.PyCF_ONLY_AST)` in a warm loop to at least
+50 ms per file.  Output: CPython 3.15.2 total 71,156.6 us.  Go goyacc is
+faster than CPython's C parser on 84 of 85 files and 2.20x faster on the
+corpus total (32.4 ms vs 71.2 ms); Go pegen is slower than CPython's C
+parser on all 85 files and 4.44x slower on the corpus total (316.1 ms vs
+71.2 ms).
+
+What would have to change for the generated parser to win: drop the
+per-rule trace append from the production action path (`NoteRule`; the
+structural comparator can enable it), replace the `map[memoKey]` memo table
+with a flat rule/position table, and replace the variadic `args ...any`
+string-switch action dispatch with direct typed action calls.  Those are
+structural changes across the generator, runtime and action layer, not a
+minimal fix, and the gap is 9-10x, so phase 92 records the measurement and
+leaves the build on goyacc as the gate requires.
+
 ### Verification
 
 - Phase 87: `go test -tags=ci ./internal/pegen/` including a test that parses

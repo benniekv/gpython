@@ -277,7 +277,7 @@ D must be done, and the language features its modules need must be present.
 | 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Done |
 | 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Done |
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Done |
-| 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Not started |
+| 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Blocked by measurement (gate fails; goyacc stays) |
 
 ### Part K - The carried Lib tree and the CPython tools
 
@@ -2165,6 +2165,60 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   `parser/grammar.y` and `make generate-grammar` stop being the build path
   (kept as the oracle until then).
 - Spec: `10-go-pegen-plan.md` Part 5; `09-hand-written-parser-plan.md` Part 10.
+- State: blocked by measurement on 2026-12-30: the gate FAILED, the switch was
+  not applied, and the build path stays on goyacc (`grammar.y`/`y.go` and
+  `make generate-grammar` are unchanged).  New test file:
+  `internal/parser/pegen_bench_test.go` (`BenchmarkParseGoyacc`,
+  `BenchmarkParsePegen`, `BenchmarkParseBoth`, `BenchmarkParsePerFile`, the
+  env-gated `TestParsePerFileTable` and `TestParseBenchCorpusMatchesComparator`);
+  the gate constants are `parseGateMinMargin = 0.20` and
+  `parseGateMaxLossFrac = 0.10`.  Production change is documentation only:
+  the phase 92/switch comments in `internal/parser/parser.go`,
+  `internal/parser/pegen_adapter.go` and the `Makefile` now record the failed
+  gate; no parser code changed.
+- Measured evidence (2026-12-30, Intel Core Ultra 7 155H, Go 1.27.5
+  linux/amd64): `go test -tags=ci -run '^$' -bench
+  '^BenchmarkParse(Goyacc|Pegen|Both)$' -benchmem -benchtime=3s
+  ./internal/parser/` gives `BenchmarkParseGoyacc` 32.57 ms/op, 8,868,391
+  B/op, 157,698 allocs/op; `BenchmarkParsePegen` 437.12 ms/op, 380,936,246
+  B/op, 486,091 allocs/op; `BenchmarkParseBoth` goyacc 404,912 ns/file, pegen
+  3,605,373 ns/file, `pegen/goyacc` 8.904.  `GPYTHON_PARSE_BENCH=1 go test
+  -tags=ci -run '^TestParsePerFileTable$' -v ./internal/parser/` gives goyacc
+  total 32,422.9 us, pegen total 316,050.0 us, aggregate ratio 9.748 (margin
+  -874.8%), pegen wins 0, losses 85 (100%), gate=FAIL.  Per-file ratios range
+  from 1.89x (`examples/embedding/lib/REPL-startup.py`) to 14.4x
+  (`py/tests/float.py`); pegen is slower on every file.  The stress case
+  `Grammar/python.gram` is not Python source and is rejected by both parsers;
+  its rejection path is goyacc 11.2 us, pegen 145.5 us.  Pegen allocates 43x
+  the bytes and 3.1x the objects of goyacc.
+- Profile (`-cpuprofile`/`-memprofile`, `go tool pprof -top`): goyacc is
+  `yyParserImpl.Parse` 40.05% flat / 88.54% cum and `yyLex.Lex` 39.92% cum
+  (`regexp.tryBacktrack` 10.33% cum).  Pegen is dominated by the runtime:
+  `pegenrt.(*Parser).NoteRule` 63.86% of allocated bytes and 14.47% of CPU
+  cum, `MemoStore` 23.93% of allocated bytes, with `mapassign`/`mapaccess2`
+  16.56%/13.63% of CPU cum; action dispatch (`runPegenActionBody`) is 15.70%
+  of allocation objects and the scanner adapter's `queueAt` 18.04%.  The
+  profile condition also fails (`NoteRule` alone dominates).
+- CPython 3.15.2 C parser comparison: one-off script
+  `/home/bennie/.hermes/cache/scratch/bench_c_parser.py`, run with
+  `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15
+  /home/bennie/.hermes/cache/scratch/bench_c_parser.py` (85 files with
+  `compile(src, path, 'exec', ast.PyCF_ONLY_AST)`, parse only, at least 50 ms
+  per file).  CPython total 71,156.6 us: Go goyacc is faster than C on 84 of
+  85 files and 2.20x faster on the total (32.4 ms vs 71.2 ms); Go pegen is
+  slower than C on all 85 files and 4.44x slower on the total (316.1 ms vs
+  71.2 ms).  The script is a measurement tool, not a build or test dependency.
+- Deviation: none to the parser implementation.  The profile finding and what
+  would have to change for pegen to win (drop `NoteRule` from the production
+  action path, replace the map memo table with a flat table, replace the
+  variadic `args ...any` string-switch action dispatch with direct typed
+  calls) are recorded in `10-go-pegen-plan.md` Part 10; the gap is 9-10x, so
+  phase 92 did not tune toward parity (the gate is a measurement).
+- What phase 93 starts from: the build path is still the goyacc parser
+  (`parser.Parse` is unchanged), the pegen action parser stays in the tree as
+  the measured competitor, and the parser switch is not a prerequisite for
+  the `Lib/` migration; phase 93 starts with the carried `Lib/` tree and the
+  goyacc parser as production.
 
 ## Part K - The carried Lib tree and the CPython tools
 
