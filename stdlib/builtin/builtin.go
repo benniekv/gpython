@@ -83,7 +83,7 @@ func init() {
 		// "bytearray":      py.ByteArrayType,
 		Key: "bytes", Value: py.BytesType}, py.DictItem{Key: "classmethod", Value: py.ClassMethodType}, py.DictItem{Key: "complex", Value: py.ComplexType}, py.DictItem{Key: "dict", Value: py.StringDictType}, py.DictItem{ // FIXME
 		Key: "enumerate", Value: py.EnumerateType}, py.DictItem{Key: "filter", Value: py.FilterType}, py.DictItem{Key: "float", Value: py.FloatType}, py.DictItem{Key: "frozenset", Value: py.FrozenSetType}, py.DictItem{
-		// "property":       py.PropertyType,
+		Key: "property", Value: py.PropertyType}, py.DictItem{
 		Key: "int", Value: py.IntType}, py.DictItem{ // FIXME LongType?
 		Key: "list", Value: py.ListType}, py.DictItem{Key: "map", Value: py.MapType}, py.DictItem{Key: "object", Value: py.ObjectType}, py.DictItem{Key: "range", Value: py.RangeType}, py.DictItem{
 		// "reversed":       py.ReversedType,

@@ -385,6 +385,14 @@ func (state *pathFinderState) findSpecMethod(self Object, args Tuple, kwargs Str
 // findSpec implements PathFinder._get_spec followed by find_spec's
 // namespace-package branch.
 func (state *pathFinderState) findSpec(fullname string, pathObj, target Object) (Object, error) {
+	// Embedded source modules (CPython's importlib carried as source) have
+	// virtual paths, not files on sys.path. They take precedence over the
+	// path search, matching CPython where the finder for importlib is the
+	// standard path finder over the stdlib directory.
+	if impl := lookupEmbeddedSourceImpl(fullname); impl != nil {
+		spec := newSourceSpecForPath(fullname, impl.Info.FileDesc)
+		return spec, nil
+	}
 	entries := []string(nil)
 	if isNoneObject(pathObj) {
 		sysMod := sysModuleOf(state.ctx)

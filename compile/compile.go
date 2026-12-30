@@ -603,6 +603,14 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 	newC.Code.Posonlyargcount = int32(len(Args.Posonlyargs))
 	newC.Code.Kwonlyargcount = int32(len(Args.Kwonlyargs))
 
+	// Decorators are loaded first so they sit below the defaults, keyword
+	// defaults and annotations that MAKE_FUNCTION pops from the stack.
+	// Loading them after those values made MAKE_FUNCTION consume a decorator
+	// as the last positional default, so a decorated function with defaults
+	// called the default value as the decorator (found by the phase 16
+	// importlib.abc bootstrap: @staticmethod def f(x, y=1)).
+	c.Exprs(DecoratorList)
+
 	// Defaults
 	c.Exprs(Args.Defaults)
 
@@ -646,9 +654,6 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 		num_annotations++ // include the tuple
 		c.LoadConst(annotations)
 	}
-
-	// Load decorators onto stack
-	c.Exprs(DecoratorList)
 
 	// Make function or closure, leaving it on the stack
 	posdefaults := uint32(len(Args.Defaults))

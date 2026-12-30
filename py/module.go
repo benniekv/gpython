@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -45,6 +46,10 @@ type ModuleImpl struct {
 	CodeBuf         []byte        // Module code body (serialized py.Code object)
 	Code            *Code         // Module code body
 	OnContextClosed func(*Module) // Callback for when a py.Context is closing to release resources
+	// embeddedSource marks a ModuleImpl registered by RegisterSourceModule.
+	// It is excluded from the builtin inittab and located by the path finder
+	// from its virtual file path instead.
+	embeddedSource bool
 }
 
 // FrozenModuleEntry is one entry of the frozen module table.
@@ -113,15 +118,6 @@ func RegisterModule(module *ModuleImpl) {
 // The import pipeline reads the frozen table directly and gives the module a
 // FrozenImporter spec with origin "frozen"; the ModuleImpl carries the
 // marshalled code and methods.
-//
-// The frozen 3.4 importlib blob registered as "importlib" is the
-// _bootstrap module, not the importlib package initializer, so it has no
-// import_module or invalidate_caches function. Go implementations that
-// route to the same pipeline as __import__ and the meta path are installed
-// on it here. Recorded deviation from CPython 3.15: CPython's importlib is
-// a source package defining both in importlib/__init__.py. Phase 16
-// replaces the frozen blob with the 3.15 source package and these methods
-// disappear.
 func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 	gRuntime.mu.Lock()
 	if gRuntime.FrozenModules == nil {
@@ -133,19 +129,48 @@ func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 		IsPackage: isPackage,
 	}
 	gRuntime.mu.Unlock()
-	impl := &ModuleImpl{
+	RegisterModule(&ModuleImpl{
 		Info:    ModuleInfo{Name: name},
 		CodeBuf: code,
+	})
+}
+
+// RegisterSourceModule registers a module whose body is Python source carried
+// inside the binary (CPython 3.15's importlib package, carried as source by
+// the generator in importlib/).
+//
+// The module is deliberately not a builtin: it is excluded from the inittab
+// and reported as not built-in by _imp.is_builtin, matching CPython where
+// importlib is a source package. The path finder synthesises a source-file
+// spec whose origin is path (an absolute virtual path) and whose loader is a
+// SourceFileLoader, so the module has an absolute origin, __file__ and
+// __path__ for a package. The body is compiled by gpython's own parser and
+// compiler from CodeSrc on first import.
+//
+// Deviation from CPython 3.15: path is a virtual path inside this binary,
+// not a file on disk under the CPython installation prefix.
+func RegisterSourceModule(name, path, source string, isPackage bool) {
+	if isPackage && !strings.HasSuffix(path, "__init__.py") {
+		path = filepath.Join(path, "__init__.py")
 	}
-	if name == "importlib" {
-		impl.Methods = append(impl.Methods, MustNewMethod(
-			"import_module", builtinImportModule, 0, importModuleDoc))
-		// Temporary Go method on the frozen 3.4 bootstrap; phase 16
-		// replaces it with the 3.15 importlib source package.
-		impl.Methods = append(impl.Methods, MustNewMethod(
-			"invalidate_caches", builtinInvalidateCaches, 0, invalidateCachesDoc))
+	impl := &ModuleImpl{
+		Info:           ModuleInfo{Name: name, FileDesc: path},
+		CodeSrc:        source,
+		embeddedSource: true,
 	}
-	RegisterModule(impl)
+	gRuntime.RegisterModule(impl)
+}
+
+// lookupEmbeddedSourceImpl returns the registered embedded-source
+// implementation for name, or nil.
+func lookupEmbeddedSourceImpl(name string) *ModuleImpl {
+	gRuntime.mu.RLock()
+	defer gRuntime.mu.RUnlock()
+	impl := gRuntime.ModuleImpls[name]
+	if impl == nil || !impl.embeddedSource {
+		return nil
+	}
+	return impl
 }
 
 // FrozenModules returns the frozen module table, sorted by name.
@@ -175,6 +200,9 @@ func Inittab() []InittabEntry {
 	entries := make([]InittabEntry, 0, len(gRuntime.ModuleImpls))
 	for name, impl := range gRuntime.ModuleImpls {
 		if _, frozen := gRuntime.FrozenModules[name]; frozen {
+			continue
+		}
+		if impl.embeddedSource {
 			continue
 		}
 		impl := impl
@@ -218,7 +246,11 @@ func lookupInittabImpl(name string) *ModuleImpl {
 	if _, frozen := gRuntime.FrozenModules[name]; frozen {
 		return nil
 	}
-	return gRuntime.ModuleImpls[name]
+	impl := gRuntime.ModuleImpls[name]
+	if impl != nil && impl.embeddedSource {
+		return nil
+	}
+	return impl
 }
 
 type Runtime struct {
@@ -257,6 +289,14 @@ type Module struct {
 }
 
 var ModuleType = NewType("module", "module object")
+
+// init makes the module type subclassable, as CPython's module type is.
+// CPython's importlib.util declares _LazyModule(types.ModuleType); without
+// TPFLAGS_BASETYPE that class statement fails with "type 'module' is not an
+// acceptable base type".
+func init() {
+	ModuleType.Flags |= TPFLAGS_BASETYPE
+}
 
 // Type of this object
 func (o *Module) Type() *Type {
@@ -371,10 +411,13 @@ var _ IGetDict = (*Module)(nil)
 //     'frozen', loader type "type" (FrozenImporter class),
 //     has_location False, spec.parent ” for a non-package and the package
 //     name for a package, and CPython still sets __file__ from the frozen
-//     code's filename. gpython's frozen importlib (the frozen 3.4 _bootstrap
-//     blob) has __name__/__package__/spec.parent 'importlib', origin 'frozen',
-//     loader type "type", __path__ [] (IsPackage), no __file__ (the spec
-//     table's fileattr rule) and no __cached__.
+//     code's filename. The frozen 3.4 importlib blob registered through
+//     RegisterFrozenModule had __name__/__package__/spec.parent 'importlib',
+//     origin 'frozen', loader type "type", __path__ [] (IsPackage), no __file__
+//     (the spec table's fileattr rule) and no __cached__. Since phase 16 the
+//     shipped importlib is the 3.15 source package registered with
+//     RegisterSourceModule, so it follows the file-module branch with a virtual
+//     __file__; the frozen branch remains for other frozen modules.
 func newModuleSpecForImpl(name string, impl *ModuleImpl) *ModuleSpec {
 	if entry, ok := lookupFrozenModule(name); ok {
 		isPackage := Object(None)
@@ -388,25 +431,32 @@ func newModuleSpecForImpl(name string, impl *ModuleImpl) *ModuleSpec {
 		return spec
 	}
 	if impl.Info.FileDesc != "" {
-		isPackage := filepath.Base(impl.Info.FileDesc) == "__init__.py"
-		isPackageObj := Object(None)
-		if isPackage {
-			isPackageObj = True
-		}
-		spec := NewModuleSpec(name,
-			NewSourceFileLoader(name, impl.Info.FileDesc),
-			String(impl.Info.FileDesc), nil, isPackageObj)
-		if isPackage {
-			spec.SubmoduleSearchLocations = NewListFromStrings([]string{
-				filepath.Dir(impl.Info.FileDesc),
-			})
-		}
-		// A source file loader has a location: CPython's SourceFileLoader
-		// sets spec._set_fileattr = True, so __file__ is set from origin.
-		spec.SetFileattr = true
-		return spec
+		return newSourceSpecForPath(name, impl.Info.FileDesc)
 	}
 	return NewModuleSpec(name, BuiltinImporter, String("built-in"), nil, nil)
+}
+
+// newSourceSpecForPath builds a source-file ModuleSpec for name at path.
+//
+// A file whose base name is __init__.py is a package: its
+// submodule_search_locations is the containing directory. SetFileattr is
+// true, so __file__ is set from origin, matching CPython's SourceFileLoader.
+func newSourceSpecForPath(name, path string) *ModuleSpec {
+	isPackage := filepath.Base(path) == "__init__.py"
+	isPackageObj := Object(None)
+	if isPackage {
+		isPackageObj = True
+	}
+	spec := NewModuleSpec(name,
+		NewSourceFileLoader(name, path),
+		String(path), nil, isPackageObj)
+	if isPackage {
+		spec.SubmoduleSearchLocations = NewListFromStrings([]string{
+			filepath.Dir(path),
+		})
+	}
+	spec.SetFileattr = true
+	return spec
 }
 
 // moduleAttrIsNone reports whether the module's attribute name is absent or

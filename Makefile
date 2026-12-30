@@ -207,7 +207,13 @@ _add-license: $(LICENSE_HEADER)
 	done
 
 .PHONY: generate
-generate: generate-arithmetic generate-grammar generate-stringer ## Run every code generator
+generate: generate-arithmetic generate-grammar generate-stringer generate-importlib ## Run every code generator
+
+.PHONY: generate-importlib
+generate-importlib: ## Regenerate importlib/sources.go from CPython 3.15's importlib package
+	@echo "  importlib/sources.go"
+	@cd $(ROOT)/importlib && $(GO) run gen_importlib.go -python $(PYTHON) -o sources.go
+	@gofmt -w -s $(ROOT)/importlib/sources.go
 
 .PHONY: generate-arithmetic
 generate-arithmetic: ## Regenerate py/arithmetic.go

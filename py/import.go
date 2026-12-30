@@ -54,9 +54,9 @@
 //     fromlist raises TypeError even for a non-package module, where
 //     CPython 3.15's C builtin only iterates it for a package. This keeps
 //     the existing stdlib/builtin test contract.
-//   - _imp._set_lazy_attributes is not exposed because gpython has no _imp
-//     module; the loader calls py.SetLazyAttributes directly at the end of
-//     findAndLoadUnlocked, which is the same discard-from-sys.lazy_modules
+//   - _imp is provided by py/imp.go, including _set_lazy_attributes, but the
+//     loader still calls py.SetLazyAttributes directly at the end of
+//     findAndLoadUnlocked, which has the same discard-from-sys.lazy_modules
 //     and clear-pending-submodule behaviour as CPython 3.15.3.
 //   - The PEP 810 lazy runtime (phase 15) implements sys.set_lazy_imports
 //     "all" and __lazy_modules__ at module scope and IMPORT_NAME mode 1
@@ -75,9 +75,11 @@
 //     can import libtest without putting its directory on sys.path.
 //     CPython searches only sys.path. The script driver puts the script
 //     directory in sys.path[0], so command-line parity holds.
-//   - importlib.import_module and importlib.invalidate_caches are temporary
-//     Go methods on the frozen 3.4 importlib blob; phase 16 replaces them
-//     with the 3.15 importlib bootstrap.
+//   - importlib is carried as CPython 3.15 source (importlib/sources.go) and
+//     loaded through an embedded-source ModuleImpl whose virtual __file__ is
+//     /lib/python3.15/importlib/__init__.py, so its spec has a SourceFileLoader
+//     and a real __file__; the shipped package no longer uses the frozen 3.4
+//     blob.
 //   - The meta path finders, path hooks, FileFinder and .pth processing
 //     live in py/finder.go, whose header lists their deviations.
 package py
@@ -593,6 +595,9 @@ func moduleImplForSpec(spec *ModuleSpec) (*ModuleImpl, error) {
 		}, nil
 	case isSourceLoader(spec.Loader):
 		loader := spec.Loader.(*SourceFileLoader)
+		if impl := lookupEmbeddedSourceImpl(spec.Name); impl != nil && impl.Info.FileDesc == loader.Path {
+			return impl, nil
+		}
 		return &ModuleImpl{Info: ModuleInfo{Name: spec.Name, FileDesc: loader.Path}}, nil
 	case isSourcelessLoader(spec.Loader):
 		loader := spec.Loader.(*SourcelessFileLoader)
@@ -652,6 +657,11 @@ func loadUnlocked(ctx Context, spec *ModuleSpec) (*Module, error) {
 	}
 	switch loader := spec.Loader.(type) {
 	case *SourceFileLoader:
+		// An embedded source module compiles from its carried CodeSrc in
+		// PrepareModuleImpl below; there is no file on disk to resolve.
+		if impl.embeddedSource {
+			break
+		}
 		out, compileErr := ctx.ResolveAndCompile(loader.Path, CompileOpts{})
 		if compileErr != nil {
 			return fail(compileErr)
@@ -1135,81 +1145,6 @@ func BuiltinImport(ctx Context, self Object, args Tuple, kwargs StringDict, curr
 	}
 
 	return ImportModuleLevelObject(ctx, string(nameStr), globalsDict, NewStringDict(), fromlistTuple, levelInt)
-}
-
-const importModuleDoc = `import_module(name, package=None)
-
-Import a module.
-
-The 'package' argument is required when performing a relative import. It
-specifies the package to use as the anchor point from which to resolve the
-relative import to an absolute import.`
-
-const invalidateCachesDoc = `invalidate_caches()
-
-Invalidate the caches of all finders on sys.meta_path.`
-
-// builtinInvalidateCaches is the Go implementation of
-// importlib.invalidate_caches installed on the frozen importlib module.
-//
-// It calls invalidate_caches() on every finder in sys.meta_path that has
-// one, which includes PathFinder.invalidate_caches and therefore the path
-// importer cache cleanup, matching CPython 3.15. Deviation from CPython
-// 3.15: CPython defines this in importlib/__init__.py; phase 16 replaces
-// gpython's frozen 3.4 importlib blob with the 3.15 source package.
-func builtinInvalidateCaches(self Object, args Tuple, kwargs StringDict) (Object, error) {
-	if err := UnpackTuple(args, kwargs, "invalidate_caches", 0, 0); err != nil {
-		return nil, err
-	}
-	ctx, err := moduleContextOf(self)
-	if err != nil {
-		return nil, err
-	}
-	if err := InvalidateCaches(ctx); err != nil {
-		return nil, err
-	}
-	return None, nil
-}
-
-// builtinImportModule is the Go implementation of importlib.import_module
-// installed on the frozen importlib module.
-//
-// It resolves a leading-dot relative name against package and calls the same
-// gcdImport pipeline __import__ uses, returning the named module itself.
-// Deviation from CPython 3.15: CPython defines this in
-// importlib/__init__.py calling _bootstrap._gcd_import; phase 16 replaces
-// gpython's frozen 3.4 importlib blob with the 3.15 source package.
-func builtinImportModule(self Object, args Tuple, kwargs StringDict) (Object, error) {
-	var nameObj Object
-	var packageObj Object = None
-	err := ParseTupleAndKeywords(args, kwargs, "U|O:import_module",
-		[]string{"name", "package"}, &nameObj, &packageObj)
-	if err != nil {
-		return nil, err
-	}
-	ctx, err := moduleContextOf(self)
-	if err != nil {
-		return nil, err
-	}
-	name := string(nameObj.(String))
-	level := 0
-	if strings.HasPrefix(name, ".") {
-		pkg, ok := packageObj.(String)
-		if !ok || pkg == "" {
-			return nil, ExceptionNewf(TypeError,
-				"the 'package' argument is required to perform a relative import for %s",
-				reprName(name))
-		}
-		for level < len(name) && name[level] == '.' {
-			level++
-		}
-		name = name[level:]
-	}
-	module, err := gcdImport(ctx, name, packageObj, level, importOptions{})
-	if err != nil {
-		return nil, err
-	}
-	return module, nil
 }
 
 // moduleContextOf returns the py.Context that owns a module object.

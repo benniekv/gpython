@@ -849,16 +849,9 @@ optional_arglist_call:
 	}
 
 decorator:
-	'@' dotted_name optional_arglist_call NEWLINE
+	'@' named_expr NEWLINE
 	{
-		fn := &ast.Name{ExprBase: ast.ExprBase{Pos: $<pos>$}, Id: ast.Identifier($2), Ctx: ast.Load}
-		if $3 == nil {
-			$$ = fn
-		} else {
-			call := *$3
-			call.Func = fn
-			$$ = &call
-		}
+		$$ = $2
 	}
 
 decorators:
