@@ -35,6 +35,17 @@ type Token struct {
 	Line int
 	// Col is the 1-based column of the token's first character.
 	Col int
+	// Raw reports that an FSTRING_MIDDLE token came from a raw (r/R)
+	// f-string.  CPython's action reads the same fact from the tokenizer
+	// mode; the runtime carries it on the token so the format-spec decode
+	// action can skip escape decoding without scanner state.
+	Raw bool
+	// Metadata is the token's source metadata, the counterpart of CPython
+	// token.metadata: for the delimiter token ('!', ':' or '}') of a debug
+	// f-string replacement field it is the raw expression text from after
+	// the '{' to the delimiter, with comments stripped by the scanner the
+	// way CPython's set_ftstring_expr does.  It is empty otherwise.
+	Metadata string
 }
 
 // AltSpan is the source range of the grammar alternative currently being
@@ -272,16 +283,18 @@ func (p *Parser) ExpectKind(kind string) (Token, bool) {
 	return p.advance(), true
 }
 
-// ExpectLiteral consumes and returns the current token when its source text
-// is exactly text.  It is pegen's expect() for an operator or punctuation
-// literal such as "(" or "[".
+// ExpectLiteral consumes and returns the current token when it is an OP
+// token whose source text is exactly text.  It is pegen's expect() for an
+// operator or punctuation literal such as "(" or "["; the OP kind check
+// keeps an FSTRING_MIDDLE whose text is "{" or "}" from matching a
+// replacement-field delimiter, as CPython's token-type comparison does.
 func (p *Parser) ExpectLiteral(text string) (Token, bool) {
 	if !p.ensure(p.pos) {
 		p.noteFailure()
 		return Token{}, false
 	}
 	p.noteFill(p.pos)
-	if p.toks[p.pos].Text != text {
+	if p.toks[p.pos].Kind != "OP" || p.toks[p.pos].Text != text {
 		p.noteFailure()
 		return Token{}, false
 	}

@@ -41,7 +41,10 @@ func ParsePegAST(src []byte) (mod ast.Mod, p *PegParser, ok bool, err error) {
 
 // unclosedParenError is _PyPegen_tokenize_full_source_to_check_for_errors:
 // it overrides a parser SyntaxError with "'(' was never closed" when a
-// bracket opened on an earlier line is still open at the end of the input.
+// bracket is still open at the end of the input.  An error located at the
+// ENDMARKER is the tokenizer reaching EOF with the bracket open, so it is
+// overridden even when the bracket is on the same line; a specific error at
+// an earlier token wins.
 func unclosedParenError(p *PegParser, err error, src []byte) error {
 	se, ok := err.(*pegenrt.SyntaxError)
 	if !ok {
@@ -79,7 +82,19 @@ func unclosedParenError(p *PegParser, err error, src []byte) error {
 	}
 	top := stack[len(stack)-1]
 	start, _, _ := p.TokenRange(top.tok)
-	if se.Line <= start.Line {
+	// An error raised at the ENDMARKER is the tokenizer reaching EOF with
+	// the bracket still open; CPython's _Pypegen_tokenizer_error reports it
+	// even when the bracket is on the same line.  A specific error at an
+	// earlier token (for example the invalid conversion character at a
+	// STRING token) wins and is not overridden.
+	atEndmarker := false
+	if len(toks) > 0 {
+		last := toks[len(toks)-1]
+		if last.Kind == "ENDMARKER" && (se.Line > last.Line || (se.Line == last.Line && se.Col >= last.Col)) {
+			atEndmarker = true
+		}
+	}
+	if !atEndmarker && se.Line <= start.Line {
 		return nil
 	}
 	override := &pegenrt.SyntaxError{
@@ -237,10 +252,12 @@ func scanSourceMode(src []byte, mode py.CompileMode, emit func(pegenrt.Token) bo
 			line = 1
 		}
 		out := pegenrt.Token{
-			Kind: pegenTokenKind(tok),
-			Text: sc.Text(),
-			Line: line,
-			Col:  pos.ColOffset + 1,
+			Kind:     pegenTokenKind(tok),
+			Text:     sc.Text(),
+			Line:     line,
+			Col:      pos.ColOffset + 1,
+			Raw:      sc.Raw(),
+			Metadata: sc.Metadata(),
 		}
 		if tok == tokEOF {
 			out.Kind = "ENDMARKER"

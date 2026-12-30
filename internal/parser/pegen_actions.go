@@ -1085,14 +1085,14 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	case "FstringFormatSpec0":
 		return actDecodedConstantFromToken(actToken(args, 0))
 	case "FstringConversion0":
-		return actFStringConversion(p, actToken(args, 0), actExprFromToken(actToken(args, 1)))
+		return actFStringConversion(p, actToken(args, 0), actToken(args, 1))
 	case "FstringFullFormatSpec0":
 		return actSetupFullFormatSpec(p, actToken(args, 0), actExprs(actArg(args, 1)), pos)
 	case "FstringReplacementField0":
 		debug := actToken(args, 2)
 		return actFormattedValue(p, actArg(args, 1), debug, actArg(args, 3), actArg(args, 4), actToken(args, 5), pos)
 	case "Fstring0":
-		return &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: actTokenPos(actToken(args, 0))}, Values: actFlattenJoinedValues(actExprs(actArg(args, 1)))}
+		return actJoinedStr(actToken(args, 0), actExprs(actArg(args, 1)))
 
 	// ------------------------------------------------------------- literals
 	case "String0":

@@ -770,17 +770,56 @@ func actJoinStrings(p *pegenrt.Parser, exprs []ast.Expr, pos ast.Pos) ast.Expr {
 
 // actResultTokenWithMetadata is CPython's ResultTokenWithMetadata: a token
 // result plus its source metadata used by the f-string conversion and
-// format-spec actions.
+// format-spec actions, and the delimiter token itself so the debug '='
+// action can find the end of the debug literal.
 type actResultTokenWithMetadata struct {
 	result   any
 	metadata string
+	// token is the delimiter token that carried the metadata: the '!' of a
+	// conversion or the ':' of a format specification.
+	token pegenrt.Token
+	// debugText is the scanner's debug expression metadata on token (the
+	// raw source between '{' and the delimiter with comments stripped).
+	debugText string
 }
 
-// actFStringConversion is _PyPegen_check_fstring_conversion.  The metadata
-// is the conversion token's source text; the generated scanner currently
-// emits f-strings as one STRING token, so this is exercised by direct tests.
-func actFStringConversion(p *pegenrt.Parser, convToken pegenrt.Token, conv any) *actResultTokenWithMetadata {
-	return &actResultTokenWithMetadata{result: actExpr(conv), metadata: convToken.Text}
+// actFStringConversion is _PyPegen_check_fstring_conversion.  CPython 3.15
+// requires the conversion NAME to be adjacent to the '!' (in the same line,
+// starting at its end column) and to be a single s, r or a; the errors use
+// the '!' to NAME range and the NAME token's location.
+func actFStringConversion(p *pegenrt.Parser, convToken pegenrt.Token, convName pegenrt.Token) *actResultTokenWithMetadata {
+	convStart := convToken.Col - 1
+	convEnd := convStart + len(convToken.Text)
+	nameStart := convName.Col - 1
+	if convToken.Line != convName.Line || convEnd != nameStart {
+		actRaiseSyntaxErrorRange(p, convToken, convName,
+			"f-string: conversion type must come right after the exclamation mark")
+		return nil
+	}
+	id := convName.Text
+	if len(id) != 1 || !strings.ContainsRune("sra", rune(id[0])) {
+		actRaiseSyntaxErrorAt(p, convName,
+			"f-string: invalid conversion character "+actPythonReprString(id)+": expected 's', 'r', or 'a'")
+		return nil
+	}
+	return &actResultTokenWithMetadata{
+		result:    &ast.Name{ExprBase: ast.ExprBase{Pos: actTokenPos(convName)}, Id: ast.Identifier(id), Ctx: ast.Load},
+		metadata:  convToken.Text,
+		token:     convToken,
+		debugText: convToken.Metadata,
+	}
+}
+
+// actPythonReprString renders a short identifier as CPython's %R does in the
+// conversion error message (quoted with single quotes and backslashes
+// escaped).
+func actPythonReprString(s string) string {
+	if !strings.ContainsAny(s, "'\\") {
+		return "'" + s + "'"
+	}
+	escaped := strings.ReplaceAll(s, "\\", "\\\\")
+	escaped = strings.ReplaceAll(escaped, "'", "\\'")
+	return "'" + escaped + "'"
 }
 
 // actSetupFullFormatSpec is _PyPegen_setup_full_format_spec.
@@ -797,13 +836,17 @@ func actSetupFullFormatSpec(p *pegenrt.Parser, colon pegenrt.Token, spec []ast.E
 	}
 	if len(filtered) == 0 || (len(filtered) == 1 && isConstantExpr(filtered[0])) {
 		return &actResultTokenWithMetadata{
-			result:   &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: pos}, Values: filtered},
-			metadata: colon.Text,
+			result:    &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: pos}, Values: filtered},
+			metadata:  colon.Text,
+			token:     colon,
+			debugText: colon.Metadata,
 		}
 	}
 	return &actResultTokenWithMetadata{
-		result:   actJoinStrings(p, filtered, pos),
-		metadata: colon.Text,
+		result:    actJoinStrings(p, filtered, pos),
+		metadata:  colon.Text,
+		token:     colon,
+		debugText: colon.Metadata,
 	}
 }
 
@@ -816,40 +859,104 @@ func isConstantExpr(e ast.Expr) bool {
 	return false
 }
 
-// actFormattedValue is _PyPegen_formatted_value.  The debug '=' literal
-// ("x=") is emitted by the scanner as an FSTRING_MIDDLE before the field, so
-// this action builds only the FormattedValue; when a debug '=' is present
-// without an explicit conversion or format spec it defaults the conversion to
-// 'r', as CPython 3.15 does.
+// actFormattedValue is _PyPegen_formatted_value.  The FormattedValue covers
+// the whole replacement field.  When the debug '=' is present it also builds
+// the debug Constant from the scanner's metadata on the delimiter token ('!',
+// ':' or '}'): the raw source between '{' and the delimiter with comments
+// stripped the way CPython's tokenizer strips them.  It wraps the constant and
+// the FormattedValue in a JoinedStr that actJoinedStr flattens.  When a debug
+// '=' is present without an explicit conversion or format spec the conversion
+// defaults to 'r'.
 func actFormattedValue(p *pegenrt.Parser, expression any, debug pegenrt.Token, conversion any, format any, rbrace pegenrt.Token, pos ast.Pos) ast.Expr {
 	conv := -1
+	var conversionMeta *actResultTokenWithMetadata
 	if m, ok := conversion.(*actResultTokenWithMetadata); ok && m != nil {
-		if name, ok := m.result.(*ast.Name); ok {
-			if len(name.Id) != 1 || !strings.ContainsRune("sra", rune(name.Id[0])) {
-				p.SetError(&pegenrt.SyntaxError{
-					Line:    pos.Lineno,
-					Col:     pos.ColOffset + 1,
-					EndLine: pos.Lineno,
-					EndCol:  -1,
-					Message: "f-string: invalid conversion character",
-				})
-				return nil
-			}
+		conversionMeta = m
+		if name, ok := m.result.(*ast.Name); ok && len(name.Id) == 1 {
 			conv = int(name.Id[0])
 		}
 	} else if actTokenPresent(debug) && format == nil {
 		conv = int('r')
 	}
 	var spec ast.Expr
+	var formatMeta *actResultTokenWithMetadata
 	if m, ok := format.(*actResultTokenWithMetadata); ok && m != nil {
+		formatMeta = m
 		spec = actExpr(m.result)
 	}
-	return &ast.FormattedValue{
+	formatted := &ast.FormattedValue{
 		ExprBase:   ast.ExprBase{Pos: pos},
 		Value:      actExpr(expression),
 		Conversion: conv,
 		FormatSpec: spec,
 	}
+	if !actTokenPresent(debug) {
+		return formatted
+	}
+	debugText := rbrace.Metadata
+	if conversionMeta != nil {
+		debugText = conversionMeta.debugText
+	} else if formatMeta != nil {
+		debugText = formatMeta.debugText
+	}
+	startPos := ast.Pos{Lineno: pos.Lineno, ColOffset: pos.ColOffset + 1}
+	debugConstant := &ast.Str{ExprBase: ast.ExprBase{Pos: startPos}, S: py.String(debugText)}
+	return &ast.JoinedStr{
+		ExprBase: ast.ExprBase{Pos: pos},
+		Values:   []ast.Expr{debugConstant, formatted},
+	}
+}
+
+// actJoinedStr is _PyPegen_joined_str and _get_resized_exprs for the FSTRING_*
+// token stream: it flattens the debug JoinedStr wrappers without decoding
+// their literal, decodes the raw FSTRING_MIDDLE constants using the raw flag
+// of the FSTRING_START token, and drops pieces that decode to the empty
+// string.
+func actJoinedStr(start pegenrt.Token, rawValues []ast.Expr) ast.Expr {
+	raw := strings.ContainsAny(start.Text, "rR")
+	var out []ast.Expr
+	for _, v := range rawValues {
+		if js, ok := v.(*ast.JoinedStr); ok {
+			out = append(out, js.Values...)
+			continue
+		}
+		if s, ok := v.(*ast.Str); ok {
+			decoded := actDecodeFStringPart(s, raw)
+			if decoded == nil {
+				continue
+			}
+			out = append(out, decoded)
+			continue
+		}
+		if actIsNil(v) {
+			continue
+		}
+		out = append(out, v)
+	}
+	return &ast.JoinedStr{ExprBase: ast.ExprBase{Pos: actTokenPos(start)}, Values: actFlattenJoinedValues(out)}
+}
+
+// actDecodeFStringPart is _PyPegen_decode_fstring_part: an FSTRING_MIDDLE
+// constant is decoded unless the f-string is raw or the piece has no
+// backslash, and a piece that is exactly "{{" or "}}" collapses to one brace.
+func actDecodeFStringPart(s *ast.Str, raw bool) ast.Expr {
+	text := string(s.S)
+	if raw || !strings.Contains(text, "\\") {
+		if text == "{{" || text == "}}" {
+			text = text[:1]
+		}
+		return &ast.Str{ExprBase: s.ExprBase, S: py.String(text)}
+	}
+	out, err := DecodeEscape(bytes.NewBufferString(text), false)
+	if err != nil {
+		// Invalid escapes are left as written; CPython reports them as
+		// SyntaxWarning at parse time, which gpython does not model.
+		return s
+	}
+	if out.Len() == 0 {
+		return nil
+	}
+	return &ast.Str{ExprBase: s.ExprBase, S: py.String(out.String())}
 }
 
 // actConstantFromToken is _PyPegen_constant_from_token: the token's bytes
@@ -858,10 +965,19 @@ func actConstantFromToken(tok pegenrt.Token) ast.Expr {
 	return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: py.String(tok.Text)}
 }
 
-// actDecodedConstantFromToken is _PyPegen_decoded_constant_from_token.
+// actDecodedConstantFromToken is _PyPegen_decoded_constant_from_token.  A
+// raw f-string's format-spec piece keeps its backslashes; the token's Raw
+// flag carries the tokenizer's raw mode to this action.
 func actDecodedConstantFromToken(tok pegenrt.Token) ast.Expr {
 	pos := actTokenPos(tok)
-	buf := bytes.NewBufferString(tok.Text)
+	text := tok.Text
+	if text == "{{" || text == "}}" {
+		text = text[:1]
+	}
+	if tok.Raw || !strings.Contains(text, "\\") {
+		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: py.String(text)}
+	}
+	buf := bytes.NewBufferString(text)
 	if out, err := DecodeEscape(buf, false); err == nil {
 		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: py.String(out.String())}
 	}

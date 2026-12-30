@@ -80,6 +80,23 @@ type Scanner struct {
 	// lastPos is the start position of the last token returned by
 	// Scan. Pos reports the scanner's read cursor instead.
 	lastPos ast.Pos
+	// lastRaw reports that the last token returned by Scan is an
+	// FSTRING_MIDDLE token from a raw (r/R) f-string.
+	lastRaw bool
+	// lastMetadata is the metadata attached to the last token returned by
+	// Scan (see queuedToken.metadata).
+	lastMetadata string
+	// source holds every physical line read so far (with '\n' terminators
+	// normalised), and lineStarts maps a 1-based line number to its byte
+	// offset in source.  The f-string scanner uses it to recover the raw
+	// expression segment CPython takes from its input buffer for debug
+	// metadata.
+	source     []byte
+	lineStarts []int
+	// fstringModes is the stack of active f-string tokenizer modes, the
+	// counterpart of CPython's tok_mode_stack.  The top entry is either a
+	// literal (middle) mode or an expression mode inside braces.
+	fstringModes []fstringMode
 	// lineHasNewline reports whether the line most recently read ended
 	// with a line terminator. Multi-line strings need it to keep the
 	// newline that fill strips.
@@ -130,6 +147,18 @@ func (s *Scanner) Value() py.Object {
 // opening quote to the closing quote, before any escape is decoded.
 func (s *Scanner) Text() string {
 	return s.lastText
+}
+
+// Raw reports whether the last token returned by Scan is an FSTRING_MIDDLE
+// token from a raw (r/R) f-string.
+func (s *Scanner) Raw() bool {
+	return s.lastRaw
+}
+
+// Metadata returns the source metadata of the last token returned by Scan.
+// It is set on the delimiter token of a debug f-string replacement field.
+func (s *Scanner) Metadata() string {
+	return s.lastMetadata
 }
 
 // scanError is a lexical error.
@@ -207,6 +236,16 @@ func (s *Scanner) fill() bool {
 	s.lineHasNewline = hadNewline
 	s.lineHasToken = false
 	s.lineNo++
+	// Keep the normalised source read so far, with line start offsets, for
+	// the f-string debug metadata slice CPython takes from its input buffer.
+	for len(s.lineStarts) <= s.lineNo {
+		s.lineStarts = append(s.lineStarts, -1)
+	}
+	s.lineStarts[s.lineNo] = len(s.source)
+	s.source = append(s.source, line...)
+	if hadNewline {
+		s.source = append(s.source, '\n')
+	}
 	s.pos.Lineno = s.lineNo
 	s.pos.ColOffset = 0
 	return true
@@ -233,6 +272,10 @@ type queuedToken struct {
 	tok  Token
 	text string
 	pos  ast.Pos
+	// raw marks an FSTRING_MIDDLE token from a raw (r/R) f-string.
+	raw bool
+	// metadata is the debug expression metadata of a delimiter token.
+	metadata string
 }
 
 // Scan returns the next token.
@@ -253,7 +296,20 @@ func (s *Scanner) Scan() (Token, error) {
 			s.pending = s.pending[1:]
 			s.lastText = q.text
 			s.lastPos = q.pos
+			s.lastRaw = q.raw
+			s.lastMetadata = q.metadata
 			return q.tok, nil
+		}
+		// While the top f-string mode is literal, scan the literal
+		// middle directly, the counterpart of tok_get_fstring_mode.
+		if len(s.fstringModes) > 0 && s.fstringModes[len(s.fstringModes)-1].kind == fstringLiteralMode {
+			emitted, err := s.scanFStringLiteralStep()
+			if err != nil {
+				return tokIllegal, err
+			}
+			if emitted {
+				continue
+			}
 		}
 
 		if !s.fill() {
@@ -283,6 +339,8 @@ func (s *Scanner) Scan() (Token, error) {
 				s.pending = s.pending[1:]
 				s.lastText = q.text
 				s.lastPos = q.pos
+				s.lastRaw = q.raw
+				s.lastMetadata = q.metadata
 				return q.tok, nil
 			}
 			s.lastPos = s.pos
@@ -292,7 +350,7 @@ func (s *Scanner) Scan() (Token, error) {
 		// At the start of a line, handle the indentation. The
 		// indentation is only significant at the start of a logical
 		// line, and only when no bracket is open.
-		if s.pos.ColOffset == 0 && s.bracketDepth == 0 && !s.continuation {
+		if s.pos.ColOffset == 0 && s.bracketDepth == 0 && !s.continuation && len(s.fstringModes) == 0 {
 			indentPos := s.pos
 			tok, ok, err := s.handleIndent()
 			if err != nil {
@@ -309,6 +367,8 @@ func (s *Scanner) Scan() (Token, error) {
 					s.pending = s.pending[1:]
 					s.lastText = q.text
 					s.lastPos = q.pos
+					s.lastRaw = q.raw
+					s.lastMetadata = q.metadata
 					return q.tok, nil
 				}
 				s.lastPos = indentPos
@@ -372,22 +432,22 @@ func (s *Scanner) Scan() (Token, error) {
 
 		// Now scan one token from the line.
 		startPos := s.pos
-		// An f-string expands into a whole token sequence; queue it here
-		// and let the loop drain it before reading more of the line.
+		// An f-string starts a new tokenizer mode: emit FSTRING_START and
+		// let the literal step scan the middle next.
 		if prefix, raw, _, ok := stringPrefix(s.line); ok && isFStringPrefix(prefix) {
-			endOfLine, err := s.scanFString(prefix, raw, startPos)
+			text, err := s.startFString(prefix, raw, startPos)
 			if err != nil {
 				return tokIllegal, err
 			}
-			if endOfLine {
-				s.lineHasToken = false
-				s.continuation = false
-			} else {
-				s.lineHasToken = true
-			}
+			s.lineHasToken = true
+			s.queueAt(tokFstringStart, text, startPos)
 			continue
 		}
 		tok, err := s.scanToken()
+		if err != nil {
+			return tokIllegal, err
+		}
+		meta, err := s.afterExprToken(tok, startPos)
 		if err != nil {
 			return tokIllegal, err
 		}
@@ -398,9 +458,15 @@ func (s *Scanner) Scan() (Token, error) {
 		// tokens of a line come out before the tokens of the
 		// line that follows it.
 		s.queueAt(tok, s.lastText, startPos)
+		if meta != "" {
+			s.pending[len(s.pending)-1].metadata = meta
+		}
 		// The line ends after this token, so the newline comes
-		// after the token, not before it.
-		if s.line == "" && s.bracketDepth == 0 {
+		// after the token, not before it.  A token in an f-string
+		// expression never ends the logical line: the field brace
+		// keeps the expression open and FSTRING_END is handled by
+		// the literal step.
+		if s.line == "" && s.bracketDepth == 0 && len(s.fstringModes) == 0 {
 			s.queueAt(tokNewline, "", s.pos)
 			s.lineHasToken = false
 			s.continuation = false
@@ -495,8 +561,35 @@ func (s *Scanner) scanToken() (Token, error) {
 		}
 	}
 
+	// An f-string expression's format-spec colon is a single ':'
+	// even when followed by '=' (CPython's f-string tokenizer checks
+	// the punctuation before the two-character operator table).
+	if ch == ':' {
+		if mode, ok := s.topFStringExpr(); ok && mode.curlyBracketDepth-1 == mode.curlyExprStartDepth {
+			s.cut(1)
+			s.lastText = ":"
+			return tokColon, nil
+		}
+	}
+	// A single '}' at the top level of an f-string literal is a
+	// tokenizer error in CPython, not the parser's unmatched bracket.
+	if ch == '}' {
+		if mode, ok := s.topFStringExpr(); ok && mode.curlyBracketDepth == 0 {
+			s.cut(1)
+			return tokIllegal, &scanError{
+				msg:         "f-string: single '}' is not allowed",
+				pos:         s.pos,
+				filename:    s.filename,
+				rangeSet:    true,
+				startOffset: s.pos.ColOffset,
+				endOffset:   s.pos.ColOffset,
+				endLine:     s.lineNo,
+			}
+		}
+	}
+
 	// The string prefixes are checked before the identifier, because
-	// "r" alone is a name but "r\"...\" is a raw string.
+	// "r" alone is a name but "r\"...\"" is a raw string.
 	if prefix, raw, bytesStr, ok := stringPrefix(s.line); ok {
 		s.cut(len(prefix))
 		return s.scanString(prefix, raw, bytesStr)
@@ -543,8 +636,12 @@ func (s *Scanner) scanToken() (Token, error) {
 					want = '}'
 				}
 				if op.text[0] != want {
+					msg := "closing parenthesis '" + op.text + "' does not match opening parenthesis '" + string(top) + "'"
+					if mode, ok := s.topFStringExpr(); ok && top == '{' && mode.curlyBracketDepth-1 == mode.curlyExprStartDepth {
+						msg = "f-string: unmatched '" + op.text + "'"
+					}
 					return tokIllegal, &scanError{
-						msg:         "closing parenthesis '" + op.text + "' does not match opening parenthesis '" + string(top) + "'",
+						msg:         msg,
 						pos:         s.pos,
 						filename:    s.filename,
 						rangeSet:    true,
@@ -559,6 +656,17 @@ func (s *Scanner) scanToken() (Token, error) {
 				}
 			}
 			return op.tok, nil
+		}
+	}
+
+	// Inside an f-string replacement expression a bare '!' is the
+	// conversion marker; CPython's tokenizer emits it as OP '!' and the
+	// parser validates the conversion NAME.
+	if ch == '!' {
+		if _, ok := s.topFStringExpr(); ok {
+			s.cut(1)
+			s.lastText = "!"
+			return tokBang, nil
 		}
 	}
 
@@ -749,7 +857,10 @@ func (s *Scanner) scanNumber() (Token, error) {
 // The prefix is the string's prefix, such as "b" or "rb". It is empty
 // for a string with no prefix. The raw and bytesStr flags come from
 // the prefix. A raw string keeps its backslashes, and a bytes string
-// produces a py.Bytes rather than a py.String.
+// produces a py.Bytes rather than a py.String.  Inside an f-string
+// expression an unterminated string whose quote and quote size match the
+// enclosing f-string is CPython's missing-'}' error, reported by
+// unterminatedStringError.
 func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 	// The quote characters. A triple-quoted string spans lines.
 	quotePos := s.pos
@@ -782,6 +893,8 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 	default:
 		return tokIllegal, s.stringErrorf(quotePos, "unterminated string literal (detected at line %d)", quotePos.Lineno)
 	}
+	quoteChar := stringEnd[0]
+	quoteSize := len(stringEnd)
 
 	buf := new(bytes.Buffer)
 	for {
@@ -822,6 +935,9 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 			_, _ = rawText.WriteRune(c)
 		}
 		if !multiLine {
+			if err := s.unterminatedStringError(quotePos, quoteChar, quoteSize); err != nil {
+				return tokIllegal, err
+			}
 			return tokIllegal, s.stringErrorf(quotePos, "unterminated string literal (detected at line %d)", quotePos.Lineno)
 		}
 		if consumed == 0 {
@@ -841,6 +957,9 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 			}
 		}
 		if !s.fill() {
+			if err := s.unterminatedStringError(quotePos, quoteChar, quoteSize); err != nil {
+				return tokIllegal, err
+			}
 			return tokIllegal, s.stringErrorf(quotePos, "unterminated triple-quoted string literal (detected at line %d)", quotePos.Lineno)
 		}
 	}
