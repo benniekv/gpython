@@ -70,6 +70,19 @@ type Scanner struct {
 	// lastText is the source text of the last token. It is empty for
 	// the tokens that have no text, such as NEWLINE and INDENT.
 	lastText string
+	// lastPos is the start position of the last token returned by
+	// Scan. Pos reports the scanner's read cursor instead.
+	lastPos ast.Pos
+	// lineHasNewline reports whether the line most recently read ended
+	// with a line terminator. Multi-line strings need it to keep the
+	// newline that fill strips.
+	lineHasNewline bool
+	// lineHasToken reports whether the current logical line has produced
+	// a token, so a trailing comment still ends it with NEWLINE.
+	lineHasToken bool
+	// continuation is set after a backslash line continuation, so the
+	// following physical line is not treated as a new indented line.
+	continuation bool
 }
 
 // NewScanner returns a new Scanner reading Python source from r.
@@ -85,6 +98,15 @@ func NewScanner(r io.Reader, filename string, mode py.CompileMode) *Scanner {
 // Pos returns the position of the next character to be read.
 func (s *Scanner) Pos() ast.Pos {
 	return s.pos
+}
+
+// TokenPos returns the start position of the last token returned by Scan.
+//
+// The position is 1-based for the line and 0-based for ColOffset, like the
+// goyacc lexer's ast.Pos. Queued tokens such as DEDENT keep their own start
+// position rather than the scanner's read cursor.
+func (s *Scanner) TokenPos() ast.Pos {
+	return s.lastPos
 }
 
 // Value returns the value of the last token returned by Scan. It is
@@ -145,9 +167,12 @@ func (s *Scanner) fill() bool {
 		s.eof = true
 	}
 	// Strip the line terminator. Python treats "\r\n" and "\n" alike.
+	hadNewline := strings.HasSuffix(line, "\n")
 	line = strings.TrimSuffix(line, "\n")
 	line = strings.TrimSuffix(line, "\r")
 	s.line = line
+	s.lineHasNewline = hadNewline
+	s.lineHasToken = false
 	s.lineNo++
 	s.pos.Lineno = s.lineNo
 	s.pos.ColOffset = 0
@@ -174,6 +199,7 @@ func (s *Scanner) cut(n int) {
 type queuedToken struct {
 	tok  Token
 	text string
+	pos  ast.Pos
 }
 
 // Scan returns the next token.
@@ -193,6 +219,7 @@ func (s *Scanner) Scan() (Token, error) {
 			q := s.pending[0]
 			s.pending = s.pending[1:]
 			s.lastText = q.text
+			s.lastPos = q.pos
 			return q.tok, nil
 		}
 
@@ -215,15 +242,18 @@ func (s *Scanner) Scan() (Token, error) {
 				q := s.pending[0]
 				s.pending = s.pending[1:]
 				s.lastText = q.text
+				s.lastPos = q.pos
 				return q.tok, nil
 			}
+			s.lastPos = s.pos
 			return tokEOF, nil
 		}
 
 		// At the start of a line, handle the indentation. The
 		// indentation is only significant at the start of a logical
 		// line, and only when no bracket is open.
-		if s.pos.ColOffset == 0 && s.bracketDepth == 0 {
+		if s.pos.ColOffset == 0 && s.bracketDepth == 0 && !s.continuation {
+			indentPos := s.pos
 			tok, ok, err := s.handleIndent()
 			if err != nil {
 				return tokIllegal, err
@@ -238,8 +268,10 @@ func (s *Scanner) Scan() (Token, error) {
 					q := s.pending[0]
 					s.pending = s.pending[1:]
 					s.lastText = q.text
+					s.lastPos = q.pos
 					return q.tok, nil
 				}
+				s.lastPos = indentPos
 				return tok, nil
 			}
 		}
@@ -248,45 +280,76 @@ func (s *Scanner) Scan() (Token, error) {
 		trimmed := strings.TrimLeft(s.line, " 	")
 		s.cut(len(s.line) - len(trimmed))
 		if s.line == "" {
-			// The line was blank or all whitespace. A blank
-			// line does not end a logical line, so it does
-			// not produce a NEWLINE token.
+			// The line was blank or all whitespace. A blank line does
+			// not end a logical line, but trailing whitespace after a
+			// token does: the logical line ends at the physical line end.
+			if s.lineHasToken && s.bracketDepth == 0 {
+				s.queueAt(tokNewline, "", s.pos)
+				s.lineHasToken = false
+				s.continuation = false
+			}
 			continue
 		}
 
 		// A comment runs to the end of the line.
 		if s.line[0] == '#' {
 			s.cut(len(s.line))
-			// A comment-only line does not end a logical
-			// line, so it does not produce a NEWLINE token
-			// either. The line that follows it continues
-			// the same logical line.
+			// A trailing comment ends a logical line that already has
+			// a token; a comment-only line does not.
+			if s.lineHasToken && s.bracketDepth == 0 {
+				s.queueAt(tokNewline, "", s.pos)
+				s.lineHasToken = false
+				s.continuation = false
+			}
+			continue
+		}
+
+		// A backslash at the end of the line joins it to the next one.
+		// fill strips the newline, so the continuation is a line holding
+		// just the backslash.
+		if s.line == `\` {
+			s.line = ""
+			s.continuation = true
+			if !s.fill() {
+				return tokIllegal, s.errorf("unexpected EOF in multi-line statement")
+			}
 			continue
 		}
 
 		// Now scan one token from the line.
+		startPos := s.pos
 		tok, err := s.scanToken()
 		if err != nil {
 			return tokIllegal, err
 		}
+		s.lineHasToken = true
 		// The token is queued rather than returned directly,
 		// because a token may already be queued. The queue is
 		// drained before the next line is read, so that the
 		// tokens of a line come out before the tokens of the
 		// line that follows it.
-		s.queue(tok, s.lastText)
+		s.queueAt(tok, s.lastText, startPos)
 		// The line ends after this token, so the newline comes
 		// after the token, not before it.
 		if s.line == "" && s.bracketDepth == 0 {
-			s.queue(tokNewline, "")
+			s.queueAt(tokNewline, "", s.pos)
+			s.lineHasToken = false
+			s.continuation = false
 		}
 		continue
 	}
 }
 
-// queue adds a token and its source text to the pending queue.
+// queue adds a token and its source text to the pending queue at the
+// scanner's current read position.
 func (s *Scanner) queue(tok Token, text string) {
-	s.pending = append(s.pending, queuedToken{tok: tok, text: text})
+	s.queueAt(tok, text, s.pos)
+}
+
+// queueAt adds a token, its source text and its start position to the
+// pending queue.
+func (s *Scanner) queueAt(tok Token, text string, pos ast.Pos) {
+	s.pending = append(s.pending, queuedToken{tok: tok, text: text, pos: pos})
 }
 
 // handleIndent processes the indentation at the start of a line. It
@@ -524,10 +587,14 @@ func (s *Scanner) scanNumber() (Token, error) {
 		}
 		if base != 0 {
 			n = 2
+			// PEP 515 allows an underscore right after the base prefix.
+			if n < len(line) && line[n] == '_' {
+				n++
+			}
 			digitsStart := n
 			n = scanDigits(line, n, base)
 			digits := line[digitsStart:n]
-			if digits == "" {
+			if strings.ReplaceAll(digits, "_", "") == "" {
 				return tokIllegal, s.errorf("invalid literal")
 			}
 			digits = strings.ReplaceAll(digits, "_", "")
@@ -582,10 +649,11 @@ func (s *Scanner) scanNumber() (Token, error) {
 	s.lastText = lit
 
 	// A decimal integer with a leading zero is an error in Python 3,
-	// except for zero itself.
+	// except for zero itself. Underscores are separators and do not count
+	// as non-zero digits.
 	if !isFloat && !imaginary && len(lit) > 1 && lit[0] == '0' {
 		for _, c := range lit[1:] {
-			if c == '0' {
+			if c == '0' || c == '_' {
 				continue
 			}
 			return tokIllegal, s.errorf("leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers")
@@ -745,7 +813,22 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 		if !multiLine {
 			return tokIllegal, s.errorf("EOL while scanning string literal")
 		}
+		if consumed == 0 {
+			consumed = len(s.line)
+		}
 		s.cut(consumed)
+		if s.lineHasNewline {
+			// The line terminator was stripped by fill, so put it back
+			// into the literal. A trailing backslash continues the line
+			// outside a raw string.
+			if escape && !raw {
+				buf.Truncate(buf.Len() - 1)
+				rawText.Truncate(rawText.Len() - 1)
+			} else {
+				_ = buf.WriteByte('\n')
+				_ = rawText.WriteByte('\n')
+			}
+		}
 		if !s.fill() {
 			return tokIllegal, s.errorf("EOF while scanning triple-quoted string literal")
 		}

@@ -134,14 +134,29 @@ func (cg *codegen) emitParserType() {
 	cg.blank()
 	cg.p("// NewPegParser returns a parser reading toks.")
 	cg.p("func NewPegParser(toks []pegenrt.Token) *PegParser {")
-	cg.p("\treturn &PegParser{Parser: pegenrt.New(toks)}")
+	if len(cg.gen.hardKeywords) > 0 {
+		cg.p("	p := &PegParser{Parser: pegenrt.New(toks)}")
+		cg.p("	p.SetHardKeywords(pegenHardKeywords)")
+		cg.p("	return p")
+	} else {
+		cg.p("	return &PegParser{Parser: pegenrt.New(toks)}")
+	}
 	cg.p("}")
 	cg.blank()
 	cg.p("// Parse parses the token stream with the %s rule and reports whether it matched.", start.Name)
 	cg.p("func (p *PegParser) Parse() (%s, bool) {", cg.gen.ruleType(start))
-	cg.p("\treturn p.%s()", ruleMethodName(start.Name))
+	cg.p("	return p.%s()", ruleMethodName(start.Name))
 	cg.p("}")
 	cg.blank()
+	if len(cg.gen.hardKeywords) > 0 {
+		cg.p("// pegenHardKeywords is the set of hard keywords a NAME token must not match.")
+		cg.p("var pegenHardKeywords = map[string]struct{}{")
+		for _, kw := range cg.gen.hardKeywords {
+			cg.p("	%s: {},", strconv.Quote(kw))
+		}
+		cg.p("}")
+		cg.blank()
+	}
 	if cg.gen.usesSoftKeywordToken() {
 		cg.p("// pegenSoftKeywords is the set of soft keywords the grammar's SOFT_KEYWORD references match.")
 		cg.p("var pegenSoftKeywords = map[string]struct{}{")
@@ -242,8 +257,11 @@ func (cg *codegen) emitSourceSupport() {
 		cg.p("\t\t\t}")
 		cg.p("\t\t}")
 		cg.p("\t}()")
-		cg.p("\tp := &PegParser{Parser: pegenrt.NewStream(toks, done)}")
-		cg.p("\tv, ok := p.Parse()")
+		cg.p("	p := &PegParser{Parser: pegenrt.NewStream(toks, done)}")
+		if len(cg.gen.hardKeywords) > 0 {
+			cg.p("	p.SetHardKeywords(pegenHardKeywords)")
+		}
+		cg.p("	v, ok := p.Parse()")
 		cg.p("\tp.Cancel()")
 		cg.p("\t<-finished")
 		cg.p("\tif err := p.Err(); err != nil {")
@@ -469,8 +487,13 @@ func (cg *codegen) emitSpeculativeAlt(r *Rule, alt *Alt, idx int, resultType, na
 	cg.indent++
 	cg.p("var zero %s", resultType)
 	cg.p("if p.Failed() {")
-	cg.p("\treturn zero, false, false")
+	cg.p("	return zero, false, false")
 	cg.p("}")
+	if cg.isInvalidRule(r) {
+		cg.p("if !p.InvalidRules() {")
+		cg.p("	return zero, false, false")
+		cg.p("}")
+	}
 	cg.p("if p.Cancelled() {")
 	cg.p("\treturn zero, false, false")
 	cg.p("}")
@@ -531,17 +554,25 @@ func (cg *codegen) emitMemoWrapper(r *Rule, name, body, typ string) {
 	}
 	cg.p("entry := p.Mark()")
 	cg.p("if v, ok, end, hit := p.MemoLookup(ruleID, entry); hit {")
-	cg.p("\tp.Reset(end)")
-	cg.p("\tif !ok {")
-	cg.p("\t\treturn zero, false")
-	cg.p("\t}")
-	cg.p("\t%s", castReturnLine(typ))
+	cg.p("	p.Reset(end)")
+	cg.p("	if !ok {")
+	cg.p("		return zero, false")
+	cg.p("	}")
+	if cg.tracesRules() {
+		cg.p("	p.NoteRule(%q, entry, end)", r.Name)
+	}
+	cg.p("	%s", castReturnLine(typ))
 	cg.p("}")
 	cg.p("res, ok := p.%s()", body)
 	cg.p("if p.Failed() {")
-	cg.p("\treturn zero, false")
+	cg.p("	return zero, false")
 	cg.p("}")
 	cg.p("p.MemoStore(ruleID, entry, res, ok, p.Mark())")
+	if cg.tracesRules() {
+		cg.p("if ok {")
+		cg.p("	p.NoteRule(%q, entry, p.Mark())", r.Name)
+		cg.p("}")
+	}
 	cg.p("return res, ok")
 	cg.indent--
 	cg.p("}")
@@ -575,11 +606,14 @@ func (cg *codegen) emitLeaderWrapper(r *Rule, name, body, typ string) {
 	}
 	cg.p("mark := p.Mark()")
 	cg.p("if v, ok, end, hit := p.MemoLookup(ruleID, mark); hit {")
-	cg.p("\tp.Reset(end)")
-	cg.p("\tif !ok {")
-	cg.p("\t\treturn zero, false")
-	cg.p("\t}")
-	cg.p("\t%s", castReturnLine(typ))
+	cg.p("	p.Reset(end)")
+	cg.p("	if !ok {")
+	cg.p("		return zero, false")
+	cg.p("	}")
+	if cg.tracesRules() {
+		cg.p("	p.NoteRule(%q, mark, end)", r.Name)
+	}
+	cg.p("	%s", castReturnLine(typ))
 	cg.p("}")
 	cg.p("var best %s", typ)
 	cg.p("var bestOK bool")
@@ -601,9 +635,34 @@ func (cg *codegen) emitLeaderWrapper(r *Rule, name, body, typ string) {
 	cg.p("}")
 	cg.p("p.Reset(resmark)")
 	cg.p("p.MemoStore(ruleID, mark, best, bestOK, resmark)")
+	if cg.tracesRules() {
+		cg.p("if bestOK {")
+		cg.p("	p.NoteRule(%q, mark, resmark)", r.Name)
+		cg.p("}")
+	}
 	cg.p("return best, bestOK")
 	cg.indent--
 	cg.p("}")
+}
+
+// isInvalidRule reports whether r is one of the invalid_* rules that only
+// run on the error-reporting second pass.
+func (cg *codegen) isInvalidRule(r *Rule) bool {
+	return strings.HasPrefix(r.Name, "invalid_")
+}
+
+// tracesRules reports whether the generated rules record their token spans.
+// Only the --skip-actions structural parser traces; the action parser does
+// not need the trace.
+func (cg *codegen) tracesRules() bool {
+	return cg.gen.opts.SkipActions
+}
+
+// ruleHasWrapper reports whether r is emitted with a memoization or
+// left-recursion wrapper that records the span itself, so the body must not
+// record it a second time.
+func (cg *codegen) ruleHasWrapper(r *Rule) bool {
+	return cg.gen.memoized(r) || (r.LeftRecursive && r.Leader)
 }
 
 // altHasCut reports whether an alternative contains a top-level cut.
@@ -634,8 +693,13 @@ func (cg *codegen) emitNormalBody(r *Rule, name, typ string) error {
 	cg.indent++
 	cg.p("var zero %s", typ)
 	cg.p("if p.Failed() {")
-	cg.p("\treturn zero, false")
+	cg.p("	return zero, false")
 	cg.p("}")
+	if cg.isInvalidRule(r) {
+		cg.p("if !p.InvalidRules() {")
+		cg.p("	return zero, false")
+		cg.p("}")
+	}
 	if cg.gen.mode.c {
 		cg.p("if p.Cancelled() {")
 		cg.p("\treturn zero, false")
@@ -670,11 +734,19 @@ func (cg *codegen) emitLoopBody(r *Rule, name, typ string) error {
 	cg.p("func (p *PegParser) %s() (%s, bool) {", name, typ)
 	cg.indent++
 	cg.p("if p.Failed() {")
-	cg.p("\treturn nil, false")
+	cg.p("	return nil, false")
 	cg.p("}")
+	if cg.isInvalidRule(r) {
+		cg.p("if !p.InvalidRules() {")
+		cg.p("	return nil, false")
+		cg.p("}")
+	}
+	if cg.tracesRules() {
+		cg.p("start := p.Mark()")
+	}
 	if cg.gen.mode.c {
 		cg.p("if p.Cancelled() {")
-		cg.p("\treturn nil, false")
+		cg.p("	return nil, false")
 		cg.p("}")
 	}
 	cg.p("var children []any")
@@ -712,8 +784,11 @@ func (cg *codegen) emitLoopBody(r *Rule, name, typ string) error {
 	cg.p("}")
 	if strings.HasPrefix(r.Name, "_loop1_") {
 		cg.p("if len(children) == 0 {")
-		cg.p("\treturn nil, false")
+		cg.p("	return nil, false")
 		cg.p("}")
+	}
+	if cg.tracesRules() {
+		cg.p("p.NoteRule(%q, start, p.Mark())", r.Name)
 	}
 	cg.p("return children, true")
 	cg.indent--
@@ -1111,6 +1186,9 @@ func (cg *codegen) emitResult(r *Rule, alt *Alt, idx int, resultType string, bin
 		end = ", true, false"
 	}
 	if cg.gen.opts.SkipActions {
+		if !cg.ruleHasWrapper(r) {
+			cg.p("p.NoteRule(%q, mark, p.Mark())", r.Name)
+		}
 		cg.p("return zero%s", end)
 		return nil
 	}

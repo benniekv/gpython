@@ -13,5 +13,5 @@
 // generate backend, and phase 92 switches the build to its output.
 //
 //go:generate goyacc -v y.output grammar.y
-//go:generate go run ./pegen/cmd/pegen generate -pkg parser -o parser_gen.go pegen/Grammar/python.gram pegen/Grammar/Tokens
+//go:generate go run ./pegen/cmd/pegen generate -pkg parser -skip-actions -o parser_gen.go pegen/Grammar/python.gram pegen/Grammar/Tokens
 package parser

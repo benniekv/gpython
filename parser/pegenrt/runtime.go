@@ -65,6 +65,13 @@ type Parser struct {
 	done      chan struct{}
 	cancelled bool
 	cancel    *int32
+	// invalidRules enables the invalid_* grammar rules for a second pass.
+	invalidRules bool
+	// hardKeywords holds the words a NAME token must not match.  It is nil
+	// for a grammar with no hard keywords and is shared read-only.
+	hardKeywords map[string]struct{}
+	// trace holds the rule spans recorded in --skip-actions mode.
+	trace []RuleSpan
 }
 
 // New returns a parser reading the complete token slice toks.  The stream is
@@ -173,9 +180,18 @@ func (p *Parser) ExpectKind(kind string) (Token, bool) {
 		p.noteFailure()
 		return Token{}, false
 	}
-	if p.toks[p.pos].Kind != kind {
+	tok := p.toks[p.pos]
+	if tok.Kind != kind {
 		p.noteFailure()
 		return Token{}, false
+	}
+	// A NAME token never matches a hard keyword: keywords are NAME tokens to
+	// the scanner, and the grammar's keyword literals match them by text.
+	if kind == "NAME" {
+		if _, isKeyword := p.hardKeywords[tok.Text]; isKeyword {
+			p.noteFailure()
+			return Token{}, false
+		}
 	}
 	return p.advance(), true
 }
@@ -330,6 +346,32 @@ func (p *Parser) ForcedError(expected string) {
 	})
 }
 
+// RuleSpan records one matched rule of a parser generated with actions
+// skipped: the rule name and the token indices at its start and just past its
+// last consumed token.  RuleSpan is what the structural comparator inspects
+// in place of the AST the action layer will build in phase 90.
+type RuleSpan struct {
+	// Rule is the grammar rule name, for example "statement".
+	Rule string
+	// Start is the token index where the rule began.
+	Start int
+	// End is the token index just past the rule's match.
+	End int
+}
+
+// Trace returns the rule spans recorded so far, in the order the rules
+// matched.  Generated parsers emit NoteRule calls in --skip-actions mode; a
+// parser generated with actions returns nil.
+func (p *Parser) Trace() []RuleSpan {
+	return p.trace
+}
+
+// NoteRule records a matched rule span.  Generated code calls it in
+// --skip-actions mode; it is harmless on a parser that does not trace.
+func (p *Parser) NoteRule(rule string, start, end int) {
+	p.trace = append(p.trace, RuleSpan{Rule: rule, Start: start, End: end})
+}
+
 // SyntaxError is the error the runtime itself raises, for a failed forced
 // item.  A generated parser's caller converts it to its own error type or
 // returns it as is.
@@ -360,11 +402,13 @@ func (p *Parser) CanSpeculate() bool {
 // as it would sequentially.
 func (p *Parser) Clone(cancel *int32) *Parser {
 	q := &Parser{
-		toks:     p.toks,
-		pos:      p.pos,
-		furthest: p.furthest,
-		err:      p.err,
-		cancel:   cancel,
+		toks:         p.toks,
+		pos:          p.pos,
+		furthest:     p.furthest,
+		err:          p.err,
+		cancel:       cancel,
+		hardKeywords: p.hardKeywords,
+		invalidRules: p.invalidRules,
 	}
 	if p.memo != nil {
 		q.memo = make(map[memoKey]memoEntry, len(p.memo))
@@ -379,6 +423,29 @@ func (p *Parser) Clone(cancel *int32) *Parser {
 // cancelled because an earlier alternative in grammar order was chosen.
 func (p *Parser) Cancelled() bool {
 	return p.cancel != nil && atomic.LoadInt32(p.cancel) != 0
+}
+
+// InvalidRules reports whether invalid_* grammar rules are enabled.  The
+// first parse pass runs with them disabled, as CPython's parser does: the
+// invalid rules exist only to produce a specialised error on a second pass
+// after the valid grammar fails.
+func (p *Parser) InvalidRules() bool {
+	return p.invalidRules
+}
+
+// SetInvalidRules enables or disables the invalid_* grammar rules.  The
+// generated parser's Parse method leaves them disabled; a second-pass caller
+// can enable them to select a specialised syntax error.
+func (p *Parser) SetInvalidRules(on bool) {
+	p.invalidRules = on
+}
+
+// SetHardKeywords sets the words that ExpectKind("NAME") must reject.  The
+// generated parser passes the grammar's hard keywords; a NAME match is an
+// identifier, not a keyword.  The map is read-only after this call and may
+// be shared between parsers.
+func (p *Parser) SetHardKeywords(keywords map[string]struct{}) {
+	p.hardKeywords = keywords
 }
 
 // Adopt takes over q's cursor, memo table and error state, and raises the

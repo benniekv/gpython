@@ -169,6 +169,9 @@ type generator struct {
 	counter int
 	// softKeywords lists the grammar's soft keywords in first-seen order.
 	softKeywords []string
+	// hardKeywords lists the grammar's hard keywords, the single-quoted
+	// identifier literals, in first-seen order.  NAME does not match them.
+	hardKeywords []string
 	// seenKeyword holds the keywords already collected.
 	seenKeyword map[string]bool
 	// ruleID maps a rule name to its memoization id, starting at 1.
@@ -212,7 +215,10 @@ func (g *generator) collectSoftKeywords() {
 				return
 			}
 			if strings.HasSuffix(n.Value, "'") {
-				g.seenKeyword[val] = true
+				if !g.seenKeyword[val] {
+					g.seenKeyword[val] = true
+					g.hardKeywords = append(g.hardKeywords, val)
+				}
 				return
 			}
 			// pegen stores the literal with its double quotes removed.
