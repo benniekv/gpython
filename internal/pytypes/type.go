@@ -15,7 +15,6 @@ package pytypes
 import (
 	"fmt"
 	"log"
-	"sync"
 )
 
 // Type flags (tp_flags)
@@ -372,117 +371,6 @@ func (metatype *Type) CalculateMetaclass(bases Tuple) (*Type, error) {
 		return nil, ExceptionNewf(TypeError, "metaclass conflict: the metaclass of a derived class must be a (non-strict) subclass of the metaclasses of all its bases")
 	}
 	return winner, nil
-}
-
-// virtualSubclassMu guards virtualBases, the abc.ABCMeta.register relations.
-var (
-	virtualSubclassMu sync.RWMutex
-	virtualBases      map[*Type][]*Type
-)
-
-// RegisterVirtualSubclass records that subclass is a virtual subclass of
-// base, as abc.ABCMeta.register does. The relation is consulted by IsSubtype
-// and is transitive through both real and virtual bases, so issubclass and
-// isinstance see the registration. It was added in phase 52 for the _io ABC
-// registrations CPython's io.py performs; the full abc module is phase 56.
-func RegisterVirtualSubclass(base, subclass *Type) {
-	if base == nil || subclass == nil {
-		return
-	}
-	virtualSubclassMu.Lock()
-	defer virtualSubclassMu.Unlock()
-	if virtualBases == nil {
-		virtualBases = make(map[*Type][]*Type)
-	}
-	for _, existing := range virtualBases[subclass] {
-		if existing == base {
-			return
-		}
-	}
-	virtualBases[subclass] = append(virtualBases[subclass], base)
-}
-
-// virtualBasesOf returns a copy of the bases subclass was registered as a
-// virtual subclass of. The copy lets the caller release the lock before
-// recursing into IsSubtype.
-func virtualBasesOf(subclass *Type) []*Type {
-	virtualSubclassMu.RLock()
-	defer virtualSubclassMu.RUnlock()
-	src := virtualBases[subclass]
-	if len(src) == 0 {
-		return nil
-	}
-	out := make([]*Type, len(src))
-	copy(out, src)
-	return out
-}
-
-// hasVirtualSupertype reports whether b is reachable from a through real or
-// virtual base edges. It is only called when a real MRO walk did not find b.
-func hasVirtualSupertype(a, b *Type) bool {
-	virtualSubclassMu.RLock()
-	empty := len(virtualBases) == 0
-	virtualSubclassMu.RUnlock()
-	if empty {
-		return false
-	}
-	queue := []*Type{a}
-	seen := map[*Type]bool{}
-	for len(queue) > 0 {
-		x := queue[0]
-		queue = queue[1:]
-		if x == nil || seen[x] {
-			continue
-		}
-		seen[x] = true
-		if x == b {
-			return true
-		}
-		if len(x.Mro) != 0 {
-			for _, baseObj := range x.Mro {
-				if base, ok := baseObj.(*Type); ok {
-					queue = append(queue, base)
-				}
-			}
-		} else if x.Base != nil {
-			queue = append(queue, x.Base)
-		}
-		queue = append(queue, virtualBasesOf(x)...)
-	}
-	return false
-}
-
-// type test with subclassing support
-// reads a IsSubtype of b
-func (a *Type) IsSubtype(b *Type) bool {
-	mro := a.Mro
-	if len(mro) != 0 {
-		// Deal with multiple inheritance without recursion
-		// by walking the MRO tuple
-		for _, baseObj := range mro {
-			base := baseObj.(*Type)
-			if base == b {
-				return true
-			}
-		}
-		return hasVirtualSupertype(a, b)
-	} else {
-		// a is not completely initilized yet; follow tp_base
-		orig := a
-		for {
-			if a == b {
-				return true
-			}
-			a = a.Base
-			if a == nil {
-				break
-			}
-		}
-		if b == ObjectType {
-			return true
-		}
-		return hasVirtualSupertype(orig, b)
-	}
 }
 
 // Call type()
