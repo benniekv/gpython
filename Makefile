@@ -40,10 +40,22 @@ GOYACC   := $(TOOLS)/goyacc
 # The licence header every generated file in this repository carries.
 LICENSE_HEADER := $(BIN)/.license-header.txt
 
-# The packages that build a binary.
+# The packages that build a binary. Every native Go command under cmd/ is in
+# CMDS and `make build` builds all of them into bin/<name>; a single one is
+# built by its path, for example `make bin/freeze`. cmd/web is js/wasm only
+# (its own Makefile, phase 79) and the two carried Python benchmarks
+# (cmd/importbench, cmd/var-access-benchmark) are scripts with Go sha256
+# tests, not binaries.
 MAIN_PKG    := ./cmd/gpython
-TESTPARSER  := ./cmd/testparser
-PEGEN       := ./cmd/pegen
+CMDS        := gpython testparser pegen tokcmp ci freeze freezemodule \
+               genlibembed generate-token generate-sre-constants \
+               generate-re-casefix generate-stdlib-module-names \
+               parse-html5-entities makeunicodedata
+BIN_CMDS    := $(addprefix $(BIN)/,$(CMDS))
+
+# Every Go source in the repository is a prerequisite of every binary, so a
+# stale binary is rebuilt when any source changes.
+GO_SOURCES  := $(shell find . -name '*.go' -not -path './bin/*' 2>/dev/null)
 
 # The Go packages that make up the module.
 GOPKGS := ./...
@@ -66,22 +78,19 @@ help: ## Show this help
 all: build ## Build everything (default)
 
 .PHONY: build
-build: $(BIN)/gpython $(BIN)/testparser ## Build the binaries into bin/
+build: $(BIN_CMDS) ## Build every command binary into bin/
 
-$(BIN)/gpython: $(shell find . -name '*.go' -not -path './$(BIN)/*' 2>/dev/null) go.mod go.sum
+# One rule for every command in CMDS: bin/<name> comes from ./cmd/<name>.
+$(BIN_CMDS): $(BIN)/%: $(GO_SOURCES) go.mod go.sum
 	@mkdir -p $(BIN)
-	$(GO) build $(GOFLAGS) -o $@ $(MAIN_PKG)
+	$(GO) build $(GOFLAGS) -o $@ ./cmd/$*
 
-$(BIN)/testparser: $(shell find . -name '*.go' -not -path './$(BIN)/*' 2>/dev/null) go.mod go.sum
-	@mkdir -p $(BIN)
-	$(GO) build $(GOFLAGS) -o $@ $(TESTPARSER)
+.PHONY: commands
+commands: ## List the command binaries that make build produces
+	@for c in $(CMDS); do echo "  $(BIN)/$$c"; done
 
 .PHONY: pegen
 pegen: $(BIN)/pegen ## Build bin/pegen (the Go pegen grammar front end)
-
-$(BIN)/pegen: $(shell find . -name '*.go' -not -path './$(BIN)/*' 2>/dev/null) go.mod go.sum
-	@mkdir -p $(BIN)
-	$(GO) build $(GOFLAGS) -o $@ $(PEGEN)
 
 .PHONY: install
 install: ## Install the gpython binary into GOBIN
@@ -100,7 +109,7 @@ cross: ## Cross compile gpython for linux, darwin and windows into bin/
 
 .PHONY: clean
 clean: ## Remove the built binaries (keeps bin/tools)
-	rm -f $(BIN)/gpython $(BIN)/testparser $(BIN)/pegen $(BIN)/gpython-*
+	rm -f $(BIN_CMDS) $(BIN)/gpython-*
 	rm -rf $(BIN)/dist
 
 .PHONY: distclean
