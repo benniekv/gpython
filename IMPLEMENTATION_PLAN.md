@@ -380,7 +380,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 51 | importlib submodules | 16 | Not started |
+| 51 | importlib submodules | 16 | Done (code dd05489, tests 7f697f6) |
 | 52 | `_io` and `io` | 16 | Not started |
 | 53 | `_codecs`, `codecs` and `encodings` | 52 | Not started |
 | 54 | `_sre` and `re` | 53 | Not started |
@@ -4288,6 +4288,92 @@ that engine is written for this phase.
   and the submodule imports match.
 - Spec: `05-code-gap-analysis.md` Gap 10; `03-import-bytecodes.md`, "The
   `importlib.resources` and `importlib.metadata` APIs".
+- State: done on 2026-12-30 (code dd05489, tests 7f697f6). Carried: all 25
+  modules of CPython 3.15.2's importlib package. The five phase 16 modules are
+  joined by `importlib.readers` (`readers.py`), `importlib.simple`
+  (`simple.py`), the `importlib.resources` package (`resources/__init__.py`,
+  `abc`, `_adapters`, `_common`, `_functional`, `_itertools`, `readers`,
+  `simple`) and the `importlib.metadata` package (`metadata/__init__.py`,
+  `_adapters`, `_collections`, `_context`, `_functools`, `_itertools`,
+  `_meta`, `_text`, `_typing`, `diagnose`). `_bootstrap.py` and
+  `_bootstrap_external.py` stay out: `internal/stdlib/frozenimportlib`
+  provides those two modules in Go. Every carried file is byte-identical
+  between CPython 3.15.2 and 3.15.3, including the five modules phase 16
+  generated from 3.15.3.
+- Generator: `internal/importlib/gen_importlib.go` lists every module and now
+  writes the module table to the `-o` file (`sources.go`) plus one generated
+  `sources_<module>.go` file per module beside it, at most 380 source lines
+  each; a longer module (`importlib.metadata`, 1206 lines) is split into
+  numbered parts joined by `srcJoinLines`. Every generated file is under 400
+  lines (the old single `sources.go` was 797). The generation marker names
+  CPython 3.15 rather than the patch release, so `make generate-importlib`
+  under 3.15.3 reproduces the 3.15.2 output byte for byte (measured: tree
+  clean after the target runs). Regenerated with
+  `cd internal/importlib && go run gen_importlib.go -python
+  /home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15 -o sources.go`
+  (29 files, CPython 3.15.2).
+- Prerequisites added: none. `importlib.util.find_spec` resolves all four new
+  submodules without executing them (virtual origin, `SourceFileLoader`,
+  package `submodule_search_locations` for resources and metadata), but
+  executing any of the four imports is blocked by stdlib modules owned by
+  later Part F phases. Measured with `bin/gpython` at the phase commit:
+  - `importlib.readers`, `importlib.simple`, `importlib.resources`:
+    `readers.py:8` / `simple.py:8` / `resources/__init__.py:10` ->
+    `resources/_common.py:1` -> `contextlib.py:6` -> `_collections_abc.py:68`
+    `TypeError: "'bytes' object is not iterable"` (`iter(b'')`; bytes is not
+    iterable, the phase 6 recorded finding). `collections` is phase 55 and
+    `contextlib` phase 56; `_collections_abc.py` also calls `bytearray()`,
+    `reversed()` and the mappingproxy/frame-locals proxy gpython lacks.
+    Behind it sit `itertools` (phase 55, missing), `pathlib` (phase 63, hits
+    `io.py:53` -> `_io`, phase 52), `inspect` (phase 65, needs `_ast`),
+    `typing` (phase 57) and `zipfile` (phase 68, via `resources/readers.py`).
+  - `importlib.metadata`: `metadata/__init__.py:13` ->
+    `collections/__init__.py:29` -> `_collections_abc.py:68`, the same
+    `TypeError`. Its other imports fail too: `functools` (phase 55, same
+    chain), `itertools` (55, `ModuleNotFoundError`), `operator` (55,
+    `SystemError: 'Unknown BinOp'`), `pathlib` (63 -> `_io`, 52),
+    `posixpath` (63, `ModuleNotFoundError: No module named 'errno'`), `re`
+    (54, `enum.py` -> `ImportError: cannot import name 'MappingProxyType'
+    from 'types'`), `textwrap` (59, same chain), `contextlib` (56), `typing`
+    (57). `email` and the `types`/`abc` shims import cleanly.
+  - `importlib.util.find_spec('importlib.resources.abc')` and any deeper
+    submodule name fail with the same `TypeError`, because finding a
+    submodule imports its parent package first.
+- Exit gate: half met. The golden for `importlib.util.find_spec` matches
+  CPython 3.15.2 and 3.15.3 byte for byte; the four submodule imports do not
+  match because all four stay blocked by the prerequisites above
+  (`importlib.readers`, `importlib.simple`, `importlib.resources` and
+  `importlib.metadata` raise `TypeError: "'bytes' object is not iterable"`
+  under gpython while CPython imports them). The imports become reachable once
+  phases 55, 56, 52/63, 54, 57 and 59 land.
+- Tests: `TestCarriedModulesRegistered` checks all 25 registrations (dotted
+  name, virtual path, embedded-source flag, non-empty source);
+  `TestImportlibSubmoduleFindSpec` checks the four specs; the differential
+  probe `internal/importlib/tests/importlib_submodules.py` with golden
+  `tests/importlib_submodules_golden.txt` (sha256
+  1863a726ebdf94821696677f979ae570431a362f5d187afd55a051a595fb9370, generated
+  with `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15
+  internal/importlib/tests/importlib_submodules.py > ..._golden.txt`, verified
+  byte-identical under 3.15.3 and `bin/gpython`);
+  `TestSourcesInStepWithGenerator` now compares every generated file and
+  fails on a missing or extra one. `go test -tags=ci ./internal/importlib/` ok,
+  coverage 100.0% (unchanged).
+- Gates: `go build ./...` and `go vet ./...` clean; `gofmt -l -s .` empty;
+  `staticcheck ./internal/importlib/` clean (the two baseline findings and the
+  pre-existing cmd/tokcmp U1000 are unchanged); `make test` 47 `--- FAIL:`
+  names and 540 gpytest detail lines, the baseline set; `make difftest` is 79
+  files: 72 pass on both, 0 fail on both, 1 disagreement
+  (internal/vm/tests/decorators.py), 6 oracle failures (baseline 78: 71 pass,
+  0 fail, 1 disagreement, 6 oracle failures; the new probe passes on both).
+- Recorded deviations: `importlib.machinery` and `importlib.util` are carried
+  source here while CPython 3.15 freezes them (spec origin `frozen`, loader
+  `FrozenImporter`); the resources and metadata packages get virtual `__path__`
+  entries under `/lib/python3.15/importlib/<name>`. The phase brief's HEAD
+  measurement that `import importlib.machinery` fails with
+  `ModuleNotFoundError: No module named '_contextvars'` does not reproduce at
+  def929b: machinery imports and its attributes resolve, because `warnings`
+  is only imported by its deprecated `DEBUG_BYTECODE_SUFFIXES` /
+  `OPTIMIZED_BYTECODE_SUFFIXES` `__getattr__` branch.
 
 ### Phase 52 - _io and io
 

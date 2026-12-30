@@ -465,7 +465,7 @@ tests use plain `assert`.
 
 ### Gap 10 - The `stdlib` package has no `importlib.resources` or `importlib.metadata`
 
-Measured on the running interpreter:
+Measured on the running interpreter before phase 16:
 
 ```
 gpython:  import importlib          -> FileNotFoundError
@@ -477,12 +477,38 @@ CPython:  import importlib.metadata -> works
 ```
 
 **Neither `importlib.util` nor `importlib.machinery` nor
-`importlib.resources` nor `importlib.metadata` exists in gpython.**
+`importlib.resources` nor `importlib.metadata` existed in gpython.**
 
 These are the four submodules that modern code imports. `importlib.resources`
 is a **package** in 3.12+, not a module. `importlib.metadata` is how
 `importlib.metadata.version("requests")` works, which a large amount of
 packaging-aware code uses.
+
+Measured after phase 51 (code dd05489), which carries every module of
+CPython 3.15.2's importlib package as source in `internal/importlib`:
+
+```
+gpython:  import importlib            -> works (virtual source origin)
+gpython:  import importlib.util       -> works
+gpython:  import importlib.machinery  -> works
+gpython:  import importlib.abc        -> works
+gpython:  importlib.util.find_spec on importlib.readers, importlib.simple,
+          importlib.resources, importlib.metadata -> a spec each, none None
+gpython:  import importlib.readers    -> TypeError: "'bytes' object is not iterable"
+gpython:  import importlib.simple     -> TypeError: "'bytes' object is not iterable"
+gpython:  import importlib.resources  -> TypeError: "'bytes' object is not iterable"
+gpython:  import importlib.metadata   -> TypeError: "'bytes' object is not iterable"
+CPython:  all four imports            -> works
+```
+
+The four submodule specs and sources are carried; executing those four imports
+stops at a stdlib prerequisite owned by a later Part F phase. The first stop is
+`_collections_abc.py:68` (`bytes_iterator = type(iter(b''))`, bytes is not
+iterable; collections is phase 55, contextlib phase 56, which also need
+`bytearray()`, `reversed()` and the mappingproxy/frame-locals proxy gpython
+lacks). Behind it sit itertools, functools and operator (phase 55), `_io` and
+pathlib (phases 52 and 63), re (phase 54), `types.MappingProxyType` (phase 56),
+typing (phase 57) and textwrap (phase 59).
 
 ### The complete gap table
 
