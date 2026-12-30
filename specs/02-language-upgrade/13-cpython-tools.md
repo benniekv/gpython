@@ -390,6 +390,23 @@ standalone executable by compiling C objects and linking libpython; the
 module-freezing idea is recorded separately (conceptual `freeze_modules.py`
 and carried `Programs/_freeze_module.py`).
 
+Asked 2026-12-30 whether a `freeze` command can be added: **yes, but as a
+gpython-native `cmd/freeze`, not a port of this C toolchain driver.** CPython's
+freeze exists because libpython embeds as C objects: it parses a script's
+imports, marshals each module into C arrays (`frozen.c`, `config.c`) and writes
+a Makefile that links libpython; the C parts (`checkextensions*.py`,
+`*win32*`, `Setup` parsing) have no gpython counterpart because gpython has no
+C extensions and its stdlib modules are Go packages. The gpython equivalent of
+its goal (one executable from a Python program) is built on the phase 94
+`go:embed` mechanism plus, optionally, phase 95's `cmd/freezemodule` for
+marshalled bytecode: a `cmd/freeze` tool would walk the entry script's static
+imports (same static-import limitation as CPython freeze; dynamic imports are
+listed by hand), copy or compile the modules into a generated Go package with
+`//go:embed`, emit a small `main` that creates a context and runs the entry
+script, and build the result with `go build` (the Go toolchain is the
+replacement for the C compiler + libpython that freeze needed). It depends on
+phase 94; no such phase is in the plan yet.
+
 **`Tools/i18n/` (4 files)** - `pygettext.py` extracts gettext `.pot`
 catalogs from Python source using `tokenize`; `msgfmt.py` compiles `.po`
 to binary `.mo`; `makelocalealias.py` converts the X11 `locale.alias` file
@@ -422,6 +439,21 @@ assembly/stencil/DWARF/LLVM tooling; `example_trace_dump.py`; `jit.h`,
 `shim.c`, `template.c`; `README.md`, `jit_infra.md`, `mypy.ini`. Reason:
 builds CPython's experimental LLVM JIT; gpython has no JIT or LLVM
 dictionary.
+
+Asked 2026-12-30 whether a `jit` command can be added: **not as a port of
+this tool.** `Tools/jit/build.py` compiles CPython's copy-and-patch stencils
+(`template.c`, `jit.h`, `shim.c`) with LLVM 21 (`clang`, `llvm-readobj`,
+`llvm-objdump`, `llvm-dwarfdump`) into per-architecture stencil blobs that
+`_PyJIT_Compile` patches over CPython's own bytecode and frame layout (PEP
+744, an experimental CPython build option). It is tied to CPython's opcode set,
+its interpreter structs and the LLVM C toolchain; gpython's VM has its own
+instruction set (recorded in phase 17) and no CPython frame layout, so these
+stencils have nothing to patch, and the plan lists PEP 744's JIT as out of
+scope. A JIT for gpython would be a new VM project, not a CPython tool:
+Go's stdlib has no runtime assembler, so the realistic routes are cgo plus
+LLVM's MCJIT/ORC (adding cgo and LLVM to the build), or hand-written
+per-architecture machine-code emission with executable mmap (GOOS-specific,
+unsafe); either is a large, separate effort.
 
 **`Tools/msi/` (130 files)** - Python helpers
 `Tools/msi/csv_to_wxs.py`, `Tools/msi/generate_md5.py`,
