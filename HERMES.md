@@ -2,8 +2,8 @@
 
 Instructions for Hermes Agent working in this repository.
 
-**This file must stay under 100 lines.** Anything that does not fit goes into `specs/`,
-and this file points to it. Check with `wc -l HERMES.md` before committing.
+**This file must stay under 100 lines.** Anything that does not fit goes into `specs/`
+pointed to from here. Check with `wc -l HERMES.md` before committing.
 
 Implement the artifact the task names. If a different approach looks better, build the
 named artifact first and mention the alternative in one line. Do not stop at a plan.
@@ -31,10 +31,9 @@ Go unit tests: `*_test.go` next to the code, table-driven where several cases ex
 Python test files: a `.py` file under a `tests/` directory next to the package, run by
 `gpytest.RunTests(t, "tests")`. Adding one needs no Go change.
 The harness compares program output against golden files in `testdata/`. The compile,
-symtable and grammar golden data are **generated from CPython**, not from gpython.
-Never regenerate them from gpython's own output with `-regen`: that would rewrite the
-oracle to match the implementation. `-regen` is only for a stdlib module's
-`testdata/test_golden.txt`.
+symtable and grammar golden data are **generated from CPython**, not from gpython;
+never regenerate them from gpython's own output with `-regen` (that rewrites the oracle
+to match the implementation). `-regen` is only for a stdlib `testdata/test_golden.txt`.
 Every new behavior needs a test. Do not edit a test to make it pass unless the test
 was wrong. **Detail: `specs/02-language-upgrade/04-code-style-and-testing.md`.**
 ## Code conventions
@@ -48,10 +47,9 @@ Follow Go style, as in `CONTRIBUTE.md`. The full rules, the licence header, the
 - Pass error text to a formatting function as an **argument**, never as the format
   string. Go 1.27's vet enforces this.
 - Do not add a dependency to `go.mod` without a clear reason.
-- Every Go source file stays under 500 lines. Split a file that would reach 500
-  lines into focused files in the same package, and change a generator that
-  emits a larger file to split its output too. Oversized files are split as
-  they are touched; do not grow one further.
+- Every Go source file stays under 500 lines: split a file that would reach it
+  into focused files in the same package, and split a generator's output too.
+  Oversized files are split as touched; do not grow one further.
 
 ## Commit messages
 Follow `CONTRIBUTE.md`: a `py: ` prefix, the change in the body, every package named
