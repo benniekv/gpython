@@ -981,13 +981,8 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				if alias.AsName != "" {
 					name = alias.AsName
 				}
-				dot := strings.LastIndex(string(name), ".")
-				storeName := name
-				if dot >= 0 {
-					storeName = name[:dot]
-				}
 				if name != "*" {
-					st.AddDef(alias, storeName, DefImport)
+					st.AddDef(alias, name, DefImport)
 					continue
 				}
 				if node.IsLazy == 0 && st.Type != ModuleBlock {
