@@ -5,6 +5,15 @@
 **The decision: keep goyacc running, and build our own hand-written parser
 and lexer alongside it. Both will exist.**
 
+> **Superseded in part, 2026-12-30.** The user directed that CPython's
+> `pegen` (regen-pegen) be ported to Go and used to generate the parser from
+> `Grammar/python.gram` in the hand-written style of the Gopher Academy
+> article, instead of extending `grammar.y`. See
+> `10-go-pegen-plan.md`. The goyacc parser stays as the oracle until the new
+> parser passes the equivalence tests and the performance gate, as this plan
+> already requires; Part 9 below ("use `grammar.y` as the source") is
+> superseded by that direction.
+
 goyacc stays as the current, working parser. It is the reference
 implementation, the oracle, and the fallback. The hand-written parser is
 the new path, built to replace it when it is ready.
@@ -412,8 +421,8 @@ The generator idea from `08-hand-written-parsers.md` Part 5 fits into
 this plan at **step 5**.
 
 **The generator would read `Grammar/python.gram` and emit the Go AST
-builders.** The obstacle is that `python.gram` has Python actions and
-`grammar.y` has Go actions.
+builders.** The obstacle is that `python.gram` has C actions and `grammar.y`
+has Go actions (measured at v3.15.2; see `10-go-pegen-plan.md`).
 
 **The practical answer: use `grammar.y` as the source, not
 `python.gram`.**

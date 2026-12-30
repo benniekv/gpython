@@ -2,7 +2,7 @@
 
 ## Overview
 
-48 of the 156 tracked PEPs are marked **Not applicable**. The mark never means
+47 of the 156 tracked PEPs are marked **Not applicable**. The mark never means
 "ignored": every one is recorded because the spec tree or the plan cites it,
 and the table below says which of the project's decisions makes it moot. Each
 row is re-checked when a PEP changes status or when the target moves.
@@ -16,11 +16,9 @@ A PEP is not applicable when it fails all three questions:
 3. Does it constrain the version gpython targets? (Release schedules are
    recorded for their dates only.)
 
-A PEP that fails question 1 but is normative for the language accepted by the
-CPython 3.15 grammar is still tracked: PEP 617 is listed here because the PEG
-generator is not adopted, while its language is the subject of
-`02-language-upgrade/01-language-gap.md` and
-`02-language-upgrade/09-hand-written-parser-plan.md`.
+PEP 617 (the PEG parser) is not in this list: since 2026-12-30 the PEG
+grammar is the source of gpython's parser and pegen is ported to Go
+(`02-language-upgrade/10-go-pegen-plan.md`), so 617 is tracked in group L.
 
 ## Sources
 
@@ -135,17 +133,6 @@ defaults these three PEPs patched no longer decide gpython's behaviour.
 | PEP | Title | Why not applicable |
 |---:|---|---|
 | 776 | Emscripten Support | A CPython platform port; gpython's web target is its own `repl/web` work (phase 79). |
-
-### Parser generator (1)
-
-| PEP | Title | Why not applicable |
-|---:|---|---|
-| 617 | New PEG parser for CPython | gpython accepts the language the 3.15 grammar defines but uses its own parser: goyacc stays as the oracle and the hand-written parser replaces it only if it outperforms it (phases 38 to 50, `02-language-upgrade/09-hand-written-parser-plan.md`). |
-
-The language PEP 617's grammar defines is normative and tracked:
-`02-language-upgrade/01-language-gap.md` records the 3.15 `Grammar/python.gram`
-differences that the language PEPs do not show (PEP 614, 695, 696, 701, 750,
-758, 798, 810).
 
 ### Not accepted (3)
 

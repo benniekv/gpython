@@ -223,6 +223,11 @@ keywords. A goyacc grammar has one-token lookahead, so a soft keyword must be
 resolved by the lexer, which is option 1 above and works fine. PEG's
 advantage here is marginal for gpython's needs, and the port cost is high.
 
+**Reversed by the user on 2026-12-30.** The port happens: pegen is ported to
+Go and generates the parser from `Grammar/python.gram`. The reasoning above is
+kept as the record of why the earlier recommendation was goyacc; the plan is
+`10-go-pegen-plan.md`, phases 87 to 92.
+
 The exception is **PEP 701**. If f-string formalisation proves intractable in
 goyacc, a targeted lexer change (a dedicated f-string scanner that produces
 a token stream of expressions) is the fallback, not a full PEG port.
@@ -477,7 +482,7 @@ golden files are the test oracle, and the oracle must be CPython 3.15.
 
 | Item | Why |
 |---|---|
-| The PEG parser port | Recommended against, see Layer 3 |
+| The PEG parser port | Was recommended against, see Layer 3; **reversed by the user on 2026-12-30**: pegen is ported to Go and `Grammar/python.gram` becomes the grammar source, see `10-go-pegen-plan.md` |
 | The tier-2 tail-call interpreter | Go's goroutine stacks already handle deep recursion |
 | The free-threaded build | gpython is already goroutine-based; there is no GIL to remove |
 | mimalloc | Go has its own allocator |

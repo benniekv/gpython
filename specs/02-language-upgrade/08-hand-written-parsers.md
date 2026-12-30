@@ -465,9 +465,12 @@ positions already attached. That is what gpython's `grammar.y` actions
 already do, but the actions are hand-written in yacc syntax rather than
 generated.
 
-**The obstacle is that `Grammar/python.gram` has Python actions, and
-`parser/grammar.y` has Go actions.** They are two different grammars for
-the same language, and they have drifted. A generator that reads the
+**The obstacle is that `Grammar/python.gram` has C actions, and
+`parser/grammar.y` has Go actions.** (Earlier revisions of this file said
+Python actions; measured at v3.15.2, the actions are C: `_PyAST_*`,
+`RAISE_SYNTAX_ERROR`, `EXTRA`, `CHECK_VERSION`. See
+`10-go-pegen-plan.md`.) They are two different grammars for the
+same language, and they have drifted. A generator that reads the
 Python grammar and emits Go would need to either:
 
 1. Ignore the Python actions and regenerate the Go actions from the AST

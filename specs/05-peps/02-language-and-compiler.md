@@ -2,7 +2,7 @@
 
 ## Overview
 
-The 42 PEPs in group **L** change what a Python program parses to, compiles to
+The 43 PEPs in group **L** change what a Python program parses to, compiles to
 or executes as. Every one is normative unless its disposition says otherwise
 (`06-register.md`). The table gives the requirement in one line, the spec that
 holds the detail, the phase that lands it and the test style
@@ -49,6 +49,7 @@ opcode changes), `02-language-upgrade/03-web-research-language-semantics.md`
 | 572 | Assignment expressions `:=`, target binding, the comprehension and class-body restrictions. | `01-language-gap.md` | 22 (done) | compile golden + difftest |
 | 593 | `__annotations__` semantics for function and variable annotations (flexible annotations). | `03-web-research-language-semantics.md` | 21/30 | difftest case |
 | 614 | Relaxed decorators: `@` takes any named expression. | `01-language-gap.md` | 37; landed in 16 | compile golden + difftest |
+| 617 | The accepted language is the PEG grammar `Grammar/python.gram`; the PEG parser generator is ported to Go and generates the parser (the C generator itself is not adopted). | `02-language-upgrade/10-go-pegen-plan.md` | 87-92 | clean-grammar dump equality, corpus equivalence, performance gate |
 | 626 | Precise line numbers: code-object line table, tracebacks, `co_lines`. | `01-language-gap.md` | not named | compile golden |
 | 634 | `match` statement: the nine `Match*` nodes, patterns, guards, `__match_args__`. | `03-web-research-language-semantics.md` | 25 | difftest case |
 | 635 | The motivation half of 634; no separate requirement. | `03-web-research-language-semantics.md` | 25 | covered by 634 |

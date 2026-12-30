@@ -94,7 +94,7 @@ names the category that explains why the PEP does not oblige gpython
 | 614 | Relaxing Grammar Restrictions On Decorators | Final | Standards Track | 3.9 | L | Adhere | https://peps.python.org/pep-0614/ |
 | 615 | Support for the IANA Time Zone Database in the Standard Library | Final | Standards Track | 3.9 | R | Adhere | https://peps.python.org/pep-0615/ |
 | 616 | String methods to remove prefixes and suffixes | Final | Standards Track | 3.9 | R | Adhere | https://peps.python.org/pep-0616/ |
-| 617 | New PEG parser for CPython | Final | Standards Track | 3.9 | N | Not applicable (parser generator) | https://peps.python.org/pep-0617/ |
+| 617 | New PEG parser for CPython | Final | Standards Track | 3.9 | L | Adhere | https://peps.python.org/pep-0617/ |
 | 618 | Add Optional Length-Checking To zip | Final | Standards Track | 3.10 | R | Adhere | https://peps.python.org/pep-0618/ |
 | 623 | Remove wstr from Unicode | Final | Standards Track | 3.10 | N | Not applicable (C API) | https://peps.python.org/pep-0623/ |
 | 624 | Remove Py_UNICODE encoder APIs | Final | Standards Track | 3.11 | N | Not applicable (C API) | https://peps.python.org/pep-0624/ |
@@ -176,7 +176,7 @@ names the category that explains why the PEP does not oblige gpython
 | 3120 | Using UTF-8 as the default source encoding | Final | Standards Track | 3.0 | L | Adhere | https://peps.python.org/pep-3120/ |
 | 3131 | Supporting Non-ASCII Identifiers | Final | Standards Track | 3.0 | L | Adhere | https://peps.python.org/pep-3131/ |
 
-Tracked PEPs: 156 (B 6, I 11, L 42, N 48, R 49).
+Tracked PEPs: 156 (B 6, I 11, L 43, N 47, R 49).
 
 ## Regenerating this table
 

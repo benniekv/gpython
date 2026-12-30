@@ -34,6 +34,7 @@ Read in this order. Each file assumes the ones before it.
 | 8 | `03-c-modules/01-c-module-inventory.md` | The complete inventory of CPython's C-coded modules, with the Go-portability assessment |
 | 14 | `04-cpython-testing/00-overview.md` | CPython v3.15.2 test suite reverse-engineered: unittest, test.support, libregrtest, release testing, the 433-module inventory, the per-module case tables, and the Go recreation harness |
 | 15 | `05-peps/00-overview.md` | **The PEPs gpython adheres to**: the register of 156 PEPs with official status and URL from peps.python.org, the conformance rules, the per-group requirement tables, and the not-applicable list |
+| 16 | `02-language-upgrade/10-go-pegen-plan.md` | **The Go pegen plan**: port CPython's pegen to Go, generate the parser from `Grammar/python.gram` in the hand-written style of the Gopher Academy article; phases 87 to 92 |
 
 ## The three workstreams
 

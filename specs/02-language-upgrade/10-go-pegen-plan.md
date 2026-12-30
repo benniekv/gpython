@@ -1,0 +1,218 @@
+# 10 - The Go pegen Plan
+
+## Overview
+
+**Decision (2026-12-30).** gpython ports CPython's PEG parser generator,
+`pegen` (the tool behind `make regen-pegen`), to Go, and generates the Python
+parser from CPython 3.15.2's `Grammar/python.gram` instead of extending the
+goyacc grammar `parser/grammar.y`. The generated Go parser is written in the
+hand-written recursive-descent style of "Handwritten Parsers & Lexers in Go"
+(Gopher Academy, 2014): a scanner producing `(token, literal)` pairs, a parser
+holding a small token buffer, one function per grammar rule, no tables and no
+cgo.
+
+This supersedes:
+
+- `09-hand-written-parser-plan.md` Part 9, which recommended using
+  `grammar.y` as the generator's source;
+- `02-gpython-work-plan.md` Layer 3 and "What is explicitly out of scope",
+  which recommended against porting the PEG generator.
+
+The goyacc parser stays in the tree as the oracle until the new parser passes
+the equivalence test and the performance gate (phase 92), exactly as
+`09-hand-written-parser-plan.md` already requires for a replacement parser.
+
+This file is the plan. The method it builds on is
+`08-hand-written-parsers.md` Parts 2 and 3 and the article; the existing
+scanner and token layer (`parser/tokens.go`, `parser/scanner.go`,
+`parser/tokcmp/`, phases 38 and 39) are the token source the generated parser
+consumes.
+
+## Sources
+
+CPython v3.15.2, `Tools/peg_generator/pegen/`, fetched 2026-12-30 (sizes in
+bytes from the GitHub contents API):
+
+| File | Bytes | Role in the port |
+|---|---:|---|
+| `tokenizer.py` | 3,747 | Filters Python's `tokenize` for the .gram meta-language. |
+| `grammar.py` | 9,050 | Grammar model: `Grammar`, `Rule`, `Rhs`, `Alt`, `NamedItem`, `NameLeaf`, `StringLeaf`, `Action`, lookaheads, `Opt`, `Repeat0`, `Repeat1`, `Group`, `Gather`, `Cut`, `Forced`; the `clean`/flatten pass. |
+| `grammar_parser.py` | 18,722 | Generated parser for the metagrammar (what `regen-pegen-metaparser` writes). |
+| `metagrammar.gram` | 3,702 | The grammar of the .gram language itself, with Python actions. |
+| `parser.py` | 12,297 | PEG runtime: `mark`/`reset`, `expect_token`, `expect_soft_keyword`, `positive_lookahead`/`negative_lookahead`, memoization, `call_invalid_rule`, error accounting. |
+| `parser_generator.py` | 12,453 | The `.pea` pass: lowers groups, loops, lookaheads, cuts and left recursion; inserts memoization; computes first sets. |
+| `c_generator.py` | 33,539 | CPython's C backend: the shape the Go backend replaces. |
+| `first_sets.py` | 4,307 | First-set computation on the model. |
+| `validator.py` | 3,111 | Rule reference and other checks. |
+| `sccutils.py` | 2,636 | Strongly connected components, used for left recursion. |
+| `__main__.py` | 6,009 | CLI and the `c` / `python` subcommands. |
+| `keywordgen.py` | 2,142 | Generates keyword tables for the C backend. |
+| `build.py`, `testutil.py`, `ast_dump.py`, `grammar_visualizer.py`, `python_generator.py` | - | Build helpers, tests and the Python backend; not ported. |
+
+The inputs, from the same tag, carried into the repository in phase 87:
+
+| File | Lines | Bytes | sha256 |
+|---|---:|---:|---|
+| `Grammar/python.gram` | 1,653 | 76,067 | `36722c947a268326f585c12c1be2b7be62cb8034ad0ccebc85807b41795a30e6` |
+| `Grammar/Tokens` | 78 | 1,893 | `df3d2cdd8228a17594316b6feda01e3ea5c3fc2c679778cd7864398540bb3423` |
+
+Measured properties of `Grammar/python.gram` at v3.15.2 (2026-12-30):
+
+- **278 rules**: 69 are `invalid_*` special-error rules, 20 carry the
+  `(memo)` marker, and 668 alternatives are counted from the clean dump.
+- **The actions are C, not Python.** The file references `_PyAST_` 170 times,
+  `RAISE_` 167, `EXTRA` 172 and `CHECK_VERSION` 25. `08-hand-written-parsers.md`
+  Part 5 and `09-hand-written-parser-plan.md` Part 9 say the actions are
+  Python; that is wrong for CPython 3.15, and this file supersedes them.
+- The metagrammar (`metagrammar.gram`) has Python actions because it generates
+  pegen's own Python parser; the Go port needs Go actions for it.
+
+The oracle commands (they need only `python3.15` and the `Tools/peg_generator`
+tree; both were run on 2026-12-30):
+
+```sh
+# the clean grammar dump: 669 lines, 278 rule headers
+PYTHONPATH=Tools/peg_generator python3.15 -m pegen c Grammar/python.gram Grammar/Tokens > clean.txt
+# the generated C parser (with actions); add -q for quiet, --skip-actions to drop them
+PYTHONPATH=Tools/peg_generator python3.15 -m pegen -q c Grammar/python.gram Grammar/Tokens -o parser.c
+# regenerate the metagrammar parser
+PYTHONPATH=Tools/peg_generator python3.15 -m pegen -q python pegen/metagrammar.gram -o grammar_parser.py
+```
+
+The article: `https://blog.gopheracademy.com/advent-2014/parsers-lexers/`
+(Ben Johnson, "Handwritten Parsers & Lexers in Go", fetched 2026-12-30). Its
+method: a `Token` enum, a `Scanner` over a `bufio.Reader` with `read`/`unread`
+and `Scan() (tok, lit)`, a `Parser` with a one-token buffer (`scan`/`unscan`),
+and one `Parse`-style function per construct that returns a typed value or an
+error naming the literal it found and the token it expected.
+
+## Spec
+
+### Part 1 - What the port produces
+
+One Go package `parser/pegen` (the generator library) and one command
+`parser/pegen/cmd/pegen` (the CLI), plus the generated parser and its runtime
+in `parser/`:
+
+| Piece | Source in pegen | Go location |
+|---|---|---|
+| Grammar scanner | `tokenizer.py` | `parser/pegen/scan.go` |
+| Metagrammar parser | `grammar_parser.py` from `metagrammar.gram` | `parser/pegen/meta.go` (first hand-written, then generated by the Go pegen itself from `metagrammar.gram`) |
+| Grammar model and clean pass | `grammar.py` | `parser/pegen/grammar.go` |
+| Validation, first sets, SCCs | `validator.py`, `first_sets.py`, `sccutils.py` | `parser/pegen/analysis.go` |
+| Parser generator (.pea pass) | `parser_generator.py` | `parser/pegen/generate.go` |
+| Go backend | `c_generator.py` | `parser/pegen/gogen.go` |
+| PEG runtime for generated code | `parser.py` + `pegen.c` | `parser/pegenrt/runtime.go` (cursor, mark/reset, expect, lookahead, memo, errors) |
+| CLI | `__main__.py` | `parser/pegen/cmd/pegen/main.go` |
+| Actions | C in `python.gram` | `parser/actions_gen.go`, one Go function per rule and alternative (phase 90) |
+
+Generated outputs are committed, as `parser/y.go` is today, and regenerated by
+a `make` target (`generate-pegen-parser`, phase 88). Building gpython needs no
+Python installation and no CPython checkout: `python.gram`, `Tokens` and the
+metagrammar are carried in `parser/pegen/Grammar/` with the sha256 above.
+
+### Part 2 - The grammar-source question
+
+The user's direction is "just use `python.gram`". That is taken literally:
+
+- `Grammar/python.gram` and `Grammar/Tokens` are carried **verbatim** from
+  CPython v3.15.2 (the sha256 above pins them). No hand-edited copy, no
+  conversion to yacc.
+- The grammar front end reads the file as it is, including the C action
+  bodies. An action body is kept as an opaque source string in the model.
+- The Go backend does not translate C. For each alternative with an action it
+  emits a call to a Go action function keyed by (rule, alternative index,
+  action index) and passes the alt's named bindings as arguments. The action
+  functions are Go ports of CPython's C actions (`_PyAST_*` builders,
+  `CHECK_VERSION`, `RAISE_SYNTAX_ERROR`, `EXTRA`), written and reviewed rule
+  by rule in phase 90, not machine-translated. This is the same work as
+  phase 42 ("AST builders matching the grammar actions"), now driven by
+  `python.gram` instead of `grammar.y`.
+- A `--skip-actions` mode generates the parser with no action calls, so the
+  structure (accept/reject, rule spans, positions) can be tested in phase 89
+  before the actions exist.
+
+### Part 3 - The generated Go shape (the article's method)
+
+The Go backend emits, for each grammar rule, one function:
+
+```go
+func (p *Parser) parseExpression() (ast.Expr, bool)
+```
+
+with these rules, taken from the article and from pegen's semantics:
+
+- The token stream comes from gpython's scanner (`parser/scanner.go`,
+  `parser/tokens.go`): the generated parser walks a `[]Token`, not characters.
+  The scanner in the article (`bufio.Reader`, `read`/`unread`, `Scan()`) is
+  the shape of the grammar-file scanner the generator itself uses, and of the
+  scanner `parser/scanner.go` already is.
+- `mark`/`reset` on the token index replaces the article's `scan`/`unscan`
+  for arbitrary backtracking: every alternative is tried from the same mark;
+  PEG's ordered choice is an if/else chain that takes the first one that
+  returns ok.
+- Lookaheads, optionals and repetitions are emitted as the runtime helpers
+  compiled from the `.pea` pass (phase 88), not as tables over a generated
+  automaton.
+- Position capture (`EXTRA` in the C backend) and the start/end token pair
+  are passed into the action call, as the article's AST builders receive the
+  data they need rather than a global.
+- Memoization is applied only to the 20 `(memo)` rules, matching what CPython
+  enables by default.
+- No `unsafe`, no cgo, no reflection in the generated hot path.
+
+The generated code is meant to be idiomatic Go that profiles well: no
+interface dispatch per token, no map lookups per node, one allocation for the
+AST node and action results returned by value.
+
+### Part 4 - The phases
+
+| Phase | Goal | Exit |
+|---:|---|---|
+| 87 | Grammar front end | `bin/pegen dump` on the carried `python.gram` + `Tokens` produces a clean-grammar dump that is structurally equal to CPython 3.15's pegen dump: the same 278 rule names in the same order, the same alternative structure, the same `invalid_*` and `(memo)` flags; action bodies compare equal as opaque strings. The metagrammar is parsed by the Go parser. `Grammar/python.gram` and `Grammar/Tokens` are in the repo with the sha256 above. |
+| 88 | Parser generator, Go backend and runtime | `make generate-pegen-parser` runs the Go pegen over a grammar and writes Go code that compiles. The `.pea` lowering (groups, loops, lookaheads, cuts, left recursion, first sets, memoization) is ported; the runtime is unit-tested (mark/reset, ordered choice, left recursion, `(memo)` caching, cut). The metagrammar is generated by the Go pegen and replaces the hand-written `meta.go`, giving the same parse tree (pegen's own self-hosting bootstrap). |
+| 89 | `python.gram` structural parser | With `--skip-actions`, the generated Go parser over `python.gram` parses the corpus and agrees with the goyacc parser on accept/reject for valid inputs, on the token span consumed, and on the start/end positions of every rule (the comparators from phases 43 to 45). |
+| 90 | AST actions | The C actions of `python.gram` are ported rule by rule to Go builders of the `ast` package; the reflective AST comparator shows the generated parser and the goyacc parser produce equal ASTs over the corpus; `make difftest` stays at or above its baseline. |
+| 91 | Error messages | The `invalid_*` rules, `RAISE_SYNTAX_ERROR`, `_PyPegen_expected_token` and the soft-keyword rules reproduce CPython 3.15.2's `SyntaxError` texts and positions (the phase 47 probes, now against `python.gram`). |
+| 92 | Performance gate and switch | Parse-only benchmark over the corpus: the generated Go parser against goyacc (a Go comparison) and, separately, a measurement of CPython's C parser on the same input with the same method. The build switches to the generated parser only if it is faster and the equivalence tests of phases 89 to 91 pass. Until then `parser/y.go` stays the build path and the generated parser the competitor. |
+
+Phase 87 starts immediately; 88 to 92 depend on the one before.
+
+### Part 5 - The performance gate
+
+`09-hand-written-parser-plan.md` Part 10 defines the gate: parse only, same
+input, same process, same `py.CompileMode`, profiled, switched only when the
+new parser is faster. This plan keeps that gate and adds a second comparison
+the user asked for: **CPython's own C parser on the same corpus**, so the
+claim "faster in Go than the C parser" is measured, not assumed. The C
+measurement uses the `pegen`-generated `Parser/parser.c` built into the
+CPython 3.15.2 tree already built at
+`/home/bennie/.hermes/cache/scratch/cpyt/py3152` (see `SOURCES.md`), parsing
+the same files without compiling them.
+
+Recorded honestly: a Go parser that allocates AST nodes will not beat
+CPython's `Parser/parser.c` on every file; the gate reports the ratio per file
+and the aggregate, and the switch criterion is "faster than goyacc and not
+slower than the baseline in `09-hand-written-parser-plan.md` Part 10". The
+comparison with C is reported in the phase 92 entry either way.
+
+### Part 6 - What this plan does not do
+
+- No C backend, no `python` backend, no `build.py` or test harness port.
+- No Python at build time: the generator is Go, the inputs are carried.
+- No change to `parser/grammar.y`, `parser/y.go` or `make generate-grammar`
+  until phase 92.
+- The scanner and token layer of phases 38 and 39 are reused, not rewritten;
+  their four `TestScannerTokens` failures stay diagnosed with the person as
+  hard rule 3 requires.
+
+### Verification
+
+- Phase 87: `go test -tags=ci ./parser/pegen/` including a test that parses
+  the carried `python.gram` and compares the clean-grammar dump with a golden
+  copy generated from CPython's pegen (`parser/pegen/testdata/clean_grammar.txt`,
+  generated 2026-12-30, alongside the command that produced it).
+- Phase 88: `make generate-pegen-parser` reproduces the committed generated
+  file byte for byte; `go test ./parser/pegenrt/`.
+- Phase 89 to 91: the comparators of phases 43 to 45 and the difftest.
+- Phase 92: the benchmark and the profile, with the numbers in the phase entry.

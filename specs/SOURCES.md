@@ -50,6 +50,11 @@
 | `https://peps.python.org/api/peps.json` | 2026-12-30 | The official PEP index (750 entries, sha256 `03bdca75a84dd32300394b664c8de83d445f761fe4b346112b41c60dbeac16a4`), the metadata source for `05-peps/06-register.md` |
 | `https://peps.python.org/pep-0000/`, `pep-0001/`, `pep-0008/`, `pep-0257/`, `pep-0387/`, `pep-0399/` | 2026-12-30 | The building and testing standards of `05-peps/05-building-and-testing.md` |
 | `https://peps.python.org/pep-0810/` | 2026-12-30 | Sampled rendered page, confirming the rendered metadata agrees with the JSON index |
+| `https://api.github.com/repos/python/cpython/contents/Tools/peg_generator/pegen?ref=v3.15.2` | 2026-12-30 | The pegen generator port inventory (file sizes, list) |
+| `https://raw.githubusercontent.com/python/cpython/v3.15.2/Grammar/python.gram` | 2026-12-30 | The 3.15.2 PEG grammar (1,653 lines, 76,067 bytes, sha256 `36722c947a268326f585c12c1be2b7be62cb8034ad0ccebc85807b41795a30e6`), the input of the Go pegen |
+| `https://raw.githubusercontent.com/python/cpython/v3.15.2/Grammar/Tokens` | 2026-12-30 | The token list (78 lines, sha256 `df3d2cdd8228a17594316b6feda01e3ea5c3fc2c679778cd7864398540bb3423`) |
+| `https://raw.githubusercontent.com/python/cpython/v3.15.2/Tools/peg_generator/pegen/metagrammar.gram` | 2026-12-30 | The grammar of the .gram language itself |
+| `https://blog.gopheracademy.com/advent-2014/parsers-lexers/` | 2026-12-30 | The hand-written lexer/parser method the generated Go parser follows |
 
 ## Web research sources (the normative specifications)
 
