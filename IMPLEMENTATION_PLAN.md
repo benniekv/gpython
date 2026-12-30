@@ -299,7 +299,7 @@ tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Not started |
+| 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Done (working tree, uncommitted; 2026-12-30) |
 | 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Not started |
 | 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Not started |
 
@@ -2251,12 +2251,62 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   carried `.py` differs from the v3.15.2 archive except recorded deviations.
 - Verify: the Verification section of `12-cpython-lib.md`.
 - Spec: `02-language-upgrade/12-cpython-lib.md` Parts 3, 5 and 6; the
-  `sys.path` rule is settled together with phase 94 (`14-lib-embed.md` Part 4).
+  `sys.path` rule is settled by phase 93 and implemented on disk here;
+  phase 94 (`14-lib-embed.md` Part 4) adds the virtual `/lib/python3.15` mount.
 - Must know: `Lib/test/` is carried (CPython v3.15.2 test suite, 1,819 files)
   and is not migrated; `Lib/MANIFEST.md` records the Go-provided modules;
   the Go test harness is `internal/gpytest` (no `pytest` package); the
   layout is `cmd/` + `internal/` + `Grammar/` + `Lib/` with `py`/`ast` public
-  at the root; the parser is the Go pegen-generated parser.
+  at the root; production parser is the goyacc parser (phase 92 gate failed;
+  the pegen action parser stays the measured competitor).
+- State: done in the working tree on 2026-12-30 (not committed at the time
+  of writing).
+- sys.path rule decided (Part 5): `py.FindCarriedLib` resolves `GPYTHON_LIB`
+  (authoritative when set), a development checkout by walking up from the
+  executable (and symlink target) for `go.mod` + `Lib/MANIFEST.md`, an
+  installed `<prefix>/lib/python3.15` relative to the executable, then a
+  checkout from the working directory by the same marker walk; no hard-coded
+  home path. `DefaultContextOpts` order is `DefaultCoreSysPaths` (`.`, `lib`),
+  non-empty `PYTHONPATH` entries, the discovered carried `Lib/`,
+  `DefaultAuxSysPaths`, then existing user site-packages, with duplicates
+  skipped. `DefaultContextOptsForScript` keeps the absolute script directory
+  at `sys.path[0]`. `internal/stdlib/stdlib.go`'s `defaultPaths` stays `["."]`
+  (script resolution, not a module path; `UseSysPaths=true` searches
+  `sys.path`, including `Lib/`).
+- Disposition counts (93 extension modules, Part 3): (a) 8 Go-provided today
+  (`sys`, `time`, `builtins`, `math`, `binascii`, `marshal`, `array`, `_imp`),
+  (b) 74 owned by named Part F phases, (c) 4 pure-Python fallback preferred
+  (`_datetime` -> `_pydatetime`, `_decimal` -> `_pydecimal`, `_io` -> `_pyio`,
+  `_warnings` -> `_py_warnings`), (d) 7 unsupported (`_ctypes`, `_tkinter`,
+  `_curses`, `_curses_panel`, `readline`, `_scproxy`, `_remote_debugging`).
+- Deviations: zero `Lib/` files edited; all 2,608 carried files remain
+  byte-identical to v3.15.2. The four fallbacks are not importable yet and
+  were recorded as dependencies rather than stubbed: `_pydatetime` hits
+  `Lib/operator.py` `a @ b` SyntaxError (phase 55), `_pydecimal` hits
+  `__slots__` SystemError in `Lib/numbers.py` (phase 61), `_pyio` hits
+  `_codecs`/`_io`/`_thread` (phases 52, 53, 67), `_py_warnings` hits
+  `_contextvars`/`_thread` (phase 67, plus phase 56 `_warnings`).
+- Probe (measured 2026-12-30): `internal/stdlib/lib_import_probe_test.go`
+  gives 24 supported carried modules imported from `Lib/*.py` through
+  `SourceFileLoader` with `__file__`/`__spec__.origin` under `Lib/`, 8
+  Go-provided modules imported as `built-in` via `BuiltinImporter`, and 63
+  carried modules failing only on 21 recorded missing Part F accelerators
+  (phases 52-78). `Lib/test` and `TestLibTreeExclusions` remain untouched and
+  green.
+- Startup cost: `BenchmarkFindCarriedLib` 17,304 ns/op, 7,889 B/op,
+  93 allocs/op (Go 1.27.5, linux/amd64) per `DefaultContextOpts` discovery
+  call.
+- Smoke on the working tree: `go test -tags=ci ./internal/stdlib/ ./py/`
+  keeps the pre-existing `py` `TestImportPipelineErrorTexts` failure (path
+  expectation) unchanged; the new `py` sys.path tests, the probe, the
+  `defaultPaths` relation test and `TestLibTreeExclusions` pass. No commit
+  was made in this phase task.
+- What phase 94 starts from: on-disk `Lib/` discovery and ordering are in
+  place; there is no root `embed.go`, mount registry or virtual
+  `/lib/python3.15` path yet. Phase 94 adds the root `go:embed` package and
+  mounts the embedded tree after the on-disk development `Lib/` and before
+  `DefaultAuxSysPaths`, keeping one FileFinder path hook and the on-disk probe
+  green.
 
 ### Phase 94 - Embed the carried Lib tree in the gpython binary
 

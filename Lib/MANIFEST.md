@@ -104,8 +104,26 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `importlib.machinery` | `internal/importlib` | `importlib/` |
 | `importlib.util` | `internal/importlib` | `importlib/` |
 
-The C-dependency inventory, migration rules and proposed migration phase are
-in `specs/02-language-upgrade/12-cpython-lib.md`.
+The C-dependency inventory, migration rules, the phase 93 disposition table
+(all 93 extension modules: 8 Go, 74 owned by Part F phases, 4 pure-Python
+fallbacks, 7 unsupported) and the measured import probe are in
+`specs/02-language-upgrade/12-cpython-lib.md` Parts 3, 5 and 6.
+
+## Deviations
+
+None as of 2026-12-30 (phase 93). No carried `.py` file has been edited: every
+file under `Lib/` except this manifest is still byte-identical to the
+v3.15.2 archive. Phase 93 evaluated the four rule-3 pure-Python fallbacks
+(`_pydatetime.py`, `_pydecimal.py`, `_pyio.py`, `_py_warnings.py`) and
+recorded their blockers and owning Part F phases in
+`specs/02-language-upgrade/12-cpython-lib.md` Part 3 instead of stubbing
+them.
+
+Every future migration edit is recorded here with this column set: original
+v3.15.2 tag file, C extension replaced, Go package or fallback used, and date.
+
+| Original tag file | C extension replaced | Go package or fallback | Date |
+|---|---|---|---|
 
 ## Adding or updating a file later
 

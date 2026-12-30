@@ -13,6 +13,11 @@ The carried files are byte-identical to the archive. They are the input to the
 standard-library work of Part F: a pure-Python module is loaded and compiled by
 gpython's own parser and compiler instead of being reimplemented in Go.
 
+**Updated 2026-12-30 (phase 93):** Part 3 records the disposition of all 93
+extension modules and the import probe, Part 5 records the settled `sys.path`
+rule, Part 6 records the phase 93 result, and Part 7 records zero `Lib/` file
+edits.
+
 This file records the carried tree, the exclusions, the Go-provided module
 table, the C-dependency inventory, the migration rules for Python files that
 import C extensions, and the proposed next phase (after the Go pegen phases
@@ -289,6 +294,178 @@ the C accelerator has no Go counterpart yet:
 | `_py_warnings.py` | 32,810 | `_warnings` missing | Companion fallback for `warnings.py`. |
 | `_pylong.py` | 28,356 | pure-Python long-int help | Used by decimal/other pure-Python paths. |
 
+**Disposition of the 93 extension modules (phase 93, 2026-12-30).** Every
+extension module in the table above has one disposition: (a) a Go package
+exists today and registers that Python name, (b) a named Part F phase owns
+it, (c) a carried pure-Python fallback is preferred, or (d) unsupported with
+the reason and owning phase. Counts: **(a) 8, (b) 74, (c) 4, (d) 7 = 93**.
+The four (c) fallbacks are preferred now but are not importable yet; the
+blocker for each is recorded below and in Part 7. `_thread` is owned by phase
+67 and revisited by phase 99; `_weakref` is assigned to phase 74 (runtime
+support), `errno` to phase 63 (OS surface), and `_remote_debugging` and
+`_scproxy` to phase 78 as unsupported, because no Part F phase names them.
+
+| Extension module | Disposition | Go package, fallback or owner |
+|---|---|---|
+| `sys` | (a) | `internal/stdlib/sys` |
+| `time` | (a) | `internal/stdlib/time` |
+| `itertools` | (b) | phase 55 |
+| `builtins` | (a) | `internal/stdlib/builtin` |
+| `errno` | (b) | phase 63 |
+| `_multibytecodec` | (b) | phase 53 |
+| `math` | (a) | `internal/stdlib/math` |
+| `binascii` | (a) | `internal/stdlib/binascii` |
+| `atexit` | (b) | phase 74 |
+| `zlib` | (b) | phase 68 |
+| `_remote_debugging` | (d) | phase 78: CPython process-attach protocol (PEP 768), no Go equivalent |
+| `marshal` | (a) | `internal/stdlib/marshal` |
+| `pwd` | (b) | phase 63 |
+| `readline` | (d) | phase 78: needs cgo or a pure-Go line editor |
+| `_codecs_iso2022` | (b) | phase 53 |
+| `_codecs_jp` | (b) | phase 53 |
+| `_thread` | (b) | phase 67 |
+| `select` | (b) | phase 63 |
+| `unicodedata` | (b) | phase 59 |
+| `fcntl` | (b) | phase 63 |
+| `termios` | (b) | phase 63 |
+| `_weakref` | (b) | phase 74 |
+| `posix` | (b) | phase 63 |
+| `_codecs_cn` | (b) | phase 53 |
+| `_ctypes` | (d) | phase 78: no Go equivalent; Go cannot build dynamic C ABI trampolines |
+| `_io` | (c) | `Lib/_pyio.py` (phase 52 fallback preferred; currently blocked by `_codecs` and `_thread` imports) |
+| `array` | (a) | `internal/stdlib/array` |
+| `grp` | (b) | phase 63 |
+| `_asyncio` | (b) | phase 72 |
+| `_codecs_kr` | (b) | phase 53 |
+| `_contextvars` | (b) | phase 67 |
+| `_json` | (b) | phase 58 |
+| `_multiprocessing` | (b) | phase 73 |
+| `_sre` | (b) | phase 54 |
+| `_tkinter` | (d) | phase 78: GUI binding out of scope for a Go port |
+| `_zstd` | (b) | phase 68 |
+| `gc` | (b) | phase 74 |
+| `_ast` | (b) | phase 65 |
+| `_codecs` | (b) | phase 53 |
+| `_codecs_tw` | (b) | phase 53 |
+| `_collections` | (b) | phase 55 |
+| `_curses` | (d) | phase 78: needs cgo/ncurses binding |
+| `_decimal` | (c) | `Lib/_pydecimal.py` (phase 61 fallback preferred; currently blocked by `__slots__` in `Lib/numbers.py`) |
+| `_hashlib` | (b) | phase 60 |
+| `_interpreters` | (b) | phase 73 |
+| `_opcode` | (b) | phase 65 |
+| `_operator` | (b) | phase 55 |
+| `_posixshmem` | (b) | phase 73 |
+| `_posixsubprocess` | (b) | phase 63 |
+| `_sha2` | (b) | phase 60 |
+| `_sqlite3` | (b) | phase 71 |
+| `mmap` | (b) | phase 63 |
+| `pyexpat` | (b) | phase 70 |
+| `_bisect` | (b) | phase 55 |
+| `_blake2` | (b) | phase 60 |
+| `_bz2` | (b) | phase 68 |
+| `_codecs_hk` | (b) | phase 53 |
+| `_csv` | (b) | phase 58 |
+| `_curses_panel` | (d) | phase 78: needs cgo/ncurses binding |
+| `_datetime` | (c) | `Lib/_pydatetime.py` (phase 62 fallback preferred; currently blocked by `Lib/operator.py` `a @ b` parser SyntaxError) |
+| `_dbm` | (b) | phase 66 |
+| `_elementtree` | (b) | phase 70 |
+| `_functools` | (b) | phase 55 |
+| `_gdbm` | (b) | phase 66 |
+| `_heapq` | (b) | phase 55 |
+| `_hmac` | (b) | phase 60 |
+| `_imp` | (a) | `py/imp.go` |
+| `_interpqueues` | (b) | phase 73 |
+| `_locale` | (b) | phase 62 |
+| `_lsprof` | (b) | phase 76 |
+| `_lzma` | (b) | phase 68 |
+| `_md5` | (b) | phase 60 |
+| `_pickle` | (b) | phase 66 |
+| `_queue` | (b) | phase 67 |
+| `_random` | (b) | phase 60 |
+| `_scproxy` | (d) | phase 78: macOS-only SystemConfiguration proxy helper, no Go equivalent |
+| `_sha1` | (b) | phase 60 |
+| `_sha3` | (b) | phase 60 |
+| `_signal` | (b) | phase 64 |
+| `_socket` | (b) | phase 69 |
+| `_ssl` | (b) | phase 69 |
+| `_stat` | (b) | phase 63 |
+| `_statistics` | (b) | phase 61 |
+| `_struct` | (b) | phase 58 |
+| `_suggestions` | (b) | phase 65 |
+| `_symtable` | (b) | phase 65 |
+| `_sysconfig` | (b) | phase 74 |
+| `_tokenize` | (b) | phase 65 |
+| `_tracemalloc` | (b) | phase 74 |
+| `_typing` | (b) | phase 57 |
+| `_uuid` | (b) | phase 60 |
+| `_warnings` | (c) | `Lib/_py_warnings.py` (phase 56/67 fallback preferred; currently blocked by `_contextvars` and `_thread`) |
+| `_zoneinfo` | (b) | phase 62 |
+
+**Phase 93 migration result: zero `Lib/` files edited.** All 2,608 carried
+files are still byte-identical to the v3.15.2 archive. Rule 1 needs no edit
+for the eight (a) modules whose imports already resolve to Go code. The four
+(c) pure-Python fallbacks were evaluated and recorded as dependencies instead
+of stubs, because no edit makes them importable with the Go modules that exist
+today:
+
+| C extension | Carried wrapper (already guarded in CPython) | Fallback file | Current measured blocker |
+|---|---|---|---|
+| `_datetime` | `Lib/datetime.py` (`try/except ImportError`) | `Lib/_pydatetime.py` | `Lib/_pydatetime.py` imports `Lib/operator.py`, which uses `a @ b` at line 118 and fails with `SyntaxError` in gpython's parser; `_operator` is phase 55. |
+| `_decimal` | `Lib/decimal.py` (`try/except ImportError`) | `Lib/_pydecimal.py` | `_pydecimal` imports `Lib/numbers.py`, which fails with `SystemError: Can't do __slots__ yet` at line 37; phase 61 owns `_decimal`. |
+| `_io` | `Lib/io.py` (`import _io` unconditional; no fallback chosen) | `Lib/_pyio.py` | `_pyio` imports `_thread` (phase 67) and `io` (which needs `_io`, phase 52), and currently stops at `SystemError: Failed to load the builtin codecs: No module named '_codecs'` (phase 53). |
+| `_warnings` | `Lib/warnings.py` (`_py_warnings` imported first, `_warnings` guarded) | `Lib/_py_warnings.py` | `_py_warnings` imports `_contextvars` and `_thread`, both phase 67; `_warnings` is phase 56. |
+
+`Lib/_py_abc.py` is the companion fallback for the excluded `abc` shim; it
+imports `_weakrefset`, which fails on `_weakref` (phase 74). No Phase 51-78
+accelerator was implemented and no Lib file was stubbed.
+
+**Phase 93 import probe (measured 2026-12-30).** With `sys.path` set to the
+carried `Lib/` alone, the probe in
+`internal/stdlib/lib_import_probe_test.go` imports:
+
+- **24 carried modules claimed supported** and checks each has `__file__` and
+  `__spec__.origin` under `Lib/*.py` and `SourceFileLoader` as `__loader__`:
+  `__future__`, `__hello__`, `__phello__`, `_pyrepl`, `_sitebuiltins`,
+  `bisect`, `cmd`, `colorsys`, `compression`, `concurrent`, `email`,
+  `hashlib`, `heapq`, `idlelib`, `linecache`, `netrc`, `profiling`,
+  `pydoc_data`, `quopri`, `stat`, `turtledemo`, `urllib`, `wsgiref`,
+  `xmlrpc`.
+- **8 disposition (a) modules as built-ins** (`origin == "built-in"`,
+  `BuiltinImporter`): `_imp`, `array`, `binascii`, `builtins`, `marshal`,
+  `math`, `sys`, `time`.
+- **63 carried modules failing on a missing Part F accelerator** (or the
+  phase 78 unsupported `_curses`), grouped by the missing extension named in
+  the error:
+
+| Missing extension | Owning phase | Modules | Carried modules failing on it |
+|---|---|---:|---|
+| `_ast` | phase 65 | 4 | `_ast_unparse`, `ast`, `pyclbr`, `pydoc` |
+| `_codecs` | phase 53 | 5 | `_pyio`, `codecs`, `locale`, `plistlib`, `encodings` |
+| `_contextvars` | phase 67 | 4 | `_py_warnings`, `codeop`, `nturl2path`, `warnings` |
+| `_csv` | phase 58 | 1 | `csv` |
+| `_curses` | phase 78 (unsupported) | 1 | `curses` |
+| `_io` | phase 52 | 17 | `_android_support`, `_apple_support`, `bz2`, `fileinput`, `gzip`, `io`, `lzma`, `profile`, `runpy`, `shlex`, `tarfile`, `trace`, `dbm`, `logging`, `unittest`, `venv`, `zipfile` |
+| `_lsprof` | phase 76 | 1 | `cProfile` |
+| `_opcode` | phase 65 | 1 | `opcode` |
+| `_operator` | phase 55 | 1 | `hmac` |
+| `_signal` | phase 64 | 1 | `signal` |
+| `_socket` | phase 69 | 4 | `ftplib`, `smtplib`, `socket`, `socketserver` |
+| `_struct` | phase 58 | 1 | `struct` |
+| `_thread` | phase 67 | 5 | `_aix_support`, `queue`, `threading`, `sysconfig`, `zoneinfo` |
+| `_weakref` | phase 74 | 5 | `_py_abc`, `_threading_local`, `_weakrefset`, `copy`, `weakref` |
+| `atexit` | phase 74 | 1 | `rlcompleter` |
+| `errno` | phase 63 | 5 | `imaplib`, `poplib`, `posixpath`, `subprocess`, `ensurepip` |
+| `gc` | phase 74 | 1 | `timeit` |
+| `itertools` | phase 55 | 2 | `filecmp`, `reprlib` |
+| `select` | phase 63 | 1 | `pty` |
+| `termios` | phase 63 | 1 | `tty` |
+| `unicodedata` | phase 59 | 1 | `stringprep` |
+
+The remaining 93 of the 180 top-level carried modules/packages inspected fail
+before a C-extension lookup (61 `SyntaxError`, missing guarded wrapper names
+such as `types.MappingProxyType`, or other core gaps), or print output
+(`this`); they are not counted as accelerator failures.
+
 ### Part 4 - Migration rules
 
 A carried `Lib/` file that depends on a C extension must be changed so that it
@@ -340,37 +517,82 @@ module raises `ImportError`. The rules for the migration phase are:
    the C extension replaced, the Go package that now supplies it, and the
    date. Files with no C dependency stay untouched.
 
-### Part 5 - Module resolution path (design item, not decided here)
+### Part 5 - Module resolution path (decided by phase 93, 2026-12-30)
 
-gpython must find the carried `Lib/` at runtime. Today (measured in
-`py/run.go` and `internal/stdlib/stdlib.go`):
+**Decision.** `sys.path` includes the carried `Lib/` directory when gpython
+can find it in a development checkout or an installed prefix. The rule is
+implemented in `py/run.go` (`FindCarriedLib`, `DefaultContextOpts`,
+`DefaultContextOptsForScript`) and tested in `py/run_libpath_test.go` and
+`internal/stdlib/default_paths_test.go`.
 
-- `py.DefaultCoreSysPaths` is `[".", "lib"]`.
-- `py.DefaultAuxSysPaths` is
-  `["/usr/lib/python3.15", "/usr/local/lib/python3.15/dist-packages", "/usr/lib/python3/dist-packages"]`.
-- `DefaultContextOpts` appends the user site-packages directory when it
-  exists; `DefaultContextOptsForScript` replaces `sys.path[0]` with the
-  script's directory.
-- `internal/stdlib/stdlib.go`'s `defaultPaths` (used when `UseSysPaths` is
-  false) is `["."]`.
-- The repository's `Lib/` is **not** in the default `sys.path` today.
+**Discovery (`py.FindCarriedLib`).** The path is the directory that holds the
+carried `Lib/` contents (`Lib/` itself), returned absolute and cleaned; there
+is no hard-coded user home path. Resolution order:
 
-**Open design item for the migration phase:** choose and implement the rule
-that makes `sys.path` include the carried `Lib/` both when running from a
-development checkout and when installed. This spec does not invent the path.
-The phase must record the measured decision and cover at least:
-development (repository `Lib/` found relative to the executable or a configured
-development root, without a hard-coded user home path) and installation (the
-prefix's `lib/python3.15` layout); whether an environment override exists; and
-whether embedded/frozen Lib sources are an alternative. Whatever is chosen,
-the script-mode rule (`sys.path[0]` is the script directory) and the existing
-`DefaultCoreSysPaths`/`DefaultAuxSysPaths` contract must be kept consistent.
+1. `GPYTHON_LIB`, when set, names the `Lib` directory itself. When it is set
+   but does not name an existing directory, the result is empty and discovery
+   does not fall through (an explicit override is authoritative).
+2. A development checkout relative to the executable (and its symlink target
+   when `os.Executable` reports a symlink): walk up from the executable's
+   directory and take `Lib/` from the first directory that holds both
+   `go.mod` and `Lib/MANIFEST.md`. For `bin/gpython` this is the repository
+   root; for `go test` binaries it falls through to step 4.
+3. An installed layout relative to the executable: `<exeDir>/../lib/python3.15`
+   when `bin/gpython` lives under a prefix whose `lib/python3.15` exists.
+4. A development checkout relative to the current working directory, using
+   the same `go.mod` + `Lib/MANIFEST.md` marker walk as step 2 (this is what
+   makes `go test ./...` find the repository `Lib/`).
 
-### Part 6 - The proposed migration phase (the next phase after the Go pegen phases 87-92)
+**`sys.path` order (`py.DefaultContextOpts`).**
 
-This is the proposed phase definition; it is recorded in
-`IMPLEMENTATION_PLAN.md` as phase 93 (Part K), ahead of the concurrency
-phases.
+1. `DefaultCoreSysPaths` (`.`, `lib`) unchanged; `sys.path[0]` stays `.` for
+   the embedded/REPL default.
+2. Non-empty `PYTHONPATH` entries in order, split with `filepath.SplitList`;
+   empty entries are skipped. This is the environment override for individual
+   entries; there is no second `GPYTHONPATH` variable.
+3. The discovered carried `Lib` directory, when it exists (step 2 above can
+   shadow a carried module, and the carried tree precedes the host library).
+4. `DefaultAuxSysPaths` unchanged (`/usr/lib/python3.15`,
+   `/usr/local/lib/python3.15/dist-packages`,
+   `/usr/lib/python3/dist-packages`); the carried tree therefore wins over a
+   host `/usr/lib/python3.15`.
+5. `UserSitePackages` when the directory exists, last as before.
+
+Duplicate entries are skipped. Every default context now includes the carried
+`Lib/` in a checkout; tests that need an exact `sys.path` set `SysPaths`
+explicitly, as `newImportTestContext` and the probe do.
+
+**Script mode.** `DefaultContextOptsForScript` still replaces `sys.path[0]`
+with the absolute script directory; the remaining entries follow the order
+above, so the script directory wins, then `lib`/`PYTHONPATH`, then the carried
+`Lib/`, then the aux paths.
+
+**`defaultPaths` vs `sys.path`.** `internal/stdlib/stdlib.go`'s
+`defaultPaths` (used when `CompileOpts.UseSysPaths` is false) stays `["."]`.
+It is the script-resolution search path, not a module search path, so
+`gpython prog.py` never resolves `prog.py` from inside `Lib/`. When
+`UseSysPaths` is true, `ResolveAndCompile` searches the context's `sys.path`,
+which includes the carried `Lib/`. Both relations are tested in
+`TestResolveAndCompileDefaultPathsVsSysPaths`.
+
+**Embedded/frozen sources.** No embedded or frozen `Lib` sources exist in
+phase 93; phase 94 owns the `go:embed` mount. The settled ordering for phase
+94 is: on-disk development `Lib/` (this part), then the virtual
+`/lib/python3.15` mount when registered, then `DefaultAuxSysPaths`, then the
+user site-packages directory. `sys.path_hooks` remains the single FileFinder
+hook, so `py/meta_path_test.go`'s expectation stays green.
+
+**Measured startup cost.** `BenchmarkFindCarriedLib` (2026-12-30, Go 1.27.5,
+linux/amd64): `17,304 ns/op`, `7,889 B/op`, `93 allocs/op` per discovery call
+when running from a checkout (the walk stats the package directory and the
+repository root). `DefaultContextOpts` performs the discovery each time it is
+called.
+
+### Part 6 - The migration phase (phase 93, after the Go pegen phases 87-92)
+
+This is the phase definition; it is recorded in `IMPLEMENTATION_PLAN.md` as
+phase 93 (Part K), ahead of the concurrency phases. Its result and measured
+evidence are at the end of this part.
 
 **What the agent doing the migration must know (changed after this carry
 was first drafted, 2026-12-30).**
@@ -432,6 +654,34 @@ recorded disposition; record the number of files changed with deviations and
 the before/after count of loaded C-extension names. If the sys.path work adds
 a filesystem search, record its startup cost in the phase entry.
 
+**Phase 93 result (2026-12-30).** State: done in the working tree (not yet
+committed at the time this entry was written). The sys.path rule in Part 5 is
+implemented and tested for a development checkout, the `GPYTHON_LIB` override,
+the installed prefix layout, `PYTHONPATH`, the sys.path entry order and script
+mode (`py/run_libpath_test.go`); `defaultPaths` stays `["."]` with the relation
+tested in `internal/stdlib/default_paths_test.go`. All 93 extension modules
+have a disposition in Part 3: (a) 8, (b) 74, (c) 4, (d) 7. Zero carried
+`Lib/` files were edited: the four rule-3 fallbacks (`_pydatetime`,
+`_pydecimal`, `_pyio`, `_py_warnings`) are recorded with their measured
+blockers and owning phases instead of being stubbed, so all 2,608 carried
+files remain byte-identical to v3.15.2 and `Lib/MANIFEST.md` records a zero
+deviation count. The import probe in `internal/stdlib/lib_import_probe_test.go`
+imports 24 supported carried modules with `__file__`/origin under `Lib/` and
+`SourceFileLoader`, verifies the 8 Go-provided modules as built-ins, and
+verifies 63 carried modules fail only on their recorded missing Part F
+accelerator (21 missing extension names, phases 52-78). `TestLibTreeExclusions`
+stays green. Pre-existing failures (the `py` `TestImportPipelineErrorTexts`
+path expectation, the compile/parser/vm baselines, `make difftest`) are
+unchanged and recorded rather than weakened.
+
+**What phase 94 starts from.** On-disk `Lib/` discovery and ordering are in
+place (`FindCarriedLib` / `DefaultContextOpts`); there is no root `embed.go`,
+no mount registry and no virtual `/lib/python3.15` path yet. Phase 94 adds the
+root `go:embed` package and mounts it after the on-disk development `Lib/`
+and before `DefaultAuxSysPaths`, keeping the single FileFinder path hook. The
+supported probe set is a useful regression check: phase 94 must keep the
+on-disk probe green and add embedded-origin cases.
+
 ### Part 7 - Deviations recorded in this carry
 
 None in the copied files: all 2,608 carried files are byte-identical to the
@@ -441,6 +691,15 @@ deviations from a naive full-Lib copy and must be resolved later:
 `importlib/{resources,metadata,readers,simple,_bootstrap*}` and
 `string/templatelib.py` are not carried because their top-level package is
 Go-provided; Part F phases 51 and 59 own them.
+
+**Phase 93 migrations (2026-12-30): none.** No `Lib/` file was edited by the
+phase 93 migration, so the deviation table is empty and the count stays 0
+files changed. The four rule-3 pure-Python fallback candidates
+(`Lib/_pydatetime.py`, `Lib/_pydecimal.py`, `Lib/_pyio.py`,
+`Lib/_py_warnings.py`) are carried unchanged and their current blockers,
+owning Part F phases and the probe failure set are recorded in Part 3. The
+next edit to any carried file must add its deviation row here and in
+`Lib/MANIFEST.md`.
 
 ## Verification
 
