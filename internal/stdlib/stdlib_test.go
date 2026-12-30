@@ -22,11 +22,13 @@ import (
 // Python. This list is the contract: a package that is present on disk but
 // never imported is invisible to `import`, which is what Gap 1 was.
 var wantModules = []string{
+	"_io",
 	"array",
 	"binascii",
 	"builtins",
 	"glob",
 	"importlib",
+	"io",
 	"marshal",
 	"math",
 	"os",

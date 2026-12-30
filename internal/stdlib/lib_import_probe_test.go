@@ -38,6 +38,7 @@ var libProbeSupported = []string{
 	"compression",
 	"concurrent",
 	"email",
+	"fileinput",
 	"hashlib",
 	"heapq",
 	"idlelib",
@@ -46,6 +47,8 @@ var libProbeSupported = []string{
 	"profiling",
 	"pydoc_data",
 	"quopri",
+	"runpy",
+	"shlex",
 	"stat",
 	"turtledemo",
 	"urllib",
@@ -58,21 +61,27 @@ var libProbeSupported = []string{
 // built-in modules, not from Lib/.
 var libProbeGoProvided = []string{
 	"_imp",
+	"_io",
 	"array",
 	"binascii",
 	"builtins",
+	"io",
 	"marshal",
 	"math",
 	"sys",
 	"time",
 }
 
-// libProbeMissing is one carried module that fails today because a Part F
-// accelerator module is missing. missing is the C extension named in the
-// import error; the owning phase is looked up in libProbeAcceleratorPhase.
+// libProbeMissing is one carried module that fails today. missing is the C
+// extension named in the import error, with its owning phase looked up in
+// libProbeAcceleratorPhase. When a module now gets past the missing
+// accelerator and fails in another way, want holds the measured error text
+// fragment and owner names the owning phase or blocker.
 type libProbeMissing struct {
 	name    string
 	missing string
+	want    string
+	owner   string
 }
 
 // libProbeAcceleratorPhase maps each missing C extension in the probe to the
@@ -83,7 +92,6 @@ var libProbeAcceleratorPhase = map[string]string{
 	"_contextvars": "phase 67",
 	"_curses":      "phase 78 (unsupported)",
 	"_csv":         "phase 58",
-	"_io":          "phase 52 (_pyio fallback pending)",
 	"_lsprof":      "phase 76",
 	"_opcode":      "phase 65",
 	"_operator":    "phase 55",
@@ -106,8 +114,8 @@ var libProbeAcceleratorPhase = map[string]string{
 // extension reported by the import.
 var libProbeMissingModules = []libProbeMissing{
 	{name: "_aix_support", missing: "_thread"},
-	{name: "_android_support", missing: "_io"},
-	{name: "_apple_support", missing: "_io"},
+	{name: "_android_support", missing: "_thread"},
+	{name: "_apple_support", want: "is not an acceptable base type", owner: "phase 52 (Python subclassing of _io types) and phase 63"},
 	{name: "_ast_unparse", missing: "_ast"},
 	{name: "_py_abc", missing: "_weakref"},
 	{name: "_py_warnings", missing: "_contextvars"},
@@ -115,35 +123,31 @@ var libProbeMissingModules = []libProbeMissing{
 	{name: "_threading_local", missing: "_weakref"},
 	{name: "_weakrefset", missing: "_weakref"},
 	{name: "ast", missing: "_ast"},
-	{name: "bz2", missing: "_io"},
+	{name: "bz2", want: "is not an acceptable base type", owner: "phase 52 (Python subclassing of _io types) and phase 68"},
 	{name: "cProfile", missing: "_lsprof"},
 	{name: "codecs", missing: "_codecs"},
 	{name: "codeop", missing: "_contextvars"},
 	{name: "copy", missing: "_weakref"},
 	{name: "csv", missing: "_csv"},
 	{name: "filecmp", missing: "itertools"},
-	{name: "fileinput", missing: "_io"},
 	{name: "ftplib", missing: "_socket"},
-	{name: "gzip", missing: "_io"},
+	{name: "gzip", missing: "_struct"},
 	{name: "hmac", missing: "_operator"},
 	{name: "imaplib", missing: "errno"},
-	{name: "io", missing: "_io"},
 	{name: "locale", missing: "_codecs"},
-	{name: "lzma", missing: "_io"},
+	{name: "lzma", want: "is not an acceptable base type", owner: "phase 52 (Python subclassing of _io types) and phase 68"},
 	{name: "nturl2path", missing: "_contextvars"},
 	{name: "opcode", missing: "_opcode"},
 	{name: "plistlib", missing: "_codecs"},
 	{name: "poplib", missing: "errno"},
 	{name: "posixpath", missing: "errno"},
-	{name: "profile", missing: "_io"},
+	{name: "profile", missing: "_contextvars"},
 	{name: "pty", missing: "select"},
 	{name: "pyclbr", missing: "_ast"},
 	{name: "pydoc", missing: "_ast"},
 	{name: "queue", missing: "_thread"},
 	{name: "reprlib", missing: "itertools"},
 	{name: "rlcompleter", missing: "atexit"},
-	{name: "runpy", missing: "_io"},
-	{name: "shlex", missing: "_io"},
 	{name: "signal", missing: "_signal"},
 	{name: "smtplib", missing: "_socket"},
 	{name: "socket", missing: "_socket"},
@@ -151,22 +155,22 @@ var libProbeMissingModules = []libProbeMissing{
 	{name: "stringprep", missing: "unicodedata"},
 	{name: "struct", missing: "_struct"},
 	{name: "subprocess", missing: "errno"},
-	{name: "tarfile", missing: "_io"},
+	{name: "tarfile", want: "'bytes' object is not iterable", owner: "phases 52, 54, 55, 56, 57, 59, 63 (_collections_abc bytes iteration)"},
 	{name: "threading", missing: "_thread"},
 	{name: "timeit", missing: "gc"},
-	{name: "trace", missing: "_io"},
+	{name: "trace", missing: "_thread"},
 	{name: "tty", missing: "termios"},
 	{name: "warnings", missing: "_contextvars"},
 	{name: "weakref", missing: "_weakref"},
 	{name: "curses", missing: "_curses"},
-	{name: "dbm", missing: "_io"},
+	{name: "dbm", missing: "_struct"},
 	{name: "encodings", missing: "_codecs"},
 	{name: "ensurepip", missing: "errno"},
-	{name: "logging", missing: "_io"},
+	{name: "logging", want: "MappingProxyType", owner: "phase 56 (types shim)"},
 	{name: "sysconfig", missing: "_thread"},
-	{name: "unittest", missing: "_io"},
-	{name: "venv", missing: "_io"},
-	{name: "zipfile", missing: "_io"},
+	{name: "unittest", want: "'bytes' object is not iterable", owner: "phases 52, 54, 55, 56, 57, 59, 63 (_collections_abc bytes iteration)"},
+	{name: "venv", want: "MappingProxyType", owner: "phase 56 (types shim)"},
+	{name: "zipfile", want: "'bytes' object is not iterable", owner: "phases 52, 54, 55, 56, 57, 59, 63 (_collections_abc bytes iteration)"},
 	{name: "zoneinfo", missing: "_thread"},
 }
 
@@ -312,12 +316,23 @@ func TestLibImportProbeMissingAccelerators(t *testing.T) {
 	}
 	for _, tc := range libProbeMissingModules {
 		t.Run(tc.name, func(t *testing.T) {
+			ctx := newLibProbeContext(t, libRoot)
+			_, err := importbootstrap.ImportModuleLevelObject(ctx, tc.name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
+			if tc.want != "" {
+				if err == nil {
+					t.Fatalf("import %s succeeded, expected failure containing %q (%s); remove it from libProbeMissingModules", tc.name, tc.want, tc.owner)
+				}
+				text := libProbeExceptionText(t, err)
+				if !strings.Contains(text, tc.want) {
+					t.Errorf("import %s error = %q, want substring %q (%s)", tc.name, text, tc.want, tc.owner)
+				}
+				t.Logf("%s: error contains %q owned by %s", tc.name, tc.want, tc.owner)
+				return
+			}
 			phase, ok := libProbeAcceleratorPhase[tc.missing]
 			if !ok {
 				t.Fatalf("no owning phase recorded for missing module %q", tc.missing)
 			}
-			ctx := newLibProbeContext(t, libRoot)
-			_, err := importbootstrap.ImportModuleLevelObject(ctx, tc.name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 			if err == nil {
 				t.Fatalf("import %s succeeded, expected failure for missing %s (%s); remove it from libProbeMissingModules", tc.name, tc.missing, phase)
 			}

@@ -1,0 +1,148 @@
+b type BytesIO _io
+b attrs? False False False
+b read2 b'ab' 2
+b readline b'one\n'
+b readlines [b'one\n', b'two\n']
+b readlines hint [b'one\n']
+b rwl b'a\n' [b'a\n']
+b init str ERR TypeError "a bytes-like object is required, not 'str'"
+b write str ERR TypeError "a bytes-like object is required, not 'str'"
+b write int ERR TypeError "a bytes-like object is required, not 'int'"
+b seek neg ERR ValueError 'negative seek value -1'
+b seek whence bad ERR ValueError 'invalid whence (5, should be 0, 1 or 2)'
+b seek whence2 neg OK 0
+seek end 2
+trunc none 2 b'ab' 2
+trunc 2 2 b'ab' 0
+overwrite 1 b'abc\x00\x00Z'
+closed True
+closed read ERR ValueError 'I/O operation on closed file.'
+closed getvalue ERR ValueError 'I/O operation on closed file.'
+closed tell ERR ValueError 'I/O operation on closed file.'
+closed seekable ERR ValueError 'I/O operation on closed file.'
+closed close again None
+iter [b'abc']
+enter is True
+enter attr True
+s type StringIO _io
+s read abc 3
+s attrs False True True True
+s vals None None None False
+s rl a
+ 2
+s rest b
+
+s newlines None
+s init bytes ERR TypeError 'initial_value must be str or None, not bytes'
+s write bytes ERR TypeError "string argument expected, got 'bytes'"
+s write int ERR TypeError "string argument expected, got 'int'"
+s newline bad ERR ValueError "illegal newline value: 'x'"
+s closed True
+s closed read ERR ValueError 'I/O operation on closed file'
+s closed getvalue ERR ValueError 'I/O operation on closed file'
+s closed flush OK None
+s trunc none 1 a 1
+s trunc 2 2 ab 0
+s univ None ['a\r\n', 'b\rc\n']
+s nl write 'a\r\nb'
+open w type TextIOWrapper True w False False True True
+open tell 9
+open closed True
+open closed read ERR ValueError 'I/O operation on closed file.'
+open closed write ERR ValueError 'I/O operation on closed file.'
+open closed flush ERR ValueError 'I/O operation on closed file.'
+open rb type BufferedReader True rb False True False True
+rb read b'hi\nthere\n'
+open r+ type TextIOWrapper r+
+r+ read hi
+there
+
+file after r+ b'hi\nthere\nX'
+open rb buffering0 type FileIO True rb
+open wb encoding ERR ValueError "binary mode doesn't take an encoding argument"
+open w newline bad ERR ValueError 'illegal newline value: bogus'
+open rw ERR ValueError 'must have exactly one of create/read/write/append mode'
+open empty mode ERR ValueError 'Must have exactly one of create/read/write/append mode and at most one plus'
+open mode tb ERR ValueError "can't have text and binary mode at once"
+open mode rbb ERR ValueError "invalid mode: 'rbb'"
+open missing ERR FileNotFoundError "[Errno 2] No such file or directory: 'missing-p52-file.bin'"
+open dir ERR IsADirectoryError "[Errno 21] Is a directory: '<tmp>'"
+open x exists ERR FileExistsError "[Errno 17] File exists: '<tmp>/f.txt'"
+open w encoding nope ERR LookupError 'unknown encoding: nope'
+after failed enc trunc b''
+open text buffering 0 ERR ValueError "can't have unbuffered text I/O"
+open closefd false path ERR ValueError 'Cannot use closefd=False with file name'
+append content b'append\n'
+newline default lines ["'append\\n'", "''", "''"] '\n'
+newline empty ["'append\\n'", "''", "''"] '\n'
+FileIO FileIO True rb True False True False
+FileIO read b'ap' 2
+FileIO write on r ERR UnsupportedOperation 'File not open for writing'
+FileIO read on w ERR UnsupportedOperation 'File not open for reading'
+FileIO str write ERR TypeError "a bytes-like object is required, not 'str'"
+FileIO missing ERR FileNotFoundError "[Errno 2] No such file or directory: 'missing-p52-file.bin'"
+FileIO bad mode ERR ValueError 'Must have exactly one of create/read/write/append mode and at most one plus'
+FileIO tb ERR ValueError 'invalid mode: tb'
+FileIO modes rb+ ab wb+
+FileIO isatty False fileno True
+fo closed read ERR ValueError 'I/O operation on closed file'
+fo closed flush ERR ValueError 'I/O operation on closed file.'
+FileIO closefd false path ERR ValueError 'Cannot use closefd=False with file name'
+BufferedReader type BufferedReader True False True 0 b'' 0
+br read b'' 0
+br read all b''
+br read eof b'' b'' 0
+br seek 0 b''
+br closed True True
+BufferedWriter BufferedWriter False True True 0
+bw write 2 2
+bw write2 3 5
+bw flushed raw 5
+bw closed True True
+out b'abcde'
+BufferedRandom BufferedRandom True True True 0
+brt tell 5
+brt read b'hello'
+BufferedRWPair BufferedRWPair True True False b'ab' 2
+pair out b'xy'
+pair closed True True True
+br name? False mode? False raw is buf True
+br closed read ERR ValueError 'read of closed file'
+bw read ERR UnsupportedOperation 'read'
+bw closed write ERR ValueError 'write to closed file'
+TIW TextIOWrapper utf-8 strict None False False True True True
+TIW read2 'ca' 2
+TIW rl 'fé\n' None
+TIW rest '€\n' None
+TIW closed True True
+TIW closed write ERR ValueError 'I/O operation on closed file.'
+TIW nl out b'a\r\nb\r\n' 6
+detach True
+detached closed ERR ValueError 'underlying buffer has been detached'
+detached read ERR ValueError 'underlying buffer has been detached'
+TIW bad enc ERR LookupError 'unknown encoding: nope'
+TIW bad newline ERR ValueError 'illegal newline value: bogus'
+TIW write bytes ERR TypeError 'write() argument must be str, not bytes'
+TIW write int ERR TypeError 'write() argument must be str, not int'
+TIW strict decode ERR UnicodeDecodeError "'utf-8' codec can't decode byte 0xe9 in position 3: unexpected end of data"
+TIW replace 'caf�'
+TIW enc replace 4 b'caf?'
+univ lines ["'a\\n'", "'b\\n'", "'c\\n'", "'d'"] ('\r', '\n', '\r\n')
+univ empty ["'a\\r\\n'", "'b\\r'", "'c\\n'", "'d'"] ('\r', '\n', '\r\n')
+univ lf ["'a\\r\\n'", "'b\\rc\\n'", "'d'", "''"] None
+univ cr ["'a\\r'", "'\\nb\\r'", "'c\\nd'", "''"] None
+univ crlf ["'a\\r\\n'", "'b\\rc\\nd'", "''", "''"] None
+univ readall 'a\nb\nc\nd' ('\r', '\n', '\r\n')
+read sizes 'a\n' 'b' '\nc' ''
+iter text ["'a\\n'", "'b\\n'", "'c'"]
+enter True b'x'
+after with closed True
+sub checks True True True True True True
+type names IOBase RawIOBase BufferedIOBase TextIOBase _io
+exception UnsupportedOperation True True
+unsupported str msg
+text_encoding utf-8 utf-8 1
+open_code BufferedReader
+SEEK 0 1 2 131072
+all ['BlockingIOError', 'open', 'open_code', 'IOBase', 'RawIOBase', 'FileIO', 'BytesIO', 'StringIO', 'BufferedIOBase', 'BufferedReader', 'BufferedWriter', 'BufferedRWPair', 'BufferedRandom', 'TextIOBase', 'TextIOWrapper', 'UnsupportedOperation', 'SEEK_SET', 'SEEK_CUR', 'SEEK_END', 'DEFAULT_BUFFER_SIZE', 'text_encoding', 'IncrementalNewlineDecoder', 'Reader', 'Writer']
+abc register True True
