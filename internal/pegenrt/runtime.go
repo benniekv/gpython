@@ -73,9 +73,12 @@ func (p *Parser) span(start, end int) AltSpan {
 // SetAltSpan records the token range [start, end) of the alternative whose
 // action is about to run.  Generated code calls it just before an action call
 // so the action can read EXTRA through AltSpan without changing the action
-// call signature.
+// call signature.  The indices are also kept for AltTokenEnd, which computes
+// the end position of the alternative's last consumed token for error ranges.
 func (p *Parser) SetAltSpan(start, end int) {
 	p.altSpan = p.span(start, end)
+	p.altStart = start
+	p.altEnd = end
 }
 
 // AltSpan returns the source range recorded by the most recent SetAltSpan.
@@ -122,6 +125,20 @@ type Parser struct {
 	// altSpan is the source range of the alternative whose action is about
 	// to run, set by SetAltSpan and read through AltSpan.
 	altSpan AltSpan
+	// altStart and altEnd are the token indices SetAltSpan recorded.
+	altStart, altEnd int
+	// fill is the number of tokens the parser has read (CPython's p->fill):
+	// the furthest token examined, including failed attempts and lookaheads.
+	// RAISE_SYNTAX_ERROR reports the token at fill-1 and the generic error
+	// path reports the token the first pass stopped at.
+	fill int
+	// nodeEnds records the end position of AST nodes built by actions, keyed
+	// by the node pointer, so an error range can cover a whole expression.
+	nodeEnds map[any]Position
+	// src is the source the parser read, set by the host for error messages
+	// that need the source line (CPython's byte-to-character conversion and
+	// the ENDMARKER position).
+	src []byte
 }
 
 // New returns a parser reading the complete token slice toks.  The stream is
@@ -223,6 +240,14 @@ func (p *Parser) advance() Token {
 	return tok
 }
 
+// noteFill records that the parser has examined the token at index i, which
+// raises p.fill to i+1 when it is further than any token read so far.
+func (p *Parser) noteFill(i int) {
+	if i+1 > p.fill {
+		p.fill = i + 1
+	}
+}
+
 // ExpectKind consumes and returns the current token when its type name is
 // kind, for example "NAME" or "ENDMARKER".
 func (p *Parser) ExpectKind(kind string) (Token, bool) {
@@ -230,6 +255,7 @@ func (p *Parser) ExpectKind(kind string) (Token, bool) {
 		p.noteFailure()
 		return Token{}, false
 	}
+	p.noteFill(p.pos)
 	tok := p.toks[p.pos]
 	if tok.Kind != kind {
 		p.noteFailure()
@@ -254,6 +280,7 @@ func (p *Parser) ExpectLiteral(text string) (Token, bool) {
 		p.noteFailure()
 		return Token{}, false
 	}
+	p.noteFill(p.pos)
 	if p.toks[p.pos].Text != text {
 		p.noteFailure()
 		return Token{}, false
@@ -269,6 +296,7 @@ func (p *Parser) ExpectKeyword(word string) (Token, bool) {
 		p.noteFailure()
 		return Token{}, false
 	}
+	p.noteFill(p.pos)
 	tok := p.toks[p.pos]
 	if tok.Kind != "NAME" || tok.Text != word {
 		p.noteFailure()
@@ -292,6 +320,7 @@ func (p *Parser) ExpectSoftKeywordSet(set map[string]struct{}) (Token, bool) {
 		p.noteFailure()
 		return Token{}, false
 	}
+	p.noteFill(p.pos)
 	tok := p.toks[p.pos]
 	if tok.Kind != "NAME" {
 		p.noteFailure()
@@ -386,12 +415,23 @@ func (p *Parser) Cancel() {
 
 // ForcedError sets a syntax error at the current token for a failed forced
 // item (&&atom), which must not backtrack.  expected names what was wanted.
+// The location is the current token's range, matching
+// _PyPegen_expect_forced_token's RAISE_SYNTAX_ERROR_KNOWN_LOCATION.
 func (p *Parser) ForcedError(expected string) {
 	tok := p.Peek()
 	p.noteFailure()
+	start, end, hasEnd := p.TokenRange(tok)
+	col := start.Col + 1
+	endLine, endCol := start.Line, -1
+	if hasEnd {
+		endLine = end.Line
+		endCol = end.Col + 1
+	}
 	p.SetError(&SyntaxError{
-		Line:    tok.Line,
-		Col:     tok.Col,
+		Line:    start.Line,
+		Col:     col,
+		EndLine: endLine,
+		EndCol:  endCol,
 		Message: "expected " + expected,
 	})
 }
@@ -422,16 +462,28 @@ func (p *Parser) NoteRule(rule string, start, end int) {
 	p.trace = append(p.trace, RuleSpan{Rule: rule, Start: start, End: end})
 }
 
-// SyntaxError is the error the runtime itself raises, for a failed forced
-// item.  A generated parser's caller converts it to its own error type or
-// returns it as is.
+// SyntaxError is the error the parser raises, for a failed forced item, a
+// tokenizer-style error, or an invalid_* grammar rule.  Line, Col, EndLine and
+// EndCol match CPython's SyntaxError attributes (1-based line and 1-based
+// offset, with -1 for an absent end) after Finalize has converted byte
+// offsets to character offsets.
 type SyntaxError struct {
+	// Type is the Python exception type the error maps to.
+	Type ErrType
 	// Line is the 1-based line of the error.
 	Line int
-	// Col is the 1-based column of the error.
+	// Col is the offset of the error (CPython's 1-based offset after
+	// Finalize; a raw byte offset before it).
 	Col int
+	// EndLine is the 1-based end line, or 0 when there is none.
+	EndLine int
+	// EndCol is the end offset (CPython's 1-based end_offset), or -1 when
+	// there is no end position.
+	EndCol int
 	// Message describes the error.
 	Message string
+	// finalized reports whether Finalize converted the byte offsets.
+	finalized bool
 }
 
 // Error implements the error interface, reporting "line:column: message".
@@ -455,15 +507,26 @@ func (p *Parser) Clone(cancel *int32) *Parser {
 		toks:         p.toks,
 		pos:          p.pos,
 		furthest:     p.furthest,
+		fill:         p.fill,
 		err:          p.err,
 		cancel:       cancel,
 		hardKeywords: p.hardKeywords,
 		invalidRules: p.invalidRules,
+		altSpan:      p.altSpan,
+		altStart:     p.altStart,
+		altEnd:       p.altEnd,
+		src:          p.src,
 	}
 	if p.memo != nil {
 		q.memo = make(map[memoKey]memoEntry, len(p.memo))
 		for k, v := range p.memo {
 			q.memo[k] = v
+		}
+	}
+	if p.nodeEnds != nil {
+		q.nodeEnds = make(map[any]Position, len(p.nodeEnds))
+		for k, v := range p.nodeEnds {
+			q.nodeEnds[k] = v
 		}
 	}
 	return q
@@ -505,6 +568,11 @@ func (p *Parser) Adopt(q *Parser, furthest int) {
 	p.pos = q.pos
 	p.memo = q.memo
 	p.err = q.err
+	p.fill = q.fill
+	p.nodeEnds = q.nodeEnds
+	p.altSpan = q.altSpan
+	p.altStart = q.altStart
+	p.altEnd = q.altEnd
 	if furthest > p.furthest {
 		p.furthest = furthest
 	}

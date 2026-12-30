@@ -822,6 +822,9 @@ func (s *numberScan) verifyEndOfNumber(c byte, kind string) bool {
 		return true
 	}
 	if c < 128 && isPotentialIdentifierChar(c) {
+		// CPython backs up the offending character before reporting, so the
+		// tokenizer cursor (and the reported offset) is just before it.
+		s.backup(c)
 		s.errMsg = "invalid " + kind + " literal"
 		return false
 	}

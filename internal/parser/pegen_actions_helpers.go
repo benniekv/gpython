@@ -283,8 +283,10 @@ func actNameID(v any) ast.Identifier {
 }
 
 // actSetCtx returns expr with the expression context ctx, rebuilding the
-// nodes CPython's _PyPegen_set_expr_context rebuilds.
-func actSetCtx(expr ast.Expr, ctx ast.ExprContext) ast.Expr {
+// nodes CPython's _PyPegen_set_expr_context rebuilds.  The copies inherit the
+// original nodes' recorded end positions so an error range still covers the
+// whole expression.
+func actSetCtx(p *pegenrt.Parser, expr ast.Expr, ctx ast.ExprContext) ast.Expr {
 	if expr == nil {
 		return nil
 	}
@@ -292,40 +294,108 @@ func actSetCtx(expr ast.Expr, ctx ast.ExprContext) ast.Expr {
 	case *ast.Name:
 		n := *x
 		n.Ctx = ctx
+		actCopyNodeEnd(p, expr, &n)
 		return &n
 	case *ast.Tuple:
 		n := *x
 		n.Ctx = ctx
 		elts := make([]ast.Expr, len(x.Elts))
 		for i, e := range x.Elts {
-			elts[i] = actSetCtx(e, ctx)
+			elts[i] = actSetCtx(p, e, ctx)
 		}
 		n.Elts = elts
+		actCopyNodeEnd(p, expr, &n)
 		return &n
 	case *ast.List:
 		n := *x
 		n.Ctx = ctx
 		elts := make([]ast.Expr, len(x.Elts))
 		for i, e := range x.Elts {
-			elts[i] = actSetCtx(e, ctx)
+			elts[i] = actSetCtx(p, e, ctx)
 		}
 		n.Elts = elts
+		actCopyNodeEnd(p, expr, &n)
 		return &n
 	case *ast.Subscript:
 		n := *x
 		n.Ctx = ctx
+		actCopyNodeEnd(p, expr, &n)
 		return &n
 	case *ast.Attribute:
 		n := *x
 		n.Ctx = ctx
+		actCopyNodeEnd(p, expr, &n)
 		return &n
 	case *ast.Starred:
 		n := *x
 		n.Ctx = ctx
-		n.Value = actSetCtx(x.Value, ctx)
+		n.Value = actSetCtx(p, x.Value, ctx)
+		actCopyNodeEnd(p, expr, &n)
 		return &n
 	}
 	return expr
+}
+
+// actCopyNodeEnd copies the recorded end position from old to new so a copied
+// AST node keeps the range of the node it replaces.
+func actCopyNodeEnd(p *pegenrt.Parser, old ast.Expr, new ast.Expr) {
+	if end, ok := p.NodeEnd(old); ok {
+		p.NoteNodeEnd(new, end)
+	}
+}
+
+// actTokenExprP converts a token binding to an AST expression and records the
+// token's end position for later error ranges.
+func actTokenExprP(p *pegenrt.Parser, tok pegenrt.Token) ast.Expr {
+	e := actExprFromToken(tok)
+	if e != nil {
+		if _, end, has := p.TokenRange(tok); has {
+			p.NoteNodeEnd(e, end)
+		}
+	}
+	return e
+}
+
+// actExprP is actExpr, recording a token-derived node's span on p.
+func actExprP(p *pegenrt.Parser, v any) ast.Expr {
+	if tok, ok := v.(pegenrt.Token); ok {
+		return actTokenExprP(p, tok)
+	}
+	return actExpr(v)
+}
+
+// actExprsP is actExprs with actExprP's span recording for token elements.
+func actExprsP(p *pegenrt.Parser, v any) []ast.Expr {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []ast.Expr:
+		return x
+	case []any:
+		out := make([]ast.Expr, 0, len(x))
+		for _, e := range x {
+			if ee := actExprP(p, e); ee != nil {
+				out = append(out, ee)
+			}
+		}
+		return out
+	case ast.Expr:
+		return []ast.Expr{x}
+	case pegenrt.Token:
+		if e := actTokenExprP(p, x); e != nil {
+			return []ast.Expr{e}
+		}
+	}
+	return nil
+}
+
+// actExprListP is actExprList with actExprP's span recording.
+func actExprListP(p *pegenrt.Parser, v any) []ast.Expr {
+	out := actExprsP(p, v)
+	if out == nil {
+		out = []ast.Expr{}
+	}
+	return out
 }
 
 // actNameDefaultPair is the Go counterpart of CPython's NameDefaultPair.
@@ -648,7 +718,7 @@ func actJoinStrings(p *pegenrt.Parser, exprs []ast.Expr, pos ast.Pos) ast.Expr {
 		}
 	}
 	if (unicodeFound || fstringFound) && bytesFound {
-		p.SetError(&pegenrt.SyntaxError{Line: pos.Lineno, Col: pos.ColOffset + 1, Message: "cannot mix bytes and nonbytes literals"})
+		actRaiseSyntaxError(p, "cannot mix bytes and nonbytes literals")
 		return nil
 	}
 	if bytesFound {
@@ -752,7 +822,13 @@ func actFormattedValue(p *pegenrt.Parser, expression any, debug pegenrt.Token, c
 	if m, ok := conversion.(*actResultTokenWithMetadata); ok && m != nil {
 		if name, ok := m.result.(*ast.Name); ok {
 			if len(name.Id) != 1 || !strings.ContainsRune("sra", rune(name.Id[0])) {
-				p.SetError(&pegenrt.SyntaxError{Line: pos.Lineno, Col: pos.ColOffset + 1, Message: "f-string: invalid conversion character"})
+				p.SetError(&pegenrt.SyntaxError{
+					Line:    pos.Lineno,
+					Col:     pos.ColOffset + 1,
+					EndLine: pos.Lineno,
+					EndCol:  -1,
+					Message: "f-string: invalid conversion character",
+				})
 				return nil
 			}
 			conv = int(name.Id[0])
@@ -794,6 +870,8 @@ func actDecodedConstantFromToken(tok pegenrt.Token) ast.Expr {
 }
 
 // actSyntaxError records a syntax error at the current alternative start.
+// It is the fallback for the action layer's unsupported constructs; the
+// invalid_* rules use the actRaise* helpers in pegen_errors.go instead.
 func actSyntaxError(p *pegenrt.Parser, msg string) any {
 	sp := p.AltSpan()
 	line := sp.StartLine
@@ -804,7 +882,14 @@ func actSyntaxError(p *pegenrt.Parser, msg string) any {
 	if col == 0 {
 		col = 1
 	}
-	p.SetError(&pegenrt.SyntaxError{Line: line, Col: col, Message: msg})
+	p.SetError(&pegenrt.SyntaxError{
+		Type:    pegenrt.SyntaxErr,
+		Line:    line,
+		Col:     col,
+		EndLine: line,
+		EndCol:  -1,
+		Message: msg,
+	})
 	return nil
 }
 

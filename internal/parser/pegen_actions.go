@@ -9,13 +9,11 @@ package parser
 // (action<Rule><AltIndex>, without the leading "action") and receives the
 // alternative's bindings in grammar order as []any.  The ports follow the C
 // actions in python.gram and the same builders as the goyacc actions in
-// grammar.y; a construct the ast package has no node for yet, and the
-// invalid_* rules whose exact CPython error texts belong to phase 91, report
-// an error through the runtime.
+// grammar.y.  A construct the ast package has no node for yet reports an
+// error through the runtime; the invalid_* error actions live in
+// pegen_invalid_actions.go and pegen_errors.go.
 
 import (
-	"strings"
-
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
 	"github.com/go-python/gpython/py"
@@ -279,8 +277,22 @@ func actFlattenJoinedValues(vals []ast.Expr) []ast.Expr {
 	return out
 }
 
-// runPegenAction dispatches one action by its <Rule><AltIndex> key.
+// runPegenAction dispatches one action by its <Rule><AltIndex> key and
+// records the alternative span of any AST node it builds, so later error
+// actions can report a range covering the whole node.
 func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
+	res := runPegenActionBody(key, p, args)
+	if node, ok := res.(ast.Ast); ok && !actIsNil(node) {
+		if end, ok := p.AltTokenEnd(); ok {
+			p.NoteNodeEnd(res, end)
+		}
+	}
+	return res
+}
+
+// runPegenActionBody holds the ported action bodies keyed by the action
+// function name the Go backend emits.
+func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	pos := actPos(p)
 	switch key {
 	// ------------------------------------------------------------- start rules
@@ -317,7 +329,7 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 
 	case "Assignment0":
 		targetTok := actToken(args, 0)
-		target := actSetCtx(actExprFromToken(targetTok), ast.Store)
+		target := actSetCtx(p, actTokenExprP(p, targetTok), ast.Store)
 		return &ast.AnnAssign{
 			StmtBase:   ast.StmtBase{Pos: pos},
 			Target:     target,
@@ -328,7 +340,7 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "Assignment1":
 		return &ast.AnnAssign{
 			StmtBase:   ast.StmtBase{Pos: pos},
-			Target:     actSetCtx(actExpr(actArg(args, 0)), ast.Store),
+			Target:     actSetCtx(p, actExprP(p, actArg(args, 0)), ast.Store),
 			Annotation: actExpr(actArg(args, 2)),
 			Value:      actOptExpr(actArg(args, 3)),
 			Simple:     0,
@@ -612,7 +624,7 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "SubjectExpr0":
 		return &ast.Tuple{
 			ExprBase: ast.ExprBase{Pos: pos},
-			Elts:     actExprList(actSeqInsertInFront(actExpr(actArg(args, 0)), actExprs(actArg(args, 2)))),
+			Elts:     actExprListP(p, actSeqInsertInFront(actExprP(p, actArg(args, 0)), actExprsP(p, actArg(args, 2)))),
 			Ctx:      ast.Load,
 		}
 
@@ -620,11 +632,11 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "Expressions0":
 		return &ast.Tuple{
 			ExprBase: ast.ExprBase{Pos: pos},
-			Elts:     actExprList(actSeqInsertInFront(actExpr(actArg(args, 0)), actExprs(actArg(args, 1)))),
+			Elts:     actExprListP(p, actSeqInsertInFront(actExprP(p, actArg(args, 0)), actExprsP(p, actArg(args, 1)))),
 			Ctx:      ast.Load,
 		}
 	case "Expressions1":
-		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: []ast.Expr{actExpr(actArg(args, 0))}, Ctx: ast.Load}
+		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: []ast.Expr{actExprP(p, actArg(args, 0))}, Ctx: ast.Load}
 	case "IfExpression0", "ExpressionWithoutInvalid0":
 		return &ast.IfExp{
 			ExprBase: ast.ExprBase{Pos: pos},
@@ -639,16 +651,16 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "StarExpressions0":
 		return &ast.Tuple{
 			ExprBase: ast.ExprBase{Pos: pos},
-			Elts:     actExprList(actSeqInsertInFront(actExpr(actArg(args, 0)), actExprs(actArg(args, 1)))),
+			Elts:     actExprListP(p, actSeqInsertInFront(actExprP(p, actArg(args, 0)), actExprsP(p, actArg(args, 1)))),
 			Ctx:      ast.Load,
 		}
 	case "StarExpressions1":
-		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: []ast.Expr{actExpr(actArg(args, 0))}, Ctx: ast.Load}
+		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: []ast.Expr{actExprP(p, actArg(args, 0))}, Ctx: ast.Load}
 	case "StarExpression0", "StarNamedExpression0", "StarredExpression1":
-		return &ast.Starred{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 1)), Ctx: ast.Load}
+		return &ast.Starred{ExprBase: ast.ExprBase{Pos: pos}, Value: actExprP(p, actArg(args, 1)), Ctx: ast.Load}
 	case "AssignmentExpression0":
 		tok := actToken(args, 0)
-		target := actSetCtx(actExprFromToken(tok), ast.Store)
+		target := actSetCtx(p, actTokenExprP(p, tok), ast.Store)
 		return &ast.NamedExpr{ExprBase: ast.ExprBase{Pos: pos}, Target: target, Value: actExpr(actArg(args, 2))}
 	case "Disjunction0":
 		return &ast.BoolOp{
@@ -674,7 +686,7 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 		}
 		return &ast.Compare{
 			ExprBase:    ast.ExprBase{Pos: pos},
-			Left:        actExpr(actArg(args, 0)),
+			Left:        actExprP(p, actArg(args, 0)),
 			Ops:         ops,
 			Comparators: comparators,
 		}
@@ -830,11 +842,11 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 		return actUnsupported(p, "t-string literals")
 
 	case "List0":
-		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1)), Ctx: ast.Load}
+		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Load}
 	case "Tuple0":
-		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1)), Ctx: ast.Load}
+		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Load}
 	case "Set0":
-		return &ast.Set{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1))}
+		return &ast.Set{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1))}
 	case "Dict0":
 		pairs := actKVList(actArg(args, 1))
 		keys := make([]ast.Expr, len(pairs))
@@ -853,9 +865,9 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 		return actUnsupported(p, "async comprehension")
 	case "ForIfClause1":
 		comp := ast.Comprehension{
-			Target: actSetCtx(actExpr(actArg(args, 1)), ast.Store),
-			Iter:   actExpr(actArg(args, 3)),
-			Ifs:    actExprs(actArg(args, 4)),
+			Target: actSetCtx(p, actExprP(p, actArg(args, 1)), ast.Store),
+			Iter:   actExprP(p, actArg(args, 3)),
+			Ifs:    actExprsP(p, actArg(args, 4)),
 		}
 		return []ast.Comprehension{comp}
 	case "Listcomp0":
@@ -906,29 +918,29 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "StarTargets1":
 		return &ast.Tuple{
 			ExprBase: ast.ExprBase{Pos: pos},
-			Elts:     actExprList(actSeqInsertInFront(actExpr(actArg(args, 0)), actExprs(actArg(args, 1)))),
+			Elts:     actExprListP(p, actSeqInsertInFront(actExprP(p, actArg(args, 0)), actExprsP(p, actArg(args, 1)))),
 			Ctx:      ast.Store,
 		}
 	case "StarTargetsTupleSeq0":
-		return actSeqInsertInFront(actExpr(actArg(args, 0)), actExprs(actArg(args, 1)))
+		return actSeqInsertInFront(actExprP(p, actArg(args, 0)), actExprsP(p, actArg(args, 1)))
 	case "StarTargetsTupleSeq1":
-		return []any{actExpr(actArg(args, 0))}
+		return []any{actExprP(p, actArg(args, 0))}
 	case "StarTarget0":
-		return &ast.Starred{ExprBase: ast.ExprBase{Pos: pos}, Value: actSetCtx(actExpr(actArg(args, 1)), ast.Store), Ctx: ast.Store}
+		return &ast.Starred{ExprBase: ast.ExprBase{Pos: pos}, Value: actSetCtx(p, actExprP(p, actArg(args, 1)), ast.Store), Ctx: ast.Store}
 	case "TargetWithStarAtom0", "SingleSubscriptAttributeTarget0":
 		return &ast.Attribute{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Attr: ast.Identifier(actToken(args, 2).Text), Ctx: ast.Store}
 	case "TargetWithStarAtom1", "SingleSubscriptAttributeTarget1":
 		return &ast.Subscript{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Slice: actSlicer(actArg(args, 2), pos), Ctx: ast.Store}
 	case "StarAtom0":
-		return actSetCtx(actExprFromToken(actToken(args, 0)), ast.Store)
+		return actSetCtx(p, actTokenExprP(p, actToken(args, 0)), ast.Store)
 	case "StarAtom1":
-		return actSetCtx(actExpr(actArg(args, 1)), ast.Store)
+		return actSetCtx(p, actExprP(p, actArg(args, 1)), ast.Store)
 	case "StarAtom2":
-		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1)), Ctx: ast.Store}
+		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Store}
 	case "StarAtom3":
-		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1)), Ctx: ast.Store}
+		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Store}
 	case "SingleTarget1":
-		return actSetCtx(actExprFromToken(actToken(args, 0)), ast.Store)
+		return actSetCtx(p, actTokenExprP(p, actToken(args, 0)), ast.Store)
 	case "TPrimary0":
 		return &ast.Attribute{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Attr: ast.Identifier(actToken(args, 2).Text), Ctx: ast.Load}
 	case "TPrimary1":
@@ -945,13 +957,13 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "DelTarget1":
 		return &ast.Subscript{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Slice: actSlicer(actArg(args, 2), pos), Ctx: ast.Del}
 	case "DelTAtom0":
-		return actSetCtx(actExprFromToken(actToken(args, 0)), ast.Del)
+		return actSetCtx(p, actTokenExprP(p, actToken(args, 0)), ast.Del)
 	case "DelTAtom1":
-		return actSetCtx(actExpr(actArg(args, 1)), ast.Del)
+		return actSetCtx(p, actExprP(p, actArg(args, 1)), ast.Del)
 	case "DelTAtom2":
-		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1)), Ctx: ast.Del}
+		return &ast.Tuple{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Del}
 	case "DelTAtom3":
-		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprList(actArg(args, 1)), Ctx: ast.Del}
+		return &ast.List{ExprBase: ast.ExprBase{Pos: pos}, Elts: actExprListP(p, actArg(args, 1)), Ctx: ast.Del}
 
 	case "ComplexNumber0":
 		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.Add, Right: actExpr(actArg(args, 2))}
@@ -978,7 +990,7 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "Attr0":
 		return &ast.Attribute{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Attr: ast.Identifier(actToken(args, 2).Text), Ctx: ast.Load}
 	case "PatternCaptureTarget0":
-		return actSetCtx(actExprFromToken(actToken(args, 0)), ast.Store)
+		return actSetCtx(p, actTokenExprP(p, actToken(args, 0)), ast.Store)
 	case "GroupPattern0":
 		return actArg(args, 1)
 	case "DoubleStarPattern0":
@@ -991,8 +1003,8 @@ func runPegenAction(key string, p *pegenrt.Parser, args []any) any {
 	case "InvalidParametersHelper0", "InvalidLambdaParametersHelper0":
 		return []any{actArg(args, 0)}
 	}
-	if strings.HasPrefix(key, "Invalid") {
-		return actSyntaxError(p, "invalid syntax")
+	if res, ok := runPegenInvalidAction(key, p, args); ok {
+		return res
 	}
 	return actUnsupported(p, key)
 }

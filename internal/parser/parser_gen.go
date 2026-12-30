@@ -267,6 +267,9 @@ func (p *PegParser) parseFile() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -304,6 +307,9 @@ func (p *PegParser) parseInteractive() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInteractive0(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -359,6 +365,9 @@ func (p *PegParser) parseEval() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionEval0(p.Parser, a, loop01, endmarker)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -460,6 +469,9 @@ func (p *PegParser) parseFuncType() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -499,6 +511,9 @@ func (p *PegParser) parseStatements() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -536,6 +551,9 @@ func (p *PegParser) parseStatement() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStatement0(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -596,6 +614,9 @@ func (p *PegParser) parseSingleCompoundStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSingleCompoundStmt0(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -684,6 +705,9 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -708,6 +732,9 @@ func (p *PegParser) parseStatementNewline() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStatementNewline3(p.Parser, endmarker)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -769,6 +796,9 @@ func (p *PegParser) parseSimpleStmts() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSimpleStmts0(p.Parser, a, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -977,6 +1007,9 @@ func (p *PegParser) parseSimpleStmtBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSimpleStmt3(p.Parser, e)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -1688,6 +1721,9 @@ func (p *PegParser) parseAssignment() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -1752,6 +1788,9 @@ func (p *PegParser) parseAssignment() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAssignment1(p.Parser, a, literal, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -1826,6 +1865,9 @@ func (p *PegParser) parseAssignment() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -1873,6 +1915,9 @@ func (p *PegParser) parseAssignment() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAssignment3(p.Parser, a, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2010,6 +2055,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2034,6 +2082,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAugassign1(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2062,6 +2113,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2086,6 +2140,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAugassign3(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2114,6 +2171,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2138,6 +2198,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAugassign5(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2166,6 +2229,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2190,6 +2256,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAugassign7(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2218,6 +2287,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2242,6 +2314,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAugassign9(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2270,6 +2345,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2296,6 +2374,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2320,6 +2401,9 @@ func (p *PegParser) parseAugassign() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAugassign12(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2379,6 +2463,9 @@ func (p *PegParser) parseReturnStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionReturnStmt0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2448,6 +2535,9 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2503,6 +2593,9 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2527,6 +2620,9 @@ func (p *PegParser) parseRaiseStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionRaiseStmt3(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2568,6 +2664,9 @@ func (p *PegParser) parsePassStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2607,6 +2706,9 @@ func (p *PegParser) parseBreakStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2644,6 +2746,9 @@ func (p *PegParser) parseContinueStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionContinueStmt0(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2693,6 +2798,9 @@ func (p *PegParser) parseGlobalStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2738,6 +2846,9 @@ func (p *PegParser) parseNonlocalStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionNonlocalStmt0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2801,6 +2912,9 @@ func (p *PegParser) parseDelStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -2859,6 +2973,9 @@ func (p *PegParser) parseYieldStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionYieldStmt0(p.Parser, y)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -2947,6 +3064,9 @@ func (p *PegParser) parseAssertStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAssertStmt1(p.Parser, literal, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -3116,6 +3236,9 @@ func (p *PegParser) parseImportName() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -3231,6 +3354,9 @@ func (p *PegParser) parseImportFrom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -3299,6 +3425,9 @@ func (p *PegParser) parseImportFrom() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionImportFrom2(p.Parser, lazy, literal, a, literal1, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -3423,6 +3552,9 @@ func (p *PegParser) parseImportFromTargets() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionImportFromTargets2(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -3560,6 +3692,9 @@ func (p *PegParser) parseImportFromAsName() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -3674,6 +3809,9 @@ func (p *PegParser) parseDottedAsName() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -3768,6 +3906,9 @@ func (p *PegParser) parseDottedNameBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionDottedName0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -3986,6 +4127,9 @@ func (p *PegParser) parseClassDef() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4133,6 +4277,9 @@ func (p *PegParser) parseClassDefRaw() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4178,6 +4325,9 @@ func (p *PegParser) parseFunctionDef() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionFunctionDef0(p.Parser, d, f)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -4384,6 +4534,9 @@ func (p *PegParser) parseFunctionDefRaw() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4538,6 +4691,9 @@ func (p *PegParser) parseFunctionDefRaw() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4673,6 +4829,9 @@ func (p *PegParser) parseParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4725,6 +4884,9 @@ func (p *PegParser) parseParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionParameters1(p.Parser, a, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -4781,6 +4943,9 @@ func (p *PegParser) parseParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4827,6 +4992,9 @@ func (p *PegParser) parseParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -4851,6 +5019,9 @@ func (p *PegParser) parseParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionParameters4(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5002,6 +5173,9 @@ func (p *PegParser) parseSlashWithDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5056,6 +5230,9 @@ func (p *PegParser) parseSlashWithDefault() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSlashWithDefault1(p.Parser, a, b, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5159,6 +5336,9 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5219,6 +5399,9 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarEtc2(p.Parser, literal, a, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5283,6 +5466,9 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5307,6 +5493,9 @@ func (p *PegParser) parseStarEtc() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarEtc4(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5436,6 +5625,9 @@ func (p *PegParser) parseParamNoDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5494,6 +5686,9 @@ func (p *PegParser) parseParamNoDefault() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionParamNoDefault1(p.Parser, a, tc)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5565,6 +5760,9 @@ func (p *PegParser) parseParamNoDefaultStarAnnotation() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5623,6 +5821,9 @@ func (p *PegParser) parseParamNoDefaultStarAnnotation() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionParamNoDefaultStarAnnotation1(p.Parser, a, tc)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5700,6 +5901,9 @@ func (p *PegParser) parseParamWithDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5766,6 +5970,9 @@ func (p *PegParser) parseParamWithDefault() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionParamWithDefault1(p.Parser, a, c, tc)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -5857,6 +6064,9 @@ func (p *PegParser) parseParamMaybeDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5937,6 +6147,9 @@ func (p *PegParser) parseParamMaybeDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -5996,6 +6209,9 @@ func (p *PegParser) parseParam() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -6041,6 +6257,9 @@ func (p *PegParser) parseParamStarAnnotation() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionParamStarAnnotation0(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -6276,6 +6495,9 @@ func (p *PegParser) parseIfStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -6344,6 +6566,9 @@ func (p *PegParser) parseIfStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionIfStmt2(p.Parser, literal, a, literal1, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -6441,6 +6666,9 @@ func (p *PegParser) parseElifStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -6509,6 +6737,9 @@ func (p *PegParser) parseElifStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionElifStmt2(p.Parser, literal, a, literal1, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -6687,6 +6918,9 @@ func (p *PegParser) parseWhileStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -6840,6 +7074,9 @@ func (p *PegParser) parseForStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -6959,6 +7196,9 @@ func (p *PegParser) parseForStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionForStmt2(p.Parser, literal, literal1, t, literal2, ex, literal3, tc, b, el)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -7135,6 +7375,9 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -7203,6 +7446,9 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionWithStmt2(p.Parser, literal, a, literal1, tc, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -7299,6 +7545,9 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -7375,6 +7624,9 @@ func (p *PegParser) parseWithStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionWithStmt4(p.Parser, literal, literal1, a, literal2, tc, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -7470,6 +7722,9 @@ func (p *PegParser) parseWithItem() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -7515,6 +7770,9 @@ func (p *PegParser) parseWithItem() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionWithItem2(p.Parser, e)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -7610,6 +7868,9 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTryStmt1(p.Parser, literal, forced, b, f)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -7709,6 +7970,9 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -7806,6 +8070,9 @@ func (p *PegParser) parseTryStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -7896,6 +8163,9 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -7962,6 +8232,9 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8012,6 +8285,9 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8052,6 +8328,9 @@ func (p *PegParser) parseExceptBlock() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionExceptBlock4(p.Parser, literal, literal1, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -8172,6 +8451,9 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8246,6 +8528,9 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8302,6 +8587,9 @@ func (p *PegParser) parseExceptStarBlock() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionExceptStarBlock3(p.Parser, literal, literal1, e, literal2, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -8486,6 +8774,9 @@ func (p *PegParser) parseMatchStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8572,6 +8863,9 @@ func (p *PegParser) parseSubjectExpr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSubjectExpr0(p.Parser, value, literal, values)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -8699,6 +8993,9 @@ func (p *PegParser) parseCaseBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8775,6 +9072,9 @@ func (p *PegParser) parsePatterns() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionPatterns0(p.Parser, patterns)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -8908,6 +9208,9 @@ func (p *PegParser) parseAsPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -8966,6 +9269,9 @@ func (p *PegParser) parseOrPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionOrPattern0(p.Parser, patterns)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9235,6 +9541,9 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9259,6 +9568,9 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLiteralPattern1(p.Parser, value)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9287,6 +9599,9 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9311,6 +9626,9 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLiteralPattern3(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9339,6 +9657,9 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9363,6 +9684,9 @@ func (p *PegParser) parseLiteralPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLiteralPattern5(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9501,6 +9825,9 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9527,6 +9854,9 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9551,6 +9881,9 @@ func (p *PegParser) parseLiteralExpr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLiteralExpr5(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9610,6 +9943,9 @@ func (p *PegParser) parseComplexNumber() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9650,6 +9986,9 @@ func (p *PegParser) parseComplexNumber() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionComplexNumber1(p.Parser, real, literal, imag)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9720,6 +10059,9 @@ func (p *PegParser) parseSignedNumber() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9752,6 +10094,9 @@ func (p *PegParser) parseSignedNumber() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSignedNumber2(p.Parser, literal, number)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9822,6 +10167,9 @@ func (p *PegParser) parseSignedRealNumber() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9854,6 +10202,9 @@ func (p *PegParser) parseSignedRealNumber() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSignedRealNumber2(p.Parser, literal, real)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -9895,6 +10246,9 @@ func (p *PegParser) parseRealNumber() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9934,6 +10288,9 @@ func (p *PegParser) parseImaginaryNumber() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -9971,6 +10328,9 @@ func (p *PegParser) parseCapturePattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionCapturePattern0(p.Parser, target)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10040,6 +10400,9 @@ func (p *PegParser) parsePatternCaptureTarget() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -10077,6 +10440,9 @@ func (p *PegParser) parseWildcardPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionWildcardPattern0(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10130,6 +10496,9 @@ func (p *PegParser) parseValuePattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionValuePattern0(p.Parser, attr)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10226,6 +10595,9 @@ func (p *PegParser) parseAttrBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAttr0(p.Parser, value, literal, attr)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10394,6 +10766,9 @@ func (p *PegParser) parseSequencePattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -10446,6 +10821,9 @@ func (p *PegParser) parseSequencePattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSequencePattern1(p.Parser, literal, patterns, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10513,6 +10891,9 @@ func (p *PegParser) parseOpenSequencePattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionOpenSequencePattern0(p.Parser, pattern, literal, patterns)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10692,6 +11073,9 @@ func (p *PegParser) parseStarPatternBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -10723,6 +11107,9 @@ func (p *PegParser) parseStarPatternBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarPattern1(p.Parser, literal, wildcardPattern)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10775,6 +11162,9 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionMappingPattern0(p.Parser, literal, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10837,6 +11227,9 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionMappingPattern1(p.Parser, literal, rest, opt, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -10917,6 +11310,9 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -10977,6 +11373,9 @@ func (p *PegParser) parseMappingPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionMappingPattern3(p.Parser, literal, items, opt, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -11089,6 +11488,9 @@ func (p *PegParser) parseKeyValuePattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11188,6 +11590,9 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11258,6 +11663,9 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11326,6 +11734,9 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionClassPattern2(p.Parser, cls, literal, keywords, opt, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -11412,6 +11823,9 @@ func (p *PegParser) parseClassPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionClassPattern3(p.Parser, cls, literal, patterns, literal1, keywords, opt, literal2)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -11558,6 +11972,9 @@ func (p *PegParser) parseKeywordPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11641,6 +12058,9 @@ func (p *PegParser) parseTypeAlias() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11715,6 +12135,9 @@ func (p *PegParser) parseTypeParams() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTypeParams1(p.Parser, literal, t, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -11875,6 +12298,9 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11948,6 +12374,9 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -11999,6 +12428,9 @@ func (p *PegParser) parseTypeParamBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTypeParam3(p.Parser, literal, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -12087,6 +12519,9 @@ func (p *PegParser) parseTypeParamDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -12132,6 +12567,9 @@ func (p *PegParser) parseTypeParamStarredDefault() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTypeParamStarredDefault0(p.Parser, literal, e)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -12201,6 +12639,9 @@ func (p *PegParser) parseExpressions() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -12233,6 +12674,9 @@ func (p *PegParser) parseExpressions() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionExpressions1(p.Parser, a, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -12493,6 +12937,9 @@ func (p *PegParser) parseIfExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -12548,6 +12995,9 @@ func (p *PegParser) parseYieldExpr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -12592,6 +13042,9 @@ func (p *PegParser) parseYieldExpr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionYieldExpr1(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -12664,6 +13117,9 @@ func (p *PegParser) parseStarExpressions() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -12696,6 +13152,9 @@ func (p *PegParser) parseStarExpressions() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarExpressions1(p.Parser, a, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -12790,6 +13249,9 @@ func (p *PegParser) parseStarExpressionBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarExpression0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -12957,6 +13419,9 @@ func (p *PegParser) parseStarNamedExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -13093,6 +13558,9 @@ func (p *PegParser) parseAssignmentExpression() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAssignmentExpression0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -13261,6 +13729,9 @@ func (p *PegParser) parseDisjunctionBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -13352,6 +13823,9 @@ func (p *PegParser) parseConjunctionBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionConjunction0(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -13447,6 +13921,9 @@ func (p *PegParser) parseInversionBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -13512,6 +13989,9 @@ func (p *PegParser) parseComparison() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionComparison0(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -13837,6 +14317,9 @@ func (p *PegParser) parseEqBitwiseOr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -13882,6 +14365,9 @@ func (p *PegParser) parseNoteqBitwiseOr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionNoteqBitwiseOr0(p.Parser, tmp64, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -13931,6 +14417,9 @@ func (p *PegParser) parseLteBitwiseOr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -13976,6 +14465,9 @@ func (p *PegParser) parseLtBitwiseOr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLtBitwiseOr0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14025,6 +14517,9 @@ func (p *PegParser) parseGteBitwiseOr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -14070,6 +14565,9 @@ func (p *PegParser) parseGtBitwiseOr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionGtBitwiseOr0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14127,6 +14625,9 @@ func (p *PegParser) parseNotinBitwiseOr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -14172,6 +14673,9 @@ func (p *PegParser) parseInBitwiseOr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInBitwiseOr0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14229,6 +14733,9 @@ func (p *PegParser) parseIsnotBitwiseOr() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -14274,6 +14781,9 @@ func (p *PegParser) parseIsBitwiseOr() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionIsBitwiseOr0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14370,6 +14880,9 @@ func (p *PegParser) parseBitwiseOrBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionBitwiseOr0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14488,6 +15001,9 @@ func (p *PegParser) parseBitwiseXorBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -14602,6 +15118,9 @@ func (p *PegParser) parseBitwiseAndBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionBitwiseAnd0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14720,6 +15239,9 @@ func (p *PegParser) parseShiftExprBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -14759,6 +15281,9 @@ func (p *PegParser) parseShiftExprBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionShiftExpr1(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -14897,6 +15422,9 @@ func (p *PegParser) parseSumBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -14936,6 +15464,9 @@ func (p *PegParser) parseSumBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSum1(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15061,6 +15592,9 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15100,6 +15634,9 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTerm1(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15143,6 +15680,9 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15184,6 +15724,9 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15223,6 +15766,9 @@ func (p *PegParser) parseTermBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTerm4(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15338,6 +15884,9 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15371,6 +15920,9 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15402,6 +15954,9 @@ func (p *PegParser) parseFactorBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionFactor2(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15477,6 +16032,9 @@ func (p *PegParser) parsePower() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionPower0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15571,6 +16129,9 @@ func (p *PegParser) parseAwaitPrimaryBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAwaitPrimary0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15694,6 +16255,9 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15725,6 +16289,9 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionPrimary1(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15788,6 +16355,9 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -15835,6 +16405,9 @@ func (p *PegParser) parsePrimaryBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionPrimary3(p.Parser, a, literal, b, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -15951,6 +16524,9 @@ func (p *PegParser) parseSlices() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16050,6 +16626,9 @@ func (p *PegParser) parseSlice() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16141,6 +16720,9 @@ func (p *PegParser) parseAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16167,6 +16749,9 @@ func (p *PegParser) parseAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16191,6 +16776,9 @@ func (p *PegParser) parseAtom() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionAtom3(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -16380,6 +16968,9 @@ func (p *PegParser) parseAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16520,6 +17111,9 @@ func (p *PegParser) parseLambdef() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16655,6 +17249,9 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16707,6 +17304,9 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLambdaParameters1(p.Parser, a, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -16763,6 +17363,9 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16809,6 +17412,9 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -16833,6 +17439,9 @@ func (p *PegParser) parseLambdaParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLambdaParameters4(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -16986,6 +17595,9 @@ func (p *PegParser) parseLambdaSlashWithDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17040,6 +17652,9 @@ func (p *PegParser) parseLambdaSlashWithDefault() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLambdaSlashWithDefault1(p.Parser, a, b, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -17142,6 +17757,9 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17204,6 +17822,9 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17228,6 +17849,9 @@ func (p *PegParser) parseLambdaStarEtc() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLambdaStarEtc3(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -17419,6 +18043,9 @@ func (p *PegParser) parseLambdaParamWithDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17465,6 +18092,9 @@ func (p *PegParser) parseLambdaParamWithDefault() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLambdaParamWithDefault1(p.Parser, a, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -17534,6 +18164,9 @@ func (p *PegParser) parseLambdaParamMaybeDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17594,6 +18227,9 @@ func (p *PegParser) parseLambdaParamMaybeDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17631,6 +18267,9 @@ func (p *PegParser) parseLambdaParam() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionLambdaParam0(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -17691,6 +18330,9 @@ func (p *PegParser) parseFstringMiddle() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionFstringMiddle1(p.Parser, t)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -17810,6 +18452,9 @@ func (p *PegParser) parseFstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17878,6 +18523,9 @@ func (p *PegParser) parseFstringConversion() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17925,6 +18573,9 @@ func (p *PegParser) parseFstringFullFormatSpec() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -17962,6 +18613,9 @@ func (p *PegParser) parseFstringFormatSpec() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionFstringFormatSpec0(p.Parser, t)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18038,6 +18692,9 @@ func (p *PegParser) parseFstring() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionFstring0(p.Parser, a, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18157,6 +18814,9 @@ func (p *PegParser) parseTstringFormatSpecReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -18215,6 +18875,9 @@ func (p *PegParser) parseTstringFormatSpec() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTstringFormatSpec0(p.Parser, t)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18283,6 +18946,9 @@ func (p *PegParser) parseTstringFullFormatSpec() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTstringFullFormatSpec0(p.Parser, colon, spec)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18402,6 +19068,9 @@ func (p *PegParser) parseTstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -18481,6 +19150,9 @@ func (p *PegParser) parseTstringMiddle() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTstringMiddle1(p.Parser, t)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18564,6 +19236,9 @@ func (p *PegParser) parseTstringBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -18601,6 +19276,9 @@ func (p *PegParser) parseString() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionString0(p.Parser, s)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18688,6 +19366,9 @@ func (p *PegParser) parseStringsBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -18711,6 +19392,9 @@ func (p *PegParser) parseStringsBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStrings2(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18780,6 +19464,9 @@ func (p *PegParser) parseList() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -18847,6 +19534,9 @@ func (p *PegParser) parseTuple() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -18900,6 +19590,9 @@ func (p *PegParser) parseSet() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSet0(p.Parser, literal, a, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -18967,6 +19660,9 @@ func (p *PegParser) parseDict() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionDict0(p.Parser, literal, a, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -19102,6 +19798,9 @@ func (p *PegParser) parseDoubleStarredKvpair() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -19176,6 +19875,9 @@ func (p *PegParser) parseKvpair() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionKvpair0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -19300,6 +20002,9 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -19363,6 +20068,9 @@ func (p *PegParser) parseForIfClause() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionForIfClause1(p.Parser, literal, a, literal1, b, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -19481,6 +20189,9 @@ func (p *PegParser) parseListcomp() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -19563,6 +20274,9 @@ func (p *PegParser) parseSetcomp() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSetcomp0(p.Parser, literal, a, b, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -19651,6 +20365,9 @@ func (p *PegParser) parseGenexp() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -19735,6 +20452,9 @@ func (p *PegParser) parseDictcomp() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -19791,6 +20511,9 @@ func (p *PegParser) parseDictcomp() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionDictcomp1(p.Parser, literal, literal1, a, b, literal2)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -19963,6 +20686,9 @@ func (p *PegParser) parseArgs() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -19987,6 +20713,9 @@ func (p *PegParser) parseArgs() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionArgs1(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20045,6 +20774,9 @@ func (p *PegParser) parseKwargs() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionKwargs0(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20160,6 +20892,9 @@ func (p *PegParser) parseStarredExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -20257,6 +20992,9 @@ func (p *PegParser) parseKwargOrStarred() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -20281,6 +21019,9 @@ func (p *PegParser) parseKwargOrStarred() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionKwargOrStarred2(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20359,6 +21100,9 @@ func (p *PegParser) parseKwargOrDoubleStarred() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -20391,6 +21135,9 @@ func (p *PegParser) parseKwargOrDoubleStarred() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionKwargOrDoubleStarred2(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20493,6 +21240,9 @@ func (p *PegParser) parseStarTargets() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarTargets1(p.Parser, a, b, opt)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20611,6 +21361,9 @@ func (p *PegParser) parseStarTargetsTupleSeq() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -20643,6 +21396,9 @@ func (p *PegParser) parseStarTargetsTupleSeq() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarTargetsTupleSeq1(p.Parser, a, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20716,6 +21472,9 @@ func (p *PegParser) parseStarTargetBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarTarget0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20836,6 +21595,9 @@ func (p *PegParser) parseTargetWithStarAtomBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -20897,6 +21659,9 @@ func (p *PegParser) parseTargetWithStarAtomBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTargetWithStarAtom1(p.Parser, a, literal, b, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -20962,6 +21727,9 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -21002,6 +21770,9 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarAtom1(p.Parser, literal, a, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -21058,6 +21829,9 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -21110,6 +21884,9 @@ func (p *PegParser) parseStarAtom() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionStarAtom3(p.Parser, literal, a, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -21170,6 +21947,9 @@ func (p *PegParser) parseSingleTarget() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSingleTarget1(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -21274,6 +22054,9 @@ func (p *PegParser) parseSingleSubscriptAttributeTarget() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -21336,6 +22119,9 @@ func (p *PegParser) parseSingleSubscriptAttributeTarget() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionSingleSubscriptAttributeTarget1(p.Parser, a, literal, b, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -21453,6 +22239,9 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -21516,6 +22305,9 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -21561,6 +22353,9 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTPrimary2(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -21636,6 +22431,9 @@ func (p *PegParser) parseTPrimaryBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTPrimary3(p.Parser, a, literal, b, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -21895,6 +22693,9 @@ func (p *PegParser) parseDelTargetBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -21958,6 +22759,9 @@ func (p *PegParser) parseDelTargetBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22017,6 +22821,9 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22057,6 +22864,9 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionDelTAtom1(p.Parser, literal, a, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -22113,6 +22923,9 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22165,6 +22978,9 @@ func (p *PegParser) parseDelTAtom() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionDelTAtom3(p.Parser, literal, a, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -22261,6 +23077,9 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22311,6 +23130,9 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22359,6 +23181,9 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTypeExpressions2(p.Parser, a, literal, literal1, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -22419,6 +23244,9 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22453,6 +23281,9 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22485,6 +23316,9 @@ func (p *PegParser) parseTypeExpressions() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTypeExpressions5(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -22671,6 +23505,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22733,6 +23570,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22781,6 +23621,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidArguments2(p.Parser, a, b, expression, forIfClauses)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -22851,6 +23694,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22883,6 +23729,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidArguments4(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -22935,6 +23784,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -22975,6 +23827,9 @@ func (p *PegParser) parseInvalidArguments() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidArguments6(p.Parser, a, literal, args)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23031,6 +23886,9 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23081,6 +23939,9 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23127,6 +23988,9 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidKwarg2(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23179,6 +24043,9 @@ func (p *PegParser) parseInvalidKwarg() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23198,6 +24065,9 @@ func (p *PegParser) parseExpressionWithoutInvalid() (any, bool) {
 	if p.Failed() {
 		return zero, false
 	}
+	prevInvalidRules := p.InvalidRules()
+	p.SetInvalidRules(false)
+	defer p.SetInvalidRules(prevInvalidRules)
 	mark := p.Mark()
 	// alt 0: disjunction 'if' disjunction 'else' expression
 	{
@@ -23251,6 +24121,9 @@ func (p *PegParser) parseExpressionWithoutInvalid() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionExpressionWithoutInvalid0(p.Parser, a, literal, b, literal1, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23359,6 +24232,9 @@ func (p *PegParser) parseInvalidLegacyExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23425,6 +24301,9 @@ func (p *PegParser) parseInvalidTypeParam() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23473,6 +24352,9 @@ func (p *PegParser) parseInvalidTypeParam() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTypeParam1(p.Parser, literal, a, colon, e)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23540,6 +24422,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23586,6 +24471,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExpression1(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23642,6 +24530,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExpression2(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23708,6 +24599,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23764,6 +24658,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExpression4(p.Parser, a, literal, b, literal1, c)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23834,6 +24731,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -23900,6 +24800,9 @@ func (p *PegParser) parseInvalidExpression() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExpression6(p.Parser, a, opt, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -23978,6 +24881,9 @@ func (p *PegParser) parseInvalidIfExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24034,6 +24940,9 @@ func (p *PegParser) parseInvalidIfExpression() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidIfExpression1(p.Parser, disjunction, literal, b, literal1, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -24123,6 +25032,9 @@ func (p *PegParser) parseInvalidNamedExpressionBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24176,6 +25088,9 @@ func (p *PegParser) parseInvalidNamedExpressionBody() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidNamedExpression1(p.Parser, a, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -24247,6 +25162,9 @@ func (p *PegParser) parseInvalidNamedExpressionBody() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24311,6 +25229,9 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24369,6 +25290,9 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24409,6 +25333,9 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidAssignment2(p.Parser, a, literal, expression)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -24453,6 +25380,9 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24495,6 +25425,9 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24535,6 +25468,9 @@ func (p *PegParser) parseInvalidAssignment() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidAssignment5(p.Parser, a, augassign, annotatedRhs)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -24676,6 +25612,9 @@ func (p *PegParser) parseInvalidRaiseStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24716,6 +25655,9 @@ func (p *PegParser) parseInvalidRaiseStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidRaiseStmt1(p.Parser, literal, expression, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -24766,6 +25708,9 @@ func (p *PegParser) parseInvalidDelStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidDelStmt0(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -24838,6 +25783,9 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24904,6 +25852,9 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -24952,6 +25903,9 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidAssertStmt2(p.Parser, literal, a, literal1, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25020,6 +25974,9 @@ func (p *PegParser) parseInvalidAssertStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25074,6 +26031,9 @@ func (p *PegParser) parseInvalidBlock() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidBlock0(p.Parser, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25146,6 +26106,9 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25194,6 +26157,9 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidComprehension1(p.Parser, literal, a, b, forIfClauses)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25254,6 +26220,9 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25302,6 +26271,9 @@ func (p *PegParser) parseInvalidComprehension() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidComprehension3(p.Parser, tmp123, a, b, forIfClauses)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25360,6 +26332,9 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25400,6 +26375,9 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidParameters1(p.Parser, tmp124, loop031, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25462,6 +26440,9 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidParameters2(p.Parser, opt, loop027, invalidParametersHelper, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25532,6 +26513,9 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidParameters3(p.Parser, loop027, a, loop129, opt, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25612,6 +26596,9 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25652,6 +26639,9 @@ func (p *PegParser) parseInvalidParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidParameters5(p.Parser, loop132, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25710,6 +26700,9 @@ func (p *PegParser) parseInvalidDefault() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25764,6 +26757,9 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25806,6 +26802,9 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25846,6 +26845,9 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidStarEtc2(p.Parser, literal, param, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -25906,6 +26908,9 @@ func (p *PegParser) parseInvalidStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -25964,6 +26969,9 @@ func (p *PegParser) parseInvalidKwds() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26012,6 +27020,9 @@ func (p *PegParser) parseInvalidKwds() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidKwds1(p.Parser, literal, param, literal1, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26064,6 +27075,9 @@ func (p *PegParser) parseInvalidKwds() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26104,6 +27118,9 @@ func (p *PegParser) parseInvalidParametersHelper() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidParametersHelper0(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26183,6 +27200,9 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26223,6 +27243,9 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaParameters1(p.Parser, tmp130, loop076, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26285,6 +27308,9 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaParameters2(p.Parser, opt, loop072, invalidLambdaParametersHelper, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26355,6 +27381,9 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaParameters3(p.Parser, loop072, a, gather132, opt, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26435,6 +27464,9 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26475,6 +27507,9 @@ func (p *PegParser) parseInvalidLambdaParameters() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaParameters5(p.Parser, loop177, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26519,6 +27554,9 @@ func (p *PegParser) parseInvalidLambdaParametersHelper() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaParametersHelper0(p.Parser, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26595,6 +27633,9 @@ func (p *PegParser) parseInvalidLambdaStarEtc() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26635,6 +27676,9 @@ func (p *PegParser) parseInvalidLambdaStarEtc() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaStarEtc1(p.Parser, literal, lambdaParam, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26693,6 +27737,9 @@ func (p *PegParser) parseInvalidLambdaStarEtc() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaStarEtc2(p.Parser, literal, tmp135, loop076, a, tmp1351)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26756,6 +27803,9 @@ func (p *PegParser) parseInvalidLambdaKwds() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26806,6 +27856,9 @@ func (p *PegParser) parseInvalidLambdaKwds() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -26854,6 +27907,9 @@ func (p *PegParser) parseInvalidLambdaKwds() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidLambdaKwds2(p.Parser, literal, lambdaParam, literal1, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -26930,6 +27986,9 @@ func (p *PegParser) parseInvalidDoubleTypeComments() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27000,6 +28059,9 @@ func (p *PegParser) parseInvalidWithItem() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidWithItem0(p.Parser, expression, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -27086,6 +28148,9 @@ func (p *PegParser) parseInvalidForIfClause() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27156,6 +28221,9 @@ func (p *PegParser) parseInvalidForTarget() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27214,6 +28282,9 @@ func (p *PegParser) parseInvalidGroup() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27262,6 +28333,9 @@ func (p *PegParser) parseInvalidGroup() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidGroup1(p.Parser, literal, a, expression, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -27330,6 +28404,9 @@ func (p *PegParser) parseInvalidImport() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27362,6 +28439,9 @@ func (p *PegParser) parseInvalidImport() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidImport1(p.Parser, literal, token)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -27436,6 +28516,9 @@ func (p *PegParser) parseInvalidDottedAsName() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27506,6 +28589,9 @@ func (p *PegParser) parseInvalidImportFromAsName() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidImportFromAsName0(p.Parser, name, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -27591,6 +28677,9 @@ func (p *PegParser) parseInvalidImportFrom() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27649,6 +28738,9 @@ func (p *PegParser) parseInvalidImportFromTargets() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27673,6 +28765,9 @@ func (p *PegParser) parseInvalidImportFromTargets() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidImportFromTargets1(p.Parser, token)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -27764,6 +28859,9 @@ func (p *PegParser) parseInvalidWithStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -27824,6 +28922,9 @@ func (p *PegParser) parseInvalidWithStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidWithStmt1(p.Parser, opt, literal, gather141, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -27922,6 +29023,9 @@ func (p *PegParser) parseInvalidWithStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidWithStmt2(p.Parser, opt, literal, literal1, gather143, opt1, literal2, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -28024,6 +29128,9 @@ func (p *PegParser) parseInvalidWithStmtIndent() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidWithStmtIndent0(p.Parser, opt, a, gather141, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -28146,6 +29253,9 @@ func (p *PegParser) parseInvalidWithStmtIndent() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28222,6 +29332,9 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28276,6 +29389,9 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTryStmt1(p.Parser, literal, literal1, block)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -28380,6 +29496,9 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28464,6 +29583,9 @@ func (p *PegParser) parseInvalidTryStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTryStmt3(p.Parser, literal, literal1, loop0145, loop137, a, opt, literal2)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -28560,6 +29682,9 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28622,6 +29747,9 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28654,6 +29782,9 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExceptStmt2(p.Parser, a, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -28720,6 +29851,9 @@ func (p *PegParser) parseInvalidExceptStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExceptStmt3(p.Parser, literal, expression, literal1, a, literal2, block)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -28824,6 +29958,9 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28894,6 +30031,9 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -28934,6 +30074,9 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExceptStarStmt2(p.Parser, a, literal, tmp147)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29010,6 +30153,9 @@ func (p *PegParser) parseInvalidExceptStarStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -29080,6 +30226,9 @@ func (p *PegParser) parseInvalidFinallyStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFinallyStmt0(p.Parser, a, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29184,6 +30333,9 @@ func (p *PegParser) parseInvalidExceptStmtIndent() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -29238,6 +30390,9 @@ func (p *PegParser) parseInvalidExceptStmtIndent() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidExceptStmtIndent1(p.Parser, a, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29349,6 +30504,9 @@ func (p *PegParser) parseInvalidExceptStarStmtIndent() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -29408,6 +30566,9 @@ func (p *PegParser) parseInvalidMatchStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidMatchStmt0(p.Parser, literal, subjectExpr, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29472,6 +30633,9 @@ func (p *PegParser) parseInvalidMatchStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidMatchStmt1(p.Parser, a, subject, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29542,6 +30706,9 @@ func (p *PegParser) parseInvalidMatchStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidMatchStmt2(p.Parser, a, patterns, opt, b, block)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29622,6 +30789,9 @@ func (p *PegParser) parseInvalidCaseBlock() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidCaseBlock0(p.Parser, literal, patterns, opt, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29708,6 +30878,9 @@ func (p *PegParser) parseInvalidCaseBlock() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -29766,6 +30939,9 @@ func (p *PegParser) parseInvalidAsPattern() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -29806,6 +30982,9 @@ func (p *PegParser) parseInvalidAsPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidAsPattern1(p.Parser, orPattern, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29864,6 +31043,9 @@ func (p *PegParser) parseInvalidClassPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidClassPattern0(p.Parser, nameOrAttr, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -29979,6 +31161,9 @@ func (p *PegParser) parseInvalidMappingPattern() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidMappingPattern0(p.Parser, literal, opt, rest, literal1, itemsPattern, opt1, literal2)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30104,6 +31289,9 @@ func (p *PegParser) parseInvalidIfStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -30168,6 +31356,9 @@ func (p *PegParser) parseInvalidIfStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -30226,6 +31417,9 @@ func (p *PegParser) parseInvalidElifStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidElifStmt0(p.Parser, literal, namedExpression, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30290,6 +31484,9 @@ func (p *PegParser) parseInvalidElifStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidElifStmt1(p.Parser, a, namedExpression, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30364,6 +31561,9 @@ func (p *PegParser) parseInvalidElseStmt() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -30412,6 +31612,9 @@ func (p *PegParser) parseInvalidElseStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidElseStmt1(p.Parser, literal, literal1, block, literal2)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30472,6 +31675,9 @@ func (p *PegParser) parseInvalidWhileStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidWhileStmt0(p.Parser, literal, namedExpression, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30536,6 +31742,9 @@ func (p *PegParser) parseInvalidWhileStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidWhileStmt1(p.Parser, a, namedExpression, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30632,6 +31841,9 @@ func (p *PegParser) parseInvalidForStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidForStmt0(p.Parser, opt, literal, starTargets, literal1, starExpressions, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30732,6 +31944,9 @@ func (p *PegParser) parseInvalidForStmt() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidForStmt1(p.Parser, opt, a, starTargets, literal, starExpressions, literal1, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -30910,6 +32125,9 @@ func (p *PegParser) parseInvalidDefRaw() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidDefRaw0(p.Parser, opt, a, name, opt1, literal, opt2, literal1, opt3, literal2, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -31187,6 +32405,9 @@ func (p *PegParser) parseInvalidClassDefRaw() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31289,6 +32510,9 @@ func (p *PegParser) parseInvalidClassDefRaw() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidClassDefRaw1(p.Parser, a, name, opt, opt1, literal, newline)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -31436,6 +32660,9 @@ func (p *PegParser) parseInvalidDoubleStarredKvpairs() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31491,6 +32718,9 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31539,6 +32769,9 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidKvpairUnpacking1(p.Parser, a, b, literal, expression)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -31591,6 +32824,9 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31641,6 +32877,9 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31689,6 +32928,9 @@ func (p *PegParser) parseInvalidKvpairUnpacking() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidKvpairUnpacking4(p.Parser, expression, literal, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -31751,6 +32993,9 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31799,6 +33044,9 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidKvpair1(p.Parser, expression, literal, a, bitwiseOr)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -31851,6 +33099,9 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31897,6 +33148,9 @@ func (p *PegParser) parseInvalidKvpair() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidKvpair3(p.Parser, expression, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -31949,6 +33203,9 @@ func (p *PegParser) parseInvalidStarredExpressionUnpacking() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -31997,6 +33254,9 @@ func (p *PegParser) parseInvalidStarredExpressionUnpacking() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidStarredExpressionUnpacking1(p.Parser, a, expression, literal, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32049,6 +33309,9 @@ func (p *PegParser) parseInvalidStarredExpressionUnpackingSequence() (any, bool)
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidStarredExpressionUnpackingSequence0(p.Parser, a, bitwiseOr)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32114,6 +33377,9 @@ func (p *PegParser) parseInvalidStarredExpression() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32175,6 +33441,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32207,6 +33476,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFstringReplacementField1(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32243,6 +33515,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32275,6 +33550,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFstringReplacementField3(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32315,6 +33593,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFstringReplacementField4(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32363,6 +33644,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFstringReplacementField5(p.Parser, literal, annotatedRhs)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32419,6 +33703,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFstringReplacementField6(p.Parser, literal, annotatedRhs, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32566,6 +33853,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32670,6 +33960,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32758,6 +34051,9 @@ func (p *PegParser) parseInvalidFstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32814,6 +34110,9 @@ func (p *PegParser) parseInvalidFstringConversionCharacter() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32852,6 +34151,9 @@ func (p *PegParser) parseInvalidFstringConversionCharacter() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidFstringConversionCharacter1(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32915,6 +34217,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -32947,6 +34252,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTstringReplacementField1(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -32983,6 +34291,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33015,6 +34326,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTstringReplacementField3(p.Parser, literal, a)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -33055,6 +34369,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTstringReplacementField4(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -33103,6 +34420,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTstringReplacementField5(p.Parser, literal, annotatedRhs)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -33159,6 +34479,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTstringReplacementField6(p.Parser, literal, annotatedRhs, literal1)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -33306,6 +34629,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33410,6 +34736,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33498,6 +34827,9 @@ func (p *PegParser) parseInvalidTstringReplacementField() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33554,6 +34886,9 @@ func (p *PegParser) parseInvalidTstringConversionCharacter() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33592,6 +34927,9 @@ func (p *PegParser) parseInvalidTstringConversionCharacter() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidTstringConversionCharacter1(p.Parser, literal)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -33646,6 +34984,9 @@ func (p *PegParser) parseInvalidStringTstringConcat() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33678,6 +35019,9 @@ func (p *PegParser) parseInvalidStringTstringConcat() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidStringTstringConcat1(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -33746,6 +35090,9 @@ func (p *PegParser) parseInvalidArithmetic() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33804,6 +35151,9 @@ func (p *PegParser) parseInvalidFactor() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33854,6 +35204,9 @@ func (p *PegParser) parseInvalidTypeParams() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -33902,6 +35255,9 @@ func (p *PegParser) parseInvalidNoteq() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionInvalidNoteq0(p.Parser, a, b)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true
@@ -36688,6 +38044,9 @@ func (p *PegParser) parseTmp64() (any, bool) {
 			if p.Failed() {
 				return zero, false
 			}
+			if res == nil {
+				return zero, false
+			}
 			return res, true
 		}
 		p.Reset(mark)
@@ -37579,6 +38938,9 @@ func (p *PegParser) parseTmp84() (any, bool) {
 			p.SetAltSpan(mark, p.Mark())
 			res := actionTmp840(p.Parser, y, literal, z)
 			if p.Failed() {
+				return zero, false
+			}
+			if res == nil {
 				return zero, false
 			}
 			return res, true

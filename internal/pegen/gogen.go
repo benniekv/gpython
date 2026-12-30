@@ -701,6 +701,14 @@ func (cg *codegen) emitNormalBody(r *Rule, name, typ string) error {
 		cg.p("	return zero, false")
 		cg.p("}")
 	}
+	// CPython's generated parser disables the invalid_* rules while a rule
+	// whose name ends with _without_invalid is running; the suffix exists so
+	// an invalid-expression check does not itself recurse into invalid rules.
+	if strings.HasSuffix(r.Name, "without_invalid") {
+		cg.p("prevInvalidRules := p.InvalidRules()")
+		cg.p("p.SetInvalidRules(false)")
+		cg.p("defer p.SetInvalidRules(prevInvalidRules)")
+	}
 	if cg.gen.mode.c {
 		cg.p("if p.Cancelled() {")
 		cg.p("\treturn zero, false")
@@ -1210,11 +1218,24 @@ func (cg *codegen) emitResult(r *Rule, alt *Alt, idx int, resultType string, bin
 		cg.p("res := %s(%s)", actionFuncName(r.Name, idx), strings.Join(args, ", "))
 		cg.p("if p.Failed() {")
 		if triple {
-			cg.p("\treturn zero, false, false")
+			cg.p("	return zero, false, false")
 		} else {
-			cg.p("\treturn zero, false")
+			cg.p("	return zero, false")
 		}
 		cg.p("}")
+		// A nil result without an error is a failed match, as a NULL return
+		// from a C action is: an invalid_* rule action that declines to raise
+		// makes its alternative fail so the parser tries the next one.  Only
+		// interface (any) results can be nil; concrete result types cannot.
+		if resultType == "any" {
+			cg.p("if res == nil {")
+			if triple {
+				cg.p("	return zero, false, false")
+			} else {
+				cg.p("	return zero, false")
+			}
+			cg.p("}")
+		}
 		cg.p("return res%s", end)
 		return nil
 	}

@@ -29,6 +29,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-python/gpython/ast"
+	"github.com/go-python/gpython/internal/pegenrt"
 	"github.com/go-python/gpython/py"
 )
 
@@ -64,6 +65,9 @@ type Scanner struct {
 	// bracketDepth counts the open brackets, so that a newline inside
 	// brackets is not significant.
 	bracketDepth int
+	// bracketStack holds the spelling of each open bracket, so an unmatched
+	// or mismatched closing bracket can be reported like CPython's tokenizer.
+	bracketStack []byte
 	// lastValue is the value of the last token, for the tokens that
 	// carry one.
 	lastValue py.Object
@@ -133,6 +137,17 @@ type scanError struct {
 	pos ast.Pos
 	// filename is the source the error was found in.
 	filename string
+	// rangeSet reports that startOffset and endOffset carry CPython's
+	// SyntaxError offsets (1-based character columns) and endLine its end
+	// line.  The number and string scanners set it so the pegen error
+	// comparator matches CPython's tokenizer locations.
+	rangeSet    bool
+	startOffset int
+	endOffset   int
+	endLine     int
+	// errType selects the Python exception class; the zero value is
+	// SyntaxError.
+	errType pegenrt.ErrType
 }
 
 // Error returns the error message.
@@ -146,6 +161,21 @@ func (s *Scanner) errorf(format string, a ...interface{}) error {
 		msg:      fmt.Sprintf(format, a...),
 		pos:      s.pos,
 		filename: s.filename,
+	}
+}
+
+// stringErrorf returns a string-literal error at pos with CPython's
+// SyntaxError offsets: the opening quote is both the start and the end of the
+// reported range.
+func (s *Scanner) stringErrorf(pos ast.Pos, format string, a ...interface{}) error {
+	return &scanError{
+		msg:         fmt.Sprintf(format, a...),
+		pos:         pos,
+		filename:    s.filename,
+		rangeSet:    true,
+		startOffset: pos.ColOffset + 1,
+		endOffset:   pos.ColOffset + 1,
+		endLine:     pos.Lineno,
 	}
 }
 
@@ -308,10 +338,24 @@ func (s *Scanner) Scan() (Token, error) {
 		// fill strips the newline, so the continuation is a line holding
 		// just the backslash.
 		if s.line == `\` {
+			pos := s.pos
+			size := len(s.line)
 			s.line = ""
 			s.continuation = true
 			if !s.fill() {
-				return tokIllegal, s.errorf("unexpected EOF in multi-line statement")
+				startOff := pos.ColOffset + size
+				if s.lineHasNewline {
+					startOff++
+				}
+				return tokIllegal, &scanError{
+					msg:         "unexpected EOF while parsing",
+					pos:         pos,
+					filename:    s.filename,
+					rangeSet:    true,
+					startOffset: startOff,
+					endOffset:   -1,
+					endLine:     pos.Lineno,
+				}
 			}
 			continue
 		}
@@ -379,7 +423,20 @@ func (s *Scanner) handleIndent() (Token, bool, error) {
 			s.queue(tokDedent, "")
 		}
 		if s.indentStack[len(s.indentStack)-1] != indent {
-			return tokIllegal, false, s.errorf("inconsistent indent")
+			startOff := s.pos.ColOffset + len(s.line)
+			if s.lineHasNewline {
+				startOff++
+			}
+			return tokIllegal, false, &scanError{
+				msg:         "unindent does not match any outer indentation level",
+				pos:         s.pos,
+				filename:    s.filename,
+				rangeSet:    true,
+				startOffset: startOff,
+				endOffset:   -1,
+				endLine:     s.lineNo,
+				errType:     pegenrt.IndentationErr,
+			}
 		}
 		// The DEDENT tokens are queued. The caller drains the
 		// queue.
@@ -392,8 +449,23 @@ func (s *Scanner) handleIndent() (Token, bool, error) {
 func (s *Scanner) scanToken() (Token, error) {
 	ch := s.line[0]
 
+	// A backslash that is not alone on the line is an invalid line
+	// continuation.
+	if ch == '\\' && s.line != `\` {
+		startOff := s.pos.ColOffset + 2
+		return tokIllegal, &scanError{
+			msg:         "unexpected character after line continuation character",
+			pos:         ast.Pos{Lineno: s.lineNo, ColOffset: startOff - 1},
+			filename:    s.filename,
+			rangeSet:    true,
+			startOffset: startOff,
+			endOffset:   0,
+			endLine:     s.lineNo,
+		}
+	}
+
 	// The string prefixes are checked before the identifier, because
-	// "r" alone is a name but "r\"..." is a raw string.
+	// "r" alone is a name but "r\"...\" is a raw string.
 	if prefix, raw, bytesStr, ok := stringPrefix(s.line); ok {
 		s.cut(len(prefix))
 		return s.scanString(prefix, raw, bytesStr)
@@ -418,7 +490,39 @@ func (s *Scanner) scanToken() (Token, error) {
 			switch op.tok {
 			case tokLParen, tokLBracket, tokLBrace:
 				s.bracketDepth++
+				s.bracketStack = append(s.bracketStack, op.text[0])
 			case tokRParen, tokRBracket, tokRBrace:
+				if len(s.bracketStack) == 0 {
+					return tokIllegal, &scanError{
+						msg:         "unmatched '" + op.text + "'",
+						pos:         s.pos,
+						filename:    s.filename,
+						rangeSet:    true,
+						startOffset: s.pos.ColOffset,
+						endOffset:   s.pos.ColOffset,
+						endLine:     s.lineNo,
+					}
+				}
+				top := s.bracketStack[len(s.bracketStack)-1]
+				want := byte(')')
+				switch top {
+				case '[':
+					want = ']'
+				case '{':
+					want = '}'
+				}
+				if op.text[0] != want {
+					return tokIllegal, &scanError{
+						msg:         "closing parenthesis '" + op.text + "' does not match opening parenthesis '" + string(top) + "'",
+						pos:         s.pos,
+						filename:    s.filename,
+						rangeSet:    true,
+						startOffset: s.pos.ColOffset,
+						endOffset:   s.pos.ColOffset,
+						endLine:     s.lineNo,
+					}
+				}
+				s.bracketStack = s.bracketStack[:len(s.bracketStack)-1]
 				if s.bracketDepth > 0 {
 					s.bracketDepth--
 				}
@@ -427,7 +531,16 @@ func (s *Scanner) scanToken() (Token, error) {
 		}
 	}
 
-	return tokIllegal, s.errorf("invalid character %q", string(rune(ch)))
+	startOff := s.pos.ColOffset + 1
+	return tokIllegal, &scanError{
+		msg:         "invalid syntax",
+		pos:         ast.Pos{Lineno: s.lineNo, ColOffset: s.pos.ColOffset},
+		filename:    s.filename,
+		rangeSet:    true,
+		startOffset: startOff,
+		endOffset:   startOff + 1,
+		endLine:     s.lineNo,
+	}
 }
 
 // operator is an operator and the token it produces.
@@ -562,176 +675,42 @@ func stringPrefix(s string) (prefix string, raw, bytesStr bool, ok bool) {
 	return s[:i], strings.ContainsAny(s[:i], "rR"), strings.ContainsAny(s[:i], "bB"), true
 }
 
-// scanNumber scans a numeric literal.
-//
-// It does not use a regular expression. The existing lexer uses six
-// compiled patterns, which is slow, and the rules are simple enough to
-// read directly.
+// scanNumber scans a numeric literal using CPython 3.15's number scanner
+// (scanPythonNumber) so the accepted syntax and the SyntaxError message and
+// location match CPython.
 func (s *Scanner) scanNumber() (Token, error) {
-	// The literal text has to be taken from a copy of the line,
-	// because cut removes the text as it goes.
 	line := s.line
-	n := 0
-	isFloat := false
-
-	// The base prefixes.
-	if len(line) > 1 && line[0] == '0' {
-		base := 0
-		switch line[1] {
-		case 'x', 'X':
-			base = 16
-		case 'o', 'O':
-			base = 8
-		case 'b', 'B':
-			base = 2
-		}
-		if base != 0 {
-			n = 2
-			// PEP 515 allows an underscore right after the base prefix.
-			if n < len(line) && line[n] == '_' {
-				n++
+	baseCol := s.pos.ColOffset
+	end, errMsg, _ := scanPythonNumber(line)
+	if errMsg != "" {
+		startOff, endOff := baseCol+end, baseCol+end
+		if strings.HasPrefix(errMsg, "leading zeros") {
+			// CPython reports the range from the first byte to just past
+			// the first non-zero digit (zeros_end).
+			startOff = baseCol + 1
+			endOff = baseCol + len(line)
+			for i := 1; i < len(line); i++ {
+				if line[i] != '0' && line[i] != '_' {
+					endOff = baseCol + i + 1
+					break
+				}
 			}
-			digitsStart := n
-			n = scanDigits(line, n, base)
-			digits := line[digitsStart:n]
-			if strings.ReplaceAll(digits, "_", "") == "" {
-				return tokIllegal, s.errorf("invalid literal")
-			}
-			digits = strings.ReplaceAll(digits, "_", "")
-			v, err := py.IntFromString(digits, base)
-			if err != nil {
-				return tokIllegal, s.errorf("invalid literal %q", digits)
-			}
-			s.cut(n)
-			s.lastText = line[:n]
-			s.lastValue = v
-			return tokNumber, nil
+		}
+		return tokIllegal, &scanError{
+			msg:         errMsg,
+			pos:         ast.Pos{Lineno: s.lineNo, ColOffset: startOff - 1},
+			filename:    s.filename,
+			rangeSet:    true,
+			startOffset: startOff,
+			endOffset:   endOff,
+			endLine:     s.lineNo,
 		}
 	}
-
-	// The integer part.
-	if line[0] != '.' {
-		n = scanDigits(line, n, 10)
-	}
-
-	// The fractional part.
-	if n < len(line) && line[n] == '.' {
-		isFloat = true
-		n++
-		n = scanDigits(line, n, 10)
-	}
-
-	// The exponent.
-	if n < len(line) && (line[n] == 'e' || line[n] == 'E') {
-		next := n + 1
-		if next < len(line) && (line[next] == '+' || line[next] == '-') {
-			next++
-		}
-		if next < len(line) && digitValue(line[next]) < 10 {
-			isFloat = true
-			n = next
-			n = scanDigits(line, n, 10)
-		}
-	}
-
-	// The imaginary suffix.
-	imaginary := false
-	if n < len(line) && (line[n] == 'j' || line[n] == 'J') {
-		imaginary = true
-		n++
-	}
-
-	lit := line[:n]
-	if lit == "" {
-		return tokIllegal, s.errorf("invalid literal")
-	}
-	s.cut(n)
+	lit := line[:end]
+	s.cut(end)
 	s.lastText = lit
-
-	// A decimal integer with a leading zero is an error in Python 3,
-	// except for zero itself. Underscores are separators and do not count
-	// as non-zero digits.
-	if !isFloat && !imaginary && len(lit) > 1 && lit[0] == '0' {
-		for _, c := range lit[1:] {
-			if c == '0' || c == '_' {
-				continue
-			}
-			return tokIllegal, s.errorf("leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers")
-		}
-	}
-
-	toParse := lit
-	if imaginary {
-		toParse = lit[:len(lit)-1]
-	}
-	// The underscores in a numeric literal are separators for the
-	// reader. They are not part of the value.
-	toParse = strings.ReplaceAll(toParse, "_", "")
-
-	if isFloat || imaginary {
-		v, err := py.FloatFromString(toParse)
-		if err != nil {
-			return tokIllegal, s.errorf("invalid literal %q", lit)
-		}
-		if imaginary {
-			s.lastValue = py.Complex(complex(0, v.(py.Float)))
-		} else {
-			s.lastValue = v
-		}
-		return tokNumber, nil
-	}
-
-	v, err := py.IntFromString(toParse, 10)
-	if err != nil {
-		return tokIllegal, s.errorf("invalid literal %q", lit)
-	}
-	s.lastValue = v
+	s.lastValue = new(yyLex).numberValue(lit)
 	return tokNumber, nil
-}
-
-// digitValue returns the value of the hexadecimal digit c. It returns
-// 16 for a character that is not a hexadecimal digit, so that a caller
-// can compare it against a base.
-func digitValue(c byte) int {
-	switch {
-	case c >= '0' && c <= '9':
-		return int(c - '0')
-	case c >= 'a' && c <= 'f':
-		return int(c-'a') + 10
-	case c >= 'A' && c <= 'F':
-		return int(c-'A') + 10
-	}
-	return 16
-}
-
-// scanDigits returns the offset just past the run of digits that
-// starts at n.
-//
-// A digit is a character whose value is less than the base. An
-// underscore is allowed between two digits, as a separator for the
-// reader. An underscore at the start of the run, or at the end of it,
-// is not part of the run, so that "1_" and "_1" are not scanned as one
-// number.
-func scanDigits(line string, n, base int) int {
-	// The run must start with a digit. An underscore is only a
-	// separator between two digits, so a run that starts with one is
-	// not a run of digits at all.
-	if n >= len(line) || digitValue(line[n]) >= base {
-		return n
-	}
-	for n < len(line) {
-		if digitValue(line[n]) < base {
-			n++
-			continue
-		}
-		// An underscore continues the run only if a digit follows
-		// it.
-		if line[n] != '_' || n+1 >= len(line) || digitValue(line[n+1]) >= base {
-			break
-		}
-		n++
-	}
-	return n
 }
 
 // scanString scans a string literal.
@@ -742,6 +721,7 @@ func scanDigits(line string, n, base int) int {
 // produces a py.Bytes rather than a py.String.
 func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 	// The quote characters. A triple-quoted string spans lines.
+	quotePos := s.pos
 	multiLine := false
 	stringEnd := ""
 	// rawText is the source text of the string, from the prefix to
@@ -769,7 +749,7 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 		s.cut(1)
 		rawText.WriteString(`'`)
 	default:
-		return tokIllegal, s.errorf("unterminated string literal")
+		return tokIllegal, s.stringErrorf(quotePos, "unterminated string literal (detected at line %d)", quotePos.Lineno)
 	}
 
 	buf := new(bytes.Buffer)
@@ -811,7 +791,7 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 			_, _ = rawText.WriteRune(c)
 		}
 		if !multiLine {
-			return tokIllegal, s.errorf("EOL while scanning string literal")
+			return tokIllegal, s.stringErrorf(quotePos, "unterminated string literal (detected at line %d)", quotePos.Lineno)
 		}
 		if consumed == 0 {
 			consumed = len(s.line)
@@ -830,7 +810,7 @@ func (s *Scanner) scanString(prefix string, raw, bytesStr bool) (Token, error) {
 			}
 		}
 		if !s.fill() {
-			return tokIllegal, s.errorf("EOF while scanning triple-quoted string literal")
+			return tokIllegal, s.stringErrorf(quotePos, "unterminated triple-quoted string literal (detected at line %d)", quotePos.Lineno)
 		}
 	}
 foundEnd:
