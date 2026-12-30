@@ -241,11 +241,9 @@ generate-grammar: $(GOYACC) ## Regenerate internal/parser/y.go from internal/par
 # Grammar/metagrammar.gram and internal/parser/parser_gen.go from
 # Grammar/python.gram with Grammar/Tokens, the same two commands as the
 # go:generate entries in internal/pegen/meta.go and internal/parser/parser.go.
-# internal/parser/parser_gen.go is generated with -skip-actions: it is the
-# structural parser phase 89 brought into package parser beside the goyacc
-# build path, and phase 90 regenerates it with the action layer.  It is
-# deliberately not part of `make generate` until the phase 92 switch, so a
-# normal regenerate does not touch the competitor parser.
+# internal/parser/parser_gen.go is the pegen action parser beside the goyacc
+# build path; the phase 92 performance gate measured it slower than goyacc, so
+# the build path stays on goyacc and this target stays out of `make generate`.
 .PHONY: generate-pegen-parser
 generate-pegen-parser: ## Regenerate the pegen-generated parsers with the Go pegen
 	@echo "  internal/pegen/metagrammar_gen.go"

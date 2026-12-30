@@ -10,8 +10,10 @@
 // The Go pegen generator produces the replacement parser from CPython's
 // Grammar/python.gram (specs/02-language-upgrade/10-go-pegen-plan.md).  The
 // entry is wired here from the start; phase 88 of the plan lands the
-// generate backend, phase 90 adds the action layer, and phase 92 switches
-// the build to its output.
+// generate backend, phase 90 adds the action layer, and phase 92 measures
+// the performance gate and keeps the build path on goyacc, so grammar.y and
+// y.go stay the parser used in production while parser_gen.go is the pegen
+// competitor.
 //
 //go:generate goyacc -v y.output grammar.y
 //go:generate go run ../../cmd/pegen generate -pkg parser -o parser_gen.go ../../Grammar/python.gram ../../Grammar/Tokens

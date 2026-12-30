@@ -25,7 +25,8 @@ import (
 //
 // The generated parser builds the ast nodes through the action layer in
 // pegen_actions*.go.  It is the competitor to Parse, which is the goyacc
-// parser used by the build until the phase 92 switch.
+// parser the build uses; the phase 92 performance gate measured it slower
+// than goyacc on the corpus, so the build path stayed on goyacc.
 func ParsePeg(src []byte) (ok bool, p *PegParser, err error) {
 	_, p, ok, err = pegenParseSource(src)
 	return ok, p, err
@@ -37,8 +38,9 @@ func ParsePeg(src []byte) (ok bool, p *PegParser, err error) {
 // enabled and returns a *pegenrt.SyntaxError carrying the specific message
 // and range, or the generic "invalid syntax" fallback located at the token
 // the first pass stopped at.  It exists for the comparator of phase 90 and
-// the error comparator of phase 91; like ParsePeg it does not replace Parse
-// until phase 92.
+// the error comparator of phase 91; the phase 92 gate measured it slower
+// than goyacc, so it does not replace Parse and the build path stays on
+// goyacc.
 func ParsePegAST(src []byte) (mod ast.Mod, p *PegParser, ok bool, err error) {
 	v, p, ok, err := pegenParseSource(src)
 	if err != nil {
