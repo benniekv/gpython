@@ -214,13 +214,53 @@ _add-license: $(LICENSE_HEADER)
 		fi; \
 	done
 
+# Phase 95 tools in cmd/ are Python-free and network-free generators, so they
+# run as part of `make generate`. generate-importlib is NOT in this aggregate
+# because it needs a CPython 3.15 interpreter; run it explicitly when the
+# carried importlib changes. generate-unicodedata is also explicit: it needs a
+# local UCD data directory via UCD_DATA and must never fall back to the network.
 .PHONY: generate
-generate: generate-arithmetic generate-grammar generate-stringer generate-importlib generate-libembed ## Run every code generator
+generate: generate-arithmetic generate-grammar generate-stringer generate-libembed generate-token generate-sre-constants generate-re-casefix generate-stdlib-module-names generate-html5-entities ## Run every Python-free code generator
 
 .PHONY: generate-libembed
 generate-libembed: ## Regenerate embed.go from the carried Lib tree
 	@echo "  embed.go"
 	@cd $(ROOT) && $(GO) run ./cmd/genlibembed -o embed.go
+
+.PHONY: generate-token
+generate-token: ## Regenerate internal/parser/token_table_gen.go from Grammar/Tokens
+	@echo "  internal/parser/token_table_gen.go"
+	@cd $(ROOT) && $(GO) run ./cmd/generate-token go -tokens Grammar/Tokens -go-out internal/parser/token_table_gen.go
+
+.PHONY: generate-sre-constants
+generate-sre-constants: ## Regenerate internal/stdlib/sre/constants_gen.go from Lib/re/_constants.py
+	@echo "  internal/stdlib/sre/constants_gen.go"
+	@cd $(ROOT) && $(GO) run ./cmd/generate-sre-constants -in Lib/re/_constants.py -out internal/stdlib/sre/constants_gen.go
+
+.PHONY: generate-re-casefix
+generate-re-casefix: ## Regenerate/check Lib/re/_casefix.py and internal/stdlib/sre/casefix_gen.go
+	@echo "  Lib/re/_casefix.py, internal/stdlib/sre/casefix_gen.go"
+	@cd $(ROOT) && $(GO) run ./cmd/generate-re-casefix -out Lib/re/_casefix.py -go-out internal/stdlib/sre/casefix_gen.go
+
+.PHONY: generate-stdlib-module-names
+generate-stdlib-module-names: ## Regenerate internal/stdlib/sys/stdlib_module_names_gen.go from Lib/
+	@echo "  internal/stdlib/sys/stdlib_module_names_gen.go"
+	@cd $(ROOT) && $(GO) run ./cmd/generate-stdlib-module-names -lib Lib -out internal/stdlib/sys/stdlib_module_names_gen.go
+
+.PHONY: generate-html5-entities
+generate-html5-entities: ## Patch Lib/html/entities.py from the pinned entities.json snapshot (writes only on change)
+	@echo "  Lib/html/entities.py"
+	@cd $(ROOT) && $(GO) run ./cmd/parse-html5-entities -json cmd/parse-html5-entities/testdata/entities.json -file Lib/html/entities.py -patch
+
+UCD_DATA ?=
+.PHONY: generate-unicodedata
+generate-unicodedata: ## Regenerate internal/stdlib/unicodedata from local UCD data (needs UCD_DATA=DIR; no network)
+	@if [ -z "$(UCD_DATA)" ]; then \
+		echo "generate-unicodedata needs a local UCD data directory: make generate-unicodedata UCD_DATA=/path/to/ucd" >&2; \
+		exit 1; \
+	fi
+	@echo "  internal/stdlib/unicodedata"
+	@cd $(ROOT) && $(GO) run ./cmd/makeunicodedata -data "$(UCD_DATA)" -out internal/stdlib/unicodedata
 
 .PHONY: generate-importlib
 generate-importlib: ## Regenerate internal/importlib/sources.go from CPython 3.15's importlib package
