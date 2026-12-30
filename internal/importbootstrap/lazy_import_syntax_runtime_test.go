@@ -9,7 +9,7 @@
 // 15 (internal/python/lazy_import.go); these tests prove the parser, AST, compiler and VM
 // are connected to it.
 
-package python_test
+package importbootstrap_test
 
 import (
 	"testing"

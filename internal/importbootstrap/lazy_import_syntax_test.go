@@ -12,7 +12,7 @@
 // values of lazy import, lazy from-import and the lazy soft keyword used as
 // an ordinary name.
 
-package python_test
+package importbootstrap_test
 
 import (
 	"testing"
@@ -23,5 +23,8 @@ import (
 // TestLazyImportSyntaxScript runs the differential PEP 810 lazy import
 // syntax script against the CPython-generated golden output.
 func TestLazyImportSyntaxScript(t *testing.T) {
-	gpytest.RunScript(t, "tests/lazy_import_syntax.py")
+	// The script and its golden stay in internal/python/tests; this test
+	// moved with the lazy import runtime so the relative path goes up one
+	// directory into the core package's tests directory.
+	gpytest.RunScript(t, "../python/tests/lazy_import_syntax.py")
 }

@@ -12,7 +12,7 @@
 // and gpython and cannot create files that the frozen bootstrap might find
 // differently.
 
-package python_test
+package importbootstrap_test
 
 import (
 	"os"

@@ -8,7 +8,7 @@
 // directories, syntax-error filenames, on-disk precedence, and concurrent
 // contexts sharing one mount.
 
-package python_test
+package importbootstrap_test
 
 import (
 	"errors"

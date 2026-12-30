@@ -12,7 +12,7 @@
 // File fixtures live in temp directories; the Python-level differential
 // check is internal/python/tests/lazy_import.python.
 
-package python_test
+package importbootstrap_test
 
 import (
 	"strings"

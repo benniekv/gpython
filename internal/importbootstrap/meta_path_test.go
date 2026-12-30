@@ -10,7 +10,7 @@
 // internal/python/tests/meta_path.py asserts the same behaviours without touching files
 // so its stdout is identical under CPython and gpython.
 
-package python_test
+package importbootstrap_test
 
 import (
 	"os"
