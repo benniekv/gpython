@@ -7,9 +7,9 @@ package math_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/pytest"
+	"github.com/go-python/gpython/internal/gpytest"
 )
 
 func TestVm(t *testing.T) {
-	pytest.RunTests(t, "tests")
+	gpytest.RunTests(t, "tests")
 }

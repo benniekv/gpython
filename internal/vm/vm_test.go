@@ -11,16 +11,16 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/go-python/gpython/internal/pytest"
+	"github.com/go-python/gpython/internal/gpytest"
 	"github.com/go-python/gpython/py"
 )
 
 func TestVm(t *testing.T) {
-	pytest.RunTests(t, "tests")
+	gpytest.RunTests(t, "tests")
 }
 
 func BenchmarkVM(b *testing.B) {
-	pytest.RunBenchmarks(b, "benchmarks")
+	gpytest.RunBenchmarks(b, "benchmarks")
 }
 
 var jobSrcTemplate = `
@@ -49,7 +49,7 @@ func (w *worker) run(b testing.TB, pySrc string, countUpto int) {
 	pySrc = strings.Replace(pySrc, "{{WORKER_ID}}", w.name, -1)
 	pySrc = strings.Replace(pySrc, "{{FIB_TO}}", strconv.Itoa(countUpto), -1)
 
-	module, code := pytest.CompileSrc(b, w.ctx, pySrc, w.name)
+	module, code := gpytest.CompileSrc(b, w.ctx, pySrc, w.name)
 	_, err := w.ctx.RunCode(code, module.Globals, module.Globals, nil)
 	if err != nil {
 		b.Fatal(err)

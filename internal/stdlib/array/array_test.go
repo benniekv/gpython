@@ -7,9 +7,9 @@ package array_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/pytest"
+	"github.com/go-python/gpython/internal/gpytest"
 )
 
 func TestArray(t *testing.T) {
-	pytest.RunScript(t, "./testdata/test.py")
+	gpytest.RunScript(t, "./testdata/test.py")
 }

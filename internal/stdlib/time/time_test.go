@@ -7,9 +7,9 @@ package time_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/pytest"
+	"github.com/go-python/gpython/internal/gpytest"
 )
 
 func TestTime(t *testing.T) {
-	pytest.RunScript(t, "./testdata/test.py")
+	gpytest.RunScript(t, "./testdata/test.py")
 }

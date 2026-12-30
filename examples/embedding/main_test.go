@@ -7,9 +7,9 @@ package main
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/pytest"
+	"github.com/go-python/gpython/internal/gpytest"
 )
 
 func TestEmbeddedExample(t *testing.T) {
-	pytest.RunScript(t, "./testdata/mylib-demo.py")
+	gpytest.RunScript(t, "./testdata/mylib-demo.py")
 }
