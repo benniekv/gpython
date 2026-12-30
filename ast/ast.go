@@ -469,6 +469,11 @@ type Assert struct {
 type Import struct {
 	StmtBase
 	Names []*Alias
+	// IsLazy is 1 for a PEP 810 `lazy import` statement and 0 otherwise,
+	// matching CPython 3.15's Import.is_lazy int? field. Dump prints
+	// is_lazy only when it is 1 so the CPython 3.4 grammar golden data for
+	// plain imports stays byte-for-byte unchanged.
+	IsLazy int
 }
 
 type ImportFrom struct {
@@ -476,6 +481,10 @@ type ImportFrom struct {
 	Module Identifier
 	Names  []*Alias
 	Level  int
+	// IsLazy is 1 for a PEP 810 `lazy from ... import ...` statement and 0
+	// otherwise, matching CPython 3.15's ImportFrom.is_lazy int? field.
+	// Dump prints is_lazy only when it is 1, like Import.IsLazy.
+	IsLazy int
 }
 
 type Global struct {

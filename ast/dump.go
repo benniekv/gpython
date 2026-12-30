@@ -97,6 +97,8 @@ func dump(ast interface{}, name string) string {
 			fname = "kwd_patterns"
 		case "isasync":
 			fname = "is_async"
+		case "islazy":
+			fname = "is_lazy"
 		case "defaultvalue":
 			fname = "default_value"
 		case "typeparams":
@@ -112,6 +114,12 @@ func dump(ast interface{}, name string) string {
 		// byte-for-byte unchanged; CPython 3.15's ast.dump includes
 		// is_async=0 (documented deviation, like posonlyargs).
 		if fname == "is_async" && fieldValue.Kind() == reflect.Int && fieldValue.Int() == 0 {
+			continue
+		}
+		// Omit is_lazy=0 so the CPython 3.4 grammar golden data for plain
+		// imports stays byte-for-byte unchanged; CPython 3.15's ast.dump
+		// includes is_lazy=0 (documented deviation, like is_async).
+		if fname == "is_lazy" && fieldValue.Kind() == reflect.Int && fieldValue.Int() == 0 {
 			continue
 		}
 		// Omit an empty type_params so the CPython 3.4 grammar golden data

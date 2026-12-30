@@ -454,28 +454,36 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 		return &ast.Assert{StmtBase: ast.StmtBase{Pos: pos}, Test: actExpr(actArg(args, 1)), Msg: actOptExpr(actArg(args, 2))}
 
 	case "ImportName0":
+		// args[0] is the optional "lazy" soft keyword (PEP 810).
+		lazy := 0
 		if _, isLazy := actOptToken(args, 0); isLazy {
-			return actUnsupported(p, "lazy import")
+			lazy = 1
 		}
-		return &ast.Import{StmtBase: ast.StmtBase{Pos: pos}, Names: actAliasList(actArg(args, 2))}
+		return &ast.Import{StmtBase: ast.StmtBase{Pos: pos}, Names: actAliasList(actArg(args, 2)), IsLazy: lazy}
 	case "ImportFrom1":
+		// args[0] is the optional "lazy" soft keyword (PEP 810).
+		lazy := 0
 		if _, isLazy := actOptToken(args, 0); isLazy {
-			return actUnsupported(p, "lazy import")
+			lazy = 1
 		}
 		return &ast.ImportFrom{
 			StmtBase: ast.StmtBase{Pos: pos},
 			Module:   actNameID(actArg(args, 3)),
 			Names:    actAliasList(actArg(args, 5)),
 			Level:    actCountDots(actArg(args, 2)),
+			IsLazy:   lazy,
 		}
 	case "ImportFrom2":
+		// args[0] is the optional "lazy" soft keyword (PEP 810).
+		lazy := 0
 		if _, isLazy := actOptToken(args, 0); isLazy {
-			return actUnsupported(p, "lazy import")
+			lazy = 1
 		}
 		return &ast.ImportFrom{
 			StmtBase: ast.StmtBase{Pos: pos},
 			Names:    actAliasList(actArg(args, 4)),
 			Level:    actCountDots(actArg(args, 2)),
+			IsLazy:   lazy,
 		}
 	case "ImportFromTargets2":
 		return []*ast.Alias{{Pos: pos, Name: "*"}}

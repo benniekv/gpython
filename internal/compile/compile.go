@@ -12,7 +12,6 @@ import (
 	"bytes"
 	"fmt"
 	"log"
-	"strings"
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
@@ -32,6 +31,12 @@ const (
 	// exceptStarLoop marks the handler region of a PEP 654 TryStar; a
 	// break, continue or return that would unwind past it is a SyntaxError.
 	exceptStarLoop
+	// withLoop marks the body of a with or async with statement. It unwinds
+	// like finallyTryLoop for break and continue, but CPython's
+	// _PyCompile_InExceptionHandler does not treat a with block as an
+	// exception handler, so an import inside it keeps mode 0 and a lazy
+	// import inside it is allowed at module scope.
+	withLoop
 )
 
 // Loop - used to track loops, try/except and try/finally
@@ -106,6 +111,16 @@ type compiler struct {
 	// __conditional_annotations__ set and the __annotate__ function).
 	annotationEntries []annotationEntry
 	annotationIndex   map[*ast.AnnAssign]int
+	// source is the complete source text being compiled, shared with every
+	// nested compiler so compile-time errors can report CPython's statement
+	// end positions. It is empty for a compiler built directly by a test.
+	source string
+	// inTryElse is true while compiling a try statement's else clause. The
+	// clause is not an exception handler for IMPORT_NAME mode selection (a
+	// plain import there uses mode 0), but CPython's PEP 810 lazy import
+	// validation still reports a lazy import there as "not allowed inside
+	// try/except blocks".
+	inTryElse bool
 }
 
 // Set in py to avoid circular import
@@ -142,6 +157,7 @@ func Compile(src, srcDesc string, mode py.CompileMode, futureFlags int, dont_inh
 	}
 	c := newCompiler(nil, compilerScopeModule)
 	c.Filename = srcDesc
+	c.source = src
 	err = c.compileAst(Ast, srcDesc, futureFlags, dont_inherit, SymTable)
 	if err != nil {
 		return nil, err
@@ -165,6 +181,7 @@ func newCompiler(parent *compiler, scopeType compilerScopeType) *compiler {
 	if parent != nil {
 		c.depth = parent.depth + 1
 		c.Filename = parent.Filename
+		c.source = parent.source
 	}
 	return c
 }
@@ -1431,7 +1448,7 @@ func (c *compiler) with(node *ast.With, pos int) {
 	c.Jump(vm.SETUP_WITH, finally)
 
 	/* SETUP_WITH pushes a finally block. */
-	c.loops.Push(loop{Type: finallyTryLoop})
+	c.loops.Push(loop{Type: withLoop})
 	if item.OptionalVars != nil {
 		c.Expr(item.OptionalVars)
 	} else {
@@ -1526,7 +1543,7 @@ func (c *compiler) asyncWith(node *ast.AsyncWith, pos int) {
 	}
 
 	c.Jump(vm.SETUP_ASYNC_WITH, finally)
-	c.loops.Push(loop{Type: finallyTryLoop})
+	c.loops.Push(loop{Type: withLoop})
 
 	pos++
 	if pos == len(node.Items) {
@@ -1705,9 +1722,14 @@ func (c *compiler) tryExcept(node *ast.Try) {
 	c.loops.Pop()
 	// The else clause is not an exception handler, so the exceptLoop is
 	// popped before it: CPython 3.15's _PyCompile_InExceptionHandler is
-	// false in else and an import there uses mode 0.
+	// false in else and an import there uses mode 0. A PEP 810 lazy import
+	// in else is still rejected with the try/except message, so the
+	// inTryElse flag covers it for validateLazyImport only.
+	savedTryElse := c.inTryElse
+	c.inTryElse = true
 	c.Label(orelse)
 	c.Stmts(node.Orelse)
+	c.inTryElse = savedTryElse
 	c.Label(end)
 }
 
@@ -1898,9 +1920,13 @@ func (c *compiler) tryStarExcept(node *ast.TryStar) {
 
 	c.loops.Pop()
 	// The else clause is not an exception handler: pop the exceptLoop before
-	// it, as tryExcept does, so an import there uses mode 0.
+	// it, as tryExcept does, so an import there uses mode 0. The inTryElse
+	// flag still makes validateLazyImport reject a lazy import there.
+	savedTryElse := c.inTryElse
+	c.inTryElse = true
 	c.Label(orelse)
 	c.Stmts(node.Orelse)
+	c.inTryElse = savedTryElse
 	c.Label(end)
 }
 
@@ -1911,143 +1937,6 @@ func (c *compiler) tryStar(node *ast.TryStar) {
 	} else {
 		c.tryStarExcept(node)
 	}
-}
-
-/*
-The IMPORT_NAME opcode was already generated.  This function
-
-	merely needs to bind the result to a name.
-
-	If there is a dot in name, we need to split it and emit a
-	LOAD_ATTR for each name.
-*/
-func (c *compiler) importAs(name ast.Identifier, asname ast.Identifier) {
-	attrs := strings.Split(string(name), ".")
-	if len(attrs) > 1 {
-		for _, attr := range attrs[1:] {
-			c.OpArg(vm.LOAD_ATTR, c.Name(ast.Identifier(attr)))
-		}
-	}
-	c.NameOp(string(asname), ast.Store)
-}
-
-// inExceptionHandler reports whether the compiler is inside a try, except
-// or finally block, matching CPython 3.15's _PyCompile_InExceptionHandler
-// for gpython's loop stack: exceptLoop covers the try body and handler
-// bodies, finallyTryLoop the try body of a try/finally, and finallyEndLoop
-// the finally body.
-func (c *compiler) inExceptionHandler() bool {
-	for _, l := range c.loops {
-		switch l.Type {
-		case exceptLoop, finallyTryLoop, finallyEndLoop:
-			return true
-		}
-	}
-	return false
-}
-
-// importNameMode returns the IMPORT_NAME mode bits for the current compiler
-// position, following CPython 3.15's codegen_import and codegen_from_import:
-// a plain module-scope import uses mode 0 (eager) and an import inside a
-// try/except/finally block, outside module scope (class, function, lambda,
-// comprehension) or `from a import *` uses mode 2 (forced eager).
-//
-// Deviation from CPython 3.15: CPython duplicates a try/finally body for
-// the normal and exceptional paths, so its normal copy uses mode 0 and its
-// exception copy mode 2; gpython emits the finally body once (tryFinally),
-// so it uses mode 2 there.
-//
-// FIXME(phase 32): PEP 810 lazy imports choose mode 1 (and reject `lazy
-// from a import *` with "cannot lazy import *") once the `lazy` keyword
-// grammar and AST is_lazy fields exist; gpython emits only modes 0 and 2.
-func (c *compiler) importNameMode(forceEager bool) uint32 {
-	if forceEager || c.inExceptionHandler() || c.scopeType != compilerScopeModule {
-		return vm.ImportModeForcedEager
-	}
-	return vm.ImportModeEager
-}
-
-// emitImportName emits IMPORT_NAME for name with the packed CPython 3.15
-// argument shape: the co_names index in the high bits and the mode in the
-// low two bits. gpython's opcode number is 108 (3.4 numbering), not
-// CPython 3.15's 72; see internal/vm/opcodes.go.
-//
-// Note for the compile golden data: internal/compile/compile_data_test.go records
-// CPython 3.4 bytecode, where IMPORT_NAME's argument was the bare co_names
-// index. With the packed 3.15 argument the golden data now differs for
-// "import mod1, mod2, mod3", "import mod as pod, mod2 as pod2" and
-// "from mod1.mod2.mod3 import *" (mode 2 forces an argument of 2 even at
-// name index 0). The golden data is generated from CPython, not gpython,
-// so it must be updated by a separate test-only commit from the oracle
-// rather than regenerated here.
-func (c *compiler) emitImportName(name ast.Identifier, mode uint32) {
-	nameIndex := c.Name(name)
-	c.OpArg(vm.IMPORT_NAME, vm.ImportNameArg(nameIndex, mode))
-}
-
-// import_ compiles an Import node: level 0 and fromlist None are loaded,
-// then IMPORT_NAME with the packed name-index-plus-mode argument, then the
-// alias is bound (importAs for the as form, otherwise the top-level name).
-func (c *compiler) import_(node *ast.Import) {
-	//n = asdl_seq_LEN(s.v.Import.names);
-
-	for _, alias := range node.Names {
-		c.LoadConst(py.Int(0))
-		c.LoadConst(py.None)
-		c.emitImportName(alias.Name, c.importNameMode(false))
-
-		if alias.AsName != "" {
-			c.importAs(alias.Name, alias.AsName)
-		} else {
-			tmp := alias.Name
-			dot := strings.IndexByte(string(alias.Name), '.')
-			if dot >= 0 {
-				tmp = alias.Name[:dot]
-			}
-			c.NameOp(string(tmp), ast.Store)
-		}
-	}
-}
-
-// importFrom compiles an ImportFrom node: the relative level and the fromlist
-// tuple are loaded, then IMPORT_NAME with the packed argument, then each
-// alias via IMPORT_FROM (or IMPORT_STAR for the star form), then POP_TOP to
-// remove the imported module. Note that `from a import *` forces mode 2.
-func (c *compiler) importFrom(node *ast.ImportFrom) {
-	names := make(py.Tuple, len(node.Names))
-
-	/* build up the names */
-	for i, alias := range node.Names {
-		names[i] = py.String(alias.Name)
-	}
-
-	// FIXME if s.lineno > c.c_future.ff_lineno && s.v.ImportFrom.module && !PyUnicode_CompareWithASCIIString(s.v.ImportFrom.module, "__future__") {
-	// 	return compiler_error(c, "from __future__ imports must occur at the beginning of the file")
-	// }
-
-	star := len(node.Names) > 0 && len(node.Names[0].Name) > 0 && node.Names[0].Name[0] == '*'
-	c.LoadConst(py.Int(node.Level))
-	c.LoadConst(names)
-	c.emitImportName(node.Module, c.importNameMode(star))
-	for i, alias := range node.Names {
-		if i == 0 && alias.Name[0] == '*' {
-			if len(alias.Name) != 1 {
-				panic("can only import *")
-			}
-			c.Op(vm.IMPORT_STAR)
-			return
-		}
-
-		c.OpName(vm.IMPORT_FROM, alias.Name)
-		store_name := alias.Name
-		if alias.AsName != "" {
-			store_name = alias.AsName
-		}
-
-		c.NameOp(string(store_name), ast.Store)
-	}
-	/* remove imported module */
-	c.Op(vm.POP_TOP)
 }
 
 // annAssign compiles a PEP 526 variable annotation under PEP 649.
@@ -2415,7 +2304,7 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		switch l.Type {
 		case loopLoop:
 			c.Jump(vm.JUMP_ABSOLUTE, l.Start)
-		case exceptLoop, finallyTryLoop:
+		case exceptLoop, finallyTryLoop, withLoop:
 			i := len(c.loops) - 2 // next loop out
 			for ; i >= 0; i-- {
 				l = &c.loops[i]

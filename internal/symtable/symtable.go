@@ -969,6 +969,33 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			if node.Rest != "" {
 				st.AddDef(node, node.Rest, DefLocal)
 			}
+		case *ast.ImportFrom:
+			// Handle the aliases here so a PEP 810 lazy star import is not
+			// rejected by the plain import * module-level rule: CPython
+			// lets the compiler validate lazy placements first, reporting
+			// "lazy from ... import not allowed inside functions" and
+			// friends, and only then "lazy from ... import * is not
+			// allowed".
+			for _, alias := range node.Names {
+				name := alias.Name
+				if alias.AsName != "" {
+					name = alias.AsName
+				}
+				dot := strings.LastIndex(string(name), ".")
+				storeName := name
+				if dot >= 0 {
+					storeName = name[:dot]
+				}
+				if name != "*" {
+					st.AddDef(alias, storeName, DefImport)
+					continue
+				}
+				if node.IsLazy == 0 && st.Type != ModuleBlock {
+					st.panicSyntaxErrorf(alias, "import * only allowed at module level")
+				}
+				st.Unoptimized |= optImportStar
+			}
+			return false
 		case *ast.Alias:
 			// Compute store_name, the name actually bound by the import
 			// operation.  It is different than node.name when node.name is a
