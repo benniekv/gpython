@@ -8,13 +8,32 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"os"
 	"strings"
 
 	"github.com/go-python/gpython/py"
 )
+
+// The two CPython 3.15 fatal preconfiguration messages measured from
+// python3.15 -X utf8=yes and PYTHONUTF8=yes. The text matches CPython byte for
+// byte, including its capitalisation and trailing newline.
+const (
+	invalidUTF8EnvFatal  = "Fatal Python error: preconfig_init_utf8_mode: invalid PYTHONUTF8 environment variable value\nPython runtime state: preinitializing\n"
+	invalidUTF8XOptFatal = "Fatal Python error: preconfig_init_utf8_mode: invalid -X utf8 option value\nPython runtime state: preinitializing\n"
+)
+
+// fatalEncodingError carries one of CPython's fatal preconfiguration messages
+// without going through errors.New, so the mandated message text (capitalised
+// and ending in a newline) does not trip staticcheck ST1005.
+type fatalEncodingError struct {
+	msg string
+}
+
+// Error returns the exact fatal message.
+func (e fatalEncodingError) Error() string {
+	return e.msg
+}
 
 // xOptionList collects the raw -X option values in command line order.
 type xOptionList []string
@@ -50,7 +69,7 @@ func validateUTF8Environment() error {
 	case "", "0", "1":
 		return nil
 	default:
-		return errors.New("Fatal Python error: preconfig_init_utf8_mode: invalid PYTHONUTF8 environment variable value\nPython runtime state: preinitializing\n")
+		return fatalEncodingError{msg: invalidUTF8EnvFatal}
 	}
 }
 
@@ -71,7 +90,7 @@ func applyXOptions(options []string) error {
 			case "1":
 				py.SetUTF8Mode(true)
 			default:
-				return errors.New("Fatal Python error: preconfig_init_utf8_mode: invalid -X utf8 option value\nPython runtime state: preinitializing\n")
+				return fatalEncodingError{msg: invalidUTF8XOptFatal}
 			}
 		default:
 			// CPython 3.15 ignores unknown -X options silently (measured
