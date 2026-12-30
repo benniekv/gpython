@@ -1744,11 +1744,12 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   with `parser/tokens.go`'s `softKeywords`.  The FSTRING_* `target_atom`
   alternatives are unreachable with the phase 87 scanner and are covered by
   direct action tests.  `10-go-pegen-plan.md` Part 9 records the details.
-- Existing test failure to resolve with a test-only commit:
-  `parser/pegen/cmd/pegen/main_test.go`'s `TestGenerateBackendDeferred`
-  asserts the phase 87 deferral (a bare `pegen generate` exits 1 and prints
-  "phase 88"); the command is now implemented and a bare `generate` is a
-  usage error (exit 2).  The test was not edited (it is existing test code).
+- Test follow-up resolved: `parser/pegen/cmd/pegen/main_test.go`'s
+  `TestGenerateBackendDeferred` (phase 87) asserted the deferral this phase
+  removed; per the user's decision it was replaced in test-only commit 368c500
+  by `TestCPythonBackendsAreNotPartOfThePort` and
+  `TestGenerateWithoutGrammarIsUsageError`, which pin the implemented CLI
+  behaviour (c and python exit 1, generate with no grammar exits 2).
 - What phase 89 starts from: `parser/parser.go`'s `go:generate` entry writes
   `parser/parser_gen.go` (gofmt-clean, `--skip-actions` not yet in the
   entry) and the phase 89 work is to add the `scanSource` adapter for
