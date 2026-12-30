@@ -216,7 +216,9 @@ func frozenDictUpdateFrom(out StringDict, arg Object) error {
 
 // frozenDictUpdateFromMapping copies a mapping object whose keys() method has
 // already been fetched into out, fetching each value with __getitem__ as
-// CPython's dict update does.
+// CPython's dict update does. A keys() result that is not iterable raises
+// CPython 3.15's "<mapping>.keys() must return an iterable, not <type>"
+// TypeError.
 func frozenDictUpdateFromMapping(out StringDict, mapping, keysFn Object) error {
 	keysObj, err := Call(keysFn, Tuple{}, NewStringDict())
 	if err != nil {
@@ -224,6 +226,9 @@ func frozenDictUpdateFromMapping(out StringDict, mapping, keysFn Object) error {
 	}
 	iterator, err := Iter(keysObj)
 	if err != nil {
+		if IsException(TypeError, err) {
+			return ExceptionNewf(TypeError, "%s.keys() must return an iterable, not %s", mapping.Type().Name, keysObj.Type().Name)
+		}
 		return err
 	}
 	for {
