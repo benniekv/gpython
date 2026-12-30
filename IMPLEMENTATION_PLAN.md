@@ -374,7 +374,7 @@ D must be done, and the language features its modules need must be present.
 | 43 | Reflective AST comparator | 38 | Done (delivered in phase 90) |
 | 44 | Equivalence test over the corpus | 39-43 | Done (delivered in phase 90) |
 | 45 | Position comparison test | 44 | Done (delivered in phase 89) |
-| 46 | Soft keyword handling for PEP 634 | 41 | In progress (match/case in the grammar; type is phase 28, lazy is phase 32) |
+| 46 | Soft keyword handling for PEP 634 | 41 | Done (tests 1974091; no code change) |
 | 47 | Parser error messages matching CPython | 44 | Done (delivered in phase 91) |
 | 48 | Parser benchmarks for both parsers | 44 | Done (delivered in phase 92) |
 | 49 | Profiler comparison and the performance gate | 48 | Done (gate measured in phase 92: FAILED, overridden by the user) |
@@ -4067,11 +4067,71 @@ gate failed), and `parser/y.go` remains in the build as the oracle.
 
 ### Phase 46 - Soft keyword handling for PEP 634
 
-- State: in progress: `match`/`case` soft keywords work in the carried
-  grammar (phases 89-90); `type` is phase 28, `lazy` is phase 32.
 - Goal: `match`, `case`, `type` and `lazy` as soft keywords in the new
   parser.
 - Spec: Part 8 step 9; `02-gpython-work-plan.md`, Layer 2.
+- State: Done (tests 1974091; no code change). The carried
+  `Grammar/python.gram` already marks `match`, `case`, `type` and `lazy` as
+  soft keywords (the generated parser matches them by text through
+  `ExpectSoftKeyword` and `pegenSoftKeywords`, with `&"type"` and `&"lazy"`
+  lookaheads and the `invalid_*` rules for the reserved positions), while
+  the scanner keeps them as `NAME` tokens. The phase probes found no soft
+  keyword defect, so there is no code commit. Tests commit 1974091 adds
+  `internal/pytypes/tests/soft_keywords.py` with its CPython 3.15.2 golden
+  `internal/pytypes/tests/soft_keywords_golden.txt` (byte-identical under
+  CPython 3.15.2, 3.15.3 and `bin/gpython`) and the Go test
+  `TestSoftKeywordsScript` in `internal/pytypes/soft_keywords_test.go`; the
+  script also sets `doc = "finished"` so `TestPy` runs it.
+  - Identifiers: assignments, definitions, `class type`, `type = 42` (the
+    `type` builtin still works after a local shadow; calling `type(3)` after
+    the module rebinding raises `TypeError`), attributes, keyword arguments,
+    parameters, comprehension variables, module names (`import type`,
+    `import lazy`), lambdas, `global`/`nonlocal`, walrus, f-string and
+    t-string expressions, and `_` outside patterns (`_ = 1`, `def f(_)`,
+    `x._`).
+  - Keywords in statements: `match` with literal, sequence, mapping, class,
+    guard, wildcard and capture patterns including `case match:`,
+    `case case:`, `case type:` and `case lazy:`; `type` alias, generic,
+    bounded, defaulted and starred forms; `lazy import`, `lazy from` and the
+    `as` forms, executed at module level, in `if` and in `async def` bodies.
+  - Reserved positions, measured identical in both oracles and `bin/gpython`:
+    `case = 1` inside a match block is `invalid syntax` at 2:10-2:11;
+    `match x` with no colon is `expected ':'` at 1:8-1:9; a module-level
+    `case 1:` is `case statement must be inside match statement` at 1:1-1:8
+    (same message inside `if`, `def`, `class`, a nested case and after a
+    dedent); `type X int` is `invalid syntax` at 1:8-1:11; `type X` at end of
+    line is `invalid syntax` at 1:7-1:8; a function-body `lazy import os` is
+    `lazy import not allowed inside functions` at 2:5-2:19, `lazy from` has
+    `lazy from ... import not allowed inside functions`, a class body reports
+    `lazy import not allowed inside classes`, a `try` body reports
+    `lazy import not allowed inside try/except blocks`, and
+    `lazy from os import *` is `lazy from ... import * is not allowed` at
+    1:1-1:22.
+  - Deviation from the brief, measured and followed: `def f[type]()`,
+    `def f[match]()`, `def f[case]()`, `def f[lazy]()` and `class C[type]`
+    are all accepted by CPython 3.15.2 and 3.15.3, so a soft keyword is a
+    legal type parameter name and those probes are recorded as valid, not as
+    errors.
+  - Pre-existing deviation recorded for the person, outside this phase's
+    soft keyword handling: the compiler rejects `case [a] | [b]:` with
+    `alternative patterns bind different names` but accepts an irrefutable
+    non-final alternative (`case case | case:`, `case _ | 1:`, `case a | b:`,
+    `case a | a:`), where CPython 3.15.2 and 3.15.3 report
+    `name capture 'a' makes remaining patterns unreachable` or
+    `wildcard makes remaining patterns unreachable` at the capture or
+    wildcard span; gpython's compiler `SyntaxError`s also lack
+    `end_lineno` and `end_offset`. Those probes are excluded from the golden
+    and no existing test was edited.
+  - Checks: `go build ./...`, `go vet ./...` and `gofmt -l -s .` are clean;
+    staticcheck on `internal/pytypes/` reports only the baseline
+    `internal/pytypes/string.go:2483 SA4006` finding. `make test` keeps the
+    48 top-level / 546 subtest / 540 `gpytest.go:189:` baseline failures and
+    the same failing test names. `make difftest` moves to 78 files: 71 pass
+    on both, 0 fail on both, 1 disagreement
+    (`internal/vm/tests/decorators.py`), 6 oracle failures. Coverage of
+    `internal/pytypes` is 83.8% before and after; the other baseline package
+    coverages are unchanged. No generated parser file, `Grammar/`, `Lib/` or
+    `go.mod` was touched.
 
 ### Phase 47 - Parser error messages matching CPython
 
