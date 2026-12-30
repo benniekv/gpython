@@ -232,7 +232,7 @@ D must be done, and the language features its modules need must be present.
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Done (code f2f71f9, tests 8d99148) |
 | 31 | t-strings (PEP 750) | 20 | Done (code 82bc4c1, tests b4ab4f2) |
 | 32 | `lazy import` syntax (PEP 810) | 15, 17 | Done (code 3feac34, aaaeb12, c8b6d45; tests 5777baf, cf90ad5) |
-| 33 | UTF-8 default encoding (PEP 686) | 16 | Not started |
+| 33 | UTF-8 default encoding (PEP 686) | 16 | Done (code 3180032, b5a1651, 55a781f, af4c725; tests 51cf9c6, 07145ef) |
 | 34 | frozendict (PEP 814) | 2 | Not started |
 | 35 | sentinel (PEP 661) | 0 | Not started |
 | 36 | Frame and class introspection (PEP 667, 699) | 17 | Not started |
@@ -3239,6 +3239,161 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
   behave as CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 15; `01-language-gap.md` PEP 686
   section.
+- State: done on 2026-12-30 (code 3180032, b5a1651, 55a781f, af4c725; tests
+  51cf9c6, 07145ef).
+  Production code: new `py/encoding.go` is the single runtime source of truth:
+  `UTF8Mode`, `SetUTF8Mode`, `DefaultTextEncoding`, `FilesystemEncoding` and
+  `FilesystemEncodeErrors`. UTF-8 mode is resolved from `PYTHONUTF8` once per
+  process on first use (default on from PEP 686, `"0"` off, `"1"` on, any other
+  value defaults on for embedded users while `cmd/gpython` reports CPython's
+  fatal message) and can be overridden by `SetUTF8Mode`. The locale is read
+  from `LC_ALL` on each query; measured CPython 3.15.2 and 3.15.3 with
+  `PYTHONUTF8=0`: `LC_ALL=C`/`POSIX` gives `ascii` filesystem encoding and
+  `ANSI_X3.4-1968` for `open()`, while unset, empty, `LANG=C`, `LC_CTYPE=C`,
+  `C.UTF-8` and `en_US.UTF-8` all give `utf-8` and open()'s `UTF-8` spelling
+  (CPython 3.15's locale coercion). `py/encoding_names.go` moves
+  `resolveEncodingName`, `resolveErrorHandlerName` and `escapeEncodeRune` out
+  of the oversized `py/string.go` and adds the `ANSI_X3.4-1968` alias;
+  `py/file_encoding.go` implements `encodeText`/`decodeText` with lazy error
+  handler lookup and CPython's encode/decode error texts.
+  `py/file.go` adds `File.encoding`/`errors`/`errorsSet`,
+  `NewTextFile(file, mode, errors)` for the standard streams,
+  `M__getattr__` for `encoding`, `errors` and `newlines`, text transcoding in
+  `Write`/`readResult`, the exported `OpenTextFile` with `OpenFile` as the
+  default-encoding wrapper, CPython's binary-mode `Write` type errors, and
+  opens/truncates before validating an unknown encoding as CPython 3.15.2
+  does. `internal/stdlib/sys/sys_encoding.go` implements
+  `getdefaultencoding` (always `utf-8`), `getfilesystemencoding` and
+  `getfilesystemencodeerrors` (`surrogateescape`);
+  `internal/stdlib/sys/sys_flags.go` adds `sys.flags` with the measured 18
+  sequence fields, the extra 3.15 attributes (`context_aware_warnings`,
+  `gil`, `lazy_imports`, `thread_inherit_context`, `n_fields`,
+  `n_sequence_fields`, `n_unnamed_fields`) and CPython's repr;
+  `internal/stdlib/sys/sys.go` installs `flags` and wraps stdin/stdout/stderr
+  with `surrogateescape`/`backslashreplace` error handlers (encoding follows
+  `FilesystemEncoding`). `internal/stdlib/builtin/open.go` moves `builtin_open`
+  out of the oversized `builtin.go` and implements encoding (default from
+  `DefaultTextEncoding`; utf-8/utf8, ascii, latin-1/iso-8859-1 and
+  `ANSI_X3.4-1968`; unknown and explicit empty raise
+  `LookupError("unknown encoding: ")`), errors (strict, replace, ignore,
+  backslashreplace, xmlcharrefreplace; lazy resolution; explicit empty stored
+  and failing with `unknown error handler name ''`), binary-mode ValueError
+  texts and newline validation (None, empty, LF, CR, CRLF; other values raise
+  `illegal newline value: X`). `cmd/gpython/encoding.go` adds the `-X` flag:
+  `-X utf8`, `-X utf8=0`, `-X utf8=1` override `PYTHONUTF8`, unknown `-X`
+  options are ignored, and invalid `-X utf8` values and invalid `PYTHONUTF8`
+  values print CPython's exact `Fatal Python error: preconfig_init_utf8_mode:
+  ...` message and exit 1. `internal/gpytest/runtests.go` now creates the
+  capture streams with `NewTextFile` so scripts that print stream attributes
+  match the oracle.
+  SMOKE-FIX: `internal/stdlib/sys/sys_flags.go` (af4c725) records the
+  flagsprobe.py mismatch gpython `"'flags' object has no attribute 'nope'"`
+  vs CPython `"'sys.flags' object has no attribute 'nope'"`; the regression
+  assertion is in `internal/stdlib/sys/encoding_test.go` (07145ef).
+- Oracle measurements (2026-12-30): target 3.15.2 and host 3.15.3 agree on
+  every probe. Under `LC_ALL=C` default mode: `getdefaultencoding()` `utf-8`,
+  `getfilesystemencoding()` `utf-8`, `flags.utf8_mode` `1`,
+  `getfilesystemencodeerrors()` `surrogateescape`, stdout/stderr/stdin
+  encoding `utf-8`, stdout/stdin errors `surrogateescape`, stderr errors
+  `backslashreplace`, `open(p,"w").encoding` `utf-8`, open writes UTF-8
+  `b'caf\xc3\xa9 \xe2\x82\xac'` and reads back `caf\u00e9 \u20ac`;
+  explicit `latin-1` writes `b'caf\xe9'`, explicit `UTF-8`/`utf8`/
+  `iso-8859-1` keep their spelling in `.encoding`, `encoding=""` raises
+  `LookupError: unknown encoding: `, unknown raises
+  `LookupError: unknown encoding: nope`, binary mode rejects encoding/errors/
+  newline with `ValueError: binary mode doesn't take an ... argument`,
+  invalid newline raises `ValueError: illegal newline value: bogus`, invalid
+  UTF-8 read raises `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9
+  in position 3: unexpected end of data`, ASCII encode raises
+  `UnicodeEncodeError: 'ascii' codec can't encode character '\xe9' in
+  position 3: ordinal not in range(128)`. Under `LC_ALL=C PYTHONUTF8=0`:
+  default encoding still `utf-8`, filesystem `ascii`, stdout/stderr/stdin
+  `ascii`, `flags.utf8_mode=0`, open encoding `ANSI_X3.4-1968`, non-ASCII
+  write fails as above; `-X utf8` restores all UTF-8-mode values and
+  `-X utf8=0` overrides `PYTHONUTF8=1`. Unknown `-X` options are ignored
+  silently; `-X utf8=yes`, `-X utf8=`, `-X utf8=2` and `PYTHONUTF8=yes` print
+  `Fatal Python error: preconfig_init_utf8_mode: invalid -X utf8 option value`
+  (or `invalid PYTHONUTF8 environment variable value`) then `Python runtime
+  state: preinitializing` and exit 1. The phase brief's locale simplification
+  (unset/empty `LC_ALL`/`LC_CTYPE`/`LANG` mapped to C) disagrees with the
+  measured oracles, which coerce those to UTF-8; the measured mapping is
+  implemented and recorded at `py/encoding.go`.
+- Tests: `py/encoding_test.go`, `py/file_encoding_test.go`,
+  `py/file_text_test.go`, `internal/stdlib/sys/encoding_test.go`,
+  `internal/stdlib/builtin/open_test.go`, `cmd/gpython/encoding_test.go`
+  (including subprocess tests of the built binary under `LC_ALL=C` for
+  default, `PYTHONUTF8=0`, `-X utf8`, `-X utf8=0`, unknown `-X`, locale
+  coercion and the fatal paths), `py/tests/utf8_default.py` plus
+  `py/tests/utf8_default_golden.txt` (37 lines generated from CPython 3.15.2
+  under `LC_ALL=C`, byte-identical under CPython 3.15.3 and bin/gpython both
+  with and without `LC_ALL=C`) and `py/utf8_default_test.go` (RunScript golden
+  check). `import locale` still fails as documented below, so no locale test
+  was added.
+- Coverage (`go test -tags=ci -cover`): py 78.9% -> 79.3%,
+  internal/stdlib/sys 0.0% -> 28.1% (first Go tests), internal/stdlib/builtin
+  69.8% -> 71.0%, cmd/gpython 24.6% -> 38.0%. New code: `py/encoding.go` and `py/encoding_names.go` 100% except
+  the pre-existing unreachable `escapeEncodeRune` literal-ASCII branch at
+  50%; `py/file_encoding.go`: `resolveTextErrorHandler`, `textEncodeError`
+  and `encodeText` 100%, `decodeText` 93.8%, `decodeErrorAction` 87.5%,
+  `decodeUTF8ErrorAction` 90%; `sys_encoding.go` and `sys_flags.go` 100%
+  except `M__repr__` 92.3% (unreachable error path); `builtin_open` 93.1%;
+  `cmd/gpython/encoding.go` 100%.
+- Smoke (2026-12-30): `go build ./...` and `go vet ./...` clean;
+  `gofmt -l -s .` at baseline (`cmd/tokcmp/corpus.go` only); staticcheck on
+  py, internal/stdlib/sys, internal/stdlib/builtin, internal/gpytest and
+  cmd/gpython at baseline findings only (`py/lazy_import.go` SA4023,
+  `py/string.go` SA4006; the new cmd/gpython fatal message uses a typed error
+  so ST1005 is clean). `go generate -run pegen ./internal/parser/
+  ./internal/pegen/` leaves `parser_gen.go` and `metagrammar_gen.go`
+  byte-identical. `make test`: 48 top-level `--- FAIL:` lines (same names as
+  the baseline), 548 subtest FAIL lines (was 552) and 542 `gpytest.go:187:`
+  lines (was 546); the only difference is TestRecreatedTestSys 49 -> 45
+  failing subtests because the four sys encoding-query probes now pass.
+  `make difftest`: 73 test files, 66 pass on both, 0 fail on both, 1
+  disagreement (`internal/vm/tests/decorators.py`), 6 oracle failures (was
+  72/65/0/1/6; the +1/+1 is `py/tests/utf8_default.py`). Comparator corpus
+  counts because of the new `py/tests/utf8_default.py`:
+  `TestPegASTComparator` files=96 compared=88 equal=88
+  classifiedDeviations=0 unexpected=8 rejectedBoth=0 (was files=95
+  compared=87 equal=87 unexpected=7); `TestPegStructuralComparator` files=96
+  acceptedBoth=88 rejectedBoth=0 disagreements=9 tokenSpans=88
+  ruleSpans=1559144 rulePositionsOK=1559144 astStarts=58883
+  astStartsMissing=0 (was files=95 acceptedBoth=87 disagreements=8
+  ruleSpans=1539110 astStarts=58185); `TestParseBenchCorpusMatchesComparator`
+  corpus 96 vs pin 85 (was 95). Comparator tests and pins stay unedited per
+  hard rule 3. `bin/gpython` under `LC_ALL=C` prints `default utf-8` / `fs
+  utf-8` / `flags 1` / `stdout utf-8` and its open() round-trips `caf\u00e9
+  \u20ac` byte-identically to CPython 3.15.2; under `LC_ALL=C PYTHONUTF8=0`
+  it prints `fs ascii`, `flags 0`, `stdout ascii`, `openenc ANSI_X3.4-1968`;
+  with `-X utf8` on top of `PYTHONUTF8=0` the UTF-8 values return.
+- Deviations left/owned elsewhere: `locale.getpreferredencoding` is still
+  unavailable because `import locale` fails inside the carried `Lib/locale.py`
+  line 14 -> `encodings/__init__.py` -> `codecs.py` with
+  `SystemError: 'Failed to load the builtin codecs: ModuleNotFoundError:
+  "No module named '_codecs'"'`; phase 53 owns `_codecs`/`codecs` and phase
+  62 owns `locale`. The runtime helpers `py.DefaultTextEncoding()`,
+  `py.FilesystemEncoding()` and `py.FilesystemEncodeErrors()` are ready for
+  the locale module to use. The text codec error handlers `surrogateescape`
+  and `namereplace` are accepted by open() and reported by `.errors` but raise
+  `LookupError` when an error actually occurs (gpython str has no lone
+  surrogate or Unicode-name support); `xmlcharrefreplace` works for encoding
+  and raises CPython's TypeError on decoding errors. Newline translation is
+  out of scope: newline values are validated only, `.newlines` is always None
+  and `read(n)` still counts bytes rather than characters for multi-byte
+  encodings. Binary files reject `.encoding`/`.errors`/`.newlines` with
+  AttributeError but the message names the `file` type instead of CPython's
+  `_io.BufferedWriter`, and buffer/mode/name/reconfigure surfaces are not
+  implemented. `sys.flags` exposes attributes and the repr only, not
+  struct-sequence len/index/count/indexing. Only the utf8 `-X` option is
+  implemented; unknown `-X` options are ignored as measured. The locale
+  mapping follows the measured oracles (only `LC_ALL=C`/`POSIX` is non-UTF-8)
+  rather than the phase brief's broader C-locale rule; `open()`'s default
+  encoding outside the C locale with UTF-8 mode off is CPython's `UTF-8`
+  spelling. No new opcode was added (next free opcode remains 203). Phase 34
+  starts from clean code with the new exported helpers `py.UTF8Mode`,
+  `py.SetUTF8Mode`, `py.DefaultTextEncoding`, `py.FilesystemEncoding`,
+  `py.FilesystemEncodeErrors`, `py.NewTextFile` and `py.OpenTextFile`; phase
+  33 did not touch `Grammar/`, `Lib/`, `parser_gen.go` or `metagrammar_gen.go`.
 
 ### Phase 34 - frozendict (PEP 814)
 
