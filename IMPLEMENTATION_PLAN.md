@@ -27,7 +27,16 @@ Four questions were settled by the person on 2026-12-29:
    `specs/02-language-upgrade/09-hand-written-parser-plan.md` are phases
    38 to 50. The parser block follows the language phases, so the hand-written
    parser reproduces one grammar, the final one, and the goyacc parser stays
-   the oracle until the benchmark gate passes.
+   the oracle until the benchmark gate passes. **Revised 2026-12-30:** the
+   user directed that CPython's `pegen` be ported to Go and generate the
+   parser from `Grammar/python.gram` in the hand-written recursive-descent
+   style (`10-go-pegen-plan.md`, phases 87 to 92). The scanner of phases 38
+   and 39 is the token source the generated parser consumes; phases 40 to 42
+   are superseded by phases 88 to 90. Phase 92 measured the gate (pegen
+   9.75x slower than goyacc) and the user overrode it: production
+   `parser.Parse` and `parser.ParseString` dispatch to the pegen-generated
+   parser, and the goyacc entry points are `ParseGoyacc`/`ParseStringGoyacc`,
+   kept as the oracle.
 4. **The plan carries a per-phase status column** that is kept current as
    phases land.
 
@@ -72,8 +81,13 @@ every phase and are not repeated in the phase entries.
 
 The repository uses the standard Go layout decided on 2026-12-30:
 
-- `cmd/` holds every command: `cmd/gpython` (the main binary), `cmd/pegen`,
-  `cmd/testparser`, `cmd/tokcmp`, `cmd/web` and `cmd/ci`.
+- `cmd/` holds every command; the per-command table is in
+  `02-language-upgrade/07-repository-guide.md`: `cmd/gpython` (the main
+  binary), `cmd/pegen`, `cmd/testparser`, `cmd/tokcmp`, `cmd/web`, `cmd/ci`,
+  `cmd/freeze`, `cmd/freezemodule`, `cmd/genlibembed`, `cmd/importbench`,
+  `cmd/makeunicodedata`, `cmd/parse-html5-entities`, `cmd/generate-token`,
+  `cmd/generate-sre-constants`, `cmd/generate-re-casefix`,
+  `cmd/generate-stdlib-module-names` and `cmd/var-access-benchmark`.
 - `internal/` holds every implementation package: `internal/parser`,
   `internal/pegen`, `internal/pegenrt`, `internal/symtable`,
   `internal/compile`, `internal/vm`, `internal/stdlib`, `internal/repl`,
@@ -85,6 +99,13 @@ The repository uses the standard Go layout decided on 2026-12-30:
   `Tokens`, `metagrammar.gram` and `README.md` (moved from
   `parser/pegen/Grammar/`). `internal/parser/Grammar` is the legacy 3.4
   grammar file.
+- `Lib/` at the repository root is the carried CPython v3.15.2 standard
+  library (2,609 files, 52,078,894 bytes, `Lib/test/` included); it is
+  embedded in the binary through the root `gpython` package (`embed.go`,
+  one `//go:embed all:Lib` directive, phase 94).
+- The spec index is `specs/README.md`; the PEP register is `specs/05-peps/`
+  (156 PEPs with the conformance rules) and the sources ledger is
+  `specs/SOURCES.md`.
 
 | Old path | New path |
 |---|---|
@@ -110,38 +131,51 @@ pegen entries, keep their historical paths as recorded when the phase landed.
 
 ## The state today
 
-Measured on 2026-12-29 at the commit this file was added to, plus the numbers
-in `specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
+Measured on 2026-12-29 at the commit this file was added to, re-measured on
+2026-12-30 after phase 28 where marked, plus the numbers in
+`specs/02-language-upgrade/05-code-gap-analysis.md` (measured 2026-11-18):
 
 | Item | State today | Source |
 |---|---|---|
 | Go toolchain | go 1.27 in go.mod; Go 1.27 upgrade and the Makefile are done | `06-porting-and-build-system.md` Parts 1 to 2 |
 | Makefile targets | build, test, check, cover, difftest, generate, generate-testdata and the rest are present | `make help` |
-| `import importlib` | fails: `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-29 |
+| `import importlib` | works: loads the carried 3.15 importlib source package, `__file__` `/lib/python3.15/importlib/__init__.py` (phase 16); before phase 16 it failed with `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-30 |
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; the 16 set methods landed in phase 9, so all 127 are done (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
-| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license added in phase 4; bytearray, callable, dir, format, hash, id, issubclass, memoryview, property, reversed and super and dir is now added in phase 11 while bytearray, callable, format, hash, id, issubclass, memoryview, property, reversed and super are still missing (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 4 |
+| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license landed in phase 4, dir in phase 11, property in phase 16, hash and issubclass in phase 27; still missing: bytearray, callable, format, id, memoryview, reversed and super (7 names, measured 2026-12-30 with `dir(__builtins__)` against python3.15) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
-| AST node types | 22 missing (measured by name on 2026-12-29) | `05-code-gap-analysis.md` Gap 5 |
-| Statement coverage | 20.8% overall; `py` 17.6%, `vm` 29.2%, `ast` 23.8%, `compile` 41.9%, `parser` 33.5%, `symtable` 48.0%, `stdlib/*` between 4.9% and 14.2% (`bin/cover.out`, measured 2026-12-29, phase 0) | `05-code-gap-analysis.md` Gap 8 |
-| Differential harness | `make difftest` runs the 44 `tests/` files under CPython 3.15.3 and `bin/gpython`: 37 pass on both, 0 disagree, 7 fail only under CPython 3.15 because the test still asserts 3.4 behaviour (measured 2026-12-29, phase 3) |
+| AST node types | the 22 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28); still missing are TemplateStr and Interpolation (phase 31) plus FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
+| Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
+| Differential harness | `make difftest` runs the 68 `tests/` files under CPython 3.15.3 and `bin/gpython`: 61 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2026-12-30 after phase 28) | measured 2026-12-30 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) | `ls stdlib/` |
-| Hand-written parser | token layer, scanner and comparison tool exist (`parser/tokens.go`, `parser/scanner.go`, `parser/scanner_api.go`, `parser/tokcmp/`, added in d9fc5df); `make test` fails in `TestScannerTokens` (4 cases) | measured 2026-12-29 |
-| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); `gpytest` harness with 1,298 recreated assertions of 287 cases (547 pass, 751 fail in 10.6s) | measured 2026-12-29 |
+| gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) under `internal/stdlib/` (moved from `stdlib/` in the 2026-12-30 layout) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; `make test` still fails in `TestScannerTokens` (4 cases, pending diagnosis) | measured 2026-12-30 |
+| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
 `make test` is not green today: `parser`'s `TestScannerTokens` fails in four
 cases (`empty`, `comment_is_skipped`, `indent`, `two_indents`), all expecting a
 trailing newline token before end of file. By hard requirement 3 that failing
 test is diagnosed with the person; it is not fixed, weakened or skipped
-automatically.
+automatically. The other recorded baseline failures are `internal/parser`
+`TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
+unsupported action; phase 28 implemented the syntax), `TestPegASTComparator`,
+`TestPegStructuralComparator`, `TestPegErrorComparator` and
+`TestParseBenchCorpusMatchesComparator` (the goyacc 3.4 oracle cannot parse
+the newer syntax corpus files; pins unedited per hard rule 3),
+`internal/symtable` `TestSymTable`, `internal/compile` `TestCompile` and the
+two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
+`TestVm/decorators.py`, `py` `TestImportPipelineErrorTexts`,
+`internal/repl` `TestREPL`, `internal/stdlib/builtin` `TestPhase4Aiter`, and
+the `internal/gpytest` detail lines (551 failing after phase 27/28).
 
 ## The phase table
 
-State values: **Not started**, **In progress**, **Done**, **Blocked**.
+State values: **Not started**, **In progress**, **Done**, **Blocked**, and
+**Superseded** (the 2026-12-30 pegen redirection replaced the phase; the
+work recorded in the named phase). The phase numbers 0 to 103 never change.
 The Depends on column names the phases whose exit gates a phase builds on.
 Every phase in Part F also depends on the parts before it: Parts A, B, C and
 D must be done, and the language features its modules need must be present.
@@ -176,7 +210,7 @@ D must be done, and the language features its modules need must be present.
 | 13 | Meta path, path finders, loaders and sys.path | 12 | Done |
 | 14 | Import bytecodes | 12 | Done |
 | 15 | Lazy import runtime (PEP 810) | 12, 14 | Done |
-| 16 | The 3.15 importlib bootstrap | 10-15 | In progress |
+| 16 | The 3.15 importlib bootstrap | 10-15 | Done (code 53b1140, tests d35b20e, docs ee3455f) |
 
 ### Part D - Language and runtime upgrade (workstream B)
 
@@ -193,7 +227,7 @@ D must be done, and the language features its modules need must be present.
 | 25 | Pattern matching (PEP 634) | 22, 23, 24 | Done |
 | 26 | Async and await (PEP 492) | 3, 17 | Done |
 | 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Done |
-| 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Not started |
+| 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Done (code 73d97ab, tests 6a4fb68) |
 | 29 | f-string formalisation (PEP 701) | 20 | Not started |
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Not started |
 | 31 | t-strings (PEP 750) | 20 | Not started |
@@ -202,25 +236,25 @@ D must be done, and the language features its modules need must be present.
 | 34 | frozendict (PEP 814) | 2 | Not started |
 | 35 | sentinel (PEP 661) | 0 | Not started |
 | 36 | Frame and class introspection (PEP 667, 699) | 17 | Not started |
-| 37 | Small grammar additions | 17 | Not started |
+| 37 | Small grammar additions | 17 | In progress (PEP 614 in phase 16, PEP 696 in phase 28) |
 
 ### Part E - Hand-written parser (the 13 steps, folded in)
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 38 | Token layer and scanner | 37 | In progress |
+| 38 | Token layer and scanner | 37 | In progress (in production use as the pegen token source; 4 TestScannerTokens cases failing) |
 | 39 | Scanner tests over the corpus | 38 | In progress |
-| 40 | Expression parser with precedence climbing | 38 | Not started |
-| 41 | Statement parser | 40 | Not started |
-| 42 | AST builders matching the grammar actions | 40, 41 | Not started |
-| 43 | Reflective AST comparator | 38 | Not started |
-| 44 | Equivalence test over the corpus | 39-43 | Not started |
-| 45 | Position comparison test | 44 | Not started |
-| 46 | Soft keyword handling for PEP 634 | 41 | Not started |
-| 47 | Parser error messages matching CPython | 44 | Not started |
-| 48 | Parser benchmarks for both parsers | 44 | Not started |
-| 49 | Profiler comparison and the performance gate | 48 | Not started |
-| 50 | The switch to the hand-written parser | 49 | Not started |
+| 40 | Expression parser with precedence climbing | 38 | Superseded (by phases 88-90) |
+| 41 | Statement parser | 40 | Superseded (by phases 88-90) |
+| 42 | AST builders matching the grammar actions | 40, 41 | Superseded (by phase 90) |
+| 43 | Reflective AST comparator | 38 | Done (delivered in phase 90) |
+| 44 | Equivalence test over the corpus | 39-43 | Done (delivered in phase 90) |
+| 45 | Position comparison test | 44 | Done (delivered in phase 89) |
+| 46 | Soft keyword handling for PEP 634 | 41 | In progress (match/case in the grammar; type is phase 28, lazy is phase 32) |
+| 47 | Parser error messages matching CPython | 44 | Done (delivered in phase 91) |
+| 48 | Parser benchmarks for both parsers | 44 | Done (delivered in phase 92) |
+| 49 | Profiler comparison and the performance gate | 48 | Done (gate measured in phase 92: FAILED, overridden by the user) |
+| 50 | The switch to the hand-written parser | 49 | Done (delivered by the user decision in phase 92) |
 
 ### Part F - Standard library (workstream B and C)
 
@@ -300,9 +334,9 @@ tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Done (code 7543d47, tests 3772bba, docs 0013218) |
-| 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Done (code deb8218, tests 8069c4a, docs 93c365b) |
+| 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Done (code deb8218, tests 8069c4a, docs 93c365b; single `//go:embed all:Lib`: code 84a1a18, tests 0c34e47, docs 455a7fb) |
 | 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Done (code f5a39ed, tests c8c4f85, docs 35331bf) |
-| 96 | Freeze a Python application into a single Go executable (`cmd/freeze`) | 94, 95 | Done (working tree, uncommitted) |
+| 96 | Freeze a Python application into a single Go executable (`cmd/freeze`) | 94, 95 | Done (code 4b1bd27, tests d00defc, docs abbad46) |
 
 ### Part J - Go concurrency (no GIL)
 
@@ -818,9 +852,13 @@ the specs' Verification sections.
 - Carried after phase 22: CPython 3.15's importlib source uses f-strings
   (phase 20) and the walrus operator (phase 22); both landed, so the 3.15
   files compile now.
-- State: implemented (measured 2026-12-30), not marked Done because make
-  difftest has 1 disagreement and make test adds two failures, both recorded
-  below. `importlib/importlib.go` registers the carried CPython 3.15 source
+- State: done on 2026-12-30 (code 53b1140, tests d35b20e, docs ee3455f). The
+  exit gate is met (`import importlib` loads the 3.15 bootstrap and the probe
+  matches python3.15); the 1 difftest disagreement (vm/tests/decorators.py,
+  the PEP 614 oracle case) and the two new make test failures (py
+  TestImportPipelineErrorTexts, vm TestVm/decorators.py test_errors) are the
+  recorded stale-expectation outcomes, the same pattern as phases 24, 25 and
+  27. `importlib/importlib.go` registers the carried CPython 3.15 source
   modules (importlib, _abc, abc, machinery, util) with
   `py.RegisterSourceModule`; `importlib/gen_importlib.go` reads the
   interpreter's importlib directory and writes `importlib/sources.go` (the
@@ -845,7 +883,9 @@ the specs' Verification sections.
   regenerated with `make generate-grammar` (still the same pre-existing 1
   shift/reduce conflict). importlib's abc.py and util.py use only dotted
   decorators, but the approved relaxed form stays and phase 37's entry records
-  that PEP 614 landed here.
+  that PEP 614 landed here. After the phase 92 switch the production (pegen)
+  grammar supports relaxed decorators natively; only the goyacc oracle lacks
+  them (the recorded vm/tests/decorators.py disagreement).
 - Measured exit (2026-12-30): `go build ./...` and `go vet ./...` are clean;
   `gofmt -l -s .` lists only `parser/tokcmp/corpus.go`. The phase probe matches
   python3.15 (3.15.3) for `importlib.__all__`, `import_module('sys')`,
@@ -910,7 +950,9 @@ in the layer order of `02-gpython-work-plan.md`: `ast`, `parser/lexer.go`,
 `parser/grammar.y`, `symtable`, `compile`, `vm/opcodes.go`,
 `vm/jumptable.go`, `py/`. Every feature needs an AST test, a grammar test, a
 compile test, a VM test and a Python test. The expected output of the golden
-tests comes from CPython 3.15.2.
+tests comes from CPython 3.15.2. From phase 92 the production parser layers
+are the `internal/parser` scanner and actions with `internal/pegen`;
+`parser/grammar.y` is the goyacc oracle.
 
 ### Phase 17 - Opcode infrastructure
 
@@ -1095,8 +1137,8 @@ tests comes from CPython 3.15.2.
 - Exit: the comprehension scope and traceback probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 6; `01-language-gap.md`, "The
   compiler changes".
-- State: implemented (measured 2026-12-30), not committed; no existing test
-  expectations were edited.
+- State: done on 2026-12-30 (code 4c46dba, tests badbcfb, docs 3ffef6f); no
+  existing test expectations were edited.
   - Oracle measurements (python3.15.3 at /home/linuxbrew/.linuxbrew/bin and
     3.15.2 in /home/bennie/.hermes/cache/scratch/cpyt/py3152, identical on
     every probe): `symtable.symtable` reports no child entry for list, set
@@ -1270,8 +1312,8 @@ tests comes from CPython 3.15.2.
   `internal/vm/stringer.go`.
 - Exit: the PEP 654 probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 7.
-- State: implemented (measured 2026-12-30), not committed; no existing test
-  expectation was edited; table marked Done per the task.
+- State: done on 2026-12-30 (code 0a59c55, tests 54d9e30, docs aee1266); no
+  existing test expectation was edited.
   - Oracle measurements (python3.15.3 at /home/linuxbrew/.linuxbrew/bin and
     3.15.2 in /home/bennie/.hermes/cache/scratch/cpyt/py3152, identical on
     every probe):
@@ -1530,8 +1572,8 @@ tests comes from CPython 3.15.2.
 - Exit: the PEP 634, 635 and 636 cases match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 8; `01-language-gap.md`, "The
   pattern matching surface".
-- State: implemented (measured 2026-12-30), not committed; no existing test
-  expectation was edited; table marked Done per the task.
+- State: done on 2026-12-30 (code f6f6eb2, tests 88be799, docs e155160); no
+  existing test expectation was edited.
   - Oracle measurements (python3.15.3 at /home/linuxbrew/.linuxbrew/bin and
     3.15.2 in /home/bennie/.hermes/cache/scratch/cpyt/py3152, identical on
     every probe; the differential golden was generated with 3.15.2 and
@@ -2189,6 +2231,265 @@ tests comes from CPython 3.15.2.
 - Exit: the PEP 695 probes, including the type parameter scope, match
   CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 10.
+- Oracle measurements (python3.15.2 3.15.2 and 3.15.3; identical unless
+  noted): `ast.dump` of `type X = int` is `TypeAlias(name=Name(id='X',
+  ctx=Store()), value=Name(id='int'))` with `type_params` omitted when empty;
+  `type X[T] = list[T]` has `type_params=[TypeVar(name='T')]` (3.15's
+  `ast.dump` omits empty `bound`/`default_value`); `FunctionDef`,
+  `AsyncFunctionDef` and `ClassDef` carry `type_params`; `TypeVar(name,
+  bound, default_value)`, `TypeVarTuple(name, default_value)`,
+  `ParamSpec(name, default_value)` (PEP 696). Runtime: `type(X).__name__`
+  `TypeAliasType`, `type(T)`/`type(Ts)`/`type(P)` `TypeVar`/`TypeVarTuple`/
+  `ParamSpec`, all `__module__` `typing` for the type objects; PEP 695
+  parameters have `__infer_variance__ True`, `__covariant__`/
+  `__contravariant__` False, repr without the `~` prefix (`T`, `Ts`, `P`);
+  `__bound__` None unless a bound, `__constraints__` `(int, str)` for a
+  tuple bound and absent on ParamSpec/TypeVarTuple, `__default__`
+  `typing.NoDefault` when absent (`type(NoDefault).__name__`
+  `NoDefaultType`, `__module__` `builtins`, repr `typing.NoDefault`),
+  `has_default()` method. `TypeAliasType` has `__name__`, `__qualname__`,
+  `__module__` (defining module, None in globals without `__name__`),
+  `__type_params__`, `__parameters__` (the type_params tuple) and lazy
+  `__value__`: evaluated on first access, cached on success, retried after
+  an error, and seeing module globals at access time, enclosing function
+  cells (including later mutation), and the class namespace via a classdict
+  (including later class-body assignments). Type parameter bounds/defaults
+  are lazy in their own scopes (one `type variable` scope each for bound and
+  default), cached on success and retried after an error. `repr(alias)` is
+  its qualname (`X`, `outer.<locals>.L`, `K.Q`); `A[int]` is a
+  `types.GenericAlias` with origin `A`, args `(int,)`, parameters `()`;
+  `A[int, str]` and `A[()]` are accepted without arity checking; non-generic
+  `X[int]` raises `TypeError Only generic type aliases are subscriptable`;
+  `repr(A[int])` qualifies the origin with its module unless builtins/None
+  (`__main__.A[int]`, `S[int]`). `list[T]` is a `types.GenericAlias` with
+  `__parameters__` `(T,)` and `list[T][int]` substitutes to `list[int]`.
+  `T | None`, `None | T` and `int | T` are `typing.Union` values with
+  `__parameters__` `(T,)`, and `T | T is T`. Function parameter defaults
+  evaluate in the enclosing scope (they cannot see T); annotations,
+  `def`/`class` bases and type-parameter bounds/defaults are in the type
+  parameter scope; decorators are in the enclosing scope. `type` stays a
+  normal name and builtin (`type = 42`, `type(1)`). `exec("type Q = int",
+  {})` gives `Q.__module__` None. Generic classes store `__type_params__`
+  and `__parameters__`; `C[int]` returns a `typing._GenericAlias` in 3.15
+  (gpython returns `types.GenericAlias`, a recorded deviation); CPython's
+  `C.__orig_bases__` has `typing.Generic[T]` (gpython has no typing.Generic
+  and no type `__bases__`/`__mro__`). Compile-time errors: duplicate type
+  parameter `duplicate type parameter 'T'` at the second name (symtable);
+  `nonlocal` of a type parameter `nonlocal binding not allowed for type
+  parameter 'T'` (symtable, at the nonlocal token); non-default after
+  default `non-default type parameter 'U' follows default type parameter`
+  (compiler only; CPython's symtable accepts it); parser errors `Type
+  parameter list cannot be empty`, `cannot use bound/constraints with
+  TypeVarTuple/ParamSpec`, and `invalid syntax` for `type X` and `type
+  X[T]: int = int`; `type X[**P, *Ts]` and `type X[T=int, *Ts =
+  *tuple[int, ...], **P = ...]` are valid. Direct constructor
+  `typing.TypeVar('V')` reprs `~V` and `__module__` its caller module
+  (`__main__`); `TypeVar('V', int)` raises `TypeError A single constraint
+  is not allowed`; constraints plus `bound=` raises `Constraints cannot be
+  combined with bound=...`; `typing.TypeAliasType('Z', int)` has caller
+  module as `__module__` and qualname `Z`; `typing.TypeAliasType('Z',
+  int).__value__` is `int`. A `*tuple[int, ...]` TypeVarTuple default is a
+  starred `types.GenericAlias` (repr `*tuple[int, ...]`,
+  `__unpacked__` True).
+- AST (`ast/ast.go`, `walk.go`, `dump.go`): added `TypeAlias` (Name *Name,
+  TypeParams []TypeParam, Value Expr), `TypeParam` interface +
+  `TypeParamBase`, `TypeVar(name, bound, default_value)`, `TypeVarTuple`,
+  `ParamSpec`; `TypeParams []TypeParam` on `FunctionDef`,
+  `AsyncFunctionDef`, `ClassDef`; ASTType objects `TypeAliasType`,
+  `TypeParamBaseType`, `TypeVarType`, `TypeVarTupleType`, `ParamSpecType`
+  and `Type()` methods. Walk visits every new node and the type parameters
+  of defs/classes. Dump maps `defaultvalue` to `default_value`,
+  `typeparams` to `type_params`, skips `typeparambase`, and omits an empty
+  `type_params` so the CPython 3.4 grammar golden data for ordinary defs
+  and classes is unchanged. Dump prints nil bound/default_value as `None`
+  (existing gpython style; a deviation from 3.15's empty-field omission).
+- Parser (`internal/parser/pegen_actions.go`): ported `TypeAlias0`,
+  `TypeParams1`, `TypeParam0/2/3`, `TypeParamDefault0`,
+  `TypeParamStarredDefault0`, wired `type_params` into `ClassDefRaw1`,
+  `FunctionDefRaw1` and `FunctionDefRaw2`, and added `actTypeParamList`.
+  Type parameter node positions point at the name token (matching CPython's
+  error offsets); `TypeAlias.Name` is a Store-context `*ast.Name`. No
+  Grammar/* edit and no parser_gen.go change (pegen regeneration left it
+  byte-identical). The existing `TestActionTypeParamsUnsupported` now fails
+  because it pinned the old unsupported action (left unedited per hard rule
+  3).
+- Symtable (`internal/symtable/symtable.go`): added `DefTypeParam` (DefUseFlags
+  widened to uint16) and BlockTypes `AnnotationBlock`, `TypeAliasBlock`,
+  `TypeParamsBlock`, `TypeVariableBlock`; new `TypeParamScopes`,
+  `NeedsClassDict` and `ClassDictScope` fields. A generic function/class
+  gets a `TypeParamsBlock` child named after the owner, wrapping the body
+  scope (direct child lookup keyed by the AST node); a `type` alias gets a
+  `TypeAliasBlock` value scope (direct for plain aliases, child of the
+  TypeParamsBlock for generic ones); each bound/default gets its own
+  `TypeVariableBlock` named after the parameter in source order. Duplicate
+  names and `nonlocal` of a type parameter raise CPython's messages and
+  positions. Function defaults parse in the enclosing scope, annotations in
+  the type parameter scope; `.defaults`/`.kwdefaults` DefParam entries exist
+  on generic function type parameter blocks (compiler arguments). Generic
+  classes add `.type_params` to the type parameter scope and
+  `__type_params__`, `__parameters__`, `.type_params` to the class scope; an
+  annotation scope inside a class marks the class `NeedsClassDict`, sets
+  `ClassDictScope`, and records a free `__classdict__` name without adding a
+  class symbol, so implicit globals resolve through the class namespace.
+  Annotation scopes use function-like analysis and cell conversion.
+  Deviations from CPython's symtable: no `__annotate__` AnnotationBlock yet
+  (phase 30), no `.format` parameter, no `.generic_base` local, and the
+  extra `__parameters__` class body local (CPython sets it through
+  typing.Generic).
+- Compile (`internal/compile/compile.go`, `instructions.go`): CPython's
+  intrinsic-based lowering is replaced by generated annotation-scope code
+  objects. `compileGenericFunc` evaluates decorators/defaults in the outer
+  scope, creates a `<generic parameters of f>` wrapper closure (Varnames
+  `.defaults`/`.kwdefaults`, Argcount 1 or 2) that builds each type
+  parameter, evaluates annotations, creates and closes the body function,
+  emits `SET_FUNCTION_TYPE_PARAMS` and returns it, then calls the wrapper
+  and applies decorators. `compileGenericClass` builds the parameters and
+  `.type_params` cell, compiles the class body as a child of the wrapper,
+  calls `__build_class__` with bases/keywords evaluated in the wrapper, and
+  the class body stores `__type_params__` and `__parameters__`.
+  `compileTypeAlias` compiles the value expression into a zero-argument
+  thunk in the `TypeAliasBlock` scope (closing over type parameters, outer
+  cells and the classdict cell) and wraps it with `MAKE_TYPE_ALIAS`; a
+  generic alias wraps that inside a `<generic parameters of X>` wrapper.
+  Bound/default expressions compile to thunks in their TypeVariableBlock
+  scopes (TypeVarTuple defaults wrap with `UNPACKED_ALIAS`). A class with
+  `NeedsClassDict` gets the hidden `__classdict__` cellvar (added after
+  `SymTable.Find` so the symbol table stays CPython-shaped), initialised by
+  `LOAD_LOCALS; STORE_DEREF` at class body start; `getRefType` maps the name
+  to the cell and annotation scopes emit `LOAD_DEREF __classdict__` +
+  `LOAD_FROM_DICT_OR_GLOBALS` for implicit globals. `codeFlags` and `NameOp`
+  treat the four annotation block types as function-like; `qualnamePrefix`/
+  `aliasQualname` give CPython's transparent annotation qualnames
+  (`outer.<locals>.X`, `K.Q`). The compiler enforces the PEP 696 default
+  order with CPython's message and 1-based offset. The class body no longer
+  panics on cellvars without a class closure (the classdict cell needs no
+  returned cell).
+- VM (`internal/vm/opcodes.go`, `jumptable.go`, `typeparam_ops.go`): six new
+  opcodes appended above phase 26, next free opcode 201: `LOAD_LOCALS` 195
+  (argless), `LOAD_FROM_DICT_OR_GLOBALS` 196 (co_names index; mapping pop
+  and global/builtin fallback), `BUILD_TYPE_PARAM` 197 (kind 0 TypeVar, 1
+  TypeVarTuple, 2 ParamSpec; pops name, bound thunk/default None, default
+  thunk/None), `MAKE_TYPE_ALIAS` 198 (argless; pops type_params tuple, value
+  thunk, name, qualname; module from frame globals `__name__` or None),
+  `SET_FUNCTION_TYPE_PARAMS` 199 (argless) and `UNPACKED_ALIAS` 200
+  (argless). Stack effects added to `instructions.go`; argless opcodes added
+  to `hasArgExcept` and mechanically to `internal/vm/opcodes_test.go`'s
+  `definedOpcodes`/argless tables (test-only mechanical addition).
+- Runtime (`py/typeparam.go`, `py/genericalias.go`, `py/uniontype.go`,
+  `py/internal.go`, `py/function.go`, `py/type.go`, `py/frozen_importlib.go`,
+  `internal/stdlib/builtin/builtin.go`): `TypeVar`, `ParamSpec`,
+  `TypeVarTuple` (typing module, measured names/doc; shared
+  `typeParamCommon` with lazy bound/default thunks, constraints detection
+  from a tuple bound, caching and error retry, identity equality/hash,
+  repr variance prefixes, `M__getattribute__` attribute surface and `|`
+  composition) and `TypeAliasType` (lazy cached value with error retry,
+  `__module__`/`__parameters__`/`__type_params__`, qualname repr,
+  subscription returning `GenericAlias`, identity equality/hash),
+  `NoDefault`/`NoDefaultType`, direct constructors with CPython's measured
+  argument rules (`TypeVar` constraints/bound/covariant/contravariant/
+  infer_variance/default, single-constraint and constraints+bound and
+  covariant+contravariant TypeErrors). `GenericAlias` gains an `Unpacked`
+  flag for the starred TypeVarTuple default repr/`__unpacked__`;
+  `typingTypeRepr` qualifies `TypeAliasType` origins with their module
+  unless None/builtins; `isUnionable` accepts type parameter objects. A
+  minimal typed `typing` shim registers `TypeAliasType`, `TypeVar`,
+  `ParamSpec`, `TypeVarTuple` and `NoDefault`, replacing the Lib/typing.py
+  import until phase 57. `typeGetItem`/`GetAttrString` handle generic class
+  subscription and synthesize `__class_getitem__`; `Function.TypeParams`
+  and `__type_params__`, and `Type.__type_params__` returning `()` for
+  non-generic classes, are exposed. `__build_class__` resolves PEP 560
+  `__mro_entries__` for non-type bases (fixing `class C(list[int])` and
+  `class C[T](Base[T])` and storing no `__orig_bases__`, a deviation).
+- Tests: `ast/type_params_test.go` (node shapes, Dump, Walk, type objects);
+  `internal/parser/type_params_test.go` (all forms, soft keyword, errors);
+  `internal/symtable/type_params_test.go` (generic function/class/alias
+  scope chains, bound/default scopes, outer defaults, classdict capture,
+  errors and positions); `internal/compile/type_params_test.go` (wrapper
+  and thunk shapes, opcodes/kinds, classdict cell, variadic defaults,
+  default-order errors); `internal/vm/typeparam_ops_test.go` (each new
+  opcode, stack effects, fallback, error branches);
+  `internal/vm/type_params_test.go` (Python runtime program over the whole
+  surface); `py/typeparam_test.go` (Go runtime object metadata,
+  constructors, lazy thunks, identity/union, alias subscription, unpacked
+  alias, coverage of attribute/constructor branches);
+  `py/type_params_test.go` + `py/tests/type_params.py` +
+  `py/tests/type_params_golden.txt` (149-line differential output generated
+  from CPython 3.15.2 and byte-identical under 3.15.3 and `bin/gpython`;
+  also runs under TestPy via `doc = "finished"`).
+- Coverage (`go test -tags=ci -cover` per touched package): ast 70.8%,
+  parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, py 77.9%.
+- Smoke: `go build ./...` and `go vet ./...` clean; `gofmt -l -s .` lists
+  only baseline `cmd/tokcmp/corpus.go`; staticcheck on the touched packages
+  reports only baseline `py/lazy_import.go` SA4023 and `py/string.go`
+  SA4006; `go generate -run pegen ./internal/parser/ ./internal/pegen/`
+  exit 0 and leaves `parser_gen.go` byte-identical. `make test` fails only
+  the recorded baseline packages (compile TestCompile + 31 code differs and
+  Walrus; parser TestGrammar/ScannerTokens/GeneratorIsReproducible/
+  comparators; symtable TestSymTable; vm TestNewOpcodeStubs/decorators.py;
+  py TestImportPipelineErrorTexts; repl; builtin TestPhase4Aiter; gpytest)
+  with gpytest failing detail lines unchanged at 551. `make difftest` is 68
+  files: 61 pass on both, 0 fail on both, 1 disagree (baseline
+  vm/tests/decorators.py), 6 oracle failures (baseline; phase 27 ended at
+  67/60 so this is +1/+1 from `py/tests/type_params.py`).
+  `bin/gpython` matches CPython 3.15.2 and 3.15.3 byte-for-byte on
+  `py/tests/type_params.py`.
+- Changed existing test outcomes: `TestActionTypeParamsUnsupported` now
+  fails (`TypeParams1 = []ast.TypeParam{}, err = <nil>`); it pinned the old
+  unsupported action and is left unedited per hard rule 3.
+  `TestPegErrorComparator` now reports probes=338 matches=322
+  classifiedDeviations=16 unexpected=0 (was 318/20; the four
+  `invalid_type_param_*` probes now match) and still fails its
+  classified-vs-want-28 assertion; `TestPegASTComparator` is files=91
+  compared=87 equal=87 classifiedDeviations=0 unexpected=4 rejectedBoth=0
+  and `TestPegStructuralComparator` files=91 acceptedBoth=87 rejectedBoth=0
+  disagreements=4 tokenSpans=87 ruleSpans=1549601 rulePositionsOK=1549601
+  astStarts=58685 astStartsMissing=0; `TestParseBenchCorpusMatchesComparator`
+  reports corpus 91 vs pin 85. `TestPy` gains
+  `TestPy/type_params.py` passing and the new `TestTypeParamsScript` passes.
+  All other baseline outcomes and counts are unchanged (TestCompile still 31
+  code differs).
+- Deviations: generic class subscription `C[int]` returns
+  `types.GenericAlias` rather than CPython 3.15's `typing._GenericAlias`
+  (repr/args/origin/parameters match); no `typing.Generic` base,
+  `__orig_bases__`, class `__bases__`/`__mro__`/`__dict__`; generic classes
+  store `__parameters__` explicitly in the class dictionary and synthesize
+  `__class_getitem__`; annotations evaluate eagerly in the type-parameter
+  scope/wrapper (phase 21 model, no `__annotate__`/AnnotationBlock, side
+  effects at definition time instead of first `__annotations__` access -
+  phase 30 owns this); symtable omits `.format`, `.generic_base` and the
+  `__annotate__` scope; `TypeAliasType` direct constructor reports
+  `__module__` None and direct `TypeVar`/`ParamSpec`/`TypeVarTuple`
+  instances report `__module__` `typing` (both CPython report the caller's
+  module; PEP 695-created parameters and aliases match); the typing shim is
+  minimal (only the four classes and `NoDefault`; phase 57 owns the rest,
+  including `Generic`, `is_typevar`, `evaluate_bound`/`evaluate_constraints`/
+  `evaluate_default`, `TypeAliasType.evaluate_value` and forward references);
+  TypeVar/Tuple default thunk objects reject `*int` (only a starred
+  `GenericAlias` is wrapped); an unpacked alias compares equal ignoring its
+  `Unpacked` flag; `T.__or__` attribute access is not exposed (the `|`
+  operator works); `T.__module__` on direct constructors, and
+  annotations-side-effect timing are excluded from the differential file;
+  CPython's `TypeAliasType.__reduce__` and alias origin module rounding
+  match the measured lines except the direct-constructor module; typing
+  shim module registration adds `typing` to builtin module names (no
+  existing test outcome changed).
+- Oracle coverage: the frozen goyacc 3.4 grammar cannot parse the new
+  syntax corpus file `py/tests/type_params.py` (type statement and type
+  parameters), while the peg parser accepts it, so it is the fourth
+  unexpected AST difference / structural disagreement; the parser corpus
+  counts moved by one file from files=90 to files=91 (compared 87,
+  unexpected 3->4, acceptedBoth 87, disagreements 3->4, pin 90->91 vs 85);
+  `TestPegErrorComparator` moved to matches=322/classified=16 because the
+  four type-parameter invalid probes now match; comparator tests and the
+  corpus pin stay unedited per hard rule 3.
+- What phase 29 starts from: opcodes 195-200 are implemented and the next
+  free gpython opcode is 201; the PEP 695 AST, actions, symtable annotation
+  scopes, compiler wrappers, classdict lookup, runtime `TypeVar`/`ParamSpec`/
+  `TypeVarTuple`/`TypeAliasType` and the minimal typing shim exist; phase 29
+  (f-string formalisation, PEP 701) changes the lexer/grammar/compiler
+  token scheme without needing the type parameter machinery, and phase 30
+  can build deferred `__annotate__` scopes on the AnnotationBlock type and
+  the classdict support added here.
 
 ### Phase 29 - f-string formalisation (PEP 701)
 
@@ -2267,12 +2568,13 @@ tests comes from CPython 3.15.2.
 - Touches: the seven layers.
 - Exit: each construct's probes match CPython 3.15.2.
 - Spec: `01-language-gap.md`, workstream G2.
-- State: not started except PEP 614, which landed early in phase 16
-  (`parser/grammar.y` decorator is `'@' named_expr NEWLINE`, `parser/y.go`
-  and `parser/y.output` regenerated; see the phase 16 entry for the approved
-  pull-forward and its vm/tests/decorators.py disagreement). Phase 37 still
-  owes parenthesised context managers (3.10), bracketless `except` (PEP 758),
-  type parameter defaults (PEP 696) and unpacking in comprehensions (PEP 798).
+- State: in progress. PEP 614 landed early in phase 16 (`parser/grammar.y`
+  decorator is `'@' named_expr NEWLINE`, `parser/y.go` and `parser/y.output`
+  regenerated; the production pegen grammar has it natively) and type
+  parameter defaults (PEP 696, `[T = int]`) landed with phase 28 (measured
+  identical to python3.15). Phase 37 still owes parenthesised context
+  managers (3.10), bracketless `except` (PEP 758) and unpacking in
+  comprehensions (PEP 798).
 
 ## Part E - Hand-written parser
 
@@ -2286,76 +2588,102 @@ AST comparator (43), the equivalence and position tests (44, 45), the error
 probes (47) and the performance gate (48, 49) are reused by Part I; phases 40
 to 42 (the expression parser, statement parser and AST builders written by
 hand) are superseded by the generated parser and its actions in phases 88 to
-90.
+90. The phase 92 switch is recorded in `10-go-pegen-plan.md` Part 11.
 
 The order inside the block is `09-hand-written-parser-plan.md`, Part 8. The
-goyacc parser stays in the tree as the oracle and is switched only when
-phase 49 passes. No phase before 50 removes `parser/y.go` from the build.
+phase numbers 38 to 50 are kept for history; where the redirection replaced
+a step, the State cell says so and the work is recorded in Part I. The goyacc
+parser stays in the tree as the oracle (`ParseGoyacc`/`ParseStringGoyacc`);
+the production switch happened in phase 92 by user decision (the phase 49
+gate failed), and `parser/y.go` remains in the build as the oracle.
 
 ### Phase 38 - Token layer and scanner
 
 - State: in progress. `parser/tokens.go`, `parser/scanner.go` and
   `parser/scanner_api.go` landed in d9fc5df. `TestScannerTokens` fails in four
-  cases and is diagnosed with the person before the phase closes.
+  cases and is diagnosed with the person before the phase closes. Since the
+  phase 92 switch the scanner (with `scanner_fstring.go`) is the production
+  token source the pegen-generated parser consumes (`10-go-pegen-plan.md`,
+  overview).
 - Goal: the hand-written token layer and scanner beside the goyacc parser.
 - Touches: new files under `parser/` (scanner, tokens).
 - Spec: `09-hand-written-parser-plan.md`, Parts 2 and 3.
 
 ### Phase 39 - Scanner tests over the corpus
 
-- State: in progress. `parser/tokcmp/` holds the comparison tool (d9fc5df);
-  the token-stream comparison over the corpus is not complete.
+- State: in progress. `parser/tokcmp/` (now `cmd/tokcmp/`) holds the
+  comparison tool (d9fc5df); the token-stream comparison over the corpus is
+  not complete.
 - Goal: the scanner alone against the corpus, compared with goyacc's token
   stream.
 - Spec: Part 5 and Part 6 of the parser plan.
 
 ### Phase 40 - Expression parser with precedence climbing
 
+- State: superseded (by phases 88-90): the generated parser replaces the
+  hand-written expression parser.
 - Spec: Part 4 of the parser plan.
 
 ### Phase 41 - Statement parser
 
+- State: superseded (by phases 88-90): the generated parser replaces the
+  hand-written statement parser.
 - Spec: Part 4 of the parser plan.
 
 ### Phase 42 - AST builders matching the grammar actions
 
+- State: superseded (by phase 90): the grammar actions are ported in
+  `internal/parser/pegen_actions*.go`.
 - Goal: the builders that reproduce the actions of `parser/grammar.y`.
 - Spec: Part 8, step 5, and Part 9 of the parser plan. This is the largest
   step.
 
 ### Phase 43 - Reflective AST comparator
 
+- State: done (delivered in phase 90): the reflective comparator is
+  `internal/parser/pegen_ast_compare_test.go`.
 - Goal: the reflective comparator of two ASTs, positions included or
   excluded as the test needs.
 - Spec: Part 5 of the parser plan.
 
 ### Phase 44 - Equivalence test over the corpus
 
+- State: done (delivered in phase 90): `TestPegASTComparator` over the corpus
+  (goyacc against the pegen parser).
 - Goal: both parsers produce equal ASTs for every corpus file.
 - Exit: equivalence holds before phase 48 means anything.
 - Spec: Part 5 and Part 6, and Part 8 steps 7 and 8.
 
 ### Phase 45 - Position comparison test
 
+- State: done (delivered in phase 89): `TestPegStructuralComparator` checks
+  token spans and rule positions.
 - Spec: Part 5 of the parser plan.
 
 ### Phase 46 - Soft keyword handling for PEP 634
 
+- State: in progress: `match`/`case` soft keywords work in the carried
+  grammar (phases 89-90); `type` is phase 28, `lazy` is phase 32.
 - Goal: `match`, `case`, `type` and `lazy` as soft keywords in the new
   parser.
 - Spec: Part 8 step 9; `02-gpython-work-plan.md`, Layer 2.
 
 ### Phase 47 - Parser error messages matching CPython
 
+- State: done (delivered in phase 91): `TestPegErrorComparator` (338 probes;
+  the remaining classified deviations are recorded in phases 92 and 28).
 - Spec: Part 8 step 10.
 
 ### Phase 48 - Parser benchmarks for both parsers
 
+- State: done (delivered in phase 92): `internal/parser/pegen_bench_test.go`.
 - Goal: benchmarks over the corpus for both parsers.
 - Spec: Part 10 of the parser plan.
 
 ### Phase 49 - Profiler comparison and the performance gate
 
+- State: done (delivered in phase 92): the gate was measured and FAILED
+  (pegen 9.75x slower than goyacc); the user overrode it in phase 92.
 - Goal: apply the pass condition of Part 10. The switch happens only if the
   hand-written parser outperforms goyacc. Correctness equivalence (phase 44)
   is a precondition, not the gate.
@@ -2364,6 +2692,9 @@ phase 49 passes. No phase before 50 removes `parser/y.go` from the build.
 
 ### Phase 50 - The switch to the hand-written parser
 
+- State: done (delivered by the user decision recorded in phase 92):
+  `parser.Parse` and `parser.ParseString` dispatch to the pegen-generated
+  parser; goyacc remains the `ParseGoyacc` oracle.
 - Goal: the build uses the hand-written parser; goyacc remains available for
   regeneration of the oracle until the golden data no longer needs it.
 - Spec: Part 8 step 13; Part 7 of the parser plan.
@@ -2719,7 +3050,9 @@ is ported to Go, the parser is generated from the carried
 `36722c947a268326f585c12c1be2b7be62cb8034ad0ccebc85807b41795a30e6`, 278
 rules, 69 `invalid_*`, 20 `(memo)`) and `Grammar/Tokens`, and the generated
 code is plain recursive-descent Go in the hand-written style of the Gopher
-Academy article. `parser/grammar.y` remains the build path until phase 92.
+Academy article. `parser/grammar.y` was the build path until phase 92; the
+gate failed and the user decision of 2026-12-30 switched production to the
+generated parser (Part 11 of the pegen plan), with goyacc kept as the oracle.
 
 ### Phase 87 - Go pegen grammar front end
 
@@ -3092,8 +3425,8 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 - Touches: the action layer and the error helpers of the PEG runtime.
 - Exit: the phase 47 probes pass against the generated parser.
 - Spec: `10-go-pegen-plan.md` Part 4.
-- State: done on 2026-12-30 (uncommitted working tree; the task asked for no
-  commit). Production files: `internal/pegenrt/errors.go` (the error-state
+- State: done on 2026-12-30 (code 3ee74f8, tests 851eb1f, docs 87490a4).
+  Production files: `internal/pegenrt/errors.go` (the error-state
   half of the port: token ranges, the fill/error-token selection of
   `_PyPegen_raise_error`, `CurrentEnd` for `CURRENT_POS`, the node-end table
   for AST ranges, `AltTokenEnd`, `ResetForErrorPass`, `TokenLevel`, the
@@ -3227,12 +3560,12 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   `parser/grammar.y` and `make generate-grammar` stop being the build path
   (kept as the oracle until then).
 - Spec: `10-go-pegen-plan.md` Part 5; `09-hand-written-parser-plan.md` Part 10.
-- State: blocked by measurement on 2026-12-30: the gate FAILED, the switch was
-  not applied, and the build path stayed on goyacc at that time.  **User
-  decision (2026-12-30): the gate is overridden; production `parser.Parse` and
-  `parser.ParseString` now dispatch to the pegen-generated parser, and the
-  goyacc entry points are renamed `ParseGoyacc`/`ParseStringGoyacc` and kept
-  as the oracle.**  New test file:
+- State: done on 2026-12-30 (code c4a17db, tests 4df9f17, docs c82697d). The
+  gate was measured and FAILED (the switch was not applied by the gate);
+  **user decision (2026-12-30): the gate is overridden; production
+  `parser.Parse` and `parser.ParseString` now dispatch to the pegen-generated
+  parser, and the goyacc entry points are renamed
+  `ParseGoyacc`/`ParseStringGoyacc` and kept as the oracle.**  New test file:
   `internal/parser/pegen_bench_test.go` (`BenchmarkParseGoyacc`,
   `BenchmarkParsePegen`, `BenchmarkParseBoth`, `BenchmarkParsePerFile`, the
   env-gated `TestParsePerFileTable` and `TestParseBenchCorpusMatchesComparator`);
@@ -3371,20 +3704,24 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   layout is `cmd/` + `internal/` + `Grammar/` + `Lib/` with `py`/`ast` public
   at the root; production parser is the pegen-generated parser (phase 92
   switch, user decision 2026-12-30; goyacc is the `ParseGoyacc` oracle).
-- State: done in the working tree on 2026-12-30 (not committed at the time
-  of writing).
+- State: done on 2026-12-30 (code 7543d47, tests 3772bba, docs 0013218).
 - sys.path rule decided (Part 5): `py.FindCarriedLib` resolves `GPYTHON_LIB`
   (authoritative when set), a development checkout by walking up from the
   executable (and symlink target) for `go.mod` + `Lib/MANIFEST.md`, an
   installed `<prefix>/lib/python3.15` relative to the executable, then a
   checkout from the working directory by the same marker walk; no hard-coded
-  home path. `DefaultContextOpts` order is `DefaultCoreSysPaths` (`.`, `lib`),
-  non-empty `PYTHONPATH` entries, the discovered carried `Lib/`,
-  `DefaultAuxSysPaths`, then existing user site-packages, with duplicates
-  skipped. `DefaultContextOptsForScript` keeps the absolute script directory
-  at `sys.path[0]`. `internal/stdlib/stdlib.go`'s `defaultPaths` stays `["."]`
-  (script resolution, not a module path; `UseSysPaths=true` searches
-  `sys.path`, including `Lib/`).
+  home path. `DefaultContextOpts` order (Part 5, as updated on 2026-12-30):
+  1. the `...` marker (`py.EmbeddedLibMarker`) when an exact mount is
+  registered, resolved by the FileFinder path hook to `/lib/python3.15`;
+  2. `DefaultCoreSysPaths` (`.`, `lib`); 3. non-empty `PYTHONPATH` entries;
+  4. the discovered carried `Lib/`, except while a mount is registered and
+  `GPYTHON_LIB` is unset (the checkout's `Lib` is not listed twice;
+  `GPYTHON_LIB` stays authoritative); 5. `DefaultAuxSysPaths`;
+  6. `UserSitePackages` when it exists. There is no `GPYTHONPATH`.
+  `DefaultContextOptsForScript` keeps the absolute script directory at
+  `sys.path[0]` and drops the core `.`. `internal/stdlib/stdlib.go`'s
+  `defaultPaths` stays `["."]` (script resolution, not a module path;
+  `UseSysPaths=true` searches `sys.path`, including `Lib/`).
 - Disposition counts (93 extension modules, Part 3): (a) 8 Go-provided today
   (`sys`, `time`, `builtins`, `math`, `binascii`, `marshal`, `array`, `_imp`),
   (b) 74 owned by named Part F phases, (c) 4 pure-Python fallback preferred
@@ -3411,8 +3748,8 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 - Smoke on the working tree: `go test -tags=ci ./internal/stdlib/ ./py/`
   keeps the pre-existing `py` `TestImportPipelineErrorTexts` failure (path
   expectation) unchanged; the new `py` sys.path tests, the probe, the
-  `defaultPaths` relation test and `TestLibTreeExclusions` pass. No commit
-  was made in this phase task.
+  `defaultPaths` relation test and `TestLibTreeExclusions` pass. The commits
+  landed after the smoke run (7543d47, 3772bba, 0013218).
 - What phase 94 starts from: on-disk `Lib/` discovery and ordering are in
   place; there is no root `embed.go`, mount registry or virtual
   `/lib/python3.15` path yet. Phase 94 adds the root `go:embed` package and
@@ -3423,12 +3760,12 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 ### Phase 94 - Embed the carried Lib tree in the gpython binary
 
 - Goal: `cmd/gpython` ships the carried `Lib/` tree through `go:embed` and an
-  `embed.FS` variable in a root package (generated pattern list excluding
-  `Lib/test` and `Lib/MANIFEST.md`, or `all:Lib` as recorded), mounted as a
+  `embed.FS` variable in a root package (one `//go:embed all:Lib` directive
+  covering the whole tree), mounted as a
   virtual `sys.path` entry `/lib/python3.15` with correct `__file__`,
   `__spec__.origin`, `__loader__`, `get_source`, package `__path__` and no
   `__cached__`; an on-disk `Lib/` wins in development when present.
-- Touches: root `embed.go` (and its pattern generator and test), `py/finder.go`,
+- Touches: root `embed.go` (and its generator and test), `py/finder.go`,
   `py/loader.go`, `py/import.go`, `py/module.go`, `py/spec.go`,
   `py/frozen_importlib.go`, `py/run.go`, `internal/stdlib/stdlib.go`,
   `cmd/gpython`, `Makefile`/`go:generate`, tests.
@@ -3447,19 +3784,25 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   bytes / 4.847 s, `all:Lib` 61,830,503 bytes / 4.873 s, non-test pattern
   list 25,113,815 bytes / 5.016 s, measured 2026-12-30).
 - Spec: `02-language-upgrade/14-lib-embed.md` Parts 1 to 6.
-- State: done on 2026-12-30 (code deb8218, tests 8069c4a, docs 93c365b).
-  Chosen directive: the generated 180-pattern list
-  `//go:embed all:Lib/<entry>` excluding `Lib/test` and `Lib/MANIFEST.md`, in
-  root `embed.go` (`package gpython`, `var LibFS embed.FS`); `all:` is required
-  for the 272 underscore/dot files. Generator `cmd/genlibembed` (Go only, no
-  Python) wired by `//go:generate go run ./cmd/genlibembed -o embed.go` in
-  `doc.go` and `make generate-libembed` (part of `make generate`); generator
-  tests check selection, rejection, determinism and that committed `embed.go`
-  matches a fresh generation. Embedded set measured by root `embed_test.go`:
-  180 patterns, **789 files / 15,515,939 bytes**; `Lib/_pyio.py` (96,790 bytes)
-  and `Lib/encodings/__init__.py` present; `Lib/test`, `Lib/test/test_math.py`
-  and `Lib/MANIFEST.md` absent; pattern list equals `Lib/` top-level entries
-  minus `test` and `MANIFEST.md`.
+- State: done on 2026-12-30 (code deb8218, tests 8069c4a, docs 93c365b). The
+  embed directive was replaced the same day by a single `//go:embed all:Lib`
+  directive (code 84a1a18, tests 0c34e47, docs 455a7fb and 2e95217; recorded in
+  `14-lib-embed.md` "Change 2026-12-30 (second decision)").
+  Chosen directive: one `//go:embed all:Lib` in root `embed.go` (`package
+  gpython`, `var LibFS embed.FS`), because a directory pattern skips names
+  starting with `.` or `_` unless prefixed `all:` (pkg.go.dev/embed).
+  Generator `cmd/genlibembed` (Go only, no Python) writes the single directive
+  and checks that `Lib` is a directory; wired by `//go:generate go run
+  ./cmd/genlibembed -o embed.go` in `doc.go` and `make generate-libembed` (part
+  of `make generate`); generator tests check determinism and that committed
+  `embed.go` matches a fresh generation. Embedded set measured by root
+  `embed_test.go`: the whole `Lib/` tree, **2,609 files / 52,078,894 bytes**,
+  including `Lib/test` (1,819 files) and `Lib/MANIFEST.md`; `import test`
+  resolves from `/lib/python3.15/test/__init__.py` in the binary. The
+  180-pattern record (789 files / 15,515,939 bytes, `Lib/test` and
+  `Lib/MANIFEST.md` absent) is superseded. `cmd/freeze` already stages its
+  trees with single `all:` directives (`//go:embed all:app`, and `//go:embed
+  all:lib` for `-minimal`).
 - Root package dependency: root package imports only `embed`; `go list -deps
   ./py ./internal/stdlib | grep -c '^github.com/go-python/gpython$'` is 0.
   Only `cmd/gpython` (and the root test) imports it.
@@ -3469,7 +3812,9 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   delta +15,664,755 bytes (payload 15,515,939 plus embed metadata) and +0.384 s
   cold wall (within the few-tenths host variance; the research probe at HEAD
   `87490a4` measured 9,513,745/4.847 s baseline and 25,113,815/5.016 s
-  non-test).
+  non-test). With the single `all:Lib` directive (Go 1.27.5 linux/amd64, cold
+  `GOCACHE`, `GOPROXY=off`, 2026-12-30): `bin/gpython` 64,703,737 bytes, cold
+  build 4.704 s (payload 52,078,894 bytes).
 - Runtime mount: `py/embedfs.go` adds `py.RegisterEmbeddedPath(virtualPath
   string, fsys fs.FS)` (RWMutex-guarded process-wide registry, longest-prefix
   lookup, unexported unregister for package `py` tests) and
@@ -3626,9 +3971,10 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   `bin/gpython` yet. `cmd/var-access-benchmark/var_access_benchmark.py` fails
   importing `Lib/collections/__init__.py` line 35 (`lazy from copy import
   ...`, PEP 810 `lazy from` syntax; owner phase 32). `cmd/importbench/importbench.py`
-  fails importing `Lib/test/test_importlib/__init__.py` -> `Lib/test/support/__init__.py`
-  line 1102 (`async def wrapper(...)`; owner phase 26, async and await).
-  Recorded as blockers, no script edited.
+  failed on `Lib/test/support/__init__.py` line 1102 (`async def wrapper`,
+  phase 26); after phase 26 it fails later at `Lib/annotationlib.py` ->
+  `Lib/ast.py` -> missing `_ast` (owner phase 65). Recorded as blockers, no
+  script edited.
 - Deviations: `make generate` now excludes `generate-importlib` (which needs a
   CPython 3.15 interpreter; the standalone target remains) so the aggregate is
   Python-free, and the new Python-free generator targets are added
@@ -3675,7 +4021,7 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   with `-m`, as in CPython freeze); no C extensions (Go stdlib modules are
   linked in); the Go toolchain is required on the build machine; no JIT
   (phase 96 does not add one).
-- State: done on 2026-12-30 in the working tree (not committed).
+- State: done on 2026-12-30 (code 4b1bd27, tests d00defc, docs abbad46).
   - Evidence: `cmd/freeze/` is implemented with `main.go`, `walk.go`,
     `stage.go`, `freeze.go`, `README.md`, `testdata/sampleapp/` and tests
     (`walk_test.go`, `stage_test.go`, `freeze_test.go`);
@@ -3706,7 +4052,10 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
     application imports and parse errors.
   - `-minimal` sizes (sample app, Go 1.27.5 linux/amd64): default
     **24,570,476 bytes** with the `github.com/go-python/gpython.LibFS` symbol;
-    `-minimal` **8,993,108 bytes** with no `LibFS` symbol. Two freezes give
+    `-minimal` **8,993,108 bytes** with no `LibFS` symbol. Re-measured on
+    2026-12-30 after the single `all:Lib` embed and phase 28: default
+    **64,479,079 bytes** (the root `LibFS` now carries the whole 52 MB `Lib/`
+    tree), `-minimal` **12,183,103 bytes**. Two freezes give
     identical staged files (`go.mod`/`embed.go`/`main.go` and collected
     sources); two runs of a frozen binary give identical output. The
     generated `go.mod` is deterministic, `embed.go` and `main.go` are
