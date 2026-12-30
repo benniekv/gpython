@@ -310,6 +310,53 @@ const (
 	MATCH_KEYS     OpCode = 181
 	MATCH_CLASS    OpCode = 182
 	GET_LEN        OpCode = 183
+
+	// PEP 492 async and await (phase 26), appended above the phase 25 block.
+	// gpython bytecode is not CPython 3.15's, so these are gpython's own
+	// numbers and shapes. The argument-less ones are listed in
+	// hasArgExcept.
+	//
+	// GET_AWAITABLE replaces TOS with the iterator to drive. Its argument
+	// selects CPython 3.15's error wording: 0 is ordinary await, 1 is
+	// __aenter__ in async with, 2 is __aexit__ in async with.
+	GET_AWAITABLE OpCode = 184
+	// GET_AITER replaces TOS with iterable.__aiter__(), validating the
+	// result implements __anext__ (the `async for` errors).
+	GET_AITER OpCode = 185
+	// GET_ANEXT peeks the async iterator on TOS and pushes
+	// iterator.__anext__() (the awaitable) on top of it.
+	GET_ANEXT OpCode = 186
+	// END_ASYNC_FOR is the exception handler entry for an async for loop:
+	// it consumes the caught exception and, when it is StopAsyncIteration,
+	// pops the async iterator and continues after the loop; otherwise it
+	// re-raises the exception.
+	END_ASYNC_FOR OpCode = 187
+	// BEFORE_ASYNC_WITH resolves __aexit__ and __aenter__ from the context
+	// manager on TOS, pushes the bound __aexit__ and the awaitable returned
+	// by calling __aenter__().
+	BEFORE_ASYNC_WITH OpCode = 188
+	// SETUP_ASYNC_WITH is SETUP_FINALLY's block push for an async with
+	// statement; its argument is a relative handler offset.
+	SETUP_ASYNC_WITH OpCode = 189
+	// SEND drives the awaitable iterator on the stack below the value to
+	// send. Its argument is the absolute target of END_SEND on
+	// StopIteration; a yielded value stays above the iterator for
+	// YIELD_VALUE.
+	SEND OpCode = 190
+	// END_SEND removes the awaitable iterator below the await result left
+	// by SEND on StopIteration.
+	END_SEND OpCode = 191
+	// ASYNC_GEN_WRAP marks TOS as an async generator user yield value so the
+	// async generator runtime can tell it from an await suspension.
+	ASYNC_GEN_WRAP OpCode = 192
+	// ASYNC_WITH_CLEANUP prepares the async with cleanup call: it performs
+	// WITH_CLEANUP's stack analysis, calls __aexit__, and pushes a flag (1
+	// when an exception is being handled) under the awaitable.
+	ASYNC_WITH_CLEANUP OpCode = 193
+	// ASYNC_WITH_CLEANUP_FINISH pops the awaited __aexit__ result and the
+	// flag pushed by ASYNC_WITH_CLEANUP, turning a true result during
+	// exception handling into whySilenced for END_FINALLY.
+	ASYNC_WITH_CLEANUP_FINISH OpCode = 194
 )
 
 // Rich comparison opcodes
@@ -353,7 +400,10 @@ func hasArgExcept(op OpCode) bool {
 		END_FOR,
 		CHECK_EG_MATCH, CHECK_EXC_MATCH, PUSH_EXC_INFO, CLEANUP_THROW,
 		WITH_EXCEPT_START, PREP_RERAISE_STAR,
-		MATCH_MAPPING, MATCH_SEQUENCE, MATCH_KEYS, GET_LEN:
+		MATCH_MAPPING, MATCH_SEQUENCE, MATCH_KEYS, GET_LEN,
+		GET_AITER, GET_ANEXT, END_ASYNC_FOR, BEFORE_ASYNC_WITH,
+		END_SEND, ASYNC_GEN_WRAP, ASYNC_WITH_CLEANUP,
+		ASYNC_WITH_CLEANUP_FINISH:
 		return true
 	default:
 		return false

@@ -91,6 +91,19 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walkExprs(node.DecoratorList)
 		walk(node.Returns)
 
+	case *AsyncFunctionDef:
+		// Name          Identifier
+		// Args          *Arguments
+		// Body          []Stmt
+		// DecoratorList []Expr
+		// Returns       Expr
+		if node.Args != nil {
+			walk(node.Args)
+		}
+		walkStmts(node.Body)
+		walkExprs(node.DecoratorList)
+		walk(node.Returns)
+
 	case *ClassDef:
 		// Name          Identifier
 		// Bases         []Expr
@@ -152,6 +165,16 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walkStmts(node.Body)
 		walkStmts(node.Orelse)
 
+	case *AsyncFor:
+		// Target Expr
+		// Iter   Expr
+		// Body   []Stmt
+		// Orelse []Stmt
+		walk(node.Target)
+		walk(node.Iter)
+		walkStmts(node.Body)
+		walkStmts(node.Orelse)
+
 	case *If:
 		// Test   Expr
 		// Body   []Stmt
@@ -161,6 +184,14 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walkStmts(node.Orelse)
 
 	case *With:
+		// Items []*WithItem
+		// Body  []Stmt
+		for _, wi := range node.Items {
+			walk(wi)
+		}
+		walkStmts(node.Body)
+
+	case *AsyncWith:
 		// Items []*WithItem
 		// Body  []Stmt
 		for _, wi := range node.Items {
@@ -367,6 +398,10 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		walk(node.Value)
 
 	case *YieldFrom:
+		// Value Expr
+		walk(node.Value)
+
+	case *Await:
 		// Value Expr
 		walk(node.Value)
 

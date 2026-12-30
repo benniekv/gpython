@@ -91,11 +91,19 @@ func dump(ast interface{}, name string) string {
 			fname = "kwd_attrs"
 		case "kwdpatterns":
 			fname = "kwd_patterns"
+		case "isasync":
+			fname = "is_async"
 		}
 		// Omitting an empty posonlyargs keeps the CPython 3.4 grammar
 		// golden data, whose arguments nodes predate PEP 570, byte-for-byte
 		// unchanged; CPython 3.15's ast.dump(show_empty=False) also omits it.
 		if fname == "posonlyargs" && (fieldValue.Kind() == reflect.Slice && fieldValue.Len() == 0) {
+			continue
+		}
+		// Omit is_async=0 so the CPython 3.4 comprehension golden data stays
+		// byte-for-byte unchanged; CPython 3.15's ast.dump includes
+		// is_async=0 (documented deviation, like posonlyargs).
+		if fname == "is_async" && fieldValue.Kind() == reflect.Int && fieldValue.Int() == 0 {
 			continue
 		}
 		if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() != reflect.Uint8 {

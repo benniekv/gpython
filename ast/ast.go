@@ -283,6 +283,19 @@ type FunctionDef struct {
 	Returns       Expr
 }
 
+// AsyncFunctionDef is an `async def` definition (PEP 492). It mirrors
+// FunctionDef and CPython 3.15's AsyncFunctionDef(name, args, body,
+// decorator_list, returns, type_comment, type_params) node with the
+// type_params field omitted until phase 28 (PEP 695).
+type AsyncFunctionDef struct {
+	StmtBase
+	Name          Identifier
+	Args          *Arguments
+	Body          []Stmt
+	DecoratorList []Expr
+	Returns       Expr
+}
+
 // ClassDef is a class definition. Bases and Keywords follow CPython 3.15's
 // PEP 448 shape: a `*expr` base is a *Starred in Bases and a `**expr`
 // keyword is a *Keyword with an empty Arg in Keywords.
@@ -345,6 +358,16 @@ type For struct {
 	Orelse []Stmt
 }
 
+// AsyncFor is an `async for` loop (PEP 492). It mirrors For and CPython
+// 3.15's AsyncFor(target, iter, body, orelse, type_comment) node.
+type AsyncFor struct {
+	StmtBase
+	Target Expr
+	Iter   Expr
+	Body   []Stmt
+	Orelse []Stmt
+}
+
 type While struct {
 	StmtBase
 	Test   Expr
@@ -360,6 +383,14 @@ type If struct {
 }
 
 type With struct {
+	StmtBase
+	Items []*WithItem
+	Body  []Stmt
+}
+
+// AsyncWith is an `async with` statement (PEP 492). It mirrors With and
+// CPython 3.15's AsyncWith(items, body, type_comment) node.
+type AsyncWith struct {
 	StmtBase
 	Items []*WithItem
 	Body  []Stmt
@@ -542,6 +573,14 @@ type Yield struct {
 }
 
 type YieldFrom struct {
+	ExprBase
+	Value Expr
+}
+
+// Await is an `await` expression (PEP 492), matching CPython 3.15's
+// Await(value) node. Value is evaluated to an awaitable and suspended on
+// until it finishes, yielding its result.
+type Await struct {
 	ExprBase
 	Value Expr
 }
@@ -824,10 +863,17 @@ type Index struct {
 	Value Expr
 }
 
+// Comprehension is one `for ... [if ...]` clause of a comprehension.
+// IsAsync is 1 for an `async for` clause (PEP 530) and 0 otherwise, matching
+// CPython 3.15's comprehension(target, iter, ifs, is_async) node. Dump omits
+// is_async when it is 0 so the CPython 3.4 grammar golden data for existing
+// synchronous comprehensions is unchanged (the same deviation as
+// Arguments.Posonlyargs).
 type Comprehension struct {
-	Target Expr
-	Iter   Expr
-	Ifs    []Expr
+	Target  Expr
+	Iter    Expr
+	Ifs     []Expr
+	IsAsync int
 }
 
 // ------------------------------------------------------------
@@ -906,6 +952,7 @@ var _ Mod = (*Suite)(nil)
 // Stmt
 var _ Stmt = (*StmtBase)(nil)
 var _ Stmt = (*FunctionDef)(nil)
+var _ Stmt = (*AsyncFunctionDef)(nil)
 var _ Stmt = (*ClassDef)(nil)
 var _ Stmt = (*Return)(nil)
 var _ Stmt = (*Delete)(nil)
@@ -913,9 +960,11 @@ var _ Stmt = (*Assign)(nil)
 var _ Stmt = (*AugAssign)(nil)
 var _ Stmt = (*AnnAssign)(nil)
 var _ Stmt = (*For)(nil)
+var _ Stmt = (*AsyncFor)(nil)
 var _ Stmt = (*While)(nil)
 var _ Stmt = (*If)(nil)
 var _ Stmt = (*With)(nil)
+var _ Stmt = (*AsyncWith)(nil)
 var _ Stmt = (*Raise)(nil)
 var _ Stmt = (*Try)(nil)
 var _ Stmt = (*TryStar)(nil)
@@ -945,6 +994,7 @@ var _ Expr = (*DictComp)(nil)
 var _ Expr = (*GeneratorExp)(nil)
 var _ Expr = (*Yield)(nil)
 var _ Expr = (*YieldFrom)(nil)
+var _ Expr = (*Await)(nil)
 var _ Expr = (*Compare)(nil)
 var _ Expr = (*Call)(nil)
 var _ Expr = (*Num)(nil)
@@ -1001,6 +1051,9 @@ var SuiteType = ModBaseType.NewType("Suite", "Suite Node", nil, nil)
 // Stmt
 var StmtBaseType = ASTType.NewType("Stmt", "Stmt Node", nil, nil)
 var FunctionDefType = StmtBaseType.NewType("FunctionDef", "FunctionDef Node", nil, nil)
+
+// AsyncFunctionDefType is the Python type object of the async function node.
+var AsyncFunctionDefType = StmtBaseType.NewType("AsyncFunctionDef", "AsyncFunctionDef Node", nil, nil)
 var ClassDefType = StmtBaseType.NewType("ClassDef", "ClassDef Node", nil, nil)
 var ReturnType = StmtBaseType.NewType("Return", "Return Node", nil, nil)
 var DeleteType = StmtBaseType.NewType("Delete", "Delete Node", nil, nil)
@@ -1008,9 +1061,15 @@ var AssignType = StmtBaseType.NewType("Assign", "Assign Node", nil, nil)
 var AugAssignType = StmtBaseType.NewType("AugAssign", "AugAssign Node", nil, nil)
 var AnnAssignType = StmtBaseType.NewType("AnnAssign", "AnnAssign Node", nil, nil)
 var ForType = StmtBaseType.NewType("For", "For Node", nil, nil)
+
+// AsyncForType is the Python type object of the async for statement node.
+var AsyncForType = StmtBaseType.NewType("AsyncFor", "AsyncFor Node", nil, nil)
 var WhileType = StmtBaseType.NewType("While", "While Node", nil, nil)
 var IfType = StmtBaseType.NewType("If", "If Node", nil, nil)
 var WithType = StmtBaseType.NewType("With", "With Node", nil, nil)
+
+// AsyncWithType is the Python type object of the async with statement node.
+var AsyncWithType = StmtBaseType.NewType("AsyncWith", "AsyncWith Node", nil, nil)
 var RaiseType = StmtBaseType.NewType("Raise", "Raise Node", nil, nil)
 var TryType = StmtBaseType.NewType("Try", "Try Node", nil, nil)
 var TryStarType = StmtBaseType.NewType("TryStar", "TryStar Node", nil, nil)
@@ -1042,6 +1101,9 @@ var DictCompType = ExprBaseType.NewType("DictComp", "DictComp Node", nil, nil)
 var GeneratorExpType = ExprBaseType.NewType("GeneratorExp", "GeneratorExp Node", nil, nil)
 var YieldType = ExprBaseType.NewType("Yield", "Yield Node", nil, nil)
 var YieldFromType = ExprBaseType.NewType("YieldFrom", "YieldFrom Node", nil, nil)
+
+// AwaitType is the Python type object of the await expression node.
+var AwaitType = ExprBaseType.NewType("Await", "Await Node", nil, nil)
 var CompareType = ExprBaseType.NewType("Compare", "Compare Node", nil, nil)
 var CallType = ExprBaseType.NewType("Call", "Call Node", nil, nil)
 var NumType = ExprBaseType.NewType("Num", "Num Node", nil, nil)
@@ -1093,52 +1155,64 @@ var AliasType = ASTType.NewType("Alias", "Alias Node", nil, nil)
 var WithItemType = ASTType.NewType("WithItem", "WithItem Node", nil, nil)
 
 // Python type definitions
-func (o *AST) Type() *py.Type            { return ASTType }
-func (o *ModBase) Type() *py.Type        { return ModBaseType }
-func (o *Module) Type() *py.Type         { return ModuleType }
-func (o *Interactive) Type() *py.Type    { return InteractiveType }
-func (o *Expression) Type() *py.Type     { return ExpressionType }
-func (o *Suite) Type() *py.Type          { return SuiteType }
-func (o *StmtBase) Type() *py.Type       { return StmtBaseType }
-func (o *FunctionDef) Type() *py.Type    { return FunctionDefType }
-func (o *ClassDef) Type() *py.Type       { return ClassDefType }
-func (o *Return) Type() *py.Type         { return ReturnType }
-func (o *Delete) Type() *py.Type         { return DeleteType }
-func (o *Assign) Type() *py.Type         { return AssignType }
-func (o *AugAssign) Type() *py.Type      { return AugAssignType }
-func (o *AnnAssign) Type() *py.Type      { return AnnAssignType }
-func (o *For) Type() *py.Type            { return ForType }
-func (o *While) Type() *py.Type          { return WhileType }
-func (o *If) Type() *py.Type             { return IfType }
-func (o *With) Type() *py.Type           { return WithType }
-func (o *Raise) Type() *py.Type          { return RaiseType }
-func (o *Try) Type() *py.Type            { return TryType }
-func (o *TryStar) Type() *py.Type        { return TryStarType }
-func (o *Match) Type() *py.Type          { return MatchType }
-func (o *MatchCase) Type() *py.Type      { return MatchCaseType }
-func (o *Assert) Type() *py.Type         { return AssertType }
-func (o *Import) Type() *py.Type         { return ImportType }
-func (o *ImportFrom) Type() *py.Type     { return ImportFromType }
-func (o *Global) Type() *py.Type         { return GlobalType }
-func (o *Nonlocal) Type() *py.Type       { return NonlocalType }
-func (o *ExprStmt) Type() *py.Type       { return ExprStmtType }
-func (o *Pass) Type() *py.Type           { return PassType }
-func (o *Break) Type() *py.Type          { return BreakType }
-func (o *Continue) Type() *py.Type       { return ContinueType }
-func (o *ExprBase) Type() *py.Type       { return ExprBaseType }
-func (o *BoolOp) Type() *py.Type         { return BoolOpType }
-func (o *BinOp) Type() *py.Type          { return BinOpType }
-func (o *UnaryOp) Type() *py.Type        { return UnaryOpType }
-func (o *Lambda) Type() *py.Type         { return LambdaType }
-func (o *IfExp) Type() *py.Type          { return IfExpType }
-func (o *Dict) Type() *py.Type           { return DictType }
-func (o *Set) Type() *py.Type            { return SetType }
-func (o *ListComp) Type() *py.Type       { return ListCompType }
-func (o *SetComp) Type() *py.Type        { return SetCompType }
-func (o *DictComp) Type() *py.Type       { return DictCompType }
-func (o *GeneratorExp) Type() *py.Type   { return GeneratorExpType }
-func (o *Yield) Type() *py.Type          { return YieldType }
-func (o *YieldFrom) Type() *py.Type      { return YieldFromType }
+func (o *AST) Type() *py.Type         { return ASTType }
+func (o *ModBase) Type() *py.Type     { return ModBaseType }
+func (o *Module) Type() *py.Type      { return ModuleType }
+func (o *Interactive) Type() *py.Type { return InteractiveType }
+func (o *Expression) Type() *py.Type  { return ExpressionType }
+func (o *Suite) Type() *py.Type       { return SuiteType }
+func (o *StmtBase) Type() *py.Type    { return StmtBaseType }
+func (o *FunctionDef) Type() *py.Type { return FunctionDefType }
+
+// Type returns the Python type object of the AsyncFunctionDef node.
+func (o *AsyncFunctionDef) Type() *py.Type { return AsyncFunctionDefType }
+func (o *ClassDef) Type() *py.Type         { return ClassDefType }
+func (o *Return) Type() *py.Type           { return ReturnType }
+func (o *Delete) Type() *py.Type           { return DeleteType }
+func (o *Assign) Type() *py.Type           { return AssignType }
+func (o *AugAssign) Type() *py.Type        { return AugAssignType }
+func (o *AnnAssign) Type() *py.Type        { return AnnAssignType }
+func (o *For) Type() *py.Type              { return ForType }
+
+// Type returns the Python type object of the AsyncFor node.
+func (o *AsyncFor) Type() *py.Type { return AsyncForType }
+func (o *While) Type() *py.Type    { return WhileType }
+func (o *If) Type() *py.Type       { return IfType }
+func (o *With) Type() *py.Type     { return WithType }
+
+// Type returns the Python type object of the AsyncWith node.
+func (o *AsyncWith) Type() *py.Type    { return AsyncWithType }
+func (o *Raise) Type() *py.Type        { return RaiseType }
+func (o *Try) Type() *py.Type          { return TryType }
+func (o *TryStar) Type() *py.Type      { return TryStarType }
+func (o *Match) Type() *py.Type        { return MatchType }
+func (o *MatchCase) Type() *py.Type    { return MatchCaseType }
+func (o *Assert) Type() *py.Type       { return AssertType }
+func (o *Import) Type() *py.Type       { return ImportType }
+func (o *ImportFrom) Type() *py.Type   { return ImportFromType }
+func (o *Global) Type() *py.Type       { return GlobalType }
+func (o *Nonlocal) Type() *py.Type     { return NonlocalType }
+func (o *ExprStmt) Type() *py.Type     { return ExprStmtType }
+func (o *Pass) Type() *py.Type         { return PassType }
+func (o *Break) Type() *py.Type        { return BreakType }
+func (o *Continue) Type() *py.Type     { return ContinueType }
+func (o *ExprBase) Type() *py.Type     { return ExprBaseType }
+func (o *BoolOp) Type() *py.Type       { return BoolOpType }
+func (o *BinOp) Type() *py.Type        { return BinOpType }
+func (o *UnaryOp) Type() *py.Type      { return UnaryOpType }
+func (o *Lambda) Type() *py.Type       { return LambdaType }
+func (o *IfExp) Type() *py.Type        { return IfExpType }
+func (o *Dict) Type() *py.Type         { return DictType }
+func (o *Set) Type() *py.Type          { return SetType }
+func (o *ListComp) Type() *py.Type     { return ListCompType }
+func (o *SetComp) Type() *py.Type      { return SetCompType }
+func (o *DictComp) Type() *py.Type     { return DictCompType }
+func (o *GeneratorExp) Type() *py.Type { return GeneratorExpType }
+func (o *Yield) Type() *py.Type        { return YieldType }
+func (o *YieldFrom) Type() *py.Type    { return YieldFromType }
+
+// Type returns the Python type object of the Await node.
+func (o *Await) Type() *py.Type          { return AwaitType }
 func (o *Compare) Type() *py.Type        { return CompareType }
 func (o *Call) Type() *py.Type           { return CallType }
 func (o *Num) Type() *py.Type            { return NumType }

@@ -2747,6 +2747,106 @@ func (vm *Vm) UnwindExceptHandler(frame *py.Frame, block *py.TryBlock) {
 	}
 }
 
+// unwindBlocks unwinds the frame's block stack for the pending why status.
+// It is shared by the main loop and the start-of-frame PendingException path.
+func (vm *Vm) unwindBlocks(frame *py.Frame) {
+	for vm.why != whyNot && frame.Block != nil {
+		// Peek at the current block.
+		b := frame.Block
+		if debugging {
+			debugf("*** Unwinding %#v vm %#v\n", b, vm)
+		}
+
+		if b.Type == py.TryBlockSetupLoop && vm.why == whyContinue {
+			vm.why = whyNot
+			dest := vm.retval.(py.Int)
+			frame.Lasti = int32(dest)
+			return
+		}
+
+		// Now we have to pop the block.
+		frame.PopBlock()
+
+		if b.Type == py.TryBlockExceptHandler {
+			if debugging {
+				debugf("*** EXCEPT_HANDLER\n")
+			}
+			vm.UnwindExceptHandler(frame, b)
+			continue
+		}
+		vm.UnwindBlock(frame, b)
+		if b.Type == py.TryBlockSetupLoop && vm.why == whyBreak {
+			if debugging {
+				debugf("*** Loop\n")
+			}
+			vm.why = whyNot
+			frame.Lasti = b.Handler
+			return
+		}
+		if vm.why == whyException && (b.Type == py.TryBlockSetupExcept || b.Type == py.TryBlockSetupFinally) {
+			if debugging {
+				debugf("*** Exception\n")
+			}
+			handler := b.Handler
+			// This invalidates b
+			frame.PushBlock(py.TryBlockExceptHandler, -1, vm.STACK_LEVEL())
+			vm.PUSH(vm.exc.Traceback)
+			vm.PUSH(vm.exc.Value)
+			if vm.exc.Type == nil {
+				vm.PUSH(py.None)
+			} else {
+				vm.PUSH(vm.exc.Type) // can be nil
+			}
+			// FIXME PyErr_Fetch(&exc, &val, &tb)
+			exc := vm.curexc.Type
+			val := vm.curexc.Value
+			tb := vm.curexc.Traceback
+			vm.curexc.Type = nil
+			vm.curexc.Value = nil
+			vm.curexc.Traceback = nil
+			// Make the raw exception data
+			// available to the handler,
+			// so a program can emulate the
+			// Python main loop.
+			// FIXME PyErr_NormalizeException(exc, &val, &tb)
+			// FIXME PyException_SetTraceback(val, tb)
+			vm.exc.Type = exc
+			vm.exc.Value = val
+			vm.exc.Traceback = tb
+			// Attach the traceback to the exception value so Python code can
+			// walk __traceback__ (CPython's PyException_SetTraceback FIXME
+			// above). The phase 23 comprehension test uses it to assert that
+			// an inlined comprehension contributes no frame.
+			if excVal, ok := val.(*py.Exception); ok {
+				if tb == nil {
+					excVal.Traceback = py.None
+				} else {
+					excVal.Traceback = tb
+				}
+			}
+			vm.PUSH(tb)
+			vm.PUSH(val)
+			if exc == nil {
+				vm.PUSH(py.None)
+			} else {
+				vm.PUSH(exc)
+			}
+			vm.why = whyNot
+			frame.Lasti = handler
+			return
+		}
+		if b.Type == py.TryBlockSetupFinally {
+			if vm.why == whyReturn || vm.why == whyContinue {
+				vm.PUSH(vm.retval)
+			}
+			vm.PUSH(py.Int(vm.why))
+			vm.why = whyNot
+			frame.Lasti = b.Handler
+			return
+		}
+	}
+}
+
 // Run the virtual machine on a Frame object
 //
 // FIXME figure out how we are going to signal exceptions!
@@ -2778,156 +2878,89 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 	//         save_exc_state(tstate, f);
 	// }
 
-	if int(frame.Lasti) >= len(frame.Code.Code) {
-		return nil, py.ExceptionNewf(py.SystemError, "vm: instruction out of range - code most likely finished already")
+	if frame.PendingException != nil {
+		pending := frame.PendingException
+		frame.PendingException = nil
+		switch p := pending.(type) {
+		case *py.Exception:
+			vm.curexc.Type = p.Type()
+			vm.curexc.Value = p
+			vm.curexc.Traceback = nil
+			vm.AddTraceback(&vm.curexc)
+			vm.why = whyException
+		case py.ExceptionInfo:
+			vm.curexc = p
+			vm.AddTraceback(&vm.curexc)
+			vm.why = whyException
+		default:
+			vm.SetException(py.MakeException(pending))
+		}
+		vm.unwindBlocks(frame)
 	}
 
 	var opcode OpCode
 	var arg int32
 	opcodes := frame.Code.Code
-	for vm.why == whyNot {
-		if debugging {
-			debugf("* %4d:", frame.Lasti)
-		}
-		opcode = OpCode(opcodes[frame.Lasti])
-		frame.Lasti++
-		if opcode.HAS_ARG() {
-			arg = int32(opcodes[frame.Lasti])
-			frame.Lasti++
-			arg += int32(opcodes[frame.Lasti]) << 8
-			frame.Lasti++
-			if vm.extended {
-				arg += vm.ext << 16
+	for {
+		if vm.why == whyNot {
+			if int(frame.Lasti) >= len(opcodes) {
+				return nil, py.ExceptionNewf(py.SystemError, "vm: instruction out of range - code most likely finished already")
 			}
 			if debugging {
-				debugf(" %v(%d)\n", opcode, arg)
+				debugf("* %4d:", frame.Lasti)
 			}
-		} else {
-			if debugging {
-				debugf(" %v\n", opcode)
-			}
-		}
-		vm.extended = false
-		err = jumpTable[opcode](&vm, arg)
-		if err != nil {
-			// FIXME shouldn't be doing this - just use err?
-			if errExcInfo, ok := err.(py.ExceptionInfo); ok {
-				vm.curexc = errExcInfo
-				vm.AddTraceback(&vm.curexc)
-				vm.why = whyException
+			opcode = OpCode(opcodes[frame.Lasti])
+			frame.Lasti++
+			if opcode.HAS_ARG() {
+				arg = int32(opcodes[frame.Lasti])
+				frame.Lasti++
+				arg += int32(opcodes[frame.Lasti]) << 8
+				frame.Lasti++
+				if vm.extended {
+					arg += vm.ext << 16
+				}
+				if debugging {
+					debugf(" %v(%d)\n", opcode, arg)
+				}
 			} else {
-				vm.SetException(py.MakeException(err))
+				if debugging {
+					debugf(" %v\n", opcode)
+				}
 			}
-		}
-		if debugging {
-			debugf("* Stack = %#v\n", frame.Stack)
-			// if len(frame.Stack) > 0 {
-			// 	if t, ok := vm.TOP().(*py.Type); ok {
-			// 		if debugging { debugf(" * TOP = %#v\n", t) }
-			// 	}
-			// }
-		}
-		if vm.why == whyYield {
-			goto fast_yield
+			vm.extended = false
+			err = jumpTable[opcode](&vm, arg)
+			if err != nil {
+				// FIXME shouldn't be doing this - just use err?
+				if errExcInfo, ok := err.(py.ExceptionInfo); ok {
+					vm.curexc = errExcInfo
+					vm.AddTraceback(&vm.curexc)
+					vm.why = whyException
+				} else {
+					vm.SetException(py.MakeException(err))
+				}
+			}
+			if debugging {
+				debugf("* Stack = %#v\n", frame.Stack)
+				// if len(frame.Stack) > 0 {
+				// 	if t, ok := vm.TOP().(*py.Type); ok {
+				// 		if debugging { debugf(" * TOP = %#v\n", t) }
+				// 	}
+				// }
+			}
+			if vm.why == whyYield {
+				goto fast_yield
+			}
 		}
 
 		// Something exceptional has happened - unwind the block stack
 		// and find out what
-		for vm.why != whyNot && frame.Block != nil {
-			// Peek at the current block.
-			b := frame.Block
-			if debugging {
-				debugf("*** Unwinding %#v vm %#v\n", b, vm)
-			}
-
-			if b.Type == py.TryBlockSetupLoop && vm.why == whyContinue {
-				vm.why = whyNot
-				dest := vm.retval.(py.Int)
-				frame.Lasti = int32(dest)
-				break
-			}
-
-			// Now we have to pop the block.
-			frame.PopBlock()
-
-			if b.Type == py.TryBlockExceptHandler {
-				if debugging {
-					debugf("*** EXCEPT_HANDLER\n")
-				}
-				vm.UnwindExceptHandler(frame, b)
-				continue
-			}
-			vm.UnwindBlock(frame, b)
-			if b.Type == py.TryBlockSetupLoop && vm.why == whyBreak {
-				if debugging {
-					debugf("*** Loop\n")
-				}
-				vm.why = whyNot
-				frame.Lasti = b.Handler
-				break
-			}
-			if vm.why == whyException && (b.Type == py.TryBlockSetupExcept || b.Type == py.TryBlockSetupFinally) {
-				if debugging {
-					debugf("*** Exception\n")
-				}
-				handler := b.Handler
-				// This invalidates b
-				frame.PushBlock(py.TryBlockExceptHandler, -1, vm.STACK_LEVEL())
-				vm.PUSH(vm.exc.Traceback)
-				vm.PUSH(vm.exc.Value)
-				if vm.exc.Type == nil {
-					vm.PUSH(py.None)
-				} else {
-					vm.PUSH(vm.exc.Type) // can be nil
-				}
-				// FIXME PyErr_Fetch(&exc, &val, &tb)
-				exc := vm.curexc.Type
-				val := vm.curexc.Value
-				tb := vm.curexc.Traceback
-				vm.curexc.Type = nil
-				vm.curexc.Value = nil
-				vm.curexc.Traceback = nil
-				// Make the raw exception data
-				// available to the handler,
-				// so a program can emulate the
-				// Python main loop.
-				// FIXME PyErr_NormalizeException(exc, &val, &tb)
-				// FIXME PyException_SetTraceback(val, tb)
-				vm.exc.Type = exc
-				vm.exc.Value = val
-				vm.exc.Traceback = tb
-				// Attach the traceback to the exception value so Python code can
-				// walk __traceback__ (CPython's PyException_SetTraceback FIXME
-				// above). The phase 23 comprehension test uses it to assert that
-				// an inlined comprehension contributes no frame.
-				if excVal, ok := val.(*py.Exception); ok {
-					if tb == nil {
-						excVal.Traceback = py.None
-					} else {
-						excVal.Traceback = tb
-					}
-				}
-				vm.PUSH(tb)
-				vm.PUSH(val)
-				if exc == nil {
-					vm.PUSH(py.None)
-				} else {
-					vm.PUSH(exc)
-				}
-				vm.why = whyNot
-				frame.Lasti = handler
-				break
-			}
-			if b.Type == py.TryBlockSetupFinally {
-				if vm.why == whyReturn || vm.why == whyContinue {
-					vm.PUSH(vm.retval)
-				}
-				vm.PUSH(py.Int(vm.why))
-				vm.why = whyNot
-				frame.Lasti = b.Handler
-				break
-			}
+		if vm.why != whyNot {
+			vm.unwindBlocks(frame)
 		}
+		if vm.why == whyNot {
+			continue
+		}
+		break
 	}
 	if debugging {
 		debugf("EXIT with %v\n", vm.why)
@@ -3250,6 +3283,16 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 		freevars[len(co.Cellvars)+i] = closure[i]
 	}
 
+	if co.Flags&py.CO_ASYNC_GENERATOR != 0 {
+		/* Create a new async generator that owns the ready to run frame
+		 * and return that as the value (PEP 525). */
+		return py.NewAsyncGenerator(f), nil
+	}
+	if co.Flags&py.CO_COROUTINE != 0 {
+		/* Create a new coroutine that owns the ready to run frame and
+		 * return that as the value (PEP 492). */
+		return py.NewCoroutine(f), nil
+	}
 	if co.Flags&py.CO_GENERATOR != 0 {
 		/* Create a new generator that owns the ready to run frame
 		 * and return that as the value. */
@@ -3257,6 +3300,341 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 	}
 
 	return RunFrame(f)
+}
+
+// isIteratorObject reports whether obj supports the iterator protocol, the
+// check GET_AWAITABLE performs on the result of __await__().
+func isIteratorObject(obj py.Object) bool {
+	if _, ok := obj.(py.I__next__); ok {
+		return true
+	}
+	return obj.Type().GetAttrOrNil("__next__") != nil
+}
+
+// do_GET_AWAITABLE implements GET_AWAITABLE: it replaces TOS with the
+// iterator to drive for an await. A native coroutine is returned unchanged
+// (CPython's cr_await reports the coroutine itself); any other object goes
+// through its __await__ method, whose result must be an iterator. The argument
+// selects the error wording CPython 3.15 uses for ordinary await (0) and the
+// __aenter__/__aexit__ awaits of async with (1/2).
+func do_GET_AWAITABLE(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "GET_AWAITABLE stack underflow")
+	}
+	obj := vm.TOP()
+	if coro, ok := obj.(*py.Coroutine); ok {
+		vm.SET_TOP(coro)
+		return nil
+	}
+	awaitMethod, err := py.GetAttrString(obj, "__await__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			switch arg {
+			case 1:
+				return py.ExceptionNewf(py.TypeError,
+					"'async with' received an object from __aenter__ that does not implement __await__: %s",
+					obj.Type().Name)
+			case 2:
+				return py.ExceptionNewf(py.TypeError,
+					"'async with' received an object from __aexit__ that does not implement __await__: %s",
+					obj.Type().Name)
+			default:
+				return py.ExceptionNewf(py.TypeError, "'%s' object can't be awaited", obj.Type().Name)
+			}
+		}
+		return err
+	}
+	it, err := py.Call(awaitMethod, nil, py.StringDict{})
+	if err != nil {
+		return err
+	}
+	if !isIteratorObject(it) {
+		return py.ExceptionNewf(py.TypeError, "%s.__await__() must return an iterator, not %s",
+			obj.Type().Name, it.Type().Name)
+	}
+	vm.SET_TOP(it)
+	return nil
+}
+
+// hasAnExt reports whether obj has an __anext__ attribute.
+func hasAnExt(obj py.Object) bool {
+	if _, ok := obj.(interface {
+		M__anext__() (py.Object, error)
+	}); ok {
+		return true
+	}
+	_, err := py.GetAttrString(obj, "__anext__")
+	return err == nil
+}
+
+// do_GET_AITER implements GET_AITER: it replaces TOS with
+// iterable.__aiter__(), rejecting a missing __aiter__ or a result without
+// __anext__ with CPython 3.15's `async for` TypeErrors.
+func do_GET_AITER(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "GET_AITER stack underflow")
+	}
+	obj := vm.TOP()
+	aiterMethod, err := py.GetAttrString(obj, "__aiter__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return py.ExceptionNewf(py.TypeError,
+				"'async for' requires an object with __aiter__ method, got %s", obj.Type().Name)
+		}
+		return err
+	}
+	it, err := py.Call(aiterMethod, nil, py.StringDict{})
+	if err != nil {
+		return err
+	}
+	if !hasAnExt(it) {
+		return py.ExceptionNewf(py.TypeError,
+			"'async for' received an object from __aiter__ that does not implement __anext__: %s",
+			it.Type().Name)
+	}
+	vm.SET_TOP(it)
+	return nil
+}
+
+// do_GET_ANEXT implements GET_ANEXT: it peeks the async iterator on TOS and
+// pushes the awaitable returned by calling its __anext__() method.
+func do_GET_ANEXT(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "GET_ANEXT stack underflow")
+	}
+	it := vm.TOP()
+	anextMethod, err := py.GetAttrString(it, "__anext__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return py.ExceptionNewf(py.TypeError,
+				"'async for' received an object from __aiter__ that does not implement __anext__: %s",
+				it.Type().Name)
+		}
+		return err
+	}
+	aw, err := py.Call(anextMethod, nil, py.StringDict{})
+	if err != nil {
+		return err
+	}
+	vm.PUSH(aw)
+	return nil
+}
+
+// do_END_ASYNC_FOR implements END_ASYNC_FOR: it is entered with the exception
+// handler's stack state after an exception in an async for loop. If the
+// exception is StopAsyncIteration, it consumes the handler state, pops the
+// async iterator left by GET_AITER and continues after the loop; any other
+// exception is re-raised so the loop does not swallow it.
+func do_END_ASYNC_FOR(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 6) {
+		return py.ExceptionNewf(py.SystemError, "END_ASYNC_FOR stack underflow")
+	}
+	excType := vm.TOP()
+	if !py.IsException(py.StopAsyncIteration, excType) {
+		if vm.exc.Value != nil {
+			if ex, ok := vm.exc.Value.(*py.Exception); ok {
+				return ex
+			}
+		}
+		if excType != nil && excType != py.None {
+			return py.MakeException(excType)
+		}
+		return py.ExceptionNewf(py.SystemError, "END_ASYNC_FOR: non-StopAsyncIteration exception")
+	}
+	vm.DROPN(3)
+	block := vm.frame.Block
+	if block == nil || block.Type != py.TryBlockExceptHandler {
+		return py.ExceptionNewf(py.SystemError, "END_ASYNC_FOR: expected exception handler block")
+	}
+	vm.frame.PopBlock()
+	vm.UnwindExceptHandler(vm.frame, block)
+	// Pop the async iterator that sat below the exception handler's
+	// three-value exception state.
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "END_ASYNC_FOR: missing async iterator")
+	}
+	vm.DROP()
+	return nil
+}
+
+// do_BEFORE_ASYNC_WITH implements BEFORE_ASYNC_WITH: it resolves __aexit__
+// and __aenter__ from the context manager on TOS (reporting the missed method
+// with CPython's async context manager TypeError), calls __aenter__ and
+// replaces the manager with [__aexit__, __aenter__() awaitable].
+func do_BEFORE_ASYNC_WITH(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "BEFORE_ASYNC_WITH stack underflow")
+	}
+	mgr := vm.TOP()
+	exitMethod, err := py.GetAttrString(mgr, "__aexit__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return py.ExceptionNewf(py.TypeError,
+				"'%s' object does not support the asynchronous context manager protocol (missed __aexit__ method)",
+				mgr.Type().Name)
+		}
+		return err
+	}
+	enterMethod, err := py.GetAttrString(mgr, "__aenter__")
+	if err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return py.ExceptionNewf(py.TypeError,
+				"'%s' object does not support the asynchronous context manager protocol (missed __aenter__ method)",
+				mgr.Type().Name)
+		}
+		return err
+	}
+	aw, err := py.Call(enterMethod, nil, py.StringDict{})
+	if err != nil {
+		return err
+	}
+	vm.SET_TOP(exitMethod)
+	vm.PUSH(aw)
+	return nil
+}
+
+// do_SETUP_ASYNC_WITH implements SETUP_ASYNC_WITH: it pushes a finally block
+// like SETUP_FINALLY, used by async with to run its awaiting cleanup.
+func do_SETUP_ASYNC_WITH(vm *Vm, delta int32) error {
+	vm.frame.PushBlock(py.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
+	return nil
+}
+
+// do_SEND implements SEND: the stack holds the awaitable iterator below the
+// value to send. On a yielded value the iterator stays and the yielded value
+// replaces the send value so the next YIELD_VALUE pauses the frame; on
+// StopIteration the iterator stays and the StopIteration value is pushed and
+// the frame jumps to the absolute target of END_SEND. Frame.SendIter records
+// the active iterator for cr_await/ag_await and throw delegation.
+func do_SEND(vm *Vm, target int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "SEND stack underflow")
+	}
+	sendVal := vm.POP()
+	iterator := vm.TOP()
+	res, err := py.SendAwait(iterator, sendVal)
+	if err != nil {
+		if val, isStop := py.StopIterationValue(err); isStop {
+			vm.PUSH(val)
+			vm.frame.SendIter = nil
+			vm.frame.SendTarget = target
+			vm.frame.Lasti = target
+			return nil
+		}
+		vm.frame.SendIter = nil
+		return err
+	}
+	vm.PUSH(res)
+	vm.frame.SendIter = iterator
+	vm.frame.SendTarget = target
+	return nil
+}
+
+// do_END_SEND implements END_SEND: it removes the awaitable iterator below
+// the await result left by SEND on StopIteration.
+func do_END_SEND(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "END_SEND stack underflow")
+	}
+	result := vm.POP()
+	vm.DROP()
+	vm.PUSH(result)
+	vm.frame.SendIter = nil
+	return nil
+}
+
+// do_ASYNC_GEN_WRAP implements ASYNC_GEN_WRAP: it marks TOS as a value
+// yielded by the async generator's own yield statement.
+func do_ASYNC_GEN_WRAP(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "ASYNC_GEN_WRAP stack underflow")
+	}
+	vm.SET_TOP(py.WrapAsyncGenYield(vm.TOP()))
+	return nil
+}
+
+// do_ASYNC_WITH_CLEANUP implements ASYNC_WITH_CLEANUP. It performs the same
+// stack analysis as WITH_CLEANUP to find __aexit__ and the exception/return
+// triple, calls __aexit__, and leaves a flag (1 during exception handling, 0
+// otherwise) and the returned awaitable on the stack for the compiler's
+// await loop and ASYNC_WITH_CLEANUP_FINISH.
+func do_ASYNC_WITH_CLEANUP(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "ASYNC_WITH_CLEANUP stack underflow")
+	}
+	var exitFunc py.Object
+	excArg := vm.TOP()
+	var val py.Object = py.None
+	var tb py.Object = py.None
+	wasErr := false
+	if excArg == py.None {
+		vm.DROP()
+		exitFunc = vm.TOP()
+		vm.SET_TOP(excArg)
+	} else if excInt, ok := excArg.(py.Int); ok {
+		vm.DROP()
+		switch vmStatus(excInt) {
+		case whyReturn, whyContinue:
+			exitFunc = vm.SECOND()
+			vm.SET_SECOND(vm.TOP())
+			vm.SET_TOP(excArg)
+		default:
+			exitFunc = vm.TOP()
+			vm.SET_TOP(excArg)
+		}
+		excArg = py.None
+	} else {
+		val = vm.SECOND()
+		tb = vm.THIRD()
+		tp2 := vm.FOURTH()
+		exc2 := vm.PEEK(5)
+		tb2 := vm.PEEK(6)
+		exitFunc = vm.PEEK(7)
+		vm.SET_VALUE(7, tb2)
+		vm.SET_VALUE(6, exc2)
+		vm.SET_VALUE(5, tp2)
+		vm.SET_FOURTH(nil)
+		block := vm.frame.Block
+		if block == nil || block.Type != py.TryBlockExceptHandler {
+			return py.ExceptionNewf(py.SystemError, "ASYNC_WITH_CLEANUP expecting TryBlockExceptHandler")
+		}
+		block.Level--
+		wasErr = true
+	}
+	aw, err := py.Call(exitFunc, []py.Object{excArg, val, tb}, py.StringDict{})
+	if err != nil {
+		return err
+	}
+	flag := py.Int(0)
+	if wasErr {
+		flag = py.Int(1)
+	}
+	vm.PUSH(flag)
+	vm.PUSH(aw)
+	return nil
+}
+
+// do_ASYNC_WITH_CLEANUP_FINISH implements ASYNC_WITH_CLEANUP_FINISH: it pops
+// the awaited __aexit__ result and the exception flag pushed by
+// ASYNC_WITH_CLEANUP, pushing whySilenced when an exception was handled and
+// __aexit__ returned true.
+func do_ASYNC_WITH_CLEANUP_FINISH(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 2) {
+		return py.ExceptionNewf(py.SystemError, "ASYNC_WITH_CLEANUP_FINISH stack underflow")
+	}
+	result := vm.POP()
+	flagObj := vm.POP()
+	flag, _ := flagObj.(py.Int)
+	if flag != 0 {
+		truth, err := py.ObjectIsTrue(result)
+		if err != nil {
+			return err
+		}
+		if truth {
+			vm.PUSH(py.Int(whySilenced))
+		}
+	}
+	return nil
 }
 
 // Write the py global to avoid circular import

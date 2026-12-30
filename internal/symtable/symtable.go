@@ -98,19 +98,31 @@ type Children []*SymTable
 type LookupChild map[ast.Ast]*SymTable
 
 type SymTable struct {
-	Type              BlockType // 'class', 'module', and 'function'
-	Name              string    // name of the class if the table is for a class, the name of the function if the table is for a function, or 'top' if the table is global (get_type() returns 'module').
-	Filename          string    // filename that this is being parsed from
-	Lineno            int       // number of the first line in the block this table represents.
-	Unoptimized       OptType   // false if namespace is optimized
-	Nested            bool      // true if the block is a nested class or function.
-	Free              bool      // true if block has free variables
-	ChildFree         bool      // true if a child block has free vars, including free refs to globals
-	Generator         bool      // true if namespace is a generator
-	Varargs           bool      // true if block has varargs
-	Varkeywords       bool      // true if block has varkeywords
-	ReturnsValue      bool      // true if namespace uses return with an argument
-	NeedsClassClosure bool      // for class scopes, true if a closure over __class__ should be created
+	Type        BlockType // 'class', 'module', and 'function'
+	Name        string    // name of the class if the table is for a class, the name of the function if the table is for a function, or 'top' if the table is global (get_type() returns 'module').
+	Filename    string    // filename that this is being parsed from
+	Lineno      int       // number of the first line in the block this table represents.
+	Unoptimized OptType   // false if namespace is optimized
+	Nested      bool      // true if the block is a nested class or function.
+	Free        bool      // true if block has free variables
+	ChildFree   bool      // true if a child block has free vars, including free refs to globals
+	Generator   bool      // true if namespace is a generator (or async generator)
+	// Coroutine is true for an `async def` scope and for the scope of an
+	// asynchronous generator expression (PEP 492/525/530). Together with
+	// Generator it selects the code flags: Coroutine alone is CO_COROUTINE,
+	// Coroutine and Generator is CO_ASYNC_GENERATOR, Generator alone is
+	// CO_GENERATOR.
+	Coroutine bool
+	// returnValueNode records the first `return expr` seen in a coroutine
+	// scope. An async generator (Coroutine && Generator) rejects a return
+	// with a value with CPython 3.15's SyntaxError after the body is parsed,
+	// because the yield that makes it an async generator may appear after
+	// the return statement.
+	returnValueNode   ast.Ast
+	Varargs           bool // true if block has varargs
+	Varkeywords       bool // true if block has varkeywords
+	ReturnsValue      bool // true if namespace uses return with an argument
+	NeedsClassClosure bool // for class scopes, true if a closure over __class__ should be created
 	// HasAnnotations is true when a module or class scope contains a simple
 	// annotated assignment (PEP 526). The compiler emits the annotation
 	// namespace setup at the start of such a scope, matching CPython's
@@ -335,6 +347,30 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 
 			// return false to stop the parse
 			return false
+		case *ast.AsyncFunctionDef:
+			// An `async def` is a coroutine function unless its body yields,
+			// in which case it is an async generator (PEP 525). The decorators,
+			// defaults and annotations are evaluated in the enclosing scope,
+			// like a plain function definition.
+			st.AddDef(node, node.Name, DefLocal)
+			name := string(node.Name)
+			if node.Args != nil {
+				st.Parse(node.Args)
+			}
+			for _, expr := range node.DecoratorList {
+				st.Parse(expr)
+			}
+			st.Parse(node.Returns)
+			stNew := newSymTableBlock(Ast, FunctionBlock, name, st)
+			stNew.Coroutine = true
+			stNew.addArgumentsToSymbolTable(node.Args)
+			for _, stmt := range node.Body {
+				stNew.Parse(stmt)
+			}
+			if stNew.Generator && stNew.returnValueNode != nil {
+				stNew.panicSyntaxErrorf(stNew.returnValueNode, "'return' with value in async generator")
+			}
+			return false
 		case *ast.ClassDef:
 			st.AddDef(node, node.Name, DefLocal)
 			name := string(node.Name)
@@ -428,6 +464,27 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 		case *ast.Return:
 			if node.Value != nil {
 				st.ReturnsValue = true
+				if st.returnValueNode == nil {
+					st.returnValueNode = node
+				}
+			}
+		case *ast.Await:
+			// `await` is only valid in a coroutine scope. CPython 3.15's
+			// symtable raises "'await' outside function" outside any function
+			// and "'await' outside async function" inside a synchronous one.
+			if st.Type != FunctionBlock {
+				st.panicSyntaxErrorf(node, "'await' outside function")
+			}
+			if !st.Coroutine {
+				st.panicSyntaxErrorf(node, "'await' outside async function")
+			}
+		case *ast.AsyncFor:
+			if !st.Coroutine {
+				st.panicSyntaxErrorf(node, "'async for' outside async function")
+			}
+		case *ast.AsyncWith:
+			if !st.Coroutine {
+				st.panicSyntaxErrorf(node, "'async with' outside async function")
 			}
 		case *ast.AnnAssign:
 			// A simple module- or class-level annotation needs the scope's
@@ -446,7 +503,12 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				// 3.6-3.13's compiler adds the same implicit local.
 				st.AddDef(node, "__annotations__", DefLocal)
 			}
-		case *ast.Yield, *ast.YieldFrom:
+		case *ast.Yield:
+			st.Generator = true
+		case *ast.YieldFrom:
+			if st.Coroutine {
+				st.panicSyntaxErrorf(node, "'yield from' inside async function")
+			}
 			st.Generator = true
 		}
 		return true
@@ -520,7 +582,17 @@ func (st *SymTable) parseNamedExpr(node *ast.NamedExpr) {
 
 func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators []ast.Comprehension, elt ast.Expr, value ast.Expr) {
 	_, isGenerator := Ast.(*ast.GeneratorExp)
+	isAsyncComp := false
+	for _, compression := range generators {
+		if compression.IsAsync != 0 {
+			isAsyncComp = true
+			break
+		}
+	}
 	if !isGenerator {
+		if isAsyncComp && !st.Coroutine {
+			st.panicSyntaxErrorf(Ast, "asynchronous comprehension outside of an asynchronous function")
+		}
 		st.parseInlinedComprehension(Ast, scopeName, generators, elt, value)
 		return
 	}
@@ -538,6 +610,11 @@ func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators
 		collectTargetNames(comprehension.Target, stNew.compIterVars)
 	}
 	stNew.Generator = isGenerator
+	// An asynchronous generator expression is an async generator: its code
+	// object is CO_ASYNC_GENERATOR and its body may await. A synchronous
+	// generator expression inside an async function is still a plain
+	// generator and its body is not a coroutine scope.
+	stNew.Coroutine = isAsyncComp
 	// Outermost iter is received as an argument
 	id := ast.Identifier(fmt.Sprintf(".%d", 0))
 	stNew.AddDef(Ast, id, DefParam)
@@ -588,6 +665,7 @@ func (st *SymTable) parseInlinedComprehension(Ast ast.Ast, scopeName string, gen
 	comp := newSymTable(FunctionBlock, scopeName, st)
 	comp.comprehension = true
 	comp.inlinedComprehension = true
+	comp.Coroutine = st.Coroutine
 	comp.compIterVars = make(map[string]bool)
 	for _, comprehension := range generators {
 		collectTargetNames(comprehension.Target, comp.compIterVars)

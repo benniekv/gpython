@@ -170,6 +170,40 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 	case vm.MATCH_CLASS:
 		// Pops subject, class and keyword-name tuple, pushes the result.
 		return -2
+	case vm.GET_AWAITABLE:
+		// Replaces the awaitable on TOS with its iterator.
+		return 0
+	case vm.GET_AITER:
+		// Replaces the iterable on TOS with its async iterator.
+		return 0
+	case vm.GET_ANEXT:
+		// Peeks the async iterator and pushes its __anext__() awaitable.
+		return 1
+	case vm.END_ASYNC_FOR:
+		// Consumes the exception handler state and the iterator; the static
+		// effect is approximate (like POP_EXCEPT).
+		return -1
+	case vm.BEFORE_ASYNC_WITH:
+		// Pops the manager and pushes __aexit__ and the __aenter__ awaitable.
+		return 1
+	case vm.SETUP_ASYNC_WITH:
+		// Like SETUP_FINALLY, can push the exception and previous state.
+		return 6
+	case vm.SEND:
+		// Replaces the send value with the yielded value or result.
+		return 0
+	case vm.END_SEND:
+		// Removes the awaitable iterator below the await result.
+		return -1
+	case vm.ASYNC_GEN_WRAP:
+		// Replaces TOS with its wrapped async generator yield value.
+		return 0
+	case vm.ASYNC_WITH_CLEANUP:
+		// Pushes the exception flag and the awaitable returned by __aexit__.
+		return 2
+	case vm.ASYNC_WITH_CLEANUP_FINISH:
+		// Pops the result and flag, optionally pushes whySilenced.
+		return -1
 	case vm.END_FINALLY:
 		return -1 /* or -2 or -3 if exception occurred */
 	case vm.STORE_NAME:

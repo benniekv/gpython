@@ -188,6 +188,18 @@ func init() {
 			return nil
 		},
 	})
+	// StopIteration.value is the first argument the exception was
+	// constructed with, or None when it has none. Coroutine and async
+	// generator awaitables carry their completion value in it.
+	StopIteration.Dict.Set("value", &Property{
+		Fget: func(self Object) (Object, error) {
+			e := self.(*Exception)
+			if args, ok := e.Args.(Tuple); ok && len(args) > 0 {
+				return args[0], nil
+			}
+			return None, nil
+		},
+	})
 	var err error
 	NotImplemented, err = ExceptionNew(NotImplementedError, nil, StringDict{})
 	if err != nil {

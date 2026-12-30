@@ -1391,15 +1391,9 @@ func writeBuiltin(self py.Object, text string) error {
 
 const aiter_doc = `Return an AsyncIterator for an AsyncIterable object.`
 
-// builtin_aiter implements aiter(async_iterable). gpython has no async
-// machinery, so it looks up __aiter__, calls it and returns the result.
-//
-// Deviation from CPython 3.15: CPython checks that the result of __aiter__()
-// is an async iterator and raises TypeError "X.__aiter__() must return an
-// async iterator, not Y" when it is not. gpython cannot await or represent an
-// async iterator of its own, so it returns the result unvalidated.
-// FIXME async (phase 24): once async def/await exist, validate __anext__ on
-// the result and report CPython's TypeError.
+// builtin_aiter implements aiter(async_iterable). It looks up __aiter__,
+// calls it and validates that the result is an async iterator (has an
+// __anext__ method), raising CPython 3.15's TypeErrors otherwise.
 func builtin_aiter(self py.Object, args py.Tuple) (py.Object, error) {
 	if len(args) != 1 {
 		return nil, py.ExceptionNewf(py.TypeError, "aiter() takes exactly one argument (%d given)", len(args))
@@ -1412,7 +1406,18 @@ func builtin_aiter(self py.Object, args py.Tuple) (py.Object, error) {
 		}
 		return nil, err
 	}
-	return py.Call(iterObj, nil, py.StringDict{})
+	it, err := py.Call(iterObj, nil, py.StringDict{})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := py.GetAttrString(it, "__anext__"); err != nil {
+		if py.IsException(py.AttributeError, err) {
+			return nil, py.ExceptionNewf(py.TypeError, "%s.__aiter__() must return an async iterator, not %s",
+				obj.Type().Name, it.Type().Name)
+		}
+		return nil, err
+	}
+	return it, nil
 }
 
 const anext_doc = `Return the next item from the async iterator.
@@ -1420,15 +1425,10 @@ const anext_doc = `Return the next item from the async iterator.
 If default is given and the async iterator is exhausted,
 it is returned instead of raising StopAsyncIteration.`
 
-// builtin_anext implements anext(async_iterator[, default]). It looks up
-// __anext__, calls it and returns the result.
-//
-// FIXME async (phase 24): CPython 3.15's anext returns an awaitable that the
-// caller awaits and does not catch a synchronous StopAsyncIteration from
-// __anext__. gpython has no await, so anext calls __anext__() directly and
-// applies default only when that synchronous call raises StopAsyncIteration.
-// A CPython awaitable has no gpython counterpart, so this deviation cannot be
-// exercised by a differential test.
+// builtin_anext implements anext(async_iterator[, default]). It calls
+// __anext__() and returns its awaitable. When a default is given the awaitable
+// is wrapped so an asynchronous StopAsyncIteration completes with the default
+// (a synchronous StopAsyncIteration from the call is handled here too).
 func builtin_anext(self py.Object, args py.Tuple) (py.Object, error) {
 	if len(args) < 1 {
 		return nil, py.ExceptionNewf(py.TypeError, "anext expected at least 1 argument, got %d", len(args))
@@ -1448,7 +1448,13 @@ func builtin_anext(self py.Object, args py.Tuple) (py.Object, error) {
 	if err != nil && len(args) == 2 && py.IsException(py.StopAsyncIteration, err) {
 		return args[1], nil
 	}
-	return res, err
+	if err != nil {
+		return nil, err
+	}
+	if len(args) == 2 {
+		return py.NewAsyncNextWithDefault(res, args[1]), nil
+	}
+	return res, nil
 }
 
 const breakpoint_doc = `Call sys.breakpointhook(*args, **kws).  sys.breakpointhook() must accept

@@ -68,6 +68,21 @@ type Frame struct {
 	Blockstack []TryBlock // for try and loop blocks
 	Block      *TryBlock  // pointer to current block or nil
 	Localsplus []Object   // LocalVars + CellAndFreeVars
+
+	// SendIter is the awaitable iterator an active SEND instruction is
+	// driving when a coroutine or async generator frame is suspended at an
+	// await, or nil otherwise. Coroutine.cr_await and AsyncGenerator.ag_await
+	// read it, and throw delegates to its throw method.
+	SendIter Object
+	// SendTarget is the absolute bytecode target of the SEND instruction
+	// that suspended the frame. When a delegated throw finishes the await
+	// iterator with StopIteration, the frame resumes at SendTarget with the
+	// iterator's value on the stack.
+	SendTarget int32
+	// PendingException is raised when RunFrame starts, before the next
+	// instruction runs. Coroutine and async generator throw/close use it to
+	// inject an exception at a YIELD_VALUE suspension point.
+	PendingException error
 }
 
 var FrameType = NewType("frame", "Represents a stack frame")

@@ -254,6 +254,16 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		code.Name = string(node.Name)
 		c.setQualname()
 		c.Stmts(c.docString(node.Body, true))
+	case *ast.AsyncFunctionDef:
+		// An async function compiles like a normal function; its symtable
+		// entry marks it Coroutine (and Generator for an async generator),
+		// which codeFlags turns into CO_COROUTINE or CO_ASYNC_GENERATOR.
+		code.Argcount = int32(len(node.Args.Posonlyargs) + len(node.Args.Args))
+		code.Posonlyargcount = int32(len(node.Args.Posonlyargs))
+		code.Kwonlyargcount = int32(len(node.Args.Kwonlyargs))
+		code.Name = string(node.Name)
+		c.setQualname()
+		c.Stmts(c.docString(node.Body, true))
 	case *ast.ClassDef:
 		code.Name = string(node.Name)
 		/* load (global) __name__ ... */
@@ -464,9 +474,9 @@ func (c *compiler) NewLabel() *Label {
 func (c *compiler) Jump(Op vm.OpCode, Dest *Label) {
 	var instr Instruction
 	switch Op {
-	case vm.JUMP_IF_FALSE_OR_POP, vm.JUMP_IF_TRUE_OR_POP, vm.JUMP_ABSOLUTE, vm.POP_JUMP_IF_FALSE, vm.POP_JUMP_IF_TRUE, vm.POP_JUMP_IF_NONE, vm.POP_JUMP_IF_NOT_NONE, vm.CONTINUE_LOOP: // Absolute
+	case vm.JUMP_IF_FALSE_OR_POP, vm.JUMP_IF_TRUE_OR_POP, vm.JUMP_ABSOLUTE, vm.POP_JUMP_IF_FALSE, vm.POP_JUMP_IF_TRUE, vm.POP_JUMP_IF_NONE, vm.POP_JUMP_IF_NOT_NONE, vm.CONTINUE_LOOP, vm.SEND: // Absolute
 		instr = &JumpAbs{OpArg: OpArg{Op: Op}, Dest: Dest}
-	case vm.JUMP_FORWARD, vm.SETUP_WITH, vm.FOR_ITER, vm.SETUP_LOOP, vm.SETUP_EXCEPT, vm.SETUP_FINALLY:
+	case vm.JUMP_FORWARD, vm.SETUP_WITH, vm.FOR_ITER, vm.SETUP_LOOP, vm.SETUP_EXCEPT, vm.SETUP_FINALLY, vm.SETUP_ASYNC_WITH:
 		instr = &JumpRel{OpArg: OpArg{Op: Op}, Dest: Dest}
 	default:
 		panic("Jump called with non jump instruction")
@@ -551,7 +561,13 @@ func (c *compiler) codeFlags(st *symtable.SymTable) (flags int32) {
 		if st.Nested {
 			flags |= py.CO_NESTED
 		}
-		if st.Generator {
+		if st.Coroutine {
+			if st.Generator {
+				flags |= py.CO_ASYNC_GENERATOR
+			} else {
+				flags |= py.CO_COROUTINE
+			}
+		} else if st.Generator {
 			flags |= py.CO_GENERATOR
 		}
 		if st.Varargs {
@@ -803,6 +819,90 @@ func (c *compiler) with(node *ast.With, pos int) {
 	c.Op(vm.WITH_CLEANUP)
 
 	/* Finally block ends. */
+	c.Op(vm.END_FINALLY)
+}
+
+// emitAwait compiles the await loop for the awaitable on TOS. It replaces
+// TOS with the awaitable's iterator, sends None, and suspends at YIELD_VALUE
+// on each value the iterator yields. When the iterator raises StopIteration,
+// SEND jumps to END_SEND with [iterator, value] on the stack and END_SEND
+// leaves the value. getAwaitableArg selects GET_AWAITABLE's error wording
+// (0 ordinary await, 1 __aenter__, 2 __aexit__).
+func (c *compiler) emitAwait(getAwaitableArg uint32) {
+	c.OpArg(vm.GET_AWAITABLE, getAwaitableArg)
+	c.LoadConst(py.None)
+	loop := c.NewLabel()
+	target := new(Label)
+	c.Jump(vm.SEND, target)
+	c.Op(vm.YIELD_VALUE)
+	c.Jump(vm.JUMP_ABSOLUTE, loop)
+	c.Label(target)
+	c.Op(vm.END_SEND)
+}
+
+// asyncFor compiles an async for statement (PEP 492). It mirrors For's
+// SETUP_LOOP/else/break/continue structure, but obtains the iterator with
+// GET_AITER and each item with GET_ANEXT plus an await loop inside a
+// per-iteration SETUP_EXCEPT whose handler END_ASYNC_FOR treats
+// StopAsyncIteration as exhaustion and re-raises any other exception.
+func (c *compiler) asyncFor(node *ast.AsyncFor) {
+	endpopblock := new(Label)
+	c.Jump(vm.SETUP_LOOP, endpopblock)
+	c.Expr(node.Iter)
+	c.Op(vm.GET_AITER)
+	forloop := c.NewLabel()
+	c.loops.Push(loop{Start: forloop, End: endpopblock, Type: loopLoop})
+	handler := new(Label)
+	c.Jump(vm.SETUP_EXCEPT, handler)
+	c.Op(vm.GET_ANEXT)
+	c.emitAwait(0)
+	c.Op(vm.POP_BLOCK)
+	c.Expr(node.Target)
+	c.Stmts(node.Body)
+	c.Jump(vm.JUMP_ABSOLUTE, forloop)
+	c.Label(handler)
+	c.Op(vm.END_ASYNC_FOR)
+	c.Op(vm.POP_BLOCK)
+	c.loops.Pop()
+	c.Stmts(node.Orelse)
+	c.Label(endpopblock)
+}
+
+// asyncWith compiles an async with statement (PEP 492). It mirrors with()'s
+// recursive handling of multiple items, but resolves __aexit__/__aenter__
+// with BEFORE_ASYNC_WITH, awaits the __aenter__ result with GET_AWAITABLE
+// argument 1, and runs an awaiting __aexit__ cleanup in the finally handler.
+func (c *compiler) asyncWith(node *ast.AsyncWith, pos int) {
+	item := node.Items[pos]
+	finally := new(Label)
+
+	c.Expr(item.ContextExpr)
+	c.Op(vm.BEFORE_ASYNC_WITH)
+	c.emitAwait(1)
+	if item.OptionalVars != nil {
+		c.Expr(item.OptionalVars)
+	} else {
+		c.Op(vm.POP_TOP)
+	}
+
+	c.Jump(vm.SETUP_ASYNC_WITH, finally)
+	c.loops.Push(loop{Type: finallyTryLoop})
+
+	pos++
+	if pos == len(node.Items) {
+		c.Stmts(node.Body)
+	} else {
+		c.asyncWith(node, pos)
+	}
+
+	c.Op(vm.POP_BLOCK)
+	c.loops.Pop()
+	c.LoadConst(py.None)
+
+	c.Label(finally)
+	c.Op(vm.ASYNC_WITH_CLEANUP)
+	c.emitAwait(2)
+	c.Op(vm.ASYNC_WITH_CLEANUP_FINISH)
 	c.Op(vm.END_FINALLY)
 }
 
@@ -1455,6 +1555,15 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		c.compileFunc(compilerScopeFunction, stmt, node.Args, node.DecoratorList, node.Returns)
 		c.NameOp(string(node.Name), ast.Store)
 
+	case *ast.AsyncFunctionDef:
+		// Name          Identifier
+		// Args          *Arguments
+		// Body          []Stmt
+		// DecoratorList []Expr
+		// Returns       Expr
+		c.compileFunc(compilerScopeFunction, stmt, node.Args, node.DecoratorList, node.Returns)
+		c.NameOp(string(node.Name), ast.Store)
+
 	case *ast.ClassDef:
 		// Name          Identifier
 		// Bases         []Expr (a *Starred entry is a *base unpacking)
@@ -1561,6 +1670,12 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		c.loops.Pop()
 		c.Stmts(node.Orelse)
 		c.Label(endpopblock)
+	case *ast.AsyncFor:
+		// Target Expr
+		// Iter   Expr
+		// Body   []Stmt
+		// Orelse []Stmt
+		c.asyncFor(node)
 	case *ast.While:
 		// Test   Expr
 		// Body   []Stmt
@@ -1599,6 +1714,10 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		// Items []*WithItem
 		// Body  []Stmt
 		c.with(node, 0)
+	case *ast.AsyncWith:
+		// Items []*WithItem
+		// Body  []Stmt
+		c.asyncWith(node, 0)
 	case *ast.Raise:
 		// Exc   Expr
 		// Cause Expr
@@ -2037,12 +2156,74 @@ func (c *compiler) comprehensionGenerator(generators []ast.Comprehension, gen_in
 		/* Receive outermost iter as an implicit argument */
 		c.Code.Argcount = 1
 		c.OpArg(vm.LOAD_FAST, 0)
+		if gen.IsAsync != 0 {
+			c.Op(vm.GET_AITER)
+		}
 	} else {
 		/* Sub-iter - calculate on the fly */
 		c.Expr(gen.Iter)
-		c.Op(vm.GET_ITER)
+		if gen.IsAsync != 0 {
+			c.Op(vm.GET_AITER)
+		} else {
+			c.Op(vm.GET_ITER)
+		}
 	}
+	isAsync := gen.IsAsync != 0
 	c.Label(start)
+	if isAsync {
+		handler := new(Label)
+		// Rebind start to the exception handler target: every iteration
+		// raises SETUP_EXCEPT over GET_ANEXT plus its await loop, so an
+		// exception before the next item reaches END_ASYNC_FOR.
+		c.Jump(vm.SETUP_EXCEPT, handler)
+		c.Op(vm.GET_ANEXT)
+		c.emitAwait(0)
+		c.Op(vm.POP_BLOCK)
+		c.Expr(gen.Target)
+
+		/* XXX this needs to be cleaned up...a lot! */
+		for _, e := range gen.Ifs {
+			c.Expr(e)
+			c.Jump(vm.POP_JUMP_IF_FALSE, start)
+		}
+
+		gen_index++
+		if gen_index < len(generators) {
+			c.comprehensionGenerator(generators, gen_index, elt, val, Ast)
+		}
+
+		/* only append after the last for generator */
+		if gen_index >= len(generators) {
+			/* comprehension specific code */
+			switch Ast.(type) {
+			case *ast.GeneratorExp:
+				c.Expr(elt)
+				if c.SymTable.Coroutine {
+					c.Op(vm.ASYNC_GEN_WRAP)
+				}
+				c.Op(vm.YIELD_VALUE)
+				c.Op(vm.POP_TOP)
+			case *ast.ListComp:
+				c.Expr(elt)
+				c.OpArg(vm.LIST_APPEND, uint32(gen_index+1))
+			case *ast.SetComp:
+				c.Expr(elt)
+				c.OpArg(vm.SET_ADD, uint32(gen_index+1))
+			case *ast.DictComp:
+				// With 'd[k] = v', v is evaluated before k, so we do the same.
+				c.Expr(val)
+				c.Expr(elt)
+				c.OpArg(vm.MAP_ADD, uint32(gen_index+1))
+			default:
+				panic(fmt.Sprintf("unknown comprehension %v", Ast))
+			}
+			c.Label(skip)
+		}
+		c.Jump(vm.JUMP_ABSOLUTE, start)
+		c.Label(handler)
+		c.Op(vm.END_ASYNC_FOR)
+		return
+	}
 	c.Jump(vm.FOR_ITER, anchor)
 	c.Expr(gen.Target)
 
@@ -2063,6 +2244,9 @@ func (c *compiler) comprehensionGenerator(generators []ast.Comprehension, gen_in
 		switch Ast.(type) {
 		case *ast.GeneratorExp:
 			c.Expr(elt)
+			if c.SymTable.Coroutine {
+				c.Op(vm.ASYNC_GEN_WRAP)
+			}
 			c.Op(vm.YIELD_VALUE)
 			c.Op(vm.POP_TOP)
 		case *ast.ListComp:
@@ -2204,7 +2388,11 @@ func (c *compiler) inlinedComprehension(expr ast.Expr, generators []ast.Comprehe
 	cleanup := new(Label)
 	end := new(Label)
 	c.Jump(vm.SETUP_FINALLY, cleanup)
-	c.Op(vm.GET_ITER)
+	if outermost.IsAsync != 0 {
+		c.Op(vm.GET_AITER)
+	} else {
+		c.Op(vm.GET_ITER)
+	}
 	switch kind {
 	case compList:
 		c.OpArg(vm.BUILD_LIST, 0)
@@ -2261,9 +2449,51 @@ func (c *compiler) comprehensionGeneratorInline(generators []ast.Comprehension, 
 		// Sub-iterable evaluated inside the comprehension scope so it can see
 		// the enclosing iteration variables.
 		c.Expr(gen.Iter)
-		c.Op(vm.GET_ITER)
+		if gen.IsAsync != 0 {
+			c.Op(vm.GET_AITER)
+		} else {
+			c.Op(vm.GET_ITER)
+		}
 	}
+	isAsync := gen.IsAsync != 0
 	c.Label(start)
+	if isAsync {
+		handler := new(Label)
+		c.Jump(vm.SETUP_EXCEPT, handler)
+		c.Op(vm.GET_ANEXT)
+		c.emitAwait(0)
+		c.Op(vm.POP_BLOCK)
+		c.Expr(gen.Target)
+		for _, e := range gen.Ifs {
+			c.Expr(e)
+			c.Jump(vm.POP_JUMP_IF_FALSE, start)
+		}
+		next := genIndex + 1
+		if next < len(generators) {
+			c.comprehensionGeneratorInline(generators, next, elt, val, kind)
+		}
+		if next >= len(generators) {
+			switch kind {
+			case compList:
+				c.Expr(elt)
+				c.OpArg(vm.LIST_APPEND, uint32(next+1))
+			case compSet:
+				c.Expr(elt)
+				c.OpArg(vm.SET_ADD, uint32(next+1))
+			case compDict:
+				// With 'd[k] = v', v is evaluated before k, as CPython 3.15 does.
+				c.Expr(val)
+				c.Expr(elt)
+				c.OpArg(vm.MAP_ADD, uint32(next+1))
+			default:
+				panic("compile: unknown comprehension kind")
+			}
+		}
+		c.Jump(vm.JUMP_ABSOLUTE, start)
+		c.Label(handler)
+		c.Op(vm.END_ASYNC_FOR)
+		return
+	}
 	c.Jump(vm.FOR_ITER, anchor)
 	c.Expr(gen.Target)
 	for _, e := range gen.Ifs {
@@ -2303,7 +2533,12 @@ func (c *compiler) comprehension(expr ast.Expr, generators []ast.Comprehension) 
 	c.makeClosure(newC.Code, 0, newC, newC.Code.Name)
 	outermost_iter := generators[0].Iter
 	c.Expr(outermost_iter)
-	c.Op(vm.GET_ITER)
+	// A synchronous generator expression receives the legacy iterator for its
+	// outermost iterable; an asynchronous one receives the raw async iterable
+	// and converts it with GET_AITER inside its own frame.
+	if generators[0].IsAsync == 0 {
+		c.Op(vm.GET_ITER)
+	}
 	c.OpArg(vm.CALL_FUNCTION, 1)
 }
 
@@ -2791,6 +3026,12 @@ func (c *compiler) Expr(expr ast.Expr) {
 		} else {
 			c.LoadConst(py.None)
 		}
+		// An async generator's own yield is wrapped with ASYNC_GEN_WRAP so
+		// the runtime can distinguish it from an await suspension inside the
+		// same frame (CPython 3.15 uses INTRINSIC_ASYNC_GEN_WRAP).
+		if c.SymTable.Coroutine {
+			c.Op(vm.ASYNC_GEN_WRAP)
+		}
 		c.Op(vm.YIELD_VALUE)
 	case *ast.YieldFrom:
 		// Value Expr
@@ -2801,6 +3042,10 @@ func (c *compiler) Expr(expr ast.Expr) {
 		c.Op(vm.GET_ITER)
 		c.LoadConst(py.None)
 		c.Op(vm.YIELD_FROM)
+	case *ast.Await:
+		// Value Expr
+		c.Expr(node.Value)
+		c.emitAwait(0)
 	case *ast.Compare:
 		// Left        Expr
 		// Ops         []CmpOp

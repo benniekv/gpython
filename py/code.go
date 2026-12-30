@@ -86,6 +86,14 @@ const (
 	CO_VARKEYWORDS = 0x0008
 	CO_NESTED      = 0x0010
 	CO_GENERATOR   = 0x0020
+	// CO_COROUTINE marks an `async def` function without yield (PEP 492).
+	CO_COROUTINE = 0x0080
+	// CO_ITERABLE_COROUTINE marks a generator-based coroutine; gpython
+	// defines the flag for CPython compatibility but does not emit it.
+	CO_ITERABLE_COROUTINE = 0x0100
+	// CO_ASYNC_GENERATOR marks an async generator function or asynchronous
+	// generator expression (PEP 525).
+	CO_ASYNC_GENERATOR = 0x0200
 
 	// The CO_NOFREE flag is set if there are no free or cell
 	// variables.  This information is redundant, but it allows a

@@ -493,12 +493,15 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			Body:     actStmts(actArg(args, 5)),
 		}
 	case "FunctionDef0":
-		fn, _ := actArg(args, 1).(*ast.FunctionDef)
-		if fn == nil {
-			return actSyntaxError(p, "invalid function definition")
+		switch fn := actArg(args, 1).(type) {
+		case *ast.FunctionDef:
+			fn.DecoratorList = actExprs(actArg(args, 0))
+			return fn
+		case *ast.AsyncFunctionDef:
+			fn.DecoratorList = actExprs(actArg(args, 0))
+			return fn
 		}
-		fn.DecoratorList = actExprs(actArg(args, 0))
-		return fn
+		return actSyntaxError(p, "invalid function definition")
 	case "FunctionDefRaw1":
 		params, _ := actArg(args, 4).(*ast.Arguments)
 		if params == nil {
@@ -512,15 +515,11 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			Returns:  actOptExpr(actArg(args, 6)),
 		}
 	case "FunctionDefRaw2":
-		// Deviation: the ast package has no AsyncFunctionDef node, so an
-		// async function is represented by a plain FunctionDef here.  The
-		// parse still accepts the input, as the phase 89 structural parser
-		// did, until the ast package grows the async nodes.
 		params, _ := actArg(args, 5).(*ast.Arguments)
 		if params == nil {
 			params = actEmptyArguments()
 		}
-		return &ast.FunctionDef{
+		return &ast.AsyncFunctionDef{
 			StmtBase: ast.StmtBase{Pos: pos},
 			Name:     ast.Identifier(actToken(args, 2).Text),
 			Args:     params,
@@ -589,13 +588,21 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			Orelse:   actOptStmts(actArg(args, 7)),
 		}
 	case "ForStmt2":
-		return actUnsupported(p, "async for loop")
+		return &ast.AsyncFor{
+			StmtBase: ast.StmtBase{Pos: pos},
+			Target:   actExpr(actArg(args, 2)),
+			Iter:     actExpr(actArg(args, 4)),
+			Body:     actStmts(actArg(args, 7)),
+			Orelse:   actOptStmts(actArg(args, 8)),
+		}
 	case "WithStmt1":
 		return &ast.With{StmtBase: ast.StmtBase{Pos: pos}, Items: actWithItemList(actArg(args, 2)), Body: actStmts(actArg(args, 7))}
 	case "WithStmt2":
 		return &ast.With{StmtBase: ast.StmtBase{Pos: pos}, Items: actWithItemList(actArg(args, 1)), Body: actStmts(actArg(args, 4))}
-	case "WithStmt3", "WithStmt4":
-		return actUnsupported(p, "async with statement")
+	case "WithStmt3":
+		return &ast.AsyncWith{StmtBase: ast.StmtBase{Pos: pos}, Items: actWithItemList(actArg(args, 3)), Body: actStmts(actArg(args, 7))}
+	case "WithStmt4":
+		return &ast.AsyncWith{StmtBase: ast.StmtBase{Pos: pos}, Items: actWithItemList(actArg(args, 2)), Body: actStmts(actArg(args, 5))}
 	case "WithItem0":
 		return &ast.WithItem{Pos: pos, ContextExpr: actExpr(actArg(args, 0)), OptionalVars: actExpr(actArg(args, 2))}
 	case "WithItem2":
@@ -941,7 +948,7 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	case "Power0":
 		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.Pow, Right: actExpr(actArg(args, 2))}
 	case "AwaitPrimary0":
-		return actUnsupported(p, "await expression")
+		return &ast.Await{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 1))}
 
 	case "Primary0":
 		return &ast.Attribute{ExprBase: ast.ExprBase{Pos: pos}, Value: actExpr(actArg(args, 0)), Attr: ast.Identifier(actToken(args, 2).Text), Ctx: ast.Load}
@@ -1055,7 +1062,13 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 		return &actKeyValuePair{key: actExpr(actArg(args, 0)), value: actExpr(actArg(args, 2))}
 
 	case "ForIfClause0":
-		return actUnsupported(p, "async comprehension")
+		comp := ast.Comprehension{
+			Target:  actSetCtx(p, actExprP(p, actArg(args, 2)), ast.Store),
+			Iter:    actExprP(p, actArg(args, 4)),
+			Ifs:     actExprsP(p, actArg(args, 5)),
+			IsAsync: 1,
+		}
+		return []ast.Comprehension{comp}
 	case "ForIfClause1":
 		comp := ast.Comprehension{
 			Target: actSetCtx(p, actExprP(p, actArg(args, 1)), ast.Store),

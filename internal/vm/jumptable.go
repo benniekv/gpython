@@ -204,5 +204,17 @@ func init() {
 	jumpTable[MATCH_KEYS] = do_MATCH_KEYS
 	jumpTable[MATCH_CLASS] = do_MATCH_CLASS
 	jumpTable[GET_LEN] = do_GET_LEN
+	// Phase 26 implements the PEP 492 async/await opcodes.
+	jumpTable[GET_AWAITABLE] = do_GET_AWAITABLE
+	jumpTable[GET_AITER] = do_GET_AITER
+	jumpTable[GET_ANEXT] = do_GET_ANEXT
+	jumpTable[END_ASYNC_FOR] = do_END_ASYNC_FOR
+	jumpTable[BEFORE_ASYNC_WITH] = do_BEFORE_ASYNC_WITH
+	jumpTable[SETUP_ASYNC_WITH] = do_SETUP_ASYNC_WITH
+	jumpTable[SEND] = do_SEND
+	jumpTable[END_SEND] = do_END_SEND
+	jumpTable[ASYNC_GEN_WRAP] = do_ASYNC_GEN_WRAP
+	jumpTable[ASYNC_WITH_CLEANUP] = do_ASYNC_WITH_CLEANUP
+	jumpTable[ASYNC_WITH_CLEANUP_FINISH] = do_ASYNC_WITH_CLEANUP_FINISH
 	jumpTable[SET_FUNCTION_ATTRIBUTE] = notImplementedOpcode(SET_FUNCTION_ATTRIBUTE, 30)
 }
