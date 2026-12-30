@@ -223,7 +223,7 @@ _add-license: $(LICENSE_HEADER)
 generate: generate-arithmetic generate-grammar generate-stringer generate-libembed generate-pegen-parser generate-token generate-sre-constants generate-re-casefix generate-stdlib-module-names generate-html5-entities ## Run every Python-free code generator
 
 .PHONY: generate-libembed
-generate-libembed: ## Regenerate embed.go from the carried Lib tree
+generate-libembed: ## Regenerate embed.go (one //go:embed all:Lib directive) from the carried Lib tree
 	@echo "  embed.go"
 	@cd $(ROOT) && $(GO) run ./cmd/genlibembed -o embed.go
 
