@@ -1,0 +1,211 @@
+dir ['_normalize_encoding', '_unregister_error', 'ascii_decode', 'ascii_encode', 'charmap_build', 'charmap_decode', 'charmap_encode', 'decode', 'encode', 'escape_decode', 'escape_encode', 'latin_1_decode', 'latin_1_encode', 'lookup', 'lookup_error', 'raw_unicode_escape_decode', 'raw_unicode_escape_encode', 'readbuffer_encode', 'register', 'register_error', 'unicode_escape_decode', 'unicode_escape_encode', 'unregister', 'utf_16_be_decode', 'utf_16_be_encode', 'utf_16_decode', 'utf_16_encode', 'utf_16_ex_decode', 'utf_16_le_decode', 'utf_16_le_encode', 'utf_32_be_decode', 'utf_32_be_encode', 'utf_32_decode', 'utf_32_encode', 'utf_32_ex_decode', 'utf_32_le_decode', 'utf_32_le_encode', 'utf_7_decode', 'utf_7_encode', 'utf_8_decode', 'utf_8_encode']
+lookup_error names ['strict_errors', 'ignore_errors', 'replace_errors', 'backslashreplace_errors', 'xmlcharrefreplace_errors', 'namereplace_errors', 'surrogateescape', 'surrogatepass']
+lookup_error bogus ERR LookupError "unknown error handler name 'bogus'"
+lookup_error none ERR TypeError 'lookup_error() argument must be str, not None'
+lookup none ERR TypeError 'lookup() argument must be str, not None'
+lookup unknown ERR LookupError 'unknown encoding: nope'
+lookup empty ERR LookupError 'unknown encoding: '
+lookup utf-8 -> 'utf-8'
+lookup UTF8 -> 'utf-8'
+lookup ascii -> 'ascii'
+lookup US-ASCII -> 'ascii'
+lookup latin-1 -> 'iso8859-1'
+lookup iso-8859-1 -> 'iso8859-1'
+lookup iso8859-1 -> 'iso8859-1'
+lookup utf-16 -> 'utf-16'
+lookup utf-32 -> 'utf-32'
+lookup utf-7 -> 'utf-7'
+lookup cp1250 -> 'cp1250'
+lookup cp1251 -> 'cp1251'
+lookup cp1252 -> 'cp1252'
+lookup cp1253 -> 'cp1253'
+lookup cp1254 -> 'cp1254'
+lookup cp1256 -> 'cp1256'
+lookup cp1257 -> 'cp1257'
+lookup cp1258 -> 'cp1258'
+lookup cp037 -> 'cp037'
+lookup cp273 -> 'cp273'
+lookup cp500 -> 'cp500'
+lookup cp874 -> 'cp874'
+lookup cp1006 -> 'cp1006'
+lookup cp1026 -> 'cp1026'
+lookup iso8859_1 -> 'iso8859-1'
+lookup iso8859_2 -> 'iso8859-2'
+lookup iso8859_5 -> 'iso8859-5'
+lookup iso8859_7 -> 'iso8859-7'
+lookup iso8859_15 -> 'iso8859-15'
+lookup koi8_r -> 'koi8-r'
+lookup koi8_u -> 'koi8-u'
+lookup mac_roman -> 'mac-roman'
+lookup mac_cyrillic -> 'mac-cyrillic'
+lookup ptcp154 -> 'ptcp154'
+lookup utf_8_sig -> 'utf-8-sig'
+cp1252 encode -> b'\x80'
+cp1252 decode -> 'é€'
+cp1250 euro -> b'\x80'
+cp1251 encode -> b'\xcf\xf0\xe8\xe2\xe5\xf2'
+cp1251 decode -> 'Привет'
+iso8859_2 encode -> b'\xe8'
+koi8_r encode -> b'\xf0\xd2\xc9\xd7\xc5\xd4'
+mac_roman encode -> b'\x8e'
+utf_8_sig encode -> b'\xef\xbb\xbfh\xc3\xa9'
+utf_8_sig decode -> 'hé'
+utf-16 encode -> b'\xff\xfea\x00b\x00'
+utf-16 decode -> 'ab'
+utf-16-le encode -> b'a\x00b\x00'
+utf-32 encode -> b'\xff\xfe\x00\x00a\x00\x00\x00b\x00\x00\x00'
+utf-32 decode -> 'a'
+utf_8_encode -> (b'a\xc3\xa9\xf0\x9f\x98\x80', 3)
+utf_8_decode -> ('aé', 3)
+utf_8_decode bad ERR UnicodeDecodeError "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+utf_8_decode partial -> ('a', 1)
+utf_8_decode partial final ERR UnicodeDecodeError "'utf-8' codec can't decode byte 0xc3 in position 1: unexpected end of data"
+utf_8_decode repl -> ('a�b', 3)
+utf_8_decode overlong ERR UnicodeDecodeError "'utf-8' codec can't decode byte 0xe0 in position 0: invalid continuation byte"
+utf_8_decode surrogate ERR UnicodeDecodeError "'utf-8' codec can't decode byte 0xed in position 0: invalid continuation byte"
+utf_8_decode 4byte bad ERR UnicodeDecodeError "'utf-8' codec can't decode bytes in position 0-1: invalid continuation byte"
+ascii_encode ERR UnicodeEncodeError "'ascii' codec can't encode characters in position 1-2: ordinal not in range(128)"
+ascii_encode replace -> (b'a??', 3)
+ascii_encode ignore -> (b'a', 3)
+ascii_encode backslash -> (b'a\\xe9\\u20ac', 3)
+ascii_encode xml -> (b'a&#233;&#8364;', 3)
+ascii_encode namereplace -> (b'\\N{LATIN SMALL LETTER E WITH ACUTE}\\N{EURO SIGN}', 2)
+ascii_decode ERR UnicodeDecodeError "'ascii' codec can't decode byte 0xff in position 1: ordinal not in range(128)"
+ascii_decode replace -> ('a��', 3)
+ascii_decode backslash -> ('a\\xff\\xfe', 3)
+latin_1_encode ERR UnicodeEncodeError "'latin-1' codec can't encode character '\\u20ac' in position 2: ordinal not in range(256)"
+latin_1_encode replace -> (b'\xe9??', 3)
+latin_1_encode backslash -> (b'\xe9\\u20ac\\U0001f600', 3)
+latin_1_encode xml -> (b'\xe9&#8364;&#128512;', 3)
+latin_1_encode namereplace -> (b'\\N{EURO SIGN}', 1)
+latin_1_decode all -> 256
+utf_16_encode -> (b'\xff\xfea\x00=\xd8\x00\xde', 2)
+utf_16_le_encode -> (b'a\x00=\xd8\x00\xde', 2)
+utf_16_be_encode -> (b'\x00a\xd8=\xde\x00', 2)
+utf_16_decode -> ('ab', 6)
+utf_16_decode be -> ('ab', 6)
+utf_16_decode odd -> ('a', 4)
+utf_16_ex_decode -> ('ab', 6, -1)
+utf_16_ex_decode empty -> ('', 0, 0)
+utf_16_ex_decode be order -> ('ab', 4, 1)
+utf_16_le_decode bom -> ('\ufeffa', 4)
+utf_16_decode trunc ERR UnicodeDecodeError "'utf-16-le' codec can't decode byte 0x62 in position 4: truncated data"
+utf_16_decode lone high ERR UnicodeDecodeError "'utf-16-le' codec can't decode bytes in position 2-3: unexpected end of data"
+utf_16_decode bad surrogate ERR UnicodeDecodeError "'utf-16-le' codec can't decode bytes in position 2-3: illegal UTF-16 surrogate"
+utf_16_decode lone low ERR UnicodeDecodeError "'utf-16-le' codec can't decode bytes in position 2-3: illegal encoding"
+utf_16_decode pair -> ('𐀀', 6)
+utf_32_encode -> (b'\xff\xfe\x00\x00a\x00\x00\x00\x00\xf6\x01\x00', 2)
+utf_32_le_encode -> (b'a\x00\x00\x00', 1)
+utf_32_be_encode -> (b'\x00\x00\x00a', 1)
+utf_32_decode -> ('a', 8)
+utf_32_ex_decode -> ('a', 8, -1)
+utf_32_ex_decode be -> ('a', 8, 1)
+utf_32_decode bad cp ERR UnicodeDecodeError "'utf-32-le' codec can't decode bytes in position 4-7: code point not in range(0x110000)"
+utf_32_decode surrogate ERR UnicodeDecodeError "'utf-32-le' codec can't decode bytes in position 4-7: code point in surrogate code point range(0xd800, 0xe000)"
+utf_32_decode trunc ERR UnicodeDecodeError "'utf-32-le' codec can't decode bytes in position 4-5: truncated data"
+utf_32_le_decode bom -> ('\ufeffa', 8)
+utf_7_encode 'abc' -> (b'abc', 3)
+utf_7_encode '+' -> (b'+-', 1)
+utf_7_encode 'é' -> (b'+AOk-', 1)
+utf_7_encode '😀' -> (b'+2D3eAA-', 1)
+utf_7_encode 'a+b' -> (b'a+-b', 3)
+utf_7_encode 'é-' -> (b'+AOk--', 2)
+utf_7_encode 'é+' -> (b'+AOkAKw-', 2)
+utf_7_encode 'éa' -> (b'+AOk-a', 2)
+utf_7_decode b'+AOgA6Q-' -> ('èé', 8)
+utf_7_decode b'+2D3c-' ERR UnicodeDecodeError "'utf7' codec can't decode bytes in position 0-5: partial character in shift sequence"
+utf_7_decode b'+AGE-' -> ('a', 5)
+utf_7_decode b'+AGF-' ERR UnicodeDecodeError "'utf7' codec can't decode bytes in position 0-4: non-zero padding bits in shift sequence"
+utf_7_decode b'+-' -> ('+', 2)
+utf_7_decode b'abc+' -> ('abc', 3)
+utf_7_decode b'+AOk--+AOk-' -> ('é-é', 11)
+utf_7_decode final ERR UnicodeDecodeError "'utf7' codec can't decode bytes in position 3-4: unterminated shift sequence"
+utf_7_decode empty -> ('', 0)
+charmap_build type -> 'EncodingMap'
+charmap_encode default -> (b'abc', 3)
+charmap_encode table -> (b'\x01\x02\x03', 3)
+charmap_encode miss ERR UnicodeEncodeError "'charmap' codec can't encode character '\\x64' in position 0: character maps to <undefined>"
+charmap_encode miss replace -> (b'\x04', 1)
+charmap_encode ignore -> (b'\x01', 2)
+charmap_encode backslash ERR UnicodeEncodeError "'charmap' codec can't encode character '\\x64' in position 0: character maps to <undefined>"
+charmap_encode xml -> (b'\x02\x03\x04\x06\x06\x07', 1)
+charmap_decode default -> ('abc', 3)
+charmap_decode table ERR UnicodeDecodeError "'charmap' codec can't decode byte 0x61 in position 1: character maps to <undefined>"
+charmap_decode short table ERR UnicodeDecodeError "'charmap' codec can't decode byte 0xff in position 1: character maps to <undefined>"
+charmap_decode short replace -> ('\x00�', 2)
+charmap_decode backslash -> ('\x00\\xff', 2)
+charmap_decode none -> ('ÿ', 1)
+charmap_encode none -> (b'\xe9', 1)
+charmap_decode undefined ERR UnicodeDecodeError "'charmap' codec can't decode byte 0x02 in position 2: character maps to <undefined>"
+charmap_decode undefined replace -> ('\x00ÿ�ÿ', 4)
+charmap_encode nonstr ERR TypeError 'charmap_encode() argument 1 must be str, not bytes'
+charmap_decode nonbytes ERR TypeError "a bytes-like object is required, not 'str'"
+escape_encode -> (b"a\\\\b\\n\\t\\x00\\'\\xc3\\xa9", 9)
+escape_encode printable -> (b'abc"\\\'\\\\{}[]', 10)
+escape_decode -> (b"a\x08\n\t\x00'\xc3\xa9", 21)
+escape_decode oct -> (b'\x00\x07?\xff', 11)
+escape_decode newline -> (b'ab', 4)
+escape_decode short ERR ValueError 'invalid \\x escape at position 0'
+escape_decode str -> (b'a\xc3\xa9', 3)
+unicode_escape_encode -> (b'a\\xe9\\n\\x00\\U0001f600', 5)
+unicode_escape_decode -> ('aéé😀\n', 23)
+unicode_escape_decode str -> ('aé', 5)
+unicode_escape_decode names -> ('a \n一가', 91)
+unicode_escape_decode bad name ERR UnicodeDecodeError "'unicodeescape' codec can't decode bytes in position 0-8: unknown Unicode character name"
+unicode_escape_decode truncated x ERR UnicodeDecodeError "'unicodeescape' codec can't decode bytes in position 0-2: truncated \\xXX escape"
+unicode_escape_decode truncated u ERR UnicodeDecodeError "'unicodeescape' codec can't decode bytes in position 0-3: truncated \\uXXXX escape"
+unicode_escape_decode illegal ERR UnicodeDecodeError "'unicodeescape' codec can't decode bytes in position 0-9: illegal Unicode character"
+raw_unicode_escape_encode -> (b'a\xe9\n\x00\\U0001f600', 5)
+raw_unicode_escape_decode -> ('a\\xe9é😀\\n', 23)
+raw_unicode_escape_decode truncated ERR UnicodeDecodeError "'rawunicodeescape' codec can't decode bytes in position 0-3: truncated \\uXXXX escape"
+readbuffer_encode str -> (b'\xc3\xa9', 2)
+readbuffer_encode bytes -> (b'ab', 2)
+readbuffer_encode int ERR TypeError "a bytes-like object is required, not 'int'"
+normalize -> ['utf_8', 'UTF_8', 'cp1252', 'iso_8859_1', 'latin_1', '', 'a_b', 'a_b', 'a', 'a.b..c', 'A_Z09', 'a_b', '']
+custom encode -> b'a?'
+custom encode calls -> [('UnicodeEncodeError', 'ascii', 1, 3, 'ordinal not in range(128)')]
+custom decode -> 'a?b'
+custom decode calls -> (2, ('UnicodeDecodeError', 'ascii', 1, 2, 'ordinal not in range(128)'))
+lookup custom handler -> 'myh'
+bad handler ERR TypeError 'encoding error handler must return (str/bytes, int) tuple'
+unregister builtin ERR ValueError "cannot un-register built-in error handler 'strict'"
+unregister missing -> False
+unregister custom -> True
+unregister custom again -> False
+custom search lookup -> 'myenc'
+custom search encode -> '[hi]'
+custom search text encode ERR TypeError "'myenc' encoder returned 'str' instead of 'bytes'; use codecs.encode() to encode to arbitrary types"
+custom search decode -> '[hi]'
+unregister search -> None
+lookup after unregister ERR LookupError 'unknown encoding: myenc'
+codecs.encode cp1252 -> b'\x80'
+codecs.decode latin1 -> 'é'
+codecs.encode ascii -> b'x'
+codecs.decode latin1 err ERR UnicodeDecodeError "'ascii' codec can't decode byte 0xff in position 0: ordinal not in range(128)"
+str.encode none ERR TypeError "encode() argument 'encoding' must be str, not None"
+bytes.decode none ERR TypeError "decode() argument 'encoding' must be str, not None"
+encode error ERR UnicodeEncodeError "'ascii' codec can't encode characters in position 0-1: ordinal not in range(128)"
+encode replace -> b'??'
+encode ignore -> b''
+encode backslash -> b'\\xe9\\u20ac'
+encode xml -> b'&#233;&#8364;'
+encode namereplace -> b'\\N{LATIN SMALL LETTER E WITH ACUTE}\\N{EURO SIGN}'
+latin1 error ERR UnicodeEncodeError "'latin-1' codec can't encode character '\\u20ac' in position 0: ordinal not in range(256)"
+decode error ERR UnicodeDecodeError "'ascii' codec can't decode byte 0xff in position 0: ordinal not in range(128)"
+decode utf8 error ERR UnicodeDecodeError "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
+decode replace -> 'a�b'
+decode ignore -> 'ab'
+decode backslash -> 'a\\xffb'
+bad errors clean -> b'x'
+bad errors bad ERR LookupError "unknown error handler name 'bogus'"
+bad decode errors ERR LookupError "unknown error handler name 'bogus'"
+getencoder -> (b'\xc3\xa9', 1)
+getdecoder -> ('é', 2)
+iterencode -> b'a\xc3\xa9b'
+iterdecode -> 'aéb'
+srw write -> None
+srw bytes -> b'h\xc3\xa9'
+srw read -> 'hé'
+open utf8 write -> 3
+open utf8 read -> 'hé\n'
+open latin1 -> (1, 'é')
