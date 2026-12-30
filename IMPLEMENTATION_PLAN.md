@@ -6,7 +6,7 @@ spec tree under `specs/`; the reading order and the measured baseline are in
 `specs/README.md`. Where this file and a spec disagree, the spec wins and this
 file is corrected.
 
-The plan's phases are numbered 0 to 102. Each phase is one small, coherent
+The plan's phases are numbered 0 to 103. Each phase is one small, coherent
 change with an exit gate, so a phase can land in one sitting. The state of
 every phase is recorded in the phase table. The table is kept current as
 phases land.
@@ -299,9 +299,10 @@ tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Done (working tree, uncommitted; 2026-12-30) |
-| 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Done (working tree, uncommitted; 2026-12-30) |
-| 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Done (working tree, uncommitted; 2026-12-30) |
+| 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Done (code 7543d47, tests 3772bba, docs 0013218) |
+| 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Done (code deb8218, tests 8069c4a, docs 93c365b) |
+| 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Done (code f5a39ed, tests c8c4f85, docs 35331bf) |
+| 96 | Freeze a Python application into a single Go executable (`cmd/freeze`) | 94, 95 | Not started |
 
 ### Part J - Go concurrency (no GIL)
 
@@ -313,13 +314,13 @@ non-VM work may run on goroutines (option D). No option A or B in this block.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 96 | Shared registry immutable (prepare-once `ModuleImpl.Code`) and per-context import lock | 0 | Not started |
-| 97 | Context-ownership contract and its tests | 96 | Not started |
-| 98 | Blocking I/O audit (file, `os`, `time`) | 97 | Not started |
-| 99 | `_thread` and `threading` on goroutines | 96, 97 | Not started |
-| 100 | Parallel compilation and parallel import | 96, 88 | Not started |
-| 101 | Parallel test execution in `gpytest` | 97 | Not started |
-| 102 | `_gochan` and `_gosync`: Go concurrency modules | 96, 97 | Not started |
+| 97 | Shared registry immutable (prepare-once `ModuleImpl.Code`) and per-context import lock | 0 | Not started |
+| 98 | Context-ownership contract and its tests | 97 | Not started |
+| 99 | Blocking I/O audit (file, `os`, `time`) | 98 | Not started |
+| 100 | `_thread` and `threading` on goroutines | 97, 98 | Not started |
+| 101 | Parallel compilation and parallel import | 97, 88 | Not started |
+| 102 | Parallel test execution in `gpytest` | 98 | Not started |
+| 103 | `_gochan` and `_gosync`: Go concurrency modules | 97, 98 | Not started |
 
 ## Part A - Foundations and measured baseline
 
@@ -2335,8 +2336,8 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   bytes / 4.847 s, `all:Lib` 61,830,503 bytes / 4.873 s, non-test pattern
   list 25,113,815 bytes / 5.016 s, measured 2026-12-30).
 - Spec: `02-language-upgrade/14-lib-embed.md` Parts 1 to 6.
-- State: done in the working tree on 2026-12-30 at HEAD `0013218` (not
-  committed). Chosen directive: the generated 180-pattern list
+- State: done on 2026-12-30 (code deb8218, tests 8069c4a, docs 93c365b).
+  Chosen directive: the generated 180-pattern list
   `//go:embed all:Lib/<entry>` excluding `Lib/test` and `Lib/MANIFEST.md`, in
   root `embed.go` (`package gpython`, `var LibFS embed.FS`); `all:` is required
   for the 272 underscore/dot files. Generator `cmd/genlibembed` (Go only, no
@@ -2420,7 +2421,7 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   `cmd/genlibembed`, `make generate-libembed`, the single FileFinder hook and
   the `sys.path` order are in place. Phase 95 (carrying the usable CPython
   `Tools/` and `Programs/` into `cmd/`) is independent of the embed mount and
-  starts from HEAD `0013218` plus this uncommitted phase 94 work.
+  started from the phase 94 commits.
 
 ### Phase 95 - Carry the usable CPython Tools and Programs into cmd
 
@@ -2445,7 +2446,8 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
 - Verify: the Benchmark/Verification section of `13-cpython-tools.md`
   (regenerate twice, byte-identical; `-check` exit codes 0 current, 1 stale).
 - Spec: `02-language-upgrade/13-cpython-tools.md` Parts 4 to 7.
-- State: implemented (working tree, uncommitted; 2026-12-30). All nine
+- State: done on 2026-12-30 (code f5a39ed, tests c8c4f85, docs 35331bf).
+  All nine
   `cmd/<name>/` targets exist. The seven Go commands are
   `cmd/freezemodule`, `cmd/generate-token`, `cmd/generate-sre-constants`,
   `cmd/generate-re-casefix`, `cmd/generate-stdlib-module-names`,
@@ -2537,6 +2539,32 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   support (`Lib/gettext.py`, `Lib/locale.py` and the phase 62 `_locale`
   accelerator are; recorded 2026-12-30).
 
+### Phase 96 - Freeze a Python application into a single Go executable
+
+- Goal: `cmd/freeze` bundles a Python application (entry script plus its
+  module closure) and the gpython engine into one Go executable, the gpython
+  equivalent of CPython's `Tools/freeze` (see `13-cpython-tools.md`, the
+  Tools/freeze note).
+- Touches: new `cmd/freeze/` (module-closure walk over `internal/parser`,
+  staging of a Go module with the collected files, `//go:embed all:app`, a
+  generated `main.go` and `go.mod`, running `go build`), README, tests; the
+  root `embed.go`/`LibFS` and `py.RegisterFrozenModule` stay as they are.
+- Exit: `cmd/freeze` freezes a sample script whose closure includes a
+  package and a carried `Lib/` module and `go build`s a binary that runs it
+  from a directory with no `Lib/` and no Python; `-minimal` embeds only the
+  closure; the static-import walk skips `Lib/test`; `go test -tags=ci
+  ./cmd/freeze/` passes; `make check` is green; no Python at build or test
+  time; the produced binary reports `sys.frozen` and the virtual `__file__`.
+- Verify: the frozen binary runs the sample; per-phase benchmark records the
+  binary size with and without `-minimal`; sha256 of the frozen output is
+  stable across two freeze runs.
+- Spec: `02-language-upgrade/13-cpython-tools.md` (Tools/freeze note, Parts 4
+  and 5) and `14-lib-embed.md` Part 4.
+- Deviations to record: static imports only (dynamic imports listed by hand
+  with `-m`, as in CPython freeze); no C extensions (Go stdlib modules are
+  linked in); the Go toolchain is required on the build machine; no JIT
+  (phase 96 does not add one).
+
 ## Part J - Go concurrency (no GIL)
 
 The plan, the measurements and the settled answers to the eleven questions are
@@ -2549,7 +2577,7 @@ option A (process-wide lock) and no option B (per-object locks) in this block.
 The race gate lands in phase 85 (`make test-race` in `make check`, criterion
 "no `DATA RACE` report" with the known failures recorded).
 
-### Phase 96 - Shared registry immutable and per-context import lock
+### Phase 97 - Shared registry immutable and per-context import lock
 
 - Goal: fix the measured `NewContext` race and make the shared registry
   immutable. `PrepareModuleImpl` compiles once per `ModuleImpl` behind a
@@ -2563,7 +2591,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   (numbers recorded).
 - Spec: `11-go-concurrency.md` Parts 1, 3 and 8.
 
-### Phase 97 - Context-ownership contract and tests
+### Phase 98 - Context-ownership contract and tests
 
 - Goal: document and test the single-owner contract (option C): `py/run.go`
   doc comments, the concurrent probes of Part 6.2 in the suite, the
@@ -2574,7 +2602,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   recorded.
 - Spec: `11-go-concurrency.md` Parts 3, 6 and 8.
 
-### Phase 98 - Blocking I/O audit
+### Phase 99 - Blocking I/O audit
 
 - Goal: every blocking stdlib call yields the goroutine without a lock:
   `py/file.go`, `stdlib/os`, `stdlib/time` (`time.sleep` to `time.Sleep`),
@@ -2584,7 +2612,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   probe does not serialise and beats the sequential wall time.
 - Spec: `11-go-concurrency.md` Part 4.
 
-### Phase 99 - `_thread` and `threading` on goroutines
+### Phase 100 - `_thread` and `threading` on goroutines
 
 - Goal: implement `_thread` and CPython 3.15's `threading` on goroutines; each
   Python thread is a new context (option C). `_thread.get_ident()` returns an
@@ -2594,13 +2622,13 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   (settled answer 6); `threading.Lock` is built on `_gosync.Lock` (settled
   answer 11).
 - Touches: `stdlib/thread` (new), `stdlib/threading.py`, `stdlib/sys/sys.go`,
-  the `py` identity hooks, `_gosync` when phase 102 has not landed.
+  the `py` identity hooks, `_gosync` when phase 103 has not landed.
 - Exit: the Part 6.2 differential probes match `python3.15` or are recorded
   deviations; CPython's `test_threading` cases that fit option C pass;
   `_thread` and `threading` run clean under `-race`.
 - Spec: `11-go-concurrency.md` Parts 6 and 8; plan phase 67.
 
-### Phase 100 - Parallel compilation and parallel import
+### Phase 101 - Parallel compilation and parallel import
 
 - Goal: compile independent modules on goroutines and use the once-per-impl
   prepare on the import path.
@@ -2609,7 +2637,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   clean; compile and import ratios at 1..N goroutines recorded.
 - Spec: `11-go-concurrency.md` Parts 3, 4 and 8.
 
-### Phase 101 - Parallel test execution in `gpytest`
+### Phase 102 - Parallel test execution in `gpytest`
 
 - Goal: run `gpytest` cases in parallel contexts under `-race` with identical
   outcomes.
@@ -2617,7 +2645,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
 - Exit: identical outcomes; wall time at 1..N workers recorded.
 - Spec: `11-go-concurrency.md` Part 8.
 
-### Phase 102 - `_gochan` and `_gosync`: the Go concurrency modules
+### Phase 103 - `_gochan` and `_gosync`: the Go concurrency modules
 
 - Goal: the Part 7 surface as two builtin modules registered the approved
   standard way (`stdlib/<name>/`, `init()` and `py.RegisterModule`, blank
@@ -2646,7 +2674,9 @@ These are out of scope by the spec, and the reason is in
 - the tier-2 tail-call interpreter;
 - the free-threaded build;
 - mimalloc;
-- the experimental JIT (PEP 744);
+- the experimental JIT (PEP 744); no gpython JIT is planned either (decision
+  2026-12-30: the `Tools/jit` analysis in `13-cpython-tools.md` is reference
+  only; phase 96 is `cmd/freeze`);
 - the `PyConfig` C API (PEP 741);
 - the Stable ABI for free-threaded builds;
 - the GopherJS build of `repl/web` (decided in gap question 1, option A).

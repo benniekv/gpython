@@ -517,7 +517,7 @@ insertion-order slice) would have to take on for no parallelism gain.
   if option B lands; the refcounting half is replaced by Go's GC and needs no
   gpython equivalent. PEP 779's phase structure is a useful framing for
   gpython too: today gpython is at "experimental" (probes race), the exit from
-  phase 96 is its phase I.
+  phase 97 is its phase I.
 
 ### Part 6 - The safety contract and the tests
 
@@ -540,7 +540,7 @@ insertion-order slice) would have to take on for no parallelism gain.
    problem.
 4. **The shared registries are the only global mutable state.** `gRuntime`
    keeps its mutex. `delayedReady` must either be made thread-safe or be
-   emptied before any goroutine can create a type (see phase 96).
+   emptied before any goroutine can create a type (see phase 97).
    `impImportLockDepth` becomes per context.
 5. **The race detector is the enforcement.** `make test-race` (already in the
    `Makefile`, and named in phase 85) must pass with `-race`, and the
@@ -555,14 +555,14 @@ their own commit per hard requirement 2) should carry the probes from Part
 | Probe | Expected under the contract |
 |---|---|
 | N goroutines, N contexts, each compiling and running a loop, plus a dict/list build | clean under `-race` |
-| concurrent `py.NewContext` × N (today races; phase 96 must make it clean) | clean |
+| concurrent `py.NewContext` × N (today races; phase 97 must make it clean) | clean |
 | concurrent `py.Compile` of the same source from N goroutines | clean; the resulting `*Code` equal to the sequential one |
 | one `*Code` run in N contexts concurrently | clean; same output per context |
 | the `same-context` probe as a **documented negative test** with `//go:build race`? - no: it must not run in the normal suite | it documents the hazard; the positive test is that `Context` is single-owner. Keep the probe in `specs/` (or in a `-race`-guarded test with `t.Skip` naming the contract), not as a passing test that proves the wrong thing |
 | N contexts created sequentially, N tasks in parallel - the `examples/multi-context` shape | clean |
 
 Differential probes against `python3.15` are needed for the *observable*
-behaviour of the threading module once phase 99 lands, and only there, because
+behaviour of the threading module once phase 100 lands, and only there, because
 option C makes process-level concurrency a Go concern and not a Python
 observable. The differential set:
 
@@ -592,15 +592,15 @@ over.
 | No GIL, so no switch interval | there is no interpreter-wide lock to release | `sys.setswitchinterval()` is accepted and stored with no effect; a tight loop can starve other threads (Go's preemption is the only fairness) |
 | Container operations are not atomic across threads | no per-object locks (option C/B not implemented) | `d[k] = v`, `lst.append(x)` from two threads on the same object is a Go data race, fatal on a map write; CPython-under-GIL programs that rely on the accidental atomicity must add a lock. Iteration was never atomic and still is not |
 | A `Context` is single-owner | `py/run.go` contract, kept | two Python threads cannot share one interpreter's modules unless option B is added; `threading` threads in gpython are independent contexts or share nothing |
-| The import lock is per context after phase 96 | Jython's is per runtime and the book documents the cost | two contexts may import different modules concurrently; a single context's concurrent imports do not exist because a context is single-owner |
-| `_imp.lock_held()` / `acquire_lock()` | today a process-global depth counter | after phase 96, per context; the CPython test that checks `_imp.lock_held()` after an import still matches |
+| The import lock is per context after phase 97 | Jython's is per runtime and the book documents the cost | two contexts may import different modules concurrently; a single context's concurrent imports do not exist because a context is single-owner |
+| `_imp.lock_held()` / `acquire_lock()` | today a process-global depth counter | after phase 97, per context; the CPython test that checks `_imp.lock_held()` after an import still matches |
 | The free-threaded PEP 703 behaviour (atomic containers, `Py_mod_gil`, per-thread refcounts) | no refcounts, no C extensions | free-threading test cases that assert atomicity of shared containers are recorded as not applicable, with the reason |
 
 #### 6.4 `threading` module identity to goroutines
 
 | Python object | Go object | Notes |
 |---|---|---|
-| `threading.Thread` | a struct holding a `sync.WaitGroup`/done channel and a goroutine handle | `start()` starts one goroutine running the target in a context (option C) or in a shared context when option B lands (phase 102, only if open question 4 says yes); `join()` waits on the done channel; `daemon` cannot force-kill a goroutine, so `daemon=True` threads end when the process ends (deviation: CPython kills daemon threads at shutdown) |
+| `threading.Thread` | a struct holding a `sync.WaitGroup`/done channel and a goroutine handle | `start()` starts one goroutine running the target in a context (option C) or in a shared context when option B lands (phase 103, only if open question 4 says yes); `join()` waits on the done channel; `daemon` cannot force-kill a goroutine, so `daemon=True` threads end when the process ends (deviation: CPython kills daemon threads at shutdown) |
 | `thread.ident` | an integer assigned by the module (`atomic.AddInt64` at `start()`) | returned by `_thread.get_ident()` for the current goroutine through the module's own goroutine-local lookup (a `sync.Map` keyed by a goroutine identifier, or a context value on the thread's context) |
 | `threading.Lock` | `sync.Mutex` plus an owner/acquired flag for `locked()` and `release()`'s `RuntimeError` | no reentrancy (matches CPython's `Lock`) |
 | `threading.RLock` | a `sync.Mutex` + owner id + count | ownership by thread id; `release()` by a non-owner raises `RuntimeError` |
@@ -608,7 +608,7 @@ over.
 | `threading.Event` | `sync.Cond` + bool | |
 | `queue.Queue` | mutex + `sync.Cond` (or a buffered channel with a second lock for `qsize`) | `task_done`/`join` need an unfinished counter |
 | `threading.local` | a map keyed by the logical thread id, holding a `StringDict` per thread | `ThreadLocal<Object[]>` in Jython, `[ThreadStatic]` in IronPython - both per OS thread; gpython's key must be the logical thread id |
-| `contextvars` | per logical thread's context | free-threaded CPython 3.15 sets `sys.flags.thread_inherit_context` true by default; the recorded deviation is that a gpython thread starts with an empty context unless phase 99 says otherwise |
+| `contextvars` | per logical thread's context | free-threaded CPython 3.15 sets `sys.flags.thread_inherit_context` true by default; the recorded deviation is that a gpython thread starts with an empty context unless phase 100 says otherwise |
 
 ### Part 7 - Exposing Go concurrency to Python: the `_gochan` and `_gosync` modules
 
@@ -646,7 +646,7 @@ conventions:
   A single module holding channels, locks, atomics and an executor would be
   one `internal/stdlib/_gochan/` package with a misleading name (the locks are not
   channels) and one giant module docstring; the high-level Python face of
-  locks is `threading` (phase 67/99), so the Go primitive module wants to be
+  locks is `threading` (phase 67/100), so the Go primitive module wants to be
   separate from the channel module and small enough to test on its own.
 - **Why not put the primitives in `_thread`?** `_thread` is a CPython module
   with a fixed 3.15 surface (`start_new_thread`, `allocate_lock`, `LockType`,
@@ -713,8 +713,8 @@ Checklist to add either module the approved way:
    run time; every type (`Channel`, `Future`, `Lock`, ...) is a package-level
    `py.NewTypeX` value, and its methods are registered in `init`. The new
    types inherit the `delayedReady` hazard of Part 1.2 (`internal/stdlib/binascii` and
-   `internal/stdlib/array` do the same thing today), which is why phase 102 depends on
-   phase 96.
+   `internal/stdlib/array` do the same thing today), which is why phase 103 depends on
+   phase 97.
 4. Errors are Python exceptions through `py.ExceptionNewf` with the message as
    an argument (Go 1.27 vet, `07-repository-guide.md`), never a Go panic
    escaping into the VM. The two places Go panics on purpose - send on a
@@ -876,7 +876,7 @@ Two naming decisions:
 - **`RWLock`, not `RLock`, for the readers-writer lock.** In Python `RLock`
   means *re-entrant* (`threading.RLock`), not *read*; naming a
   readers-writer lock `RLock` would collide with that meaning. The re-entrant
-  lock stays `threading.RLock` (phase 99), implemented on `_gosync.Lock` with
+  lock stays `threading.RLock` (phase 100), implemented on `_gosync.Lock` with
   an owner id and a count. `_gosync.RWLock` is the Go `RWMutex`, whose
   read-lock is shared and write-lock is exclusive.
 - **One class per Go value, no polymorphism.** `AtomicInt` and `AtomicValue`
@@ -885,7 +885,7 @@ Two naming decisions:
   every operation for nothing.
 
 `threading.Lock`, `threading.RLock`, `threading.Semaphore`,
-`threading.Event`, `threading.Condition` (phase 99) and `queue.Queue`
+`threading.Event`, `threading.Condition` (phase 100) and `queue.Queue`
 (phase 67) are the Python-facing names; they can be implemented on these Go
 primitives, and their behaviour is what the `python3.15` differential probes
 check. `_gosync` is the primitive layer, `threading` is the compatible layer.
@@ -936,7 +936,7 @@ The rules that hold for every object in both modules:
   `lock(name)` / `event(name)` / `semaphore(name, value)` / `counter(name)`
   factories if named primitives are wanted. Each registry is a
   `map[string]*T` guarded by a `sync.RWMutex` - the new process-global state
-  both modules add, to be entered in the Part 1.2 inventory when phase 102
+  both modules add, to be entered in the Part 1.2 inventory when phase 103
   lands. A named object is never collected; unnamed ones are collected with
   the context that made them.
 
@@ -954,7 +954,7 @@ The rules that hold for every object in both modules:
   reports.
 - A `Channel` must not be closed while another goroutine may still send on it;
   a program that needs that serialises the close with a `_gosync.Lock` (phase
-  99's `threading.Lock`) or with `_gochan.select`.
+  100's `threading.Lock`) or with `_gochan.select`.
 - The goroutine a `spawn` starts runs its own context; it inherits none of the
   caller's globals (7.5). A `Future` is the channel it returns; a `TaskGroup`
   is the structured join over several of them.
@@ -969,7 +969,7 @@ The rules that hold for every object in both modules:
   `_gosync`, each primitive's misuse exceptions, its `with` protocol, its
   timeout path.
 - A `-race` test with two contexts exchanging values on
-  `_gochan.channel("pair")` (the phase 97 helper for a two-context program),
+  `_gochan.channel("pair")` (the phase 98 helper for a two-context program),
   and a second with two contexts sharing a `_gosync.Lock`, a `_gosync.Event`
   and a `_gosync.AtomicInt`; these are the tests that prove the sharing rules
   of 7.7 and 7.8.
@@ -992,26 +992,26 @@ The rules that hold for every object in both modules:
 
 #### 7.10 Phase
 
-**Phase 102 - the `_gochan` and `_gosync` modules** (row added to Part 8). It
-depends on phases 96 and 97 (the registry fix and the ownership contract) and
-is independent of phase 99 (`threading`); `_gochan.select` and
+**Phase 103 - the `_gochan` and `_gosync` modules** (row added to Part 8). It
+depends on phases 97 and 98 (the registry fix and the ownership contract) and
+is independent of phase 100 (`threading`); `_gochan.select` and
 `_gochan.TaskGroup` are the last sub-tasks of the phase and may slip to a
 follow-on if the phase must land on time.
 
 ### Part 8 - Proposed implementation phases
 
-These phases are recorded in `IMPLEMENTATION_PLAN.md` Part J (phases 96 to 102).
+These phases are recorded in `IMPLEMENTATION_PLAN.md` Part J (phases 97 to 103).
 Each phase has an exit and a benchmark, consistent with the plan's style.
 
 | Phase | Goal | Touch | Exit | Benchmark that proves it |
 |---:|---|---|---|---|
-| 96 | Make the shared registry immutable and the import lock per context | `py/module.go` (prepare-once for `ModuleImpl.Code` under a mutex or `sync.Once` with atomic publish), `py/type.go` (thread-safe `delayedReady`/eager ready for stdlib types), `py/imp.go` (per-context depth), `internal/stdlib/stdlib.go` (compile under the once) | `go test -tags=ci -race ./...` clean; the `two-contexts` probe clean; the 3 pre-existing failures unchanged; `make test-race` added to `make check` | wall time of N concurrent `NewContext` calls: N=8 must finish in less than 8× the sequential time (it currently races); record the numbers |
-| 97 | The context-ownership contract and its tests (option C) | new `*_test.go` concurrent probes (Part 6.2), `py/run.go` doc comments, `examples/multi-context` README note | the probe table of Part 6.2 is in the suite, `-race` clean, and the `same-context` hazard is documented not asserted | benchmark: one Python workload run in 1, 2, 4, 8 contexts; speedup must grow with core count (record the curve) |
-| 98 | Blocking I/O without a lock: file I/O and `os`/`time` audit | `py/file.go`, `internal/stdlib/os`, `internal/stdlib/time` (`time.sleep` -> `time.Sleep`), list of operations that block | every blocking stdlib call is documented as yielding; an N-goroutine file-read probe does not serialise | wall time of reading N files sequentially vs N goroutines (must approach min(N, cores) speedup, and must beat the sequential time) |
-| 99 | `_thread` and `threading` on goroutines (the phase 67 sub-phase) | `internal/stdlib/thread` (new), `internal/stdlib/threading.py` / CPython's stdlib module, `py` identity hooks | the Part 6.2 differential probes match `python3.15` (or are recorded deviations); CPython's `test_threading` cases that fit option C pass | benchmark: `threading.Thread` with blocking I/O vs sequential; and `Lock` contention micro-benchmark recorded for the record, not a win |
-| 100 | Parallel compilation and parallel import | `py/import.go` (prepare-once applied to the import path), a compile worker for independent modules, `stdlib` startup | `make difftest` unchanged; the parallel-compile probe stays `-race` clean; `-race` clean on the whole suite | benchmark: compile the corpus of phase 48/92 on 1..N goroutines and report the ratio; import a set of independent modules on 1..N contexts and report the ratio |
-| 101 | Parallel test execution in `gpytest` | `internal/gpytest/`, `gpytest.RunTestTasks` batching | `gpytest` runs cases in parallel contexts under `-race` with identical outcomes | wall time of the gpytest suite with 1..N workers, recorded |
-| 102 | `_gochan` and `_gosync`: the Go concurrency modules of Part 7 | new `internal/stdlib/_gochan/` and `internal/stdlib/_gosync/`, two blank imports in `internal/stdlib/stdlib.go`, tests and the `queue.Queue`/`threading` differential pairs | the Part 7 surface (channels, `select` with default, `spawn`/`Future`, `Lock`/`RWLock`, `Once`, `WaitGroup`/`TaskGroup`, `Event`, `Condition`, `Semaphore`, atomics) works under `-race`; the two-context channel and primitive tests are clean; the differential pairs agree; the `sys.builtin_module_names` deviation recorded | benchmark: producer/consumer over `_gochan.channel` with 1, 2, 4 contexts against a sequential loop over a list (and against the same program with `queue.Queue` under gpython once phase 99 exists) |
+| 97 | Make the shared registry immutable and the import lock per context | `py/module.go` (prepare-once for `ModuleImpl.Code` under a mutex or `sync.Once` with atomic publish), `py/type.go` (thread-safe `delayedReady`/eager ready for stdlib types), `py/imp.go` (per-context depth), `internal/stdlib/stdlib.go` (compile under the once) | `go test -tags=ci -race ./...` clean; the `two-contexts` probe clean; the 3 pre-existing failures unchanged; `make test-race` added to `make check` | wall time of N concurrent `NewContext` calls: N=8 must finish in less than 8× the sequential time (it currently races); record the numbers |
+| 98 | The context-ownership contract and its tests (option C) | new `*_test.go` concurrent probes (Part 6.2), `py/run.go` doc comments, `examples/multi-context` README note | the probe table of Part 6.2 is in the suite, `-race` clean, and the `same-context` hazard is documented not asserted | benchmark: one Python workload run in 1, 2, 4, 8 contexts; speedup must grow with core count (record the curve) |
+| 99 | Blocking I/O without a lock: file I/O and `os`/`time` audit | `py/file.go`, `internal/stdlib/os`, `internal/stdlib/time` (`time.sleep` -> `time.Sleep`), list of operations that block | every blocking stdlib call is documented as yielding; an N-goroutine file-read probe does not serialise | wall time of reading N files sequentially vs N goroutines (must approach min(N, cores) speedup, and must beat the sequential time) |
+| 100 | `_thread` and `threading` on goroutines (the phase 67 sub-phase) | `internal/stdlib/thread` (new), `internal/stdlib/threading.py` / CPython's stdlib module, `py` identity hooks | the Part 6.2 differential probes match `python3.15` (or are recorded deviations); CPython's `test_threading` cases that fit option C pass | benchmark: `threading.Thread` with blocking I/O vs sequential; and `Lock` contention micro-benchmark recorded for the record, not a win |
+| 101 | Parallel compilation and parallel import | `py/import.go` (prepare-once applied to the import path), a compile worker for independent modules, `stdlib` startup | `make difftest` unchanged; the parallel-compile probe stays `-race` clean; `-race` clean on the whole suite | benchmark: compile the corpus of phase 48/92 on 1..N goroutines and report the ratio; import a set of independent modules on 1..N contexts and report the ratio |
+| 102 | Parallel test execution in `gpytest` | `internal/gpytest/`, `gpytest.RunTestTasks` batching | `gpytest` runs cases in parallel contexts under `-race` with identical outcomes | wall time of the gpytest suite with 1..N workers, recorded |
+| 103 | `_gochan` and `_gosync`: the Go concurrency modules of Part 7 | new `internal/stdlib/_gochan/` and `internal/stdlib/_gosync/`, two blank imports in `internal/stdlib/stdlib.go`, tests and the `queue.Queue`/`threading` differential pairs | the Part 7 surface (channels, `select` with default, `spawn`/`Future`, `Lock`/`RWLock`, `Once`, `WaitGroup`/`TaskGroup`, `Event`, `Condition`, `Semaphore`, atomics) works under `-race`; the two-context channel and primitive tests are clean; the differential pairs agree; the `sys.builtin_module_names` deviation recorded | benchmark: producer/consumer over `_gochan.channel` with 1, 2, 4 contexts against a sequential loop over a list (and against the same program with `queue.Queue` under gpython once phase 100 exists) |
 
 Option B (per-object locks for a shared container) is **not** proposed for
 this block: only if an open question 4 answer says a workload needs shared
@@ -1033,11 +1033,11 @@ grep -n "type Set struct" -A 3 py/set.go
 grep -n "Items \[\]Object" py/list.go
 # 4. the contract is documented
 grep -n "If you access a Context from multiple" -A 2 py/run.go
-# 5. the concurrent-context probe is in the suite (after phase 96)
+# 5. the concurrent-context probe is in the suite (after phase 97)
 go test -tags=ci -race -run 'TestConcurrent' ./py/ ./internal/stdlib/
 ```
 
-**2. Confirm the shared-registry race is gone (after phase 96).** The
+**2. Confirm the shared-registry race is gone (after phase 97).** The
 scratch probe of Part 1.4 (`go run -race . -mode two-contexts`) must print
 `two-contexts finished` with no `WARNING: DATA RACE`.
 
@@ -1058,7 +1058,7 @@ curl -s https://raw.githubusercontent.com/IronLanguages/ironpython3/main/src/cor
 ```
 
 **5. Confirm the `_gochan` and `_gosync` modules are registered the approved
-way (after phase 102).** Each has a `RegisterModule` call in `init()` and a
+way (after phase 103).** Each has a `RegisterModule` call in `init()` and a
 blank import in `internal/stdlib/stdlib.go`; the module docstring is non-empty; the
 names appear in `sys.builtin_module_names` and `_imp.is_builtin` says 1 for
 both; the two-context `-race` tests are clean.
@@ -1081,20 +1081,20 @@ python3.15 -c 'import _gochan'   # ModuleNotFoundError: CPython has no such modu
 
 | # | Question | Decision |
 |---:|---|---|
-| 1 | `threading` before or after the ownership hardening (phases 96-97) | **after** - hardening first; a `threading` module on a context model that still races on `NewContext` would ship a public API whose first use hits a process-fatal race |
+| 1 | `threading` before or after the ownership hardening (phases 97-98) | **after** - hardening first; a `threading` module on a context model that still races on `NewContext` would ship a public API whose first use hits a process-fatal race |
 | 2 | Option A (process-wide runtime lock) as a fallback for a shared context | **no** - it is a GIL with the same throughput ceiling and hides missed locks from the race detector |
-| 3 | `_imp.lock_held()` / `acquire_lock()`: process-wide or per context | **per context** (default) - a field on the context or kept in the store; measure the differential probe against python3.15 in phase 96 |
+| 3 | `_imp.lock_held()` / `acquire_lock()`: process-wide or per context | **per context** (default) - a field on the context or kept in the store; measure the differential probe against python3.15 in phase 97 |
 | 4 | Does any workload need option B (per-object locks) for shared containers | **no for this block** (default) - revisit only with a benchmark that shows a program not expressible as contexts; if ever added, follow PEP 703's critical-section rule |
 | 5 | What `_thread.get_ident()` returns | **an integer assigned at thread start** (default), kept in the logical-thread table; never a pointer or address; recorded deviation from CPython's `pthread_self()`-derived id |
 | 6 | `sys.setswitchinterval()` / `getswitchinterval()`: no-op or raise | **exist, validate, store per context and act as a no-op** (default) - CPython's `test.support.setswitchinterval` wraps it with no fallback and the suite calls it widely, and the recreated `test_sys.test_switchinterval` cases require `TypeError` for bad arguments and `ValueError` for `<= 0`; `getswitchinterval()` returns the stored value (0.005 initially); documented as a deviation because Go's runtime does the scheduling |
 | 7 | Race detector as a hard gate in `make check` | **yes, for phase 85** (default) - criterion is "no `DATA RACE` report", not "exit 0", with the three pre-existing failures (`TestImportPipelineErrorTexts`, `TestVm`, `TestCompile`) and the two parser failures recorded as known-failing, not races, until diagnosed with the person per hard requirement 3 |
-| 8 | `PrepareModuleImpl`: compile once per `ModuleImpl` or per context | **once per `ModuleImpl` behind a `sync.Once`, publishing `Code` atomically** (default) - the `*Code` is already documented as shareable and phase 100 needs it; this is the fix for the measured `NewContext` race |
+| 8 | `PrepareModuleImpl`: compile once per `ModuleImpl` or per context | **once per `ModuleImpl` behind a `sync.Once`, publishing `Code` atomically** (default) - the `*Code` is already documented as shareable and phase 101 needs it; this is the fix for the measured `NewContext` race |
 | 9 | One concurrency module or the `_gochan`/`_gosync` family | **the two-module family** (default) - each registered as a builtin through `py.RegisterModule`; a single module would be named for one half and carry one docstring for both surfaces |
-| 10 | Where the goroutine spawner lives, and whether it may run a closure | **`_gochan.spawn`, restricted to a module-level function of an importable module** (default) - a closure over the caller's `Globals` in a second goroutine would break the single-owner contract of Part 6; the Python-level spawn is `threading.Thread` (phase 99), a new context under option C |
+| 10 | Where the goroutine spawner lives, and whether it may run a closure | **`_gochan.spawn`, restricted to a module-level function of an importable module** (default) - a closure over the caller's `Globals` in a second goroutine would break the single-owner contract of Part 6; the Python-level spawn is `threading.Thread` (phase 100), a new context under option C |
 | 11 | `_gosync.Lock` and `threading.Lock`: both or one | **both, with `threading.Lock` implemented on `_gosync.Lock`** (default) - `_gosync` is the primitive layer and `threading` the CPython-compatible layer; the differential probes check `threading`, not `_gosync` |
 
-All eleven questions are settled (2026-12-30). The phase block 96-102 is in
+All eleven questions are settled (2026-12-30). The phase block 97-103 is in
 `IMPLEMENTATION_PLAN.md` Part J, with the decisions above folded into the
-phases (per-context import lock in 96, the `sync.Once` prepare in 96, the
-race gate in 85, the `_gochan`/`_gosync` family in 102, `threading` after the
-hardening in 99, `setswitchinterval` as a validated no-op with `_thread`).
+phases (per-context import lock in 97, the `sync.Once` prepare in 97, the
+race gate in 85, the `_gochan`/`_gosync` family in 103, `threading` after the
+hardening in 100, `setswitchinterval` as a validated no-op with `_thread`).
