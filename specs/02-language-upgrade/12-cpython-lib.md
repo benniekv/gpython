@@ -545,27 +545,38 @@ is no hard-coded user home path. Resolution order:
 
 **`sys.path` order (`py.DefaultContextOpts`).**
 
-1. `DefaultCoreSysPaths` (`.`, `lib`) unchanged; `sys.path[0]` stays `.` for
-   the embedded/REPL default.
-2. Non-empty `PYTHONPATH` entries in order, split with `filepath.SplitList`;
+1. `EmbeddedLibMarker` (`...`), when an exact mount is registered at
+   `EmbeddedLibPath` with `RegisterEmbeddedPath` (phase 94): the internal
+   embedded standard library is the first entry on the path. The marker is
+   resolved by the embedded `fileFinderPathHook` to the mount, and module
+   origins keep `/lib/python3.15/...`; it is absent when no mount is
+   registered. There is no `GPYTHONPATH` variable.
+2. `DefaultCoreSysPaths` (`.`, `lib`) unchanged; the core `.` entry stays for
+   the embedded/REPL default and the script driver replaces it with the
+   absolute script directory.
+3. Non-empty `PYTHONPATH` entries in order, split with `filepath.SplitList`;
    empty entries are skipped. This is the environment override for individual
    entries; there is no second `GPYTHONPATH` variable.
-3. The discovered carried `Lib` directory, when it exists (step 2 above can
+4. The discovered carried `Lib` directory, when it exists (step 2 above can
    shadow a carried module, and the carried tree precedes the host library).
-4. `DefaultAuxSysPaths` unchanged (`/usr/lib/python3.15`,
+   It follows the embedded marker and `PYTHONPATH`, so a checkout's `Lib/`
+   no longer wins over the embedded tree (changed 2026-12-30 by user
+   decision; see `14-lib-embed.md` "Change 2026-12-30").
+5. `DefaultAuxSysPaths` unchanged (`/usr/lib/python3.15`,
    `/usr/local/lib/python3.15/dist-packages`,
    `/usr/lib/python3/dist-packages`); the carried tree therefore wins over a
    host `/usr/lib/python3.15`.
-5. `UserSitePackages` when the directory exists, last as before.
+6. `UserSitePackages` when the directory exists, last as before.
 
 Duplicate entries are skipped. Every default context now includes the carried
 `Lib/` in a checkout; tests that need an exact `sys.path` set `SysPaths`
 explicitly, as `newImportTestContext` and the probe do.
 
-**Script mode.** `DefaultContextOptsForScript` still replaces `sys.path[0]`
-with the absolute script directory; the remaining entries follow the order
-above, so the script directory wins, then `lib`/`PYTHONPATH`, then the carried
-`Lib/`, then the aux paths.
+**Script mode.** `DefaultContextOptsForScript` puts the absolute script
+directory at `sys.path[0]` and drops the core `.` entry; the remaining entries
+follow the order above, so script mode yields
+`[scriptDir, "...", "lib", PYTHONPATH..., carried Lib, aux..., user site]`
+with an embedded mount and `[scriptDir, "lib", ...]` without one.
 
 **`defaultPaths` vs `sys.path`.** `internal/stdlib/stdlib.go`'s
 `defaultPaths` (used when `CompileOpts.UseSysPaths` is false) stays `["."]`.
@@ -576,11 +587,14 @@ which includes the carried `Lib/`. Both relations are tested in
 `TestResolveAndCompileDefaultPathsVsSysPaths`.
 
 **Embedded/frozen sources.** No embedded or frozen `Lib` sources exist in
-phase 93; phase 94 owns the `go:embed` mount. The settled ordering for phase
-94 is: on-disk development `Lib/` (this part), then the virtual
-`/lib/python3.15` mount when registered, then `DefaultAuxSysPaths`, then the
-user site-packages directory. `sys.path_hooks` remains the single FileFinder
-hook, so `py/meta_path_test.go`'s expectation stays green.
+phase 93; phase 94 owns the `go:embed` mount. The phase 94 ordering, changed
+on 2026-12-30 by user decision, is: the embedded marker `...`
+(`py.EmbeddedLibMarker`, resolved to the mount at `/lib/python3.15`) first
+when a mount is registered, then the core paths, `PYTHONPATH`, the on-disk
+carried `Lib`, `DefaultAuxSysPaths` and the user site-packages directory
+(details in `14-lib-embed.md`, "Change 2026-12-30"). `sys.path_hooks` remains
+the single FileFinder hook, so `py/meta_path_test.go`'s expectation stays
+green.
 
 **Measured startup cost.** `BenchmarkFindCarriedLib` (2026-12-30, Go 1.27.5,
 linux/amd64): `17,304 ns/op`, `7,889 B/op`, `93 allocs/op` per discovery call

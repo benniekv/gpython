@@ -908,6 +908,44 @@ over `all:Lib`; the runtime mount, root package, generator, tests and the
   `importlib.reload` of an embedded module re-reads the source from the FS
   (tested).
 
+### Change 2026-12-30: the internal sys.path entry is the marker `...`
+
+Decision (user, 2026-12-30): no `GPYTHONPATH` variable is added. The embedded
+standard library is the first entry on `sys.path`, spelled with the marker
+`...` (`py.EmbeddedLibMarker`). The marker is an internal path entry only: it
+is not an environment-variable token.
+
+- `DefaultContextOpts`: when an exact mount is registered at
+  `py.EmbeddedLibPath`, the marker is `sys.path[0]`; then the core paths
+  (`.`, `lib`), non-empty `PYTHONPATH`, the on-disk carried `Lib`
+  (`FindCarriedLib`), `DefaultAuxSysPaths` and the user site-packages
+  directory. Without a mount the marker is absent and the order is the phase
+  93 order.
+- `DefaultContextOptsForScript`: the absolute script directory stays at
+  `sys.path[0]` and the core `.` entry is dropped, so script mode yields
+  `[scriptDir, "...", "lib", ...]` with a mount and `[scriptDir, "lib", ...]`
+  without one.
+- The embedded `fileFinderPathHook` resolves the marker to the mount at
+  `EmbeddedLibPath` while a mount is registered (the finder reports the
+  canonical mount path), so `sys.path_importer_cache["..."]` holds a
+  `FileFinder` at `/lib/python3.15` and a module loaded through the marker
+  keeps `/lib/python3.15/...` as `__file__` and `__spec__.origin`. Without a
+  mount the marker is refused like any non-directory (`ImportError: only
+  directories are supported`).
+- Measured `bin/gpython` (built from HEAD `abbad46` plus this change, with
+  `GPYTHON_LIB=`, script in a scratch directory):
+  `sys.path = [scriptDir, '...', 'lib', '<repo>/Lib', '/usr/lib/python3.15',
+  '/usr/local/lib/python3.15/dist-packages', '/usr/lib/python3/dist-packages',
+  '<home>/.local/lib/python3.15/site-packages']`.
+- Tests: `TestDefaultContextOptsEmbeddedMountOrder` and
+  `TestDefaultContextOptsForScriptEmbeddedMount` (py/embedfs_internal_test.go)
+  assert the marker position, that `EmbeddedLibPath` is not repeated, and that
+  the marker disappears with the mount; new `TestEmbeddedMarkerPathHook`
+  asserts the path-hook resolution, the canonical module/package origins and
+  the no-mount `ImportError`. `TestOnDiskLibPrecedesEmbeddedMount` uses an
+  explicit `sys.path` and is unaffected; an explicit on-disk directory before
+  the marker still wins.
+
 ### Deviations and limitations (phase 94)
 
 - A mounted path is virtual, not a file on disk: `__file__`, `__spec__.origin`,
