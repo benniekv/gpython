@@ -38,6 +38,24 @@ func (a *ByteArray) SreBuffer() []byte {
 	return a.data
 }
 
+// byteArrayIndex converts a Python integer-like object to a Go int with
+// CPython's TypeError for a value that has no __index__.
+func byteArrayIndex(obj Object) (int, error) {
+	switch v := obj.(type) {
+	case Int:
+		return int(v), nil
+	case Bool:
+		if v {
+			return 1, nil
+		}
+		return 0, nil
+	}
+	if _, ok := obj.(I__index__); ok {
+		return IndexInt(obj)
+	}
+	return 0, ExceptionNewf(TypeError, "'%s' object cannot be interpreted as an integer", obj.Type().Name)
+}
+
 // byteArrayData extracts a byte slice from a bytes-like object (bytes or
 // bytearray).
 func byteArrayData(obj Object) ([]byte, bool) {
@@ -98,7 +116,7 @@ func ByteArrayNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error)
 	out := &ByteArray{data: []byte{}}
 	var loopErr error
 	iterErr := Iterate(src, func(item Object) bool {
-		value, err := IndexInt(item)
+		value, err := byteArrayIndex(item)
 		if err != nil {
 			loopErr = err
 			return true
@@ -157,7 +175,7 @@ func (a *ByteArray) M__setitem__(key, value Object) (Object, error) {
 		} else {
 			var loopErr error
 			iterErr := Iterate(value, func(item Object) bool {
-				v, err := IndexInt(item)
+				v, err := byteArrayIndex(item)
 				if err != nil {
 					loopErr = err
 					return true
@@ -200,7 +218,7 @@ func (a *ByteArray) M__setitem__(key, value Object) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	v, err := IndexInt(value)
+	v, err := byteArrayIndex(value)
 	if err != nil {
 		return nil, err
 	}
@@ -281,6 +299,9 @@ func (a *ByteArray) M__iadd__(other Object) (Object, error) {
 func (a *ByteArray) M__contains__(other Object) (Object, error) {
 	switch v := other.(type) {
 	case Int:
+		if v < 0 || v > 255 {
+			return nil, ExceptionNewf(ValueError, "byte must be in range(0, 256)")
+		}
 		return NewBool(bytes.IndexByte(a.data, byte(v)) >= 0), nil
 	}
 	data, ok := byteArrayData(other)
@@ -322,14 +343,14 @@ func byteArrayFind(self Object, args Tuple, kwargs StringDict) (Object, error) {
 	start := 0
 	end := len(a.data)
 	if len(args) >= 2 {
-		v, err := IndexInt(args[1])
+		v, err := byteArrayIndex(args[1])
 		if err != nil {
 			return nil, err
 		}
 		start = v
 	}
 	if len(args) >= 3 {
-		v, err := IndexInt(args[2])
+		v, err := byteArrayIndex(args[2])
 		if err != nil {
 			return nil, err
 		}
@@ -382,7 +403,7 @@ func byteArrayAppend(self Object, args Tuple, kwargs StringDict) (Object, error)
 	if len(args) != 1 {
 		return nil, ExceptionNewf(TypeError, "append() takes exactly one argument (%d given)", len(args))
 	}
-	v, err := IndexInt(args[0])
+	v, err := byteArrayIndex(args[0])
 	if err != nil {
 		return nil, err
 	}

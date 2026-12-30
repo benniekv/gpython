@@ -174,10 +174,12 @@ func expandTemplate(tmpl *Template, match *Match) (pytypes.Object, error) {
 		switch v := chunk.(type) {
 		case pytypes.Bytes:
 			out = append(out, []byte(v)...)
-		case pytypes.String:
-			out = append(out, []byte(v)...)
 		default:
-			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "sequence item: expected bytes-like object, %s found", chunk.Type().Name)
+			if buf, ok := chunk.(interface{ SreBuffer() []byte }); ok {
+				out = append(out, buf.SreBuffer()...)
+			} else {
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "sequence item: expected bytes-like object, %s found", chunk.Type().Name)
+			}
 		}
 	}
 	return pytypes.Bytes(out), nil
