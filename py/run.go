@@ -316,20 +316,26 @@ var (
 	//     GPYTHONPATH variable.
 	//  4. The carried Lib directory returned by FindCarriedLib when found
 	//     (GPYTHON_LIB, a development checkout's Lib/, or the installed
-	//     prefix's lib/python3.15). It follows the user's PYTHONPATH so a
-	//     PYTHONPATH override can shadow a carried module, and precedes
-	//     DefaultAuxSysPaths so the carried v3.15.2 tree wins over a host
+	//     prefix's lib/python3.15), except when the embedded mount is
+	//     registered and GPYTHON_LIB is unset: the mount already supplies
+	//     that carried tree, so the on-disk copy is not put on the module
+	//     path a second time. GPYTHON_LIB stays authoritative and is added
+	//     as given. Without a mount (embedless host, go test binary) the
+	//     discovered directory is added as before, so it precedes
+	//     DefaultAuxSysPaths and the carried v3.15.2 tree wins over a host
 	//     /usr/lib/python3.15.
 	//  5. DefaultAuxSysPaths.
 	//  6. The user site-packages directory when it exists, matching CPython
 	//     3.15's site.py (which adds ~/.local/lib/python3.15/site-packages).
 	//
-	// Duplicate entries are skipped. The embedded marker and the carried Lib
-	// directory are included only when present; a missing DefaultAuxSysPaths
-	// entry is harmless.
+	// Duplicate entries are skipped, so the embedded marker appears at most
+	// once even when PYTHONPATH or DefaultCoreSysPaths names "...". The
+	// embedded marker and the carried Lib directory are included only when
+	// present; a missing DefaultAuxSysPaths entry is harmless.
 	DefaultContextOpts = func() ContextOpts {
 		var opts ContextOpts
-		if embeddedPathMounted(EmbeddedLibPath) {
+		mountRegistered := embeddedPathMounted(EmbeddedLibPath)
+		if mountRegistered {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, EmbeddedLibMarker)
 		}
 		for _, entry := range DefaultCoreSysPaths {
@@ -338,7 +344,7 @@ var (
 		for _, entry := range pythonPathEntries() {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
 		}
-		if libDir := FindCarriedLib(); libDir != "" {
+		if libDir := FindCarriedLib(); libDir != "" && (!mountRegistered || os.Getenv(CarriedLibEnv) != "") {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, libDir)
 		}
 		for _, entry := range DefaultAuxSysPaths {
