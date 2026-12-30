@@ -43,6 +43,7 @@ LICENSE_HEADER := $(BIN)/.license-header.txt
 # The packages that build a binary.
 MAIN_PKG    := .
 TESTPARSER  := ./parser/testparser
+PEGEN       := ./parser/pegen/cmd/pegen
 
 # The Go packages that make up the module.
 GOPKGS := ./...
@@ -75,6 +76,13 @@ $(BIN)/testparser: $(shell find . -name '*.go' -not -path './$(BIN)/*' 2>/dev/nu
 	@mkdir -p $(BIN)
 	$(GO) build $(GOFLAGS) -o $@ $(TESTPARSER)
 
+.PHONY: pegen
+pegen: $(BIN)/pegen ## Build bin/pegen (the Go pegen grammar front end)
+
+$(BIN)/pegen: $(shell find . -name '*.go' -not -path './$(BIN)/*' 2>/dev/null) go.mod go.sum
+	@mkdir -p $(BIN)
+	$(GO) build $(GOFLAGS) -o $@ $(PEGEN)
+
 .PHONY: install
 install: ## Install the gpython binary into GOBIN
 	$(GO) install $(GOFLAGS) $(TAGS) $(GOPKGS)
@@ -92,7 +100,7 @@ cross: ## Cross compile gpython for linux, darwin and windows into bin/
 
 .PHONY: clean
 clean: ## Remove the built binaries (keeps bin/tools)
-	rm -f $(BIN)/gpython $(BIN)/testparser $(BIN)/gpython-*
+	rm -f $(BIN)/gpython $(BIN)/testparser $(BIN)/pegen $(BIN)/gpython-*
 	rm -rf $(BIN)/dist
 
 .PHONY: distclean
