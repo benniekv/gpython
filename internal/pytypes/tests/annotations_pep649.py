@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 30 (PEP 649 deferred annotations and
-# __annotate__). The golden file internal/python/tests/annotations_pep649_golden.txt is
+# __annotate__). The golden file internal/pytypes/tests/annotations_pep649_golden.txt is
 # generated from CPython 3.15.2 and verified byte-identical under CPython
 # 3.15.3 and bin/gpython.
 #

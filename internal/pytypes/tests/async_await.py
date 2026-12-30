@@ -8,7 +8,7 @@
 # with asend/__anext__/athrow/aclose, async for, async with, async
 # comprehensions, async generator expressions, the async iteration builtins
 # aiter/anext, and the async misuse SyntaxErrors. The output is compared
-# byte-for-byte with CPython 3.15 (internal/python/tests/async_await_golden.txt).
+# byte-for-byte with CPython 3.15 (internal/pytypes/tests/async_await_golden.txt).
 
 def result_of(label, fn):
     try:

@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 33 (PEP 686 UTF-8 default encoding).
-# The golden file internal/python/tests/utf8_default_golden.txt is generated from CPython
+# The golden file internal/pytypes/tests/utf8_default_golden.txt is generated from CPython
 # 3.15.2 under LC_ALL=C and verified byte-identical under CPython 3.15.3 and
 # bin/gpython. The script only prints the values that hold in the default
 # UTF-8 mode that PEP 686 enables everywhere (so difftest, which runs without

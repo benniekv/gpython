@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 31 (PEP 750 t-strings).
-# The golden file internal/python/tests/tstrings_golden.txt is generated from CPython
+# The golden file internal/pytypes/tests/tstrings_golden.txt is generated from CPython
 # 3.15.2 and verified byte-identical under CPython 3.15.3 and bin/gpython.
 # Every value, error text and SyntaxError position is produced by CPython
 # 3.15.2 itself and re-printed here without set or dict iteration order.
@@ -12,7 +12,7 @@
 # phase 59 module carry) are covered by Go unit tests instead.
 
 
-# The script directory is internal/python/tests, whose string.py shadows the stdlib string
+# The script directory is internal/pytypes/tests, whose string.py shadows the stdlib string
 # package under CPython; drop it so string.templatelib resolves to the stdlib.
 import sys
 if sys.path:

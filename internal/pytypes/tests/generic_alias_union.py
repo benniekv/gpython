@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 27 (PEP 585 GenericAlias and PEP 604 UnionType).
-# The golden file internal/python/tests/generic_alias_union_golden.txt was generated from
+# The golden file internal/pytypes/tests/generic_alias_union_golden.txt was generated from
 # CPython 3.15.2 and verified byte-identical under CPython 3.15.3 and gpython.
 # Expected outputs follow the measurements recorded in IMPLEMENTATION_PLAN.md
 # phase 27; the lines avoid gpython's recorded deviations (no __bases__,

@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 32 (PEP 810 lazy import syntax).
-# The golden file internal/python/tests/lazy_import_syntax_golden.txt is generated from
+# The golden file internal/pytypes/tests/lazy_import_syntax_golden.txt is generated from
 # CPython 3.15.2 and verified byte-identical under CPython 3.15.3 and
 # bin/gpython. The script prints only stable output: compile results, the
 # SyntaxError message and the four position attributes, and the runtime

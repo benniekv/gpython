@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 28 (PEP 695 type parameters and the `type`
-# statement). The golden file internal/python/tests/type_params_golden.txt is generated
+# statement). The golden file internal/pytypes/tests/type_params_golden.txt is generated
 # from CPython 3.15.2 and verified byte-identical under CPython 3.15.3 and
 # bin/gpython. The lines avoid gpython's recorded deviations: generic class
 # subscription returns types.GenericAlias rather than typing._GenericAlias,

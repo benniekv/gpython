@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 34 (frozendict, PEP 814).
-# The golden file internal/python/tests/frozendict_golden.txt is generated
+# The golden file internal/pytypes/tests/frozendict_golden.txt is generated
 # from CPython 3.15.2 and verified byte-identical under CPython 3.15.3 and
 # bin/gpython. It covers construction, repr, the mapping protocol, the
 # views, equality and hashing booleans, the union operators, immutability,

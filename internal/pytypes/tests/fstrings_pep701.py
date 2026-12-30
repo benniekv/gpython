@@ -3,7 +3,7 @@
 # license that can be found in the LICENSE file.
 
 # Differential test for phase 29 (PEP 701 f-string formalisation).
-# The golden file internal/python/tests/fstrings_pep701_golden.txt is generated from
+# The golden file internal/pytypes/tests/fstrings_pep701_golden.txt is generated from
 # CPython 3.15.2 and verified byte-identical under CPython 3.15.3 and
 # bin/gpython.  Every value and every SyntaxError text/position is produced by
 # CPython 3.15.2's own parser and re-printed here without depending on
