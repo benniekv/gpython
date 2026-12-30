@@ -231,7 +231,7 @@ D must be done, and the language features its modules need must be present.
 | 29 | f-string formalisation (PEP 701) | 20 | Done (code 1e82389, tests 71668a3) |
 | 30 | Deferred annotations and `__annotate__` (PEP 649) | 21, 28 | Done (code f2f71f9, tests 8d99148) |
 | 31 | t-strings (PEP 750) | 20 | Done (code 82bc4c1, tests b4ab4f2) |
-| 32 | `lazy import` syntax (PEP 810) | 15, 17 | Done (code 3feac34, aaaeb12; tests 5777baf, cf90ad5) |
+| 32 | `lazy import` syntax (PEP 810) | 15, 17 | Done (code 3feac34, aaaeb12, c8b6d45; tests 5777baf, cf90ad5) |
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Not started |
 | 34 | frozendict (PEP 814) | 2 | Not started |
 | 35 | sentinel (PEP 661) | 0 | Not started |
@@ -3096,7 +3096,8 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 - Exit: the lazy import statement probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 14; `03-import-bytecodes.md`,
   "The compile-time rules".
-- State: done on 2026-12-30 (code 3feac34, aaaeb12; tests 5777baf, cf90ad5).
+- State: done on 2026-12-30 (code 3feac34, aaaeb12, c8b6d45; tests 5777baf,
+  cf90ad5).
   Production code: `ast/ast.go` adds `IsLazy int` to `Import` and
   `ImportFrom`; `ast/dump.go` names the field `is_lazy` in CPython's field
   position and omits it when 0 so the CPython 3.4 grammar golden data for
@@ -3126,7 +3127,9 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
   `internal/symtable/symtable.go` handles `ImportFrom` aliases directly so a
   lazy star import is not rejected by the plain `import * only allowed at
   module level` rule before the compiler reports the lazy placement error, and
-  binds lazy from-import names as `DefImport`.
+  binds lazy from-import names as `DefImport`. The two probe-exposed fixes
+  (the with body's `withLoop` and the lazy star symtable ordering) carry
+  `SMOKE-FIX:` comments in c8b6d45 and their regression tests are in 5777baf.
 - Oracle measurements (2026-12-30): the target 3.15.2 and host 3.15.3
   interpreters agree on every lazy import probe (AST fields, mode bits,
   messages, ranges and runtime results). Measured spec disagreement: the spec
