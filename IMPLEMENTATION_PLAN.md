@@ -189,7 +189,7 @@ D must be done, and the language features its modules need must be present.
 | 21 | Variable annotations and parameter kinds (PEP 526, 570) | 17 | Done |
 | 22 | Walrus (PEP 572) | 17 | Done |
 | 23 | Comprehension inlining (PEP 709) | 17 | Done |
-| 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Not started |
+| 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Done |
 | 25 | Pattern matching (PEP 634) | 22, 23, 24 | Not started |
 | 26 | Async and await (PEP 492) | 3, 17 | Not started |
 | 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Not started |
@@ -1261,11 +1261,264 @@ tests comes from CPython 3.15.2.
 - Goal: `ExceptionGroup` and `BaseExceptionGroup` behaviour, `TryStar`, and
   the `except*` opcodes: `CHECK_EG_MATCH`, `PUSH_EXC_INFO`, `POP_EXCEPT`,
   `CLEANUP_THROW`, `RERAISE`, `WITH_EXCEPT_START`, `COPY`, `SWAP`, `RESUME`.
-- Touches: new `py/exceptiongroup.go`, `py/exception.go`, `ast/ast.go`,
-  `parser/grammar.y`, `symtable`, `compile`, `vm/opcodes.go`,
-  `vm/jumptable.go`.
+- Touches: new `py/exceptiongroup.go`, `py/exception.go`, `py/tuple.go`,
+  `ast/ast.go`, `ast/walk.go`, `internal/parser/pegen_actions.go` (the
+  production pegen parser; `grammar.y`/`y.go` stay the 3.4 oracle and do not
+  know `except*`, so no goyacc change), `internal/compile/compile.go`,
+  `internal/compile/instructions.go`, `internal/vm/opcodes.go`,
+  `internal/vm/eval.go`, `internal/vm/jumptable.go`,
+  `internal/vm/stringer.go`.
 - Exit: the PEP 654 probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` step 7.
+- State: implemented (measured 2026-12-30), not committed; no existing test
+  expectation was edited; table marked Done per the task.
+  - Oracle measurements (python3.15.3 at /home/linuxbrew/.linuxbrew/bin and
+    3.15.2 in /home/bennie/.hermes/cache/scratch/cpyt/py3152, identical on
+    every probe):
+    - `dis` of `try/except* E as e: ... except* F: ...` uses exception tables
+      and the shape `PUSH_EXC_INFO`, `BUILD_LIST 0`, `COPY 2`, then per
+      clause `<type>`, `CHECK_EG_MATCH`, `COPY 1`, `POP_JUMP_IF_NONE`,
+      name `STORE_FAST` or `POP_TOP`, the body under `SETUP_CLEANUP` (cleanup
+      resets `name = None; del name`, `LIST_APPEND 3`, `POP_TOP`),
+      `NOP`/`JUMP` convergence, then `CALL_INTRINSIC_2
+      INTRINSIC_PREP_RERAISE_STAR`, `COPY 1`, `POP_JUMP_IF_NOT_NONE`; the
+      no-reraise path `POP_TOP; POP_BLOCK; POP_EXCEPT` (or `JUMP_FORWARD` to
+      the else), the reraise path `POP_BLOCK; SWAP 2; POP_EXCEPT; RERAISE 0`,
+      and handler-entry cleanup `COPY 3; POP_EXCEPT; RERAISE 1`. `try/finally`
+      adds an outer `SETUP_FINALLY` and a finally copy; the `else` is before
+      the end label. A naked exception caught by `except* ValueError as e`
+      matches `ExceptionGroup('', (ValueError(5),))` (message `""`, tuple
+      `exceptions`); `sys.exc_info()` inside the clause is the matched group
+      and is `(None, None, None)` after; a bare `raise` reraises the match
+      unchanged, while `raise e` sets its metadata and is treated as newly
+      raised; the remainder is reraised, and two handler raises combine as
+      `ExceptionGroup('', [IndexError('i'), RuntimeError('r'),
+      ExceptionGroup('m', [KeyError(3)])])` (raised exceptions in order and
+      the projected remainder last, message `""`); with only one raised
+      exception the exception itself is raised, not a group.
+    - `BaseExceptionGroup('m', [ValueError(1)])` downcasts to `ExceptionGroup`;
+      a subclass constructs a subclass instance but `derive` returns a plain
+      `ExceptionGroup`; `subgroup`/`split` return `None`/2-tuples with `None`
+      parts; nested matches preserve message and nesting; a full match of a
+      group itself (e.g. `subgroup(ExceptionGroup)` or `Exception`) returns
+      the group; `BaseExceptionGroup('m', [KeyboardInterrupt()])` stays
+      `BaseExceptionGroup`; predicate conditions are callables that are not
+      classes, truth-tested with `bool`, and propagate their errors; matcher
+      validation is `TypeError: expected an exception type, a tuple of
+      exception types, or a callable (other than a class)`; `message` and
+      `exceptions` are read-only (`AttributeError: readonly attribute` for
+      set and delete); method argument errors are
+      `BaseExceptionGroup.subgroup() takes exactly one argument (0 given)` /
+      `takes no keyword arguments`; `derive` rejects a generator with
+      `TypeError: second argument (exceptions) must be a sequence`, an empty
+      sequence with `ValueError: second argument (exceptions) must be a
+      non-empty sequence`, and a bad item with `ValueError: Item 0 of second
+      argument (exceptions) is not an exception`.
+    - `except*` syntax/runtime error texts: bare `except*:` ->
+      `expected one or more exception types`; mixing `except`/`except*` ->
+      `cannot have both 'except' and 'except*' on the same 'try'`;
+      `except* A, B as e` -> `multiple exception types must be parenthesized
+      when using 'as'`; return/break/continue unwinding past a handler ->
+      `'break', 'continue' and 'return' cannot appear in an except* block`
+      (a loop or nested `def` inside the handler is accepted; `return` at
+      module scope still reports `'return' outside function` first); the
+      runtime type validation runs only when `CHECK_EG_MATCH` executes:
+      non-exception type -> `TypeError: catching classes that do not inherit
+      from BaseException is not allowed`, `ExceptionGroup` or a tuple
+      containing it -> `TypeError: catching ExceptionGroup with except* is not
+      allowed. Use except instead.` (including the trailing period; the
+      ceval.c macro text is the oracle).
+  - AST/parser design: `ast.TryStar` mirrors `ast.Try` with `Body`,
+    `Handlers`, `Orelse`, `Finalbody`, its own `TryStarType` and
+    `(*TryStar).Type`, Dump via the type name and Walk support. `TryStmt3`
+    builds `*ast.TryStar`; the `ExceptStarBlock1/2/3` actions use their own
+    shifted binding indexes (the rule binds the `*` literal, so the
+    expression is arg 2 and name/body are args 4/6) and build ordinary
+    `ExceptHandler` nodes, as CPython does. `Grammar/python.gram` and
+    `parser_gen.go` are unchanged; `go generate -run pegen` leaves them
+    byte-identical.
+  - Symtable design: no special code was needed once `ast.Walk` visits
+    `TryStar`; the scope rules are `Try`'s (handler `as` name binds in the
+    enclosing scope, nested definitions get child scopes), covered by
+    `internal/symtable/trystar_test.go`.
+  - Compiler design: `Stmt` dispatches `*ast.TryStar` to
+    `tryStar`/`tryStarExcept`/`tryStarFinally`. At the handler label
+    gpython's unwinder has pushed the previous exception state triple and its
+    own `(tb, val, exc_type)` triple; the prologue emits `POP_TOP; SWAP 2;
+    POP_TOP; BUILD_LIST 0; COPY 2` to reach `[old3, orig, res, orig]` (CPython
+    uses `PUSH_EXC_INFO`). Each clause evaluates its type, `CHECK_EG_MATCH`,
+    `COPY 1`, `POP_JUMP_IF_NONE`, stores/pops the match, runs the body under
+    `SETUP_FINALLY`, and the cleanup path resets the handler name, drops the
+    raised exception type, `LIST_APPEND 6`s the exception value into `res`
+    and `POP_EXCEPT`s back to the working stack. After all clauses
+    `LIST_APPEND 1` appends the remainder, `PREP_RERAISE_STAR` computes the
+    exception, and the no-reraise path `POP_TOP; POP_EXCEPT; JUMP_FORWARD`
+    while the reraise path saves the result in a hidden fast local
+    (`newHiddenVar("eg", "reraise")`), `POP_EXCEPT`s, reloads and emits
+    `RERAISE 0`. `else`/`finally` follow `tryExcept`/`tryFinally`: the else
+    runs with no `exceptLoop` (import mode 0), finally wraps the whole
+    handler code with `SETUP_FINALLY`. A new `exceptStarLoop` marker on the
+    loop stack gives CPython's break/continue/return SyntaxErrors
+    (`exceptStarBetween`/`inExceptStar`), while loops and nested `def`s are
+    allowed. `internal/compile/instructions.go` gained stack effects for the
+    new opcodes (and treats `RERAISE` as a flow terminator); `POP_JUMP_IF_NONE`
+    and `POP_JUMP_IF_NOT_NONE` are absolute jumps like `POP_JUMP_IF_FALSE`.
+  - Opcodes: the phase 17 stubs `CHECK_EG_MATCH 165`, `CHECK_EXC_MATCH 166`,
+    `PUSH_EXC_INFO 167`, `CLEANUP_THROW 168`, `RERAISE 169`,
+    `WITH_EXCEPT_START 170`, `COPY 171`, `SWAP 172`, `RESUME 173` now have
+    handlers; `POP_EXCEPT 89` is reused. Three opcodes were appended above
+    174 because CPython 3.15 uses `CALL_INTRINSIC_2
+    INTRINSIC_PREP_RERAISE_STAR` and None branches that gpython did not
+    define: `PREP_RERAISE_STAR 176` (argless; pops the exceptions list and
+    original, calls `py.PrepReraiseStar`, pushes the result),
+    `POP_JUMP_IF_NONE 177`, `POP_JUMP_IF_NOT_NONE 178`. `hasArgExcept` gained
+    `PREP_RERAISE_STAR`; `internal/vm/stringer.go` was regenerated with
+    `make generate-stringer`. The test-only mechanical opcode list in
+    `internal/vm/opcodes_test.go` gained the three entries and
+    `PREP_RERAISE_STAR` in the argless map (len 10 -> 11), reported as a
+    test-only change.
+  - `py/exceptiongroup.go` design: `exceptionGroupMessage`/
+    `exceptionGroupExceptions` read the stored attributes;
+    `exceptionGroupRepr` uses the exceptions tuple (as a list when `args[1]`
+    was a list, otherwise the tuple) and the message repr; `getMatcherType`
+    classifies exception class/tuple vs callable predicate and emits CPython's
+    TypeError; `egSplitRecursive` implements CPython's
+    `exceptiongroup_split_recursive` with full matches returning the same
+    object and partial matches rebuilding through `exceptionGroupSubset`,
+    which calls `derive` by attribute lookup, validates the result is a group
+    and copies traceback/context/cause; `exceptionGroupSubgroup`,
+    `exceptionGroupSplit` and `exceptionGroupDerive` back the bound methods
+    installed on `BaseExceptionGroup`; `ExceptionGroupMatch` validates the
+    handler type, wraps a naked match in `ExceptionGroup("", (exc,))` reusing
+    the naked exception's traceback, and calls a group's `split` by attribute
+    lookup (so subclass overrides work); `PrepReraiseStar` partitions list
+    entries by metadata equality (traceback/context/cause; nil and None equal)
+    into raised and reraised, projects reraised leaves back into `orig`'s
+    nesting with `exceptionGroupProjection`, returns None with nothing to
+    raise and a single raised exception itself when alone, and creates a new
+    `""` group with raised exceptions first and the projected remainder last.
+    `init` installs the methods and read-only `message`/`exceptions`
+    properties on `BaseExceptionGroup`.
+  - Smoke fixes recorded at the fix site with regression tests:
+    `py/tuple.go` `Tuple.repr` omitted the trailing comma for a one-element
+    tuple (`(1)` instead of `(1,)`), exposed by the wrapped naked exception
+    repr `ExceptionGroup('', (ValueError(5),))`; fixing it exposed that
+    `Exception.M__repr__` relied on that missing comma for a single-argument
+    exception (`ValueError(1,)` instead of `ValueError(1)`), so
+    `M__repr__` now special-cases `len(args) == 1` like CPython and
+    `ExceptionGroup` has its own repr. The tuple fix also made the gpytest
+    recreated case
+    `test.test_fstring.TestCase.test_parens_in_expressions` (`f'{(3,)}'`)
+    pass, which is the measured 556 -> 555 failing-detail-line change.
+  - Tests added: `ast/trystar_test.go` (TryStar shape, Type, Dump, Walk, tuple
+    type); `internal/parser/trystar_test.go` (forms, else/finally, direct
+    ExceptStarBlock1/2/3 shifted bindings, syntax errors);
+    `internal/symtable/trystar_test.go` (handler binding, nested function,
+    else/finally scopes); `internal/compile/trystar_test.go` (bytecode shape
+    and hidden reraise var, else/finally and import modes, unwind
+    SyntaxErrors vs allowed nested loops, nested compile);
+    `internal/vm/exceptiongroup_opcodes_test.go` (all new opcode handlers,
+    stack layouts, underflows and CPython error texts);
+    `internal/vm/except_star_test.go` (Python runtime program over nested
+    groups, remainder, handler raises, bare raise, raise e, partial reraise,
+    else/finally, handler name clearing, nested loops, syntax and runtime
+    errors); `py/exceptiongroup_test.go` (repr/str/args, read-only members,
+    subgroup/split/derive incl. predicates, BaseException downcast and
+    subclasses, ExceptionGroupMatch + split override errors, PrepReraiseStar
+    projection/combination, defensive helper branches, tuple/exception repr
+    regressions); `py/except_star_test.go` runs `py/tests/except_star.py`
+    against the CPython 3.15 generated golden
+    `py/tests/except_star_golden.txt` (nested groups, bare except*, `as e`,
+    unmatched remainder, else/finally, handler raises and reraise, str/repr/
+    subgroup/split/derive, custom split errors and the syntax/runtime error
+    messages); `py/tests/except_star.py` is also run by gpytest and difftest.
+  - Measured smoke results: `go build ./...`, `go vet ./...` clean;
+    `gofmt -l -s .` lists only the baseline `cmd/tokcmp/corpus.go`;
+    `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+    `parser_gen.go` and `metagrammar_gen.go` byte-identical; staticcheck on
+    the touched packages reports only the pre-existing
+    `py/lazy_import.go` SA4023 and `py/string.go` SA4006 findings.
+    `go test -tags=ci` on `./ast/ ./py/ ./internal/parser/ ./internal/symtable/
+    ./internal/compile/ ./internal/vm/ ./internal/repl/ ./cmd/gpython/`:
+    all new tests pass (except the existing tests listed below); the parser
+    and py/tests/except_star golden output is byte-identical to python3.15
+    (the differential script also produced identical output under 3.15.3 and
+    bin/gpython). `make difftest` is 64 files: 57 pass on both, 0 fail on
+    both, 1 disagree (vm/tests/decorators.py), 6 oracle failures (baseline 63
+    files: 56 pass, 1 disagree, 6 oracle; py/tests/except_star.py passes on
+    both). `make test`: all packages pass except the recorded baseline
+    failures plus the new parser failures below; gpytest is 555 failure
+    detail lines (`gpytest.go:187`) versus the 556 baseline, because
+    `test_parens_in_expressions` now passes with the tuple repr fix.
+    Coverage: py 76.7%, ast 63.5%, internal/parser 71.7% (computed from the
+    profile because `go tool cover -func` rejects the carried grammar.y
+    entries), symtable 91.0% (phase 23: 91.0%), compile 91.0-91.1% (phase 23:
+    90.8%), vm 84.2% (phase 23: 83.2%). New functions: `tryStarExcept` 98.4%,
+    `tryStarFinally` 100%, `tryStar` 100%, `exceptStarBetween` 100%,
+    `clearHandlerName` 100%; the new VM handlers 78.6-100%
+    (`do_CHECK_EG_MATCH` 100%, `do_CLEANUP_THROW` 100%, `do_RERAISE` 100%,
+    `do_COPY`/`do_SWAP`/`do_RESUME` 100%, `do_PUSH_EXC_INFO` 93.3%,
+    `do_WITH_EXCEPT_START` 90.5%, `do_PREP_RERAISE_STAR` 88.9%);
+    `py/exceptiongroup.go` functions 81-100% (all exported behaviour and
+    error paths tested; remaining uncovered lines are defensive returns for
+    impossible internal failures).
+  - Deviations from CPython 3.15 (each documented at the site):
+    gpython's VM has no exception tables or `lasti` stack slots, so
+    `TryStar` uses gpython's block stack and `SETUP_EXCEPT`/`SETUP_FINALLY`
+    rather than exception-table regions; there is no `COPY 3; POP_EXCEPT;
+    RERAISE 1` cleanup, because an exception raised while evaluating a
+    handler type or matching propagates by unwinding the block stack; the
+    compiler's stack shape is adapted (`POP_TOP; SWAP 2; POP_TOP; BUILD_LIST
+    0; COPY 2` replaces `PUSH_EXC_INFO`, and the reraise result crosses
+    `POP_EXCEPT` in a hidden `<eg>reraise` fast local rather than `SWAP 2`);
+    `POP_EXCEPT` keeps gpython's triple-unwinding semantics (CPython pops a
+    single previous-exception value); `RESUME` is a no-op and is not emitted;
+    `PUSH_EXC_INFO`, `CHECK_EXC_MATCH`, `CLEANUP_THROW` and
+    `WITH_EXCEPT_START` are implemented and unit-tested but not emitted by
+    the compiler (the `with` statement still uses `SETUP_WITH`/`WITH_CLEANUP`
+    and try/except still uses `COMPARE_OP EXC_MATCH`); `CLEANUP_THROW` uses
+    `None` for NULL placeholders and ignores `sub_iter`; `RERAISE` only
+    restores exceptions (oparg > 0 consumes saved slots without restoring an
+    instruction pointer; only `RERAISE 0` is emitted); `WITH_EXCEPT_START`
+    represents an absent self as `None`; `PREP_RERAISE_STAR` replaces
+    `CALL_INTRINSIC_2`; `ExceptionGroupMatch` wraps a naked match with the
+    naked exception's attached traceback instead of building a traceback
+    from the current frame; exception notes (`add_note`/`__notes__`) are not
+    modelled, so subset copies traceback/context/cause only; `BaseException`
+    repr for one argument and `Tuple.repr` for one element were fixed (smoke
+    fixes above); gpython bytecode is not CPython bytecode, so the `dis`
+    shape is only structurally equivalent.
+  - Existing test outcomes changed this phase (not edited, per hard rule 3):
+    new failures `internal/parser TestPegASTComparator` and
+    `TestPegStructuralComparator` (the new `py/tests/except_star.py` is in
+    their corpus and the goyacc 3.4 oracle rejects `except*` while the pegen
+    parser accepts it); `internal/parser TestPegErrorComparator` (classified
+    deviations observed 27, want 28: `invalid_try_stmt3` now produces
+    CPython's `cannot have both 'except' and 'except*' on the same 'try'`
+    instead of failing with "ast package has no TryStar node");
+    `TestParseBenchCorpusMatchesComparator` (corpus now 87 files, pin still
+    85; was 86 at baseline); `internal/vm TestNewOpcodeStubs` (baseline
+    failure; its pinned stub table still lists the now-implemented phase 24
+    opcodes as stubs, and `LOAD_FAST_AND_CLEAR`/`END_FOR` remain from phase
+    23); existing baseline failures unchanged: parser `TestGrammar`,
+    `TestParserGeneratorIsReproducible`, `TestScannerTokens`; compile
+    `TestCompile` (31 code-differs, unchanged), `TestWalrusCompile...`;
+    symtable `TestSymTable`; vm `decorators.py`; py
+    `TestImportPipelineErrorTexts`; repl `TestREPL`. gpytest failure detail
+    lines dropped 556 -> 555 (`test_parens_in_expressions` passes).
+  - What phase 25 starts from: `ast.TryStar` and the except* handler/VM path
+    are in place and tested; the phase 24 opcodes are implemented
+    (`CHECK_EG_MATCH 165`, `CHECK_EXC_MATCH 166`, `PUSH_EXC_INFO 167`,
+    `CLEANUP_THROW 168`, `RERAISE 169`, `WITH_EXCEPT_START 170`, `COPY 171`,
+    `SWAP 172`, `RESUME 173`, `PREP_RERAISE_STAR 176`, `POP_JUMP_IF_NONE
+    177`, `POP_JUMP_IF_NOT_NONE 178`, with `POP_EXCEPT 89` reused);
+    `py.ExceptionGroupMatch`/`py.PrepReraiseStar` and the group
+    methods/helpers are exported; no `MATCH_*` opcodes exist yet (phase 25
+    adds the ones its code shape needs, and pattern matching can raise
+    `ExceptionGroup`s through the same runtime path); `MAKE_CELL`,
+    `COPY_FREE_VARS` and `SET_FUNCTION_ATTRIBUTE` remain stubs; gpython's
+    block-stack exception model (no exception tables/`lasti`) is the shape
+    any new exception-handling code must adapt to.
 
 ### Phase 25 - Pattern matching (PEP 634)
 
