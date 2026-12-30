@@ -190,6 +190,42 @@ class C:
 	}
 }
 
+// TestCompileFunctionDecoratedFirstlineno checks function code objects use
+// the first decorator line too, matching CPython's codegen_function.
+func TestCompileFunctionDecoratedFirstlineno(t *testing.T) {
+	module := compileImportCode(t, "def plain():\n    pass\n\n@d1\n@d2\ndef decorated():\n    pass\n\n@d1\nasync def afunc():\n    pass\n")
+	want := map[string]int32{"plain": 1, "decorated": 4, "afunc": 9}
+	for name, line := range want {
+		code := findCode(module, name)
+		if code == nil {
+			t.Fatalf("function %s code not found", name)
+		}
+		if code.Firstlineno != line {
+			t.Errorf("%s co_firstlineno = %d, want %d", name, code.Firstlineno, line)
+		}
+	}
+}
+
+// TestCompileLnotabFromBase checks LnotabFrom uses firstLine as the base and
+// clamps values below 1 to 1 while keeping Lnotab identical to base line 1.
+func TestCompileLnotabFromBase(t *testing.T) {
+	instrs := Instructions{
+		&Op{pos: pos{n: 1, p: 0, lineno: 10}},
+		&Op{pos: pos{n: 1, p: 1, lineno: 12}},
+	}
+	base := instrs.LnotabFrom(10)
+	if string(base) != string([]byte{1, 2}) {
+		t.Errorf("LnotabFrom(10) deltas = %v, want [1 2] for line 12 at offset 1", base)
+	}
+	fromLow := instrs.LnotabFrom(0)
+	if string(fromLow) != string(instrs.Lnotab()) {
+		t.Errorf("LnotabFrom(0) = %v, want same as Lnotab() %v", fromLow, instrs.Lnotab())
+	}
+	if got := instrs.LnotabFrom(0); len(got) == 0 {
+		t.Error("LnotabFrom(0) with lines above 1 produced no deltas")
+	}
+}
+
 // TestCompileClassStaticAttributesOrder checks the store order: __firstlineno__
 // before the body and __static_attributes__ after the body and after any
 // __annotate_func__ store.
