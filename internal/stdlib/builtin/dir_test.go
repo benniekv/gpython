@@ -8,25 +8,25 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // runDirTestSource compiles and runs source in a fresh gpython context.
 func runDirTestSource(t *testing.T, source string) {
 	t.Helper()
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
-	code, err := compile.Compile(source, "<dir_test>", py.ExecMode, 0, true)
+	code, err := compile.Compile(source, "<dir_test>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{FileDesc: "<dir_test>"},
+	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{FileDesc: "<dir_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)

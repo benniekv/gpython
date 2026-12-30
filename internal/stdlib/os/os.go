@@ -12,63 +12,63 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/pyio"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/pyutil"
 )
 
 var (
-	osSep     = py.String("/")
-	osName    = py.String("posix")
-	osPathsep = py.String(":")
-	osLinesep = py.String("\n")
-	osDefpath = py.String(":/bin:/usr/bin")
-	osDevnull = py.String("/dev/null")
+	osSep     = python.String("/")
+	osName    = python.String("posix")
+	osPathsep = python.String(":")
+	osLinesep = python.String("\n")
+	osDefpath = python.String(":/bin:/usr/bin")
+	osDevnull = python.String("/dev/null")
 
-	osAltsep py.Object = py.None
+	osAltsep python.Object = python.None
 )
 
 func initGlobals() {
 	switch runtime.GOOS {
 	case "android":
-		osName = py.String("java")
+		osName = python.String("java")
 	case "windows":
-		osSep = py.String(`\`)
-		osName = py.String("nt")
-		osPathsep = py.String(";")
-		osLinesep = py.String("\r\n")
-		osDefpath = py.String(`C:\bin`)
-		osDevnull = py.String("nul")
-		osAltsep = py.String("/")
+		osSep = python.String(`\`)
+		osName = python.String("nt")
+		osPathsep = python.String(";")
+		osLinesep = python.String("\r\n")
+		osDefpath = python.String(`C:\bin`)
+		osDevnull = python.String("nul")
+		osAltsep = python.String("/")
 	}
 }
 
 func init() {
 	initGlobals()
 
-	methods := []*py.Method{
-		py.MustNewMethod("_exit", _exit, 0, "Immediate program termination."),
-		py.MustNewMethod("close", closefd, 0, closefd_doc),
-		py.MustNewMethod("fdopen", fdopen, 0, fdopen_doc),
-		py.MustNewMethod("getcwd", getCwd, 0, "Get the current working directory"),
-		py.MustNewMethod("getcwdb", getCwdb, 0, "Get the current working directory in a byte slice"),
-		py.MustNewMethod("chdir", chdir, 0, "Change the current working directory"),
-		py.MustNewMethod("getenv", getenv, 0, "Return the value of the environment variable key if it exists, or default if it doesn’t. key, default and the result are str."),
-		py.MustNewMethod("getpid", getpid, 0, "Return the current process id."),
-		py.MustNewMethod("listdir", listDir, 0, listDir_doc),
-		py.MustNewMethod("makedirs", makedirs, 0, makedirs_doc),
-		py.MustNewMethod("mkdir", mkdir, 0, mkdir_doc),
-		py.MustNewMethod("putenv", putenv, 0, "Set the environment variable named key to the string value."),
-		py.MustNewMethod("remove", remove, 0, remove_doc),
-		py.MustNewMethod("removedirs", removedirs, 0, removedirs_doc),
-		py.MustNewMethod("rmdir", rmdir, 0, rmdir_doc),
-		py.MustNewMethod("system", system, 0, "Run shell commands, prints stdout directly to default"),
-		py.MustNewMethod("unsetenv", unsetenv, 0, "Unset (delete) the environment variable named key."),
+	methods := []*python.Method{
+		python.MustNewMethod("_exit", _exit, 0, "Immediate program termination."),
+		python.MustNewMethod("close", closefd, 0, closefd_doc),
+		python.MustNewMethod("fdopen", fdopen, 0, fdopen_doc),
+		python.MustNewMethod("getcwd", getCwd, 0, "Get the current working directory"),
+		python.MustNewMethod("getcwdb", getCwdb, 0, "Get the current working directory in a byte slice"),
+		python.MustNewMethod("chdir", chdir, 0, "Change the current working directory"),
+		python.MustNewMethod("getenv", getenv, 0, "Return the value of the environment variable key if it exists, or default if it doesn’t. key, default and the result are str."),
+		python.MustNewMethod("getpid", getpid, 0, "Return the current process id."),
+		python.MustNewMethod("listdir", listDir, 0, listDir_doc),
+		python.MustNewMethod("makedirs", makedirs, 0, makedirs_doc),
+		python.MustNewMethod("mkdir", mkdir, 0, mkdir_doc),
+		python.MustNewMethod("putenv", putenv, 0, "Set the environment variable named key to the string value."),
+		python.MustNewMethod("remove", remove, 0, remove_doc),
+		python.MustNewMethod("removedirs", removedirs, 0, removedirs_doc),
+		python.MustNewMethod("rmdir", rmdir, 0, rmdir_doc),
+		python.MustNewMethod("system", system, 0, "Run shell commands, prints stdout directly to default"),
+		python.MustNewMethod("unsetenv", unsetenv, 0, "Unset (delete) the environment variable named key."),
 	}
-	globals := py.NewStringDictFromItems(py.DictItem{Key: "error", Value: py.OSError}, py.DictItem{Key: "environ", Value: getEnvVariables()}, py.DictItem{Key: "sep", Value: osSep}, py.DictItem{Key: "name", Value: osName}, py.DictItem{Key: "curdir", Value: py.String(".")}, py.DictItem{Key: "pardir", Value: py.String("..")}, py.DictItem{Key: "extsep", Value: py.String(".")}, py.DictItem{Key: "altsep", Value: osAltsep}, py.DictItem{Key: "pathsep", Value: osPathsep}, py.DictItem{Key: "linesep", Value: osLinesep}, py.DictItem{Key: "defpath", Value: osDefpath}, py.DictItem{Key: "devnull", Value: osDevnull})
+	globals := python.NewStringDictFromItems(python.DictItem{Key: "error", Value: python.OSError}, python.DictItem{Key: "environ", Value: getEnvVariables()}, python.DictItem{Key: "sep", Value: osSep}, python.DictItem{Key: "name", Value: osName}, python.DictItem{Key: "curdir", Value: python.String(".")}, python.DictItem{Key: "pardir", Value: python.String("..")}, python.DictItem{Key: "extsep", Value: python.String(".")}, python.DictItem{Key: "altsep", Value: osAltsep}, python.DictItem{Key: "pathsep", Value: osPathsep}, python.DictItem{Key: "linesep", Value: osLinesep}, python.DictItem{Key: "defpath", Value: osDefpath}, python.DictItem{Key: "devnull", Value: osDevnull})
 
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "os",
 			Doc:  "Miscellaneous operating system interfaces",
 		},
@@ -78,12 +78,12 @@ func init() {
 }
 
 // getEnvVariables returns the dictionary of environment variables.
-func getEnvVariables() py.StringDict {
+func getEnvVariables() python.StringDict {
 	vs := os.Environ()
-	dict := py.NewStringDictSized(len(vs))
+	dict := python.NewStringDictSized(len(vs))
 	for _, evar := range vs {
 		key_value := strings.SplitN(evar, "=", 2) // returns a []string containing [key,value]
-		dict.M__setitem__(py.String(key_value[0]), py.String(key_value[1]))
+		dict.M__setitem__(python.String(key_value[0]), python.String(key_value[1]))
 	}
 
 	return dict
@@ -91,23 +91,23 @@ func getEnvVariables() py.StringDict {
 
 const closefd_doc = `Close a file descriptor`
 
-func closefd(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func closefd(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pyfd py.Object
+		pyfd python.Object
 	)
-	err := py.ParseTupleAndKeywords(args, kwargs, "i", []string{"fd"}, &pyfd)
+	err := python.ParseTupleAndKeywords(args, kwargs, "i", []string{"fd"}, &pyfd)
 	if err != nil {
 		return nil, err
 	}
 
 	var (
-		fd   = uintptr(pyfd.(py.Int))
+		fd   = uintptr(pyfd.(python.Int))
 		name = strconv.Itoa(int(fd))
 	)
 
 	f := os.NewFile(fd, name)
 	if f == nil {
-		return nil, py.ExceptionNewf(py.OSError, "Bad file descriptor")
+		return nil, python.ExceptionNewf(python.OSError, "Bad file descriptor")
 	}
 
 	err = f.Close()
@@ -115,19 +115,19 @@ func closefd(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 		return nil, err
 	}
 
-	return py.None, nil
+	return python.None, nil
 }
 
 const fdopen_doc = `# Supply os.fdopen()`
 
-func fdopen(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func fdopen(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pyfd        py.Object
-		pymode      py.Object = py.String("r")
-		pybuffering py.Object = py.Int(-1)
-		pyencoding  py.Object = py.None
+		pyfd        python.Object
+		pymode      python.Object = python.String("r")
+		pybuffering python.Object = python.Int(-1)
+		pyencoding  python.Object = python.None
 	)
-	err := py.ParseTupleAndKeywords(
+	err := python.ParseTupleAndKeywords(
 		args, kwargs,
 		"i|s#is#", []string{"fd", "mode", "buffering", "encoding"},
 		&pyfd, &pymode, &pybuffering, &pyencoding,
@@ -140,15 +140,15 @@ func fdopen(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, err
 	// FIXME(sbinet): handle encoding
 
 	var (
-		fd   = uintptr(pyfd.(py.Int))
+		fd   = uintptr(pyfd.(python.Int))
 		name = strconv.Itoa(int(fd))
 		mode string
 	)
 
 	switch v := pymode.(type) {
-	case py.String:
+	case python.String:
 		mode = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		mode = string(v)
 	}
 
@@ -159,69 +159,69 @@ func fdopen(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, err
 
 	f := os.NewFile(fd, name)
 	if f == nil {
-		return nil, py.ExceptionNewf(py.OSError, "Bad file descriptor")
+		return nil, python.ExceptionNewf(python.OSError, "Bad file descriptor")
 	}
 
 	return &pyio.File{File: f, FileMode: perm}, nil
 }
 
 // getCwd returns the current working directory.
-func getCwd(self py.Object, args py.Tuple) (py.Object, error) {
+func getCwd(self python.Object, args python.Tuple) (python.Object, error) {
 	dir, err := os.Getwd()
 	if err != nil {
-		return nil, py.ExceptionNewf(py.OSError, "Unable to get current working directory.")
+		return nil, python.ExceptionNewf(python.OSError, "Unable to get current working directory.")
 	}
-	return py.String(dir), nil
+	return python.String(dir), nil
 }
 
 // getCwdb returns the current working directory as a byte list.
-func getCwdb(self py.Object, args py.Tuple) (py.Object, error) {
+func getCwdb(self python.Object, args python.Tuple) (python.Object, error) {
 	dir, err := os.Getwd()
 	if err != nil {
-		return nil, py.ExceptionNewf(py.OSError, "Unable to get current working directory.")
+		return nil, python.ExceptionNewf(python.OSError, "Unable to get current working directory.")
 	}
-	return py.Bytes(dir), nil
+	return python.Bytes(dir), nil
 }
 
 // chdir changes the current working directory to the provided path.
-func chdir(self py.Object, args py.Tuple) (py.Object, error) {
+func chdir(self python.Object, args python.Tuple) (python.Object, error) {
 	if len(args) == 0 {
-		return nil, py.ExceptionNewf(py.TypeError, "Missing required argument 'path' (pos 1)")
+		return nil, python.ExceptionNewf(python.TypeError, "Missing required argument 'path' (pos 1)")
 	}
-	dir, ok := args[0].(py.String)
+	dir, ok := args[0].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "str expected, not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "str expected, not %s", args[0].Type().Name)
 	}
 	err := os.Chdir(string(dir))
 	if err != nil {
-		return nil, py.ExceptionNewf(py.NotADirectoryError, "Couldn't change cwd; %s", err.Error())
+		return nil, python.ExceptionNewf(python.NotADirectoryError, "Couldn't change cwd; %s", err.Error())
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
 // getenv returns the value of the environment variable key.
 // If no such environment variable exists and a default value was provided, that value is returned.
-func getenv(self py.Object, args py.Tuple) (py.Object, error) {
+func getenv(self python.Object, args python.Tuple) (python.Object, error) {
 	if len(args) < 1 {
-		return nil, py.ExceptionNewf(py.TypeError, "missing one required argument: 'name:str'")
+		return nil, python.ExceptionNewf(python.TypeError, "missing one required argument: 'name:str'")
 	}
-	k, ok := args[0].(py.String)
+	k, ok := args[0].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
 	}
 	v, ok := os.LookupEnv(string(k))
 	if ok {
-		return py.String(v), nil
+		return python.String(v), nil
 	}
 	if len(args) == 2 {
 		return args[1], nil
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
 // getpid returns the current process id.
-func getpid(self py.Object, args py.Tuple) (py.Object, error) {
-	return py.Int(os.Getpid()), nil
+func getpid(self python.Object, args python.Tuple) (python.Object, error) {
+	return python.Int(os.Getpid()), nil
 }
 
 const listDir_doc = `
@@ -236,45 +236,45 @@ The list is in arbitrary order.  It does not include the special
 entries '.' and '..' even if they are present in the directory.
 `
 
-func listDir(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func listDir(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		path py.Object = py.None
+		path python.Object = python.None
 	)
-	err := py.ParseTupleAndKeywords(args, kwargs, "|z*:listdir", []string{"path"}, &path)
+	err := python.ParseTupleAndKeywords(args, kwargs, "|z*:listdir", []string{"path"}, &path)
 	if err != nil {
 		return nil, err
 	}
 
-	if path == py.None {
+	if path == python.None {
 		cwd, err := os.Getwd()
 		if err != nil {
-			return nil, py.ExceptionNewf(py.OSError, "cannot get cwd, error %s", err.Error())
+			return nil, python.ExceptionNewf(python.OSError, "cannot get cwd, error %s", err.Error())
 		}
-		path = py.String(cwd)
+		path = python.String(cwd)
 	}
 
 	dirName := ""
 	returnsBytes := false
 	switch v := path.(type) {
-	case py.String:
+	case python.String:
 		dirName = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		dirName = string(v)
 		returnsBytes = true
 	default:
-		return nil, py.ExceptionNewf(py.TypeError, "str or bytes expected, not %T", path)
+		return nil, python.ExceptionNewf(python.TypeError, "str or bytes expected, not %T", path)
 	}
 
 	dirEntries, err := os.ReadDir(dirName)
 	if err != nil {
-		return nil, py.ExceptionNewf(py.OSError, "cannot read directory %s, error %s", dirName, err.Error())
+		return nil, python.ExceptionNewf(python.OSError, "cannot read directory %s, error %s", dirName, err.Error())
 	}
-	result := py.NewListSized(len(dirEntries))
+	result := python.NewListSized(len(dirEntries))
 	for i, dirEntry := range dirEntries {
 		if returnsBytes {
-			result.Items[i] = py.Bytes(dirEntry.Name())
+			result.Items[i] = python.Bytes(dirEntry.Name())
 		} else {
-			result.Items[i] = py.String(dirEntry.Name())
+			result.Items[i] = python.String(dirEntry.Name())
 		}
 	}
 	return result, nil
@@ -288,13 +288,13 @@ will be created if it does not exist. If the target directory already
 exists, raise an OSError if exist_ok is False. Otherwise no exception is
 raised.  This is recursive.`
 
-func makedirs(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func makedirs(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pypath py.Object
-		pymode py.Object = py.Int(0o777)
-		pyok   py.Object = py.False
+		pypath python.Object
+		pymode python.Object = python.Int(0o777)
+		pyok   python.Object = python.False
 	)
-	err := py.ParseTupleAndKeywords(
+	err := python.ParseTupleAndKeywords(
 		args, kwargs,
 		"s#|ip:makedirs", []string{"path", "mode", "exist_ok"},
 		&pypath, &pymode, &pyok,
@@ -305,21 +305,21 @@ func makedirs(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, e
 
 	var (
 		path = ""
-		mode = os.FileMode(pymode.(py.Int))
+		mode = os.FileMode(pymode.(python.Int))
 	)
 	switch v := pypath.(type) {
-	case py.String:
+	case python.String:
 		path = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		path = string(v)
 	}
 
-	if pyok.(py.Bool) == py.False {
+	if pyok.(python.Bool) == python.False {
 		// check if leaf exists.
 		_, err := os.Stat(path)
 		// FIXME(sbinet): handle other errors.
 		if err == nil {
-			return nil, py.ExceptionNewf(py.FileExistsError, "File exists: '%s'", path)
+			return nil, python.ExceptionNewf(python.FileExistsError, "File exists: '%s'", path)
 		}
 	}
 
@@ -328,7 +328,7 @@ func makedirs(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, e
 		return nil, err
 	}
 
-	return py.None, nil
+	return python.None, nil
 }
 
 const mkdir_doc = `Create a directory.
@@ -340,13 +340,13 @@ dir_fd may not be implemented on your platform.
 
 The mode argument is ignored on Windows.`
 
-func mkdir(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func mkdir(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pypath  py.Object
-		pymode  py.Object = py.Int(511)
-		pydirfd py.Object = py.None
+		pypath  python.Object
+		pymode  python.Object = python.Int(511)
+		pydirfd python.Object = python.None
 	)
-	err := py.ParseTupleAndKeywords(
+	err := python.ParseTupleAndKeywords(
 		args, kwargs,
 		"s#|ii:mkdir", []string{"path", "mode", "dir_fd"},
 		&pypath, &pymode, &pydirfd,
@@ -357,18 +357,18 @@ func mkdir(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, erro
 
 	var (
 		path = ""
-		mode = os.FileMode(pymode.(py.Int))
+		mode = os.FileMode(pymode.(python.Int))
 	)
 	switch v := pypath.(type) {
-	case py.String:
+	case python.String:
 		path = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		path = string(v)
 	}
 
-	if pydirfd != py.None {
+	if pydirfd != python.None {
 		// FIXME(sbinet)
-		return nil, py.ExceptionNewf(py.NotImplementedError, "mkdir(dir_fd=XXX) not implemented")
+		return nil, python.ExceptionNewf(python.NotImplementedError, "mkdir(dir_fd=XXX) not implemented")
 	}
 
 	err = os.Mkdir(path, mode)
@@ -376,53 +376,53 @@ func mkdir(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, erro
 		return nil, err
 	}
 
-	return py.None, nil
+	return python.None, nil
 }
 
 // putenv sets the value of an environment variable named by the key.
-func putenv(self py.Object, args py.Tuple) (py.Object, error) {
+func putenv(self python.Object, args python.Tuple) (python.Object, error) {
 	if len(args) != 2 {
-		return nil, py.ExceptionNewf(py.TypeError, "missing required arguments: 'key:str' and 'value:str'")
+		return nil, python.ExceptionNewf(python.TypeError, "missing required arguments: 'key:str' and 'value:str'")
 	}
-	k, ok := args[0].(py.String)
+	k, ok := args[0].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
 	}
-	v, ok := args[1].(py.String)
+	v, ok := args[1].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "str expected (pos 2), not %s", args[1].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "str expected (pos 2), not %s", args[1].Type().Name)
 	}
 	err := os.Setenv(string(k), string(v))
 	if err != nil {
-		return nil, py.ExceptionNewf(py.OSError, "Unable to set enviroment variable")
+		return nil, python.ExceptionNewf(python.OSError, "Unable to set enviroment variable")
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
 // Unset (delete) the environment variable named key.
-func unsetenv(self py.Object, args py.Tuple) (py.Object, error) {
+func unsetenv(self python.Object, args python.Tuple) (python.Object, error) {
 	if len(args) != 1 {
-		return nil, py.ExceptionNewf(py.TypeError, "missing one required argument: 'key:str'")
+		return nil, python.ExceptionNewf(python.TypeError, "missing one required argument: 'key:str'")
 	}
-	k, ok := args[0].(py.String)
+	k, ok := args[0].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
 	}
 	err := os.Unsetenv(string(k))
 	if err != nil {
-		return nil, py.ExceptionNewf(py.OSError, "Unable to unset enviroment variable")
+		return nil, python.ExceptionNewf(python.OSError, "Unable to unset enviroment variable")
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
 // os._exit() immediate program termination; unlike sys.exit(), which raises a SystemExit, this function will termninate the program immediately.
-func _exit(self py.Object, args py.Tuple) (py.Object, error) { // can never return
+func _exit(self python.Object, args python.Tuple) (python.Object, error) { // can never return
 	if len(args) == 0 {
 		os.Exit(0)
 	}
-	arg, ok := args[0].(py.Int)
+	arg, ok := args[0].(python.Int)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "expected int (pos 1), not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "expected int (pos 1), not %s", args[0].Type().Name)
 	}
 	os.Exit(int(arg))
 	return nil, nil
@@ -435,26 +435,26 @@ If dir_fd is not None, it should be a file descriptor open to a directory,
 dir_fd may not be implemented on your platform.
   If it is unavailable, using it will raise a NotImplementedError.`
 
-func remove(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func remove(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pypath py.Object
-		pydir  py.Object = py.None
+		pypath python.Object
+		pydir  python.Object = python.None
 	)
-	err := py.ParseTupleAndKeywords(args, kwargs, "s#|i:remove", []string{"path", "dir_fd"}, &pypath, &pydir)
+	err := python.ParseTupleAndKeywords(args, kwargs, "s#|i:remove", []string{"path", "dir_fd"}, &pypath, &pydir)
 	if err != nil {
 		return nil, err
 	}
 
-	if pydir != py.None {
+	if pydir != python.None {
 		// FIXME(sbinet) ?
-		return nil, py.ExceptionNewf(py.NotImplementedError, "remove(dir_fd=XXX) not implemented")
+		return nil, python.ExceptionNewf(python.NotImplementedError, "remove(dir_fd=XXX) not implemented")
 	}
 
 	var name string
 	switch v := pypath.(type) {
-	case py.String:
+	case python.String:
 		name = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		name = string(v)
 	}
 
@@ -463,7 +463,7 @@ func remove(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, err
 		return nil, err
 	}
 
-	return py.None, nil
+	return python.None, nil
 }
 
 const removedirs_doc = `removedirs(name)
@@ -475,18 +475,18 @@ segments will be pruned away until either the whole path is
 consumed or an error occurs.  Errors during this latter phase are
 ignored -- they generally mean that a directory was not empty.`
 
-func removedirs(self py.Object, args py.Tuple) (py.Object, error) {
-	var pypath py.Object
-	err := py.ParseTuple(args, "s#:rmdir", &pypath)
+func removedirs(self python.Object, args python.Tuple) (python.Object, error) {
+	var pypath python.Object
+	err := python.ParseTuple(args, "s#:rmdir", &pypath)
 	if err != nil {
 		return nil, err
 	}
 
 	var name string
 	switch v := pypath.(type) {
-	case py.String:
+	case python.String:
 		name = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		name = string(v)
 	}
 
@@ -495,7 +495,7 @@ func removedirs(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, err
 	}
 
-	return py.None, nil
+	return python.None, nil
 }
 
 const rmdir_doc = `Remove a directory.
@@ -505,26 +505,26 @@ If dir_fd is not None, it should be a file descriptor open to a directory,
 dir_fd may not be implemented on your platform.
   If it is unavailable, using it will raise a NotImplementedError.`
 
-func rmdir(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func rmdir(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pypath py.Object
-		pydir  py.Object = py.None
+		pypath python.Object
+		pydir  python.Object = python.None
 	)
-	err := py.ParseTupleAndKeywords(args, kwargs, "s#|i:rmdir", []string{"path", "dir_fd"}, &pypath, &pydir)
+	err := python.ParseTupleAndKeywords(args, kwargs, "s#|i:rmdir", []string{"path", "dir_fd"}, &pypath, &pydir)
 	if err != nil {
 		return nil, err
 	}
 
-	if pydir != py.None {
+	if pydir != python.None {
 		// FIXME(sbinet) ?
-		return nil, py.ExceptionNewf(py.NotImplementedError, "rmdir(dir_fd=XXX) not implemented")
+		return nil, python.ExceptionNewf(python.NotImplementedError, "rmdir(dir_fd=XXX) not implemented")
 	}
 
 	var name string
 	switch v := pypath.(type) {
-	case py.String:
+	case python.String:
 		name = string(v)
-	case py.Bytes:
+	case python.Bytes:
 		name = string(v)
 	}
 
@@ -533,17 +533,17 @@ func rmdir(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, erro
 		return nil, err
 	}
 
-	return py.None, nil
+	return python.None, nil
 }
 
 // os.system(command string) this function runs a shell command and directs the output to standard output.
-func system(self py.Object, args py.Tuple) (py.Object, error) {
+func system(self python.Object, args python.Tuple) (python.Object, error) {
 	if len(args) != 1 {
-		return nil, py.ExceptionNewf(py.TypeError, "missing one required argument: 'command:str'")
+		return nil, python.ExceptionNewf(python.TypeError, "missing one required argument: 'command:str'")
 	}
-	arg, ok := args[0].(py.String)
+	arg, ok := args[0].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "str expected (pos 1), not %s", args[0].Type().Name)
 	}
 
 	var command *exec.Cmd
@@ -554,12 +554,12 @@ func system(self py.Object, args py.Tuple) (py.Object, error) {
 	}
 	outb, err := command.CombinedOutput() // - commbinedoutput to get both stderr and stdout -
 	if err != nil {
-		return nil, py.ExceptionNewf(py.OSError, "%s", err.Error())
+		return nil, python.ExceptionNewf(python.OSError, "%s", err.Error())
 	}
 	ok = pyutil.Println(self, string(outb))
 	if !ok {
-		return py.Int(1), nil
+		return python.Int(1), nil
 	}
 
-	return py.Int(0), nil
+	return python.Int(0), nil
 }

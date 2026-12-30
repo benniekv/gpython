@@ -13,7 +13,7 @@ package main
 
 import (
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // scanTokens returns the token text that gpython's scanner produces
@@ -28,7 +28,7 @@ import (
 // terminate is reported as an error by ScanTokensWithText, so this
 // cannot hang.
 func scanTokens(src string) []string {
-	tokens, texts, err := parser.ScanTokensWithText(src, py.ExecMode)
+	tokens, texts, err := parser.ScanTokensWithText(src, python.ExecMode)
 	if err != nil {
 		return []string{"ERR:" + err.Error()}
 	}

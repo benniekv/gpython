@@ -10,7 +10,7 @@ package parser
 
 import (
 	"fmt"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/ast"
 )
 
@@ -212,11 +212,11 @@ func buildNamedExpr(yylex yyLexer, pos ast.Pos, left, right ast.Expr) ast.Expr {
 }
 
 // stringAstNode wraps a STRING token value in its AST literal node.
-func stringAstNode(pos ast.Pos, tok py.Object) ast.Expr {
+func stringAstNode(pos ast.Pos, tok python.Object) ast.Expr {
 	switch s := tok.(type) {
-	case py.String:
+	case python.String:
 		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: s}
-	case py.Bytes:
+	case python.Bytes:
 		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: pos}, S: s}
 	default:
 		panic("not Bytes or String in strings")
@@ -610,7 +610,7 @@ func buildAnnAssign(yylex yyLexer, pos ast.Pos, target ast.Expr, annotation ast.
 %union {
 	pos		ast.Pos		// kept up to date by the lexer
 	str		string
-	obj		py.Object
+	obj		python.Object
 	mod		ast.Mod
 	stmt		ast.Stmt
 	stmts		[]ast.Stmt
@@ -2190,7 +2190,7 @@ fstring_parts:
 fstring_part:
 	FSTRING_MIDDLE
 	{
-		s, ok := $1.(py.String)
+		s, ok := $1.(python.String)
 		if !ok {
 			panic("f-string middle is not a string")
 		}
@@ -2287,15 +2287,15 @@ atom:
 	}
 |	NONE
 	{
-		$$ = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: py.None}
+		$$ = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: python.None}
 	}
 |	TRUE
 	{
-		$$ = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: py.True}
+		$$ = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: python.True}
 	}
 |	FALSE
 	{
-		$$ = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: py.False}
+		$$ = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: $<pos>$}, Value: python.False}
 	}
 
 // Trailers are half made Call, Attribute or Subscript

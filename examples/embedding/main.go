@@ -13,7 +13,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib"
 
 	// Commonly consumed gpython
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
 )
@@ -26,7 +26,7 @@ func main() {
 func runWithFile(pyFile string) error {
 
 	// See type Context interface and related docs
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 
 	// This drives modules being able to perform cleanup and release resources
 	defer ctx.Close()
@@ -37,17 +37,17 @@ func runWithFile(pyFile string) error {
 
 		fmt.Print("\n=======  Entering REPL mode, press Ctrl+D to exit  =======\n")
 
-		_, err = py.RunFile(ctx, "lib/REPL-startup.py", py.CompileOpts{}, replCtx.Module)
+		_, err = python.RunFile(ctx, "lib/REPL-startup.py", python.CompileOpts{}, replCtx.Module)
 		if err == nil {
 			cli.RunREPL(replCtx)
 		}
 
 	} else {
-		_, err = py.RunFile(ctx, pyFile, py.CompileOpts{}, nil)
+		_, err = python.RunFile(ctx, pyFile, python.CompileOpts{}, nil)
 	}
 
 	if err != nil {
-		py.TracebackDump(err)
+		python.TracebackDump(err)
 	}
 
 	return err

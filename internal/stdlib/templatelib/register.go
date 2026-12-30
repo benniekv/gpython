@@ -8,7 +8,7 @@
 package templatelib
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // init registers the string.templatelib frozen/builtin shim module.
@@ -23,7 +23,7 @@ import (
 // the frozen importer finds a dotted name whose parent package has a
 // __path__. The ModuleImpl registered next replaces the empty frozen
 // CodeBuf entry with the shim's globals and methods.
-// This registration moved here from internal/py/frozen_importlib.go when
+// This registration moved here from internal/python/frozen_importlib.go when
 // the template objects left the core package on 2026-12-30.
 func init() {
 	// Minimal string.templatelib shim for the PEP 750 runtime objects phase
@@ -39,21 +39,21 @@ func init() {
 	// the frozen importer finds a dotted name whose parent package has a
 	// __path__.  The ModuleImpl registered next replaces the empty frozen
 	// CodeBuf entry with the shim's globals and methods.
-	// This registration moved here from internal/py/frozen_importlib.go when
+	// This registration moved here from internal/python/frozen_importlib.go when
 	// the template objects left the core package on 2026-12-30.
-	py.RegisterFrozenModule("string.templatelib", nil, false)
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterFrozenModule("string.templatelib", nil, false)
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "string.templatelib",
 			Doc:  "Support for template string literals (t-strings).",
 		},
-		Globals: py.NewStringDictFromItems(
-			py.DictItem{Key: "__doc__", Value: py.String("Support for template string literals (t-strings).")},
-			py.DictItem{Key: "Template", Value: TemplateType},
-			py.DictItem{Key: "Interpolation", Value: InterpolationType},
+		Globals: python.NewStringDictFromItems(
+			python.DictItem{Key: "__doc__", Value: python.String("Support for template string literals (t-strings).")},
+			python.DictItem{Key: "Template", Value: TemplateType},
+			python.DictItem{Key: "Interpolation", Value: InterpolationType},
 		),
-		Methods: []*py.Method{
-			py.MustNewMethod("convert", templatelibConvert, 0,
+		Methods: []*python.Method{
+			python.MustNewMethod("convert", templatelibConvert, 0,
 				"Convert *obj* using formatted string literal semantics."),
 		},
 	})

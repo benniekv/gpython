@@ -13,7 +13,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // pegTokenPairs returns the kind and text of every token scanSource emits.
@@ -85,7 +85,7 @@ func TestPegFStringNestedQuotesAndFString(t *testing.T) {
 		}
 	}
 
-	mod, err := ParseString(`f"{f'{x}'}"`, py.EvalMode)
+	mod, err := ParseString(`f"{f'{x}'}"`, python.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(nested f-string): %v", err)
 	}
@@ -110,7 +110,7 @@ func TestPegFStringNestedQuotesAndFString(t *testing.T) {
 // builds the JoinedStr/FormattedValue shape for conversions, format specs and
 // the debug '=' form, folding the debug literal into the previous literal text.
 func TestPegFStringDebugAndSpecParity(t *testing.T) {
-	mod, err := ParseString(`f"a{x=:>{w}}"`, py.EvalMode)
+	mod, err := ParseString(`f"a{x=:>{w}}"`, python.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(debug+spec): %v", err)
 	}
@@ -169,7 +169,7 @@ func TestPegTStringIsNotFString(t *testing.T) {
 	if !middle {
 		t.Errorf("t-string tokens = %+v, want a TSTRING_MIDDLE 'abc'", toks)
 	}
-	mod, err := ParseString(`t"abc"`, py.EvalMode)
+	mod, err := ParseString(`t"abc"`, python.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(t-string): %v", err)
 	}

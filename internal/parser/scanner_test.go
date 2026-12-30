@@ -14,13 +14,13 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // scanAll scans src to completion and returns the tokens.
 func scanAll(t *testing.T, src string) ([]Token, error) {
 	t.Helper()
-	s := NewScanner(strings.NewReader(src), "<test>", py.ExecMode)
+	s := NewScanner(strings.NewReader(src), "<test>", python.ExecMode)
 	var toks []Token
 	for {
 		tok, err := s.Scan()
@@ -219,22 +219,22 @@ func TestScannerTokens(t *testing.T) {
 func TestScannerNumbers(t *testing.T) {
 	tests := []struct {
 		src  string
-		want py.Object
+		want python.Object
 	}{
-		{"0", py.Int(0)},
-		{"123", py.Int(123)},
-		{"0xFF", py.Int(255)},
-		{"0o777", py.Int(511)},
-		{"0b1010", py.Int(10)},
-		{"1.5", py.Float(1.5)},
-		{"1e3", py.Float(1000)},
-		{".5", py.Float(0.5)},
-		{"1.", py.Float(1)},
+		{"0", python.Int(0)},
+		{"123", python.Int(123)},
+		{"0xFF", python.Int(255)},
+		{"0o777", python.Int(511)},
+		{"0b1010", python.Int(10)},
+		{"1.5", python.Float(1.5)},
+		{"1e3", python.Float(1000)},
+		{".5", python.Float(0.5)},
+		{"1.", python.Float(1)},
 	}
 
 	for _, test := range tests {
 		t.Run(test.src, func(t *testing.T) {
-			s := NewScanner(strings.NewReader(test.src), "<test>", py.ExecMode)
+			s := NewScanner(strings.NewReader(test.src), "<test>", python.ExecMode)
 			tok, err := s.Scan()
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
@@ -254,20 +254,20 @@ func TestScannerNumbers(t *testing.T) {
 func TestScannerStringValues(t *testing.T) {
 	tests := []struct {
 		src  string
-		want py.Object
+		want python.Object
 	}{
-		{`"hello"`, py.String("hello")},
-		{`'hello'`, py.String("hello")},
-		{`""`, py.String("")},
-		{`"a\nb"`, py.String("a\nb")},
-		{`r"a\nb"`, py.String(`a\nb`)},
-		{`"""x"""`, py.String("x")},
-		{`b"abc"`, py.Bytes([]byte("abc"))},
+		{`"hello"`, python.String("hello")},
+		{`'hello'`, python.String("hello")},
+		{`""`, python.String("")},
+		{`"a\nb"`, python.String("a\nb")},
+		{`r"a\nb"`, python.String(`a\nb`)},
+		{`"""x"""`, python.String("x")},
+		{`b"abc"`, python.Bytes([]byte("abc"))},
 	}
 
 	for _, test := range tests {
 		t.Run(test.src, func(t *testing.T) {
-			s := NewScanner(strings.NewReader(test.src), "<test>", py.ExecMode)
+			s := NewScanner(strings.NewReader(test.src), "<test>", python.ExecMode)
 			tok, err := s.Scan()
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
@@ -283,11 +283,11 @@ func TestScannerStringValues(t *testing.T) {
 	}
 }
 
-// sameValue compares two Python values. py.Bytes is a slice, so it
+// sameValue compares two Python values. python.Bytes is a slice, so it
 // cannot be compared with ==.
-func sameValue(a, b py.Object) bool {
-	if ab, ok := a.(py.Bytes); ok {
-		bb, ok := b.(py.Bytes)
+func sameValue(a, b python.Object) bool {
+	if ab, ok := a.(python.Bytes); ok {
+		bb, ok := b.(python.Bytes)
 		return ok && string(ab) == string(bb)
 	}
 	return a == b
@@ -320,7 +320,7 @@ func TestScannerErrors(t *testing.T) {
 // each token.
 func TestScannerPositions(t *testing.T) {
 	src := "x = 1\ny = 2\n"
-	s := NewScanner(strings.NewReader(src), "<test>", py.ExecMode)
+	s := NewScanner(strings.NewReader(src), "<test>", python.ExecMode)
 
 	var positions []ast.Pos
 	for {

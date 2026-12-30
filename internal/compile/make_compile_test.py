@@ -634,22 +634,22 @@ codeObjectType = type(strings.__code__)
 
 def const(x):
     if isinstance(x, str):
-        return 'py.String("%s")' % x.encode("unicode-escape").decode("utf-8")
+        return 'python.String("%s")' % x.encode("unicode-escape").decode("utf-8")
     elif isinstance(x, bool):
         if x:
-            return 'py.True'
-        return 'py.False'
+            return 'python.True'
+        return 'python.False'
     elif isinstance(x, int):
-        return 'py.Int(%d)' % x
+        return 'python.Int(%d)' % x
     elif isinstance(x, float):
-        return 'py.Float(%g)' % x
+        return 'python.Float(%g)' % x
     elif isinstance(x, bytes):
-        return 'py.Bytes("%s")' % x.decode("latin1")
+        return 'python.Bytes("%s")' % x.decode("latin1")
     elif isinstance(x, tuple):
-        return 'py.Tuple{%s}' % ",".join(const(y) for y in x)
+        return 'python.Tuple{%s}' % ",".join(const(y) for y in x)
     elif isinstance(x, codeObjectType):
         return "\n".join([
-            "&py.Code{",
+            "&python.Code{",
             "Argcount: %s," % x.co_argcount,
             "Kwonlyargcount: %s," % x.co_kwonlyargcount,
             "Nlocals: %s," % x.co_nlocals,
@@ -669,14 +669,14 @@ def const(x):
             "}",
         ])
     elif x is None:
-        return 'py.None'
+        return 'python.None'
     elif x is ...:
-        return 'py.Ellipsis'
+        return 'python.Ellipsis'
     else:
         raise AssertionError("Unknown const %r" % x)
 
 def consts(xs):
-    return "[]py.Object{"+",".join(const(x) for x in xs)+"}"
+    return "[]python.Object{"+",".join(const(x) for x in xs)+"}"
     
 def _compile(source, mode):
     """compile source with mode"""
@@ -695,14 +695,14 @@ def main():
 package compile
 
 import (
-"github.com/go-python/gpython/internal/py"
+"github.com/go-python/gpython/internal/python"
 )
 
 var compileTestData = []struct {
 in   string
 mode string // exec, eval or single
-out  *py.Code
-exceptionType *py.Type
+out  *python.Code
+exceptionType *python.Type
 errString string
 }{"""]
     for x in inp:
@@ -716,7 +716,7 @@ errString string
             else:
                 raise ValueError("Expecting exception %s" % exc)
             gostring = "nil"
-            exc_name = "py.%s" % exc.__name__
+            exc_name = "python.%s" % exc.__name__
         else:
             code, gostring = _compile(source, mode)
             exc_name = "nil"

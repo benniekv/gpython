@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -61,7 +61,7 @@ func countCompOpWithArg(insts []decodedInstr, op vm.OpCode, arg uint32) int {
 }
 
 // hiddenCompName returns the first hidden varname containing substr, or "".
-func hiddenCompName(code *py.Code, substr string) string {
+func hiddenCompName(code *python.Code, substr string) string {
 	for name := range code.HiddenVarnames {
 		if strings.Contains(name, substr) {
 			return name

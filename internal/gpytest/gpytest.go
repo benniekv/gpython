@@ -8,7 +8,7 @@
 // suite against this port. A case is a Python expression plus the assertion in
 // which CPython's test method asserted it. The case is described in the spec
 // tree under specs/04-cpython-testing and is generated into a Go table by
-// internal/gpytest/gen/make_go_cases.py. RunCases evaluates each case in a fresh
+// internal/gpytest/gen/make_go_cases.python. RunCases evaluates each case in a fresh
 // interpreter context and reports a failure when the port does not satisfy
 // the assertion the CPython case makes.
 //
@@ -34,7 +34,7 @@ import (
 	"time"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -130,17 +130,17 @@ func (c Case) check() string {
 // RunCase evaluates one case in a fresh interpreter context. It returns nil
 // when the case holds, and an error that says what happened otherwise.
 func RunCase(c Case) error {
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		// Closing the context on the way out cannot fail the case.
 		_ = ctx.Close()
 	}()
-	code, err := compile.Compile(c.Script(), "<gpytest>", py.ExecMode, 0, true)
+	code, err := compile.Compile(c.Script(), "<gpytest>", python.ExecMode, 0, true)
 	if err != nil {
 		return fmt.Errorf("compile: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{FileDesc: "<gpytest>"},
+	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{FileDesc: "<gpytest>"},
 	})
 	if err != nil {
 		return fmt.Errorf("new module: %v", err)
@@ -152,7 +152,7 @@ func RunCase(c Case) error {
 	if !found {
 		return fmt.Errorf("the case script set no outcome")
 	}
-	ok, isBool := okObj.(py.Bool)
+	ok, isBool := okObj.(python.Bool)
 	if !isBool {
 		return fmt.Errorf("the case outcome is %s, not a bool", okObj.Type().Name)
 	}

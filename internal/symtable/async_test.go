@@ -16,14 +16,14 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // asyncSymTableError returns the SyntaxError message NewSymTable raises for
 // src, failing the test when src is accepted or fails with another error kind.
 func asyncSymTableError(t *testing.T, src string) string {
 	t.Helper()
-	parsed, err := parser.ParseString(src, py.ExecMode)
+	parsed, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -31,15 +31,15 @@ func asyncSymTableError(t *testing.T, src string) string {
 	if err == nil {
 		t.Fatalf("NewSymTable(%q) succeeded, want SyntaxError", src)
 	}
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		t.Fatalf("NewSymTable(%q) error = %#v, want SyntaxError", src, err)
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("NewSymTable(%q) SyntaxError has no message: %#v", src, exc)
 	}
-	return string(args[0].(py.String))
+	return string(args[0].(python.String))
 }
 
 // TestAsyncSymTableFlags checks Coroutine and Generator on coroutine, async
@@ -151,7 +151,7 @@ func TestAsyncSymTableErrors(t *testing.T) {
 		"async def f():\n    (lambda: (yield 1))\n",
 		"async def ag():\n    return 2\n",
 	} {
-		parsed, err := parser.ParseString(src, py.ExecMode)
+		parsed, err := parser.ParseString(src, python.ExecMode)
 		if err != nil {
 			t.Fatalf("ParseString(%q) failed: %v", src, err)
 		}

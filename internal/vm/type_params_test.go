@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -29,11 +29,11 @@ var typeParamModuleCounter int
 // returns the error from RunCode.
 func runTypeParamProgram(t *testing.T, src string) error {
 	t.Helper()
-	code, err := compile.Compile(src, "<type_params>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<type_params>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile failed: %v", err)
 	}
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -41,8 +41,8 @@ func runTypeParamProgram(t *testing.T, src string) error {
 	}()
 	typeParamModuleCounter++
 	name := fmt.Sprintf("type_params_vm_mod_%d", typeParamModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<type_params>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<type_params>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)

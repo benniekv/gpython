@@ -21,14 +21,14 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // newImportlibTestContext creates a fresh context for an importlib test.
-func newImportlibTestContext(t *testing.T) py.Context {
+func newImportlibTestContext(t *testing.T) python.Context {
 	t.Helper()
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	t.Cleanup(func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -38,14 +38,14 @@ func newImportlibTestContext(t *testing.T) py.Context {
 }
 
 // runImportlibSource compiles and runs source in a fresh context.
-func runImportlibSource(t *testing.T, ctx py.Context, source string) {
+func runImportlibSource(t *testing.T, ctx python.Context, source string) {
 	t.Helper()
-	code, err := compile.Compile(source, "<importlib_test>", py.ExecMode, 0, true)
+	code, err := compile.Compile(source, "<importlib_test>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{FileDesc: "<importlib_test>"},
+	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{FileDesc: "<importlib_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -184,31 +184,31 @@ func TestImportlibSpecOriginAndFile(t *testing.T) {
 	if !ok {
 		t.Fatal("importlib has no __spec__")
 	}
-	spec, ok := specObj.(*py.ModuleSpec)
+	spec, ok := specObj.(*python.ModuleSpec)
 	if !ok {
-		t.Fatalf("__spec__ is %T, want *py.ModuleSpec", specObj)
+		t.Fatalf("__spec__ is %T, want *python.ModuleSpec", specObj)
 	}
 	if spec.Name != "importlib" {
 		t.Errorf("spec.Name = %q, want importlib", spec.Name)
 	}
-	if spec.Origin != py.Object(py.String(wantOrigin)) {
+	if spec.Origin != python.Object(python.String(wantOrigin)) {
 		t.Errorf("spec.Origin = %v, want %q", spec.Origin, wantOrigin)
 	}
 	if !spec.SetFileattr {
 		t.Error("spec.SetFileattr = false, want true")
 	}
-	if _, ok := spec.Loader.(*py.SourceFileLoader); !ok {
-		t.Errorf("spec.Loader is %T, want *py.SourceFileLoader", spec.Loader)
+	if _, ok := spec.Loader.(*python.SourceFileLoader); !ok {
+		t.Errorf("spec.Loader is %T, want *python.SourceFileLoader", spec.Loader)
 	}
 	fileObj, ok := mod.Globals.Get("__file__")
 	if !ok {
 		t.Fatal("importlib has no __file__")
 	}
-	if fileObj != py.Object(py.String(wantOrigin)) {
+	if fileObj != python.Object(python.String(wantOrigin)) {
 		t.Errorf("__file__ = %v, want %q", fileObj, wantOrigin)
 	}
 	pkgObj, ok := mod.Globals.Get("__package__")
-	if !ok || pkgObj != py.Object(py.String("importlib")) {
+	if !ok || pkgObj != python.Object(python.String("importlib")) {
 		t.Errorf("__package__ = %v, want importlib", pkgObj)
 	}
 }

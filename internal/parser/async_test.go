@@ -13,13 +13,13 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestParseAsyncForms parses every async grammar form and checks the AST
 // node it produces.
 func TestParseAsyncForms(t *testing.T) {
-	mod, err := ParseString("async def f():\n    pass\n", py.ExecMode)
+	mod, err := ParseString("async def f():\n    pass\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("async def parse failed: %v", err)
 	}
@@ -35,7 +35,7 @@ func TestParseAsyncForms(t *testing.T) {
 	}
 
 	// Decorated async def carries the decorators and return annotation.
-	mod, err = ParseString("@dec\n@dec2(1)\nasync def g(x=1) -> int:\n    return await h()\n", py.ExecMode)
+	mod, err = ParseString("@dec\n@dec2(1)\nasync def g(x=1) -> int:\n    return await h()\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("decorated async def parse failed: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestParseAsyncForms(t *testing.T) {
 	}
 
 	// async for with else.
-	mod, err = ParseString("async def f():\n    async for x in y:\n        pass\n    else:\n        pass\n", py.ExecMode)
+	mod, err = ParseString("async def f():\n    async for x in y:\n        pass\n    else:\n        pass\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("async for parse failed: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestParseAsyncForms(t *testing.T) {
 		"async def f():\n    async with a as x, b:\n        pass\n",
 		"async def f():\n    async with (a as x, b,):\n        pass\n",
 	} {
-		mod, err = ParseString(src, py.ExecMode)
+		mod, err = ParseString(src, python.ExecMode)
 		if err != nil {
 			t.Fatalf("async with parse failed for %q: %v", src, err)
 		}
@@ -92,7 +92,7 @@ func TestParseAsyncForms(t *testing.T) {
 	}
 
 	// await nested in expressions.
-	mod, err = ParseString("async def f():\n    return (await a) + (await b())\n", py.ExecMode)
+	mod, err = ParseString("async def f():\n    return (await a) + (await b())\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("nested await parse failed: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestParseAsyncForms(t *testing.T) {
 	// All four comprehension forms carry IsAsync=1 on their async clause and
 	// 0 on synchronous clauses.
 	mod, err = ParseString("async def f():\n"+
-		"    return ([x async for x in y], {x async for x in y}, {x: y async for x, y in z}, (x async for x in y))\n", py.ExecMode)
+		"    return ([x async for x in y], {x async for x in y}, {x: y async for x, y in z}, (x async for x in y))\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("async comprehension parse failed: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestParseAsyncForms(t *testing.T) {
 		}
 	}
 
-	mod, err = ParseString("x = [a for a in b for c in d]\n", py.ExecMode)
+	mod, err = ParseString("x = [a for a in b for c in d]\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("sync comprehension parse failed: %v", err)
 	}
@@ -145,22 +145,22 @@ func TestParseAsyncForms(t *testing.T) {
 // TestParseAsyncSyntaxErrors checks the parser SyntaxError text for an await
 // misuse the grammar rejects.
 func TestParseAsyncSyntaxErrors(t *testing.T) {
-	_, err := ParseString("async def f():\n    await = 1\n", py.ExecMode)
+	_, err := ParseString("async def f():\n    await = 1\n", python.ExecMode)
 	if err == nil {
 		t.Fatal("ParseString accepted `await = 1`")
 	}
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
-		t.Fatalf("error = %#v, want *py.Exception SyntaxError", err)
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
+		t.Fatalf("error = %#v, want *python.Exception SyntaxError", err)
 	}
-	msg, _ := exc.Args.(py.Tuple)[0].(py.String)
+	msg, _ := exc.Args.(python.Tuple)[0].(python.String)
 	if string(msg) != "invalid syntax" {
 		t.Errorf("error text = %q, want %q", msg, "invalid syntax")
 	}
-	if lineno, ok := exc.Dict.Get("lineno"); !ok || lineno != py.Int(2) {
+	if lineno, ok := exc.Dict.Get("lineno"); !ok || lineno != python.Int(2) {
 		t.Errorf("lineno = %v (present %v), want line 2", lineno, ok)
 	}
-	if offset, ok := exc.Dict.Get("offset"); !ok || offset != py.Int(11) {
+	if offset, ok := exc.Dict.Get("offset"); !ok || offset != python.Int(11) {
 		t.Errorf("offset = %v (present %v), want 11", offset, ok)
 	}
 }

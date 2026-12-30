@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -24,13 +24,13 @@ import (
 var pyTemplateModuleCounter int
 
 // templateRunSource compiles and runs src and returns its globals.
-func templateRunSource(t *testing.T, src string) py.StringDict {
+func templateRunSource(t *testing.T, src string) python.StringDict {
 	t.Helper()
-	code, err := compile.Compile(src, "<pytemplate>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<pytemplate>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile failed: %v", err)
 	}
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	t.Cleanup(func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -38,8 +38,8 @@ func templateRunSource(t *testing.T, src string) py.StringDict {
 	})
 	pyTemplateModuleCounter++
 	name := fmt.Sprintf("py_template_mod_%d", pyTemplateModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<pytemplate>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<pytemplate>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -51,7 +51,7 @@ func templateRunSource(t *testing.T, src string) py.StringDict {
 }
 
 // templateGlobal returns a module global.
-func templateGlobal(t *testing.T, globals py.StringDict, name string) py.Object {
+func templateGlobal(t *testing.T, globals python.StringDict, name string) python.Object {
 	t.Helper()
 	obj, ok := globals.Get(name)
 	if !ok {
@@ -61,9 +61,9 @@ func templateGlobal(t *testing.T, globals py.StringDict, name string) py.Object 
 }
 
 // templateStr returns the str() of a module global.
-func templateStr(t *testing.T, globals py.StringDict, name string) string {
+func templateStr(t *testing.T, globals python.StringDict, name string) string {
 	t.Helper()
-	text, err := py.StrAsString(templateGlobal(t, globals, name))
+	text, err := python.StrAsString(templateGlobal(t, globals, name))
 	if err != nil {
 		t.Fatalf("StrAsString(%s) failed: %v", name, err)
 	}
@@ -71,9 +71,9 @@ func templateStr(t *testing.T, globals py.StringDict, name string) string {
 }
 
 // templateRepr returns the repr() of a module global.
-func templateRepr(t *testing.T, globals py.StringDict, name string) string {
+func templateRepr(t *testing.T, globals python.StringDict, name string) string {
 	t.Helper()
-	text, err := py.ReprAsString(templateGlobal(t, globals, name))
+	text, err := python.ReprAsString(templateGlobal(t, globals, name))
 	if err != nil {
 		t.Fatalf("ReprAsString(%s) failed: %v", name, err)
 	}

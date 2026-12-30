@@ -81,7 +81,7 @@ func main() {
 	}
 
 	// Work out which interpreters to compare against.
-	var selected []python
+	var selected []cpython
 	switch {
 	case *allFlag:
 		selected = pythons
@@ -135,8 +135,8 @@ func main() {
 	}
 }
 
-// python is one CPython interpreter that was found on the machine.
-type python struct {
+// cpython is one CPython interpreter that was found on the machine.
+type cpython struct {
 	Path    string
 	Version string
 	// Major and Minor are the version numbers, for the report.
@@ -147,13 +147,13 @@ type python struct {
 }
 
 // matchesPython reports whether p matches the name the user gave.
-func matchesPython(p python, name string) bool {
+func matchesPython(p cpython, name string) bool {
 	base := filepath.Base(p.Path)
 	return base == name || strings.HasPrefix(base, name) || p.Version == name
 }
 
 // newestStable returns the newest interpreter that is not a preview.
-func newestStable(pythons []python) python {
+func newestStable(pythons []cpython) cpython {
 	best := pythons[0]
 	for _, p := range pythons[1:] {
 		if p.Pre && !best.Pre {
@@ -172,9 +172,9 @@ func newestStable(pythons []python) python {
 
 // findPythons returns the CPython interpreters that are on the PATH,
 // and any that uv has installed.
-func findPythons() []python {
+func findPythons() []cpython {
 	seen := map[string]bool{}
-	var found []python
+	var found []cpython
 
 	add := func(path string) {
 		if seen[path] {
@@ -185,7 +185,7 @@ func findPythons() []python {
 		if major == 0 {
 			return
 		}
-		found = append(found, python{
+		found = append(found, cpython{
 			Path:    path,
 			Version: version,
 			Major:   major,
@@ -310,7 +310,7 @@ func gatherSources(args []string, useCorpus bool) ([]source, error) {
 // every keyword NAME, and keeps the source text beside it. gpython
 // names the token after the source text. Comparing the text compares
 // the same thing on both sides.
-func cpythonTokens(py python, sources []source) ([][]string, error) {
+func cpythonTokens(py cpython, sources []source) ([][]string, error) {
 	// The script is sent on the standard input, and the sources are
 	// sent as JSON on the standard input too, so the script and the
 	// data would collide. The script is passed with -c and the data
@@ -409,7 +409,7 @@ print(json.dumps(out))
 
 // compareWith compares the sources with the given interpreter and
 // returns the number that differ.
-func compareWith(py python, sources []source, quiet bool) int {
+func compareWith(py cpython, sources []source, quiet bool) int {
 	cpTokens, err := cpythonTokens(py, sources)
 	if err != nil {
 		fmt.Printf("   ERROR %v\n", err)

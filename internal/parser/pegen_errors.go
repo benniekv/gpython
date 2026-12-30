@@ -17,7 +17,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // actTargetsType is TARGETS_TYPE in pegen.h.
@@ -267,11 +267,11 @@ func actGetExprName(v any) string {
 		return "t-string expression"
 	case *ast.NameConstant:
 		switch x.Value {
-		case py.None:
+		case python.None:
 			return "None"
-		case py.True:
+		case python.True:
 			return "True"
-		case py.False:
+		case python.False:
 			return "False"
 		}
 		return "None"

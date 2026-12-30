@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/gpytest"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestExceptStarRuntime runs a Python program asserting the PEP 654 runtime
@@ -235,7 +235,7 @@ else:
 
 doc = "finished"
 `
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer ctx.Close()
 	mod, code := gpytest.CompileSrc(t, ctx, src, "except_star_runtime.py")
 	if _, err := ctx.RunCode(code, mod.Globals, mod.Globals, nil); err != nil {

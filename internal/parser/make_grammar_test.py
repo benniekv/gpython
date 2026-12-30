@@ -508,14 +508,14 @@ def main():
 package parser
 
 import (
-"github.com/go-python/gpython/internal/py"
+"github.com/go-python/gpython/internal/python"
 )
 
 var grammarTestData = []struct {{
 in   string
 mode string
 out  string
-exceptionType *py.Type
+exceptionType *python.Type
 errString string
 }}{{""".format(year=year)]
     for x in inp:
@@ -532,7 +532,7 @@ errString string
             if errString != "":
                 error = errString # override error string
             dmp = ""
-            exc_name = "py.%s" % exc.__name__
+            exc_name = "python.%s" % exc.__name__
         else:
             dmp = dump(source, mode)
             exc_name = "nil"

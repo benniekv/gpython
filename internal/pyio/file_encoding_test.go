@@ -6,7 +6,7 @@ package pyio
 
 import (
 	"bytes"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"testing"
 )
 
@@ -43,7 +43,7 @@ func TestEncodeTextHandlers(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := encodeText(py.String(tc.input), tc.encoding, tc.errors)
+			got, err := encodeText(python.String(tc.input), tc.encoding, tc.errors)
 			if tc.wantErr != "" {
 				if err == nil {
 					t.Fatalf("encodeText(%q, %q, %q) = %q, nil; want error %q", tc.input, tc.encoding, tc.errors, got, tc.wantErr)
@@ -75,7 +75,7 @@ func TestDecodeTextHandlers(t *testing.T) {
 		errors   string
 		want     string
 		wantErr  string
-		errType  *py.Type
+		errType  *python.Type
 	}
 	cases := []decodeCase{
 		{name: "utf8", input: []byte("caf\u00e9"), encoding: "utf-8", errors: "strict", want: "caf\u00e9"},
@@ -85,8 +85,8 @@ func TestDecodeTextHandlers(t *testing.T) {
 		{name: "ascii-replace", input: []byte("caf\xe9"), encoding: "ascii", errors: "replace", want: "caf\ufffd"},
 		{name: "ascii-ignore", input: []byte("caf\xe9"), encoding: "ascii", errors: "ignore", want: "caf"},
 		{name: "ascii-backslash", input: []byte("caf\xe9"), encoding: "ascii", errors: "backslashreplace", want: `caf\xe9`},
-		{name: "ascii-xmlcharref", input: []byte("caf\xe9"), encoding: "ascii", errors: "xmlcharrefreplace", wantErr: "don't know how to handle UnicodeDecodeError in error callback", errType: py.TypeError},
-		{name: "ascii-namereplace", input: []byte("caf\xe9"), encoding: "ascii", errors: "namereplace", wantErr: "don't know how to handle UnicodeDecodeError in error callback", errType: py.TypeError},
+		{name: "ascii-xmlcharref", input: []byte("caf\xe9"), encoding: "ascii", errors: "xmlcharrefreplace", wantErr: "don't know how to handle UnicodeDecodeError in error callback", errType: python.TypeError},
+		{name: "ascii-namereplace", input: []byte("caf\xe9"), encoding: "ascii", errors: "namereplace", wantErr: "don't know how to handle UnicodeDecodeError in error callback", errType: python.TypeError},
 		{name: "ascii-bogus", input: []byte("caf\xe9"), encoding: "ascii", errors: "bogus", wantErr: "unknown error handler name 'bogus'"},
 		{name: "latin1", input: []byte("caf\xe9"), encoding: "latin-1", errors: "strict", want: "caf\u00e9"},
 		{name: "unknown-encoding", input: []byte("abc"), encoding: "nope", errors: "strict", wantErr: "unknown encoding: nope"},
@@ -112,7 +112,7 @@ func TestDecodeTextHandlers(t *testing.T) {
 					t.Fatalf("decodeText(%q, %q, %q) = %q, nil; want error %q", tc.input, tc.encoding, tc.errors, got, tc.wantErr)
 				}
 				if tc.errType != nil {
-					if !py.IsException(tc.errType, err) {
+					if !python.IsException(tc.errType, err) {
 						t.Errorf("decodeText error type = %v, want %s", err, tc.errType.Name)
 					}
 				}
@@ -134,7 +134,7 @@ func TestDecodeTextHandlers(t *testing.T) {
 // TestEncodeTextLatin1Bytes checks latin-1 encodes a code point through 0xff
 // as one byte rather than the UTF-8 sequence of the Go string.
 func TestEncodeTextLatin1Bytes(t *testing.T) {
-	got, err := encodeText(py.String("caf\u00e9"), "latin-1", "strict")
+	got, err := encodeText(python.String("caf\u00e9"), "latin-1", "strict")
 	if err != nil {
 		t.Fatalf("encodeText failed: %v", err)
 	}
@@ -146,15 +146,15 @@ func TestEncodeTextLatin1Bytes(t *testing.T) {
 // exceptionText returns str() of a Python exception carried as a Go error.
 func exceptionText(t *testing.T, err error) string {
 	t.Helper()
-	exc, ok := err.(*py.Exception)
+	exc, ok := err.(*python.Exception)
 	if !ok {
-		t.Fatalf("error is %T (%v), want *py.Exception", err, err)
+		t.Fatalf("error is %T (%v), want *python.Exception", err, err)
 	}
-	obj, strErr := py.Str(exc)
+	obj, strErr := python.Str(exc)
 	if strErr != nil {
 		t.Fatalf("Str(exception) failed: %v", strErr)
 	}
-	s, ok := obj.(py.String)
+	s, ok := obj.(python.String)
 	if !ok {
 		t.Fatalf("str(exception) is %T, want String", obj)
 	}

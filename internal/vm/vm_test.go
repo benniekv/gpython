@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/gpytest"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 func TestVm(t *testing.T) {
@@ -25,7 +25,7 @@ func BenchmarkVM(b *testing.B) {
 
 var jobSrcTemplate = `
 
-doc="multi py.Context text"
+doc="multi python.Context text"
 WORKER_ID = "{{WORKER_ID}}"
 def fib(n):
     if n == 0:
@@ -41,7 +41,7 @@ print("%s says fib(%d) is %d" % (WORKER_ID, x, fx))
 
 type worker struct {
 	name string
-	ctx  py.Context
+	ctx  python.Context
 }
 
 // run loads a specific worker with a specific work load
@@ -76,7 +76,7 @@ func BenchmarkContext(b *testing.B) {
 
 		workers[i] = worker{
 			name: fmt.Sprintf("Worker #%d", i+1),
-			ctx:  py.NewContext(py.DefaultContextOpts()),
+			ctx:  python.NewContext(python.DefaultContextOpts()),
 		}
 
 		workersRunning.Add(1)

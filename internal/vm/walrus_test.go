@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -23,14 +23,14 @@ var walrusModuleCounter int
 
 // runWalrusSource compiles and executes src in a fresh module and returns its
 // globals and the run error.
-func runWalrusSource(t *testing.T, src string) (py.StringDict, error) {
+func runWalrusSource(t *testing.T, src string) (python.StringDict, error) {
 	t.Helper()
-	code, err := compile.Compile(src, "<walrus>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<walrus>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile %q failed: %v", src, err)
 	}
-	opts := py.DefaultContextOpts()
-	ctx := py.NewContext(opts)
+	opts := python.DefaultContextOpts()
+	ctx := python.NewContext(opts)
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -38,8 +38,8 @@ func runWalrusSource(t *testing.T, src string) (py.StringDict, error) {
 	}()
 	walrusModuleCounter++
 	name := fmt.Sprintf("walrus_vm_mod_%d", walrusModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<walrus>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<walrus>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -49,15 +49,15 @@ func runWalrusSource(t *testing.T, src string) (py.StringDict, error) {
 }
 
 // walrusGlobalInt fetches global name as an int.
-func walrusGlobalInt(t *testing.T, globals py.StringDict, name string) int64 {
+func walrusGlobalInt(t *testing.T, globals python.StringDict, name string) int64 {
 	t.Helper()
 	obj, ok := globals.Get(name)
 	if !ok {
 		t.Fatalf("global %q missing; globals: %v", name, globals.Keys())
 	}
-	n, ok := obj.(py.Int)
+	n, ok := obj.(python.Int)
 	if !ok {
-		t.Fatalf("global %q is %T, want py.Int", name, obj)
+		t.Fatalf("global %q is %T, want python.Int", name, obj)
 	}
 	return int64(n)
 }
@@ -84,7 +84,7 @@ plain = (z := 2) + 3
 		t.Errorf("plain = %d, want 5", got)
 	}
 	same, ok := globals.Get("same")
-	if !ok || same != py.True {
+	if !ok || same != python.True {
 		t.Errorf("same = %#v, want True", same)
 	}
 	if _, ok := globals.Get("z"); !ok {
@@ -118,21 +118,21 @@ module_guard = [last := v for v in data if v == 3]
 	if !ok {
 		t.Fatal("squares missing")
 	}
-	if s, ok := squares.(*py.List); !ok || s.Len() != 3 {
+	if s, ok := squares.(*python.List); !ok || s.Len() != 3 {
 		t.Errorf("squares = %#v, want list of 3", squares)
 	}
 	result, ok := globals.Get("worker_result")
 	if !ok {
 		t.Fatal("worker_result missing")
 	}
-	tuple, ok := result.(py.Tuple)
+	tuple, ok := result.(python.Tuple)
 	if !ok || len(tuple) != 3 {
 		t.Fatalf("worker_result = %#v, want 3-tuple", result)
 	}
-	if n, ok := tuple[1].(py.Int); !ok || int64(n) != 3 {
+	if n, ok := tuple[1].(python.Int); !ok || int64(n) != 3 {
 		t.Errorf("worker q = %#v, want 3", tuple[1])
 	}
-	if n, ok := tuple[2].(py.Int); !ok || int64(n) != 3 {
+	if n, ok := tuple[2].(python.Int); !ok || int64(n) != 3 {
 		t.Errorf("worker last = %#v, want 3", tuple[2])
 	}
 }
@@ -187,12 +187,12 @@ fstring_spec = f"{x := 1}" if False else "skip"
 	}
 	if k, ok := globals.Get("k"); !ok {
 		t.Error("subscript target k missing")
-	} else if s, ok := k.(py.String); !ok || string(s) != "a" {
+	} else if s, ok := k.(python.String); !ok || string(s) != "a" {
 		t.Errorf("k = %#v, want 'a'", k)
 	}
 	if fs, ok := globals.Get("fstring_result"); !ok {
 		t.Error("fstring_result missing")
-	} else if s, ok := fs.(py.String); !ok || string(s) != "4" {
+	} else if s, ok := fs.(python.String); !ok || string(s) != "4" {
 		t.Errorf("fstring_result = %#v, want '4'", fs)
 	}
 	for _, name := range []string{"list_result", "set_result"} {
@@ -204,14 +204,14 @@ fstring_spec = f"{x := 1}" if False else "skip"
 	if !ok {
 		t.Fatal("lambda_pair missing")
 	}
-	tuple, ok := pair.(py.Tuple)
+	tuple, ok := pair.(python.Tuple)
 	if !ok || len(tuple) != 2 {
 		t.Fatalf("lambda_pair = %#v, want 2-tuple", pair)
 	}
-	if n, ok := tuple[0].(py.Int); !ok || int64(n) != 9 {
+	if n, ok := tuple[0].(python.Int); !ok || int64(n) != 9 {
 		t.Errorf("lambda_pair[0] = %#v, want 9", tuple[0])
 	}
-	if n, ok := tuple[1].(py.Int); !ok || int64(n) != 9 {
+	if n, ok := tuple[1].(python.Int); !ok || int64(n) != 9 {
 		t.Errorf("lambda_pair[1] = %#v, want 9", tuple[1])
 	}
 }
@@ -228,9 +228,9 @@ func TestWalrusRuntimeFStringTopLevelSpecMatchesOracle(t *testing.T) {
 	if !ok {
 		t.Fatal("res missing")
 	}
-	got, ok := obj.(py.String)
+	got, ok := obj.(python.String)
 	if !ok {
-		t.Fatalf("res is %T, want py.String", obj)
+		t.Fatalf("res is %T, want python.String", obj)
 	}
 	if string(got) != " 5" {
 		t.Errorf("f\"{x := 1}\" = %q, want %q", got, " 5")

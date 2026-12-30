@@ -8,105 +8,105 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/pyutil"
 )
 
-// These gpython py.Object type delcarations are the bridge between gpython and embedded Go types.
+// These gpython python.Object type delcarations are the bridge between gpython and embedded Go types.
 var (
-	PyVacationStopType = py.NewType("Stop", "")
-	PyVacationType     = py.NewType("Vacation", "")
+	PyVacationStopType = python.NewType("Stop", "")
+	PyVacationType     = python.NewType("Vacation", "")
 )
 
 // init is where you register your embedded module and attach methods to your embedded class types.
 func init() {
 
 	// For each of your embedded python types, attach instance methods.
-	// When an instance method is invoked, the "self" py.Object is the instance.
-	PyVacationStopType.Dict.Set("Set", py.MustNewMethod("Set", VacationStop_Set, 0, ""))
-	PyVacationStopType.Dict.Set("Get", py.MustNewMethod("Get", VacationStop_Get, 0, ""))
-	PyVacationType.Dict.Set("add_stops", py.MustNewMethod("Vacation.add_stops", Vacation_add_stops, 0, ""))
-	PyVacationType.Dict.Set("num_stops", py.MustNewMethod("Vacation.num_stops", Vacation_num_stops, 0, ""))
-	PyVacationType.Dict.Set("get_stop", py.MustNewMethod("Vacation.get_stop", Vacation_get_stop, 0, ""))
+	// When an instance method is invoked, the "self" python.Object is the instance.
+	PyVacationStopType.Dict.Set("Set", python.MustNewMethod("Set", VacationStop_Set, 0, ""))
+	PyVacationStopType.Dict.Set("Get", python.MustNewMethod("Get", VacationStop_Get, 0, ""))
+	PyVacationType.Dict.Set("add_stops", python.MustNewMethod("Vacation.add_stops", Vacation_add_stops, 0, ""))
+	PyVacationType.Dict.Set("num_stops", python.MustNewMethod("Vacation.num_stops", Vacation_num_stops, 0, ""))
+	PyVacationType.Dict.Set("get_stop", python.MustNewMethod("Vacation.get_stop", Vacation_get_stop, 0, ""))
 
 	// Bind methods attached at the module (global) level.
-	// When these are invoked, the first py.Object param (typically "self") is the bound *Module instance.
-	methods := []*py.Method{
-		py.MustNewMethod("VacationStop_new", VacationStop_new, 0, ""),
-		py.MustNewMethod("Vacation_new", Vacation_new, 0, ""),
+	// When these are invoked, the first python.Object param (typically "self") is the bound *Module instance.
+	methods := []*python.Method{
+		python.MustNewMethod("VacationStop_new", VacationStop_new, 0, ""),
+		python.MustNewMethod("Vacation_new", Vacation_new, 0, ""),
 	}
 
-	// Register a ModuleImpl instance used by the gpython runtime to instantiate new py.Module when first imported.
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	// Register a ModuleImpl instance used by the gpython runtime to instantiate new python.Module when first imported.
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "mylib_go",
 			Doc:  "Example embedded python module",
 		},
 		Methods: methods,
-		Globals: py.NewStringDictFromItems(py.DictItem{Key: "PY_VERSION", Value: py.String("Python 3.4 (github.com/go-python/gpython)")}, py.DictItem{Key: "GO_VERSION", Value: py.String(fmt.Sprintf("%s on %s %s", runtime.Version(), runtime.GOOS, runtime.GOARCH))}, py.DictItem{Key: "MYLIB_VERS", Value: py.String("Vacation 1.0 by Fletch F. Fletcher")}),
+		Globals: python.NewStringDictFromItems(python.DictItem{Key: "PY_VERSION", Value: python.String("Python 3.4 (github.com/go-python/gpython)")}, python.DictItem{Key: "GO_VERSION", Value: python.String(fmt.Sprintf("%s on %s %s", runtime.Version(), runtime.GOOS, runtime.GOARCH))}, python.DictItem{Key: "MYLIB_VERS", Value: python.String("Vacation 1.0 by Fletch F. Fletcher")}),
 
-		OnContextClosed: func(instance *py.Module) {
-			pyutil.Println(instance, "<<< host py.Context of py.Module instance closing >>>\n+++")
+		OnContextClosed: func(instance *python.Module) {
+			pyutil.Println(instance, "<<< host python.Context of python.Module instance closing >>>\n+++")
 		},
 	})
 }
 
 // VacationStop is an example Go struct to embed.
 type VacationStop struct {
-	Desc      py.String
-	NumNights py.Int
+	Desc      python.String
+	NumNights python.Int
 }
 
-// Type comprises the py.Object interface, allowing a Go struct to be cast as a py.Object.
+// Type comprises the python.Object interface, allowing a Go struct to be cast as a python.Object.
 // Instance methods of an type are then attached to this type object
-func (stop *VacationStop) Type() *py.Type {
+func (stop *VacationStop) Type() *python.Type {
 	return PyVacationStopType
 }
 
-func (stop *VacationStop) M__str__() (py.Object, error) {
+func (stop *VacationStop) M__str__() (python.Object, error) {
 	line := fmt.Sprintf(" %-16v  |  %2v nights", stop.Desc, stop.NumNights)
-	return py.String(line), nil
+	return python.String(line), nil
 }
 
-func (stop *VacationStop) M__repr__() (py.Object, error) {
+func (stop *VacationStop) M__repr__() (python.Object, error) {
 	return stop.M__str__()
 }
 
-func VacationStop_new(module py.Object, args py.Tuple) (py.Object, error) {
+func VacationStop_new(module python.Object, args python.Tuple) (python.Object, error) {
 	stop := &VacationStop{}
 	VacationStop_Set(stop, args)
 	return stop, nil
 }
 
 // VacationStop_Set is an embedded instance method of VacationStop
-func VacationStop_Set(self py.Object, args py.Tuple) (py.Object, error) {
+func VacationStop_Set(self python.Object, args python.Tuple) (python.Object, error) {
 	stop := self.(*VacationStop)
 
 	// Check out other convenience functions in internal/pyutil/util.go
-	// Also available is py.ParseTuple(args, "si", ...)
+	// Also available is python.ParseTuple(args, "si", ...)
 	err := pyutil.LoadTuple(args, []interface{}{&stop.Desc, &stop.NumNights})
 	if err != nil {
 		return nil, err
 	}
 
 	/* Alternative util func is ParseTuple():
-	var desc, nights py.Object
-	err := py.ParseTuple(args, "si", &desc, &nights)
+	var desc, nights python.Object
+	err := python.ParseTuple(args, "si", &desc, &nights)
 	if err != nil {
 		return nil, err
 	}
-	stop.Desc = desc.(py.String)
-	stop.NumNights = desc.(py.Int)
+	stop.Desc = desc.(python.String)
+	stop.NumNights = desc.(python.Int)
 	*/
 
-	return py.None, nil
+	return python.None, nil
 }
 
 // VacationStop_Get is an embedded instance method of VacationStop
-func VacationStop_Get(self py.Object, args py.Tuple) (py.Object, error) {
+func VacationStop_Get(self python.Object, args python.Tuple) (python.Object, error) {
 	stop := self.(*VacationStop)
 
-	return py.Tuple{
+	return python.Tuple{
 		stop.Desc,
 		stop.NumNights,
 	}, nil
@@ -117,29 +117,29 @@ type Vacation struct {
 	MadeBy string
 }
 
-func (v *Vacation) Type() *py.Type {
+func (v *Vacation) Type() *python.Type {
 	return PyVacationType
 }
 
-func Vacation_new(module py.Object, args py.Tuple) (py.Object, error) {
+func Vacation_new(module python.Object, args python.Tuple) (python.Object, error) {
 	v := &Vacation{}
 
 	// For Module-bound methods, we have easy access to the parent Module
 	pyutil.LoadAttr(module, "MYLIB_VERS", &v.MadeBy)
 
-	ret := py.Tuple{
+	ret := python.Tuple{
 		v,
-		py.String(v.MadeBy),
+		python.String(v.MadeBy),
 	}
 	return ret, nil
 }
 
-func Vacation_num_stops(self py.Object, args py.Tuple) (py.Object, error) {
+func Vacation_num_stops(self python.Object, args python.Tuple) (python.Object, error) {
 	v := self.(*Vacation)
-	return py.Int(len(v.Stops)), nil
+	return python.Int(len(v.Stops)), nil
 }
 
-func Vacation_get_stop(self py.Object, args py.Tuple) (py.Object, error) {
+func Vacation_get_stop(self python.Object, args python.Tuple) (python.Object, error) {
 	v := self.(*Vacation)
 
 	// Check out other convenience functions in internal/pyutil/util.go
@@ -150,27 +150,27 @@ func Vacation_get_stop(self py.Object, args py.Tuple) (py.Object, error) {
 	}
 
 	if stopNum < 1 || int(stopNum) > len(v.Stops) {
-		return nil, py.ExceptionNewf(py.IndexError, "invalid stop index")
+		return nil, python.ExceptionNewf(python.IndexError, "invalid stop index")
 	}
 
-	return py.Object(v.Stops[stopNum-1]), nil
+	return python.Object(v.Stops[stopNum-1]), nil
 }
 
-func Vacation_add_stops(self py.Object, args py.Tuple) (py.Object, error) {
+func Vacation_add_stops(self python.Object, args python.Tuple) (python.Object, error) {
 	v := self.(*Vacation)
-	srcStops, ok := args[0].(py.Tuple)
+	srcStops, ok := args[0].(python.Tuple)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "expected Tuple, got %T", args[0])
+		return nil, python.ExceptionNewf(python.TypeError, "expected Tuple, got %T", args[0])
 	}
 
 	for _, arg := range srcStops {
 		stop, ok := arg.(*VacationStop)
 		if !ok {
-			return nil, py.ExceptionNewf(py.TypeError, "expected Stop, got %T", arg)
+			return nil, python.ExceptionNewf(python.TypeError, "expected Stop, got %T", arg)
 		}
 
 		v.Stops = append(v.Stops, stop)
 	}
 
-	return py.None, nil
+	return python.None, nil
 }

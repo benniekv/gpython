@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -74,7 +74,7 @@ func generatedModule(t *testing.T, src []byte) (string, bool, []byte) {
 }
 
 // TestRoundTripThroughRegisterFrozenModule runs freezemodule, extracts the
-// emitted table, registers it with py.RegisterFrozenModule and imports and
+// emitted table, registers it with python.RegisterFrozenModule and imports and
 // executes the module in a gpython context.
 func TestRoundTripThroughRegisterFrozenModule(t *testing.T) {
 	dir := t.TempDir()
@@ -92,15 +92,15 @@ func TestRoundTripThroughRegisterFrozenModule(t *testing.T) {
 	if name != "frozenprobe" || isPkg {
 		t.Fatalf("generated module name=%q isPackage=%v", name, isPkg)
 	}
-	py.RegisterFrozenModule(name, data, isPkg)
+	python.RegisterFrozenModule(name, data, isPkg)
 
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
-	if err := py.Import(ctx, "frozenprobe"); err != nil {
+	if err := python.Import(ctx, "frozenprobe"); err != nil {
 		t.Fatalf("import frozenprobe failed: %v", err)
 	}
 	mod, err := ctx.Store().GetModule("frozenprobe")
@@ -108,15 +108,15 @@ func TestRoundTripThroughRegisterFrozenModule(t *testing.T) {
 		t.Fatalf("GetModule failed: %v", err)
 	}
 	value, ok := mod.Globals.Get("VALUE")
-	if !ok || value != py.Int(41) {
+	if !ok || value != python.Int(41) {
 		t.Errorf("VALUE = %v (present %v), want 41", value, ok)
 	}
 	text, ok := mod.Globals.Get("TEXT")
-	if !ok || text != py.String("frozen") {
+	if !ok || text != python.String("frozen") {
 		t.Errorf("TEXT = %v (present %v), want 'frozen'", text, ok)
 	}
 	result, ok := mod.Globals.Get("RESULT")
-	if !ok || result != py.Int(42) {
+	if !ok || result != python.Int(42) {
 		t.Errorf("RESULT = %v (present %v), want 42", result, ok)
 	}
 }

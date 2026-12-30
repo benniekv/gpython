@@ -8,9 +8,9 @@
 package builtin
 
 import (
-	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/pycodec"
 	"github.com/go-python/gpython/internal/pyio"
+	"github.com/go-python/gpython/internal/python"
 )
 
 const open_doc = `open(file, mode='r', buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None) -> file object
@@ -23,7 +23,7 @@ preferred way to open a file.  See file.__doc__ for further information.`
 // are validated by pyio.OpenTextFile and the error handler is resolved lazily
 // on the first transcoding error, matching CPython 3.15. Newline values are
 // validated but no newline translation is performed yet.
-func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func builtin_open(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	kwlist := []string{
 		"file",
 		"mode",
@@ -36,17 +36,17 @@ func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Objec
 	}
 
 	var (
-		filename  py.Object
-		mode      py.Object = py.String("r")
-		buffering py.Object = py.Int(-1)
-		encoding  py.Object = py.None
-		errors    py.Object = py.None
-		newline   py.Object = py.None
-		closefd   py.Object = py.Bool(true)
-		opener    py.Object = py.None
+		filename  python.Object
+		mode      python.Object = python.String("r")
+		buffering python.Object = python.Int(-1)
+		encoding  python.Object = python.None
+		errors    python.Object = python.None
+		newline   python.Object = python.None
+		closefd   python.Object = python.Bool(true)
+		opener    python.Object = python.None
 	)
 
-	err := py.ParseTupleAndKeywords(args, kwargs, "s|sizzzpO:open", kwlist,
+	err := python.ParseTupleAndKeywords(args, kwargs, "s|sizzzpO:open", kwlist,
 		&filename,
 		&mode,
 		&buffering,
@@ -59,7 +59,7 @@ func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Objec
 		return nil, err
 	}
 
-	modeStr := string(mode.(py.String))
+	modeStr := string(mode.(python.String))
 	perm, _, _, err := pyio.FileModeFrom(modeStr)
 	if err != nil {
 		return nil, err
@@ -68,42 +68,42 @@ func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Objec
 	// Binary files reject the text-layer keyword arguments with CPython
 	// 3.15's ValueError texts, including newline="" (measured).
 	if perm&pyio.FileBinary != 0 {
-		if encoding != py.None {
-			return nil, py.ExceptionNewf(py.ValueError, "binary mode doesn't take an encoding argument")
+		if encoding != python.None {
+			return nil, python.ExceptionNewf(python.ValueError, "binary mode doesn't take an encoding argument")
 		}
-		if errors != py.None {
-			return nil, py.ExceptionNewf(py.ValueError, "binary mode doesn't take an errors argument")
+		if errors != python.None {
+			return nil, python.ExceptionNewf(python.ValueError, "binary mode doesn't take an errors argument")
 		}
-		if newline != py.None {
-			return nil, py.ExceptionNewf(py.ValueError, "binary mode doesn't take a newline argument")
+		if newline != python.None {
+			return nil, python.ExceptionNewf(python.ValueError, "binary mode doesn't take a newline argument")
 		}
 	}
 
 	encodingStr := pycodec.DefaultTextEncoding()
-	if encoding != py.None {
-		encodingStr = string(encoding.(py.String))
+	if encoding != python.None {
+		encodingStr = string(encoding.(python.String))
 	}
 	errorsStr := "strict"
-	if errors != py.None {
-		errorsStr = string(errors.(py.String))
+	if errors != python.None {
+		errorsStr = string(errors.(python.String))
 	}
-	if newline != py.None {
-		nl := string(newline.(py.String))
+	if newline != python.None {
+		nl := string(newline.(python.String))
 		switch nl {
 		case "", "\n", "\r", "\r\n":
 			// Valid values; translation is not implemented in phase 33.
 		default:
-			return nil, py.ExceptionNewf(py.ValueError, "illegal newline value: %s", nl)
+			return nil, python.ExceptionNewf(python.ValueError, "illegal newline value: %s", nl)
 		}
 	}
 
-	if opener != py.None {
-		return nil, py.ExceptionNewf(py.NotImplementedError, "opener not implemented yet")
+	if opener != python.None {
+		return nil, python.ExceptionNewf(python.NotImplementedError, "opener not implemented yet")
 	}
 
-	return pyio.OpenTextFile(string(filename.(py.String)),
+	return pyio.OpenTextFile(string(filename.(python.String)),
 		modeStr,
-		int(buffering.(py.Int)),
+		int(buffering.(python.Int)),
 		encodingStr,
 		errorsStr)
 }

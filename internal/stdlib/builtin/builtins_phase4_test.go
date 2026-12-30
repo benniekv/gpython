@@ -10,19 +10,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // phase4BuiltinsModule creates a builtins module instance without a full
 // interpreter context so method registration and argument handling can be
 // tested directly.
-func phase4BuiltinsModule(t *testing.T) *py.Module {
+func phase4BuiltinsModule(t *testing.T) *python.Module {
 	t.Helper()
-	impl := py.GetModuleImpl("builtins")
+	impl := python.GetModuleImpl("builtins")
 	if impl == nil {
 		t.Fatal("builtins module is not registered")
 	}
-	store := py.NewModuleStore()
+	store := python.NewModuleStore()
 	module, err := store.NewModule(nil, impl)
 	if err != nil {
 		t.Fatalf("NewModule(builtins) failed: %v", err)
@@ -31,15 +31,15 @@ func phase4BuiltinsModule(t *testing.T) *py.Module {
 }
 
 // phase4Method gets a builtin method by name from a module instance.
-func phase4Method(t *testing.T, module *py.Module, name string) *py.Method {
+func phase4Method(t *testing.T, module *python.Module, name string) *python.Method {
 	t.Helper()
 	obj, ok := module.Globals.Get(name)
 	if !ok {
 		t.Fatalf("builtins.%s is not registered", name)
 	}
-	method, ok := obj.(*py.Method)
+	method, ok := obj.(*python.Method)
 	if !ok {
-		t.Fatalf("builtins.%s is %T, want *py.Method", name, obj)
+		t.Fatalf("builtins.%s is %T, want *python.Method", name, obj)
 	}
 	return method
 }
@@ -48,17 +48,17 @@ func phase4Method(t *testing.T, module *py.Module, name string) *py.Method {
 // error.
 func phase4ExcMessage(t *testing.T, err error) string {
 	t.Helper()
-	exc, ok := err.(*py.Exception)
+	exc, ok := err.(*python.Exception)
 	if !ok {
-		t.Fatalf("error is %T (%v), want *py.Exception", err, err)
+		t.Fatalf("error is %T (%v), want *python.Exception", err, err)
 	}
-	str, strErr := py.Str(exc)
+	str, strErr := python.Str(exc)
 	if strErr != nil {
 		t.Fatalf("Str(exception) failed: %v", strErr)
 	}
-	s, ok := str.(py.String)
+	s, ok := str.(python.String)
 	if !ok {
-		t.Fatalf("str(exception) is %T, want py.String", str)
+		t.Fatalf("str(exception) is %T, want python.String", str)
 	}
 	return string(s)
 }
@@ -77,30 +77,30 @@ func TestPhase4BuiltinNamesRegistered(t *testing.T) {
 func TestPhase4MethodDocAttribute(t *testing.T) {
 	module := phase4BuiltinsModule(t)
 	helpMethod := phase4Method(t, module, "help")
-	docObj, err := py.GetAttrString(helpMethod, "__doc__")
+	docObj, err := python.GetAttrString(helpMethod, "__doc__")
 	if err != nil {
 		t.Fatalf("help.__doc__ failed: %v", err)
 	}
-	doc, ok := docObj.(py.String)
+	doc, ok := docObj.(python.String)
 	if !ok {
-		t.Fatalf("help.__doc__ is %T, want py.String", docObj)
+		t.Fatalf("help.__doc__ is %T, want python.String", docObj)
 	}
 	if !strings.HasPrefix(string(doc), "Define") {
 		t.Errorf("help.__doc__ = %q, want a prefix of \"Define\"", doc)
 	}
-	nameObj, err := py.GetAttrString(helpMethod, "__name__")
+	nameObj, err := python.GetAttrString(helpMethod, "__name__")
 	if err != nil {
 		t.Fatalf("help.__name__ failed: %v", err)
 	}
-	if name, ok := nameObj.(py.String); !ok || string(name) != "help" {
+	if name, ok := nameObj.(python.String); !ok || string(name) != "help" {
 		t.Errorf("help.__name__ = %#v, want \"help\"", nameObj)
 	}
 	lenMethod := phase4Method(t, module, "len")
-	lenDoc, err := py.GetAttrString(lenMethod, "__doc__")
+	lenDoc, err := python.GetAttrString(lenMethod, "__doc__")
 	if err != nil {
 		t.Fatalf("len.__doc__ failed: %v", err)
 	}
-	if s, ok := lenDoc.(py.String); !ok || string(s) != len_doc {
+	if s, ok := lenDoc.(python.String); !ok || string(s) != len_doc {
 		t.Errorf("len.__doc__ = %#v, want len_doc", lenDoc)
 	}
 }
@@ -108,34 +108,34 @@ func TestPhase4MethodDocAttribute(t *testing.T) {
 // phase4PlainObject is an object with no async protocol.
 type phase4PlainObject struct{}
 
-func (o *phase4PlainObject) Type() *py.Type { return py.ObjectType }
+func (o *phase4PlainObject) Type() *python.Type { return python.ObjectType }
 
 // phase4AsyncIterable returns a fixed result from __aiter__.
 type phase4AsyncIterable struct {
-	result py.Object
+	result python.Object
 }
 
-func (o *phase4AsyncIterable) Type() *py.Type { return py.ObjectType }
+func (o *phase4AsyncIterable) Type() *python.Type { return python.ObjectType }
 
-func (o *phase4AsyncIterable) M__aiter__() (py.Object, error) {
+func (o *phase4AsyncIterable) M__aiter__() (python.Object, error) {
 	return o.result, nil
 }
 
 // phase4AsyncIterator produces items and raises err when exhausted or failing.
 type phase4AsyncIterator struct {
-	items []py.Object
+	items []python.Object
 	pos   int
 	err   error
 }
 
-func (o *phase4AsyncIterator) Type() *py.Type { return py.ObjectType }
+func (o *phase4AsyncIterator) Type() *python.Type { return python.ObjectType }
 
-func (o *phase4AsyncIterator) M__anext__() (py.Object, error) {
+func (o *phase4AsyncIterator) M__anext__() (python.Object, error) {
 	if o.err != nil {
 		return nil, o.err
 	}
 	if o.pos >= len(o.items) {
-		return nil, py.ExceptionNewf(py.StopAsyncIteration, "")
+		return nil, python.ExceptionNewf(python.StopAsyncIteration, "")
 	}
 	item := o.items[o.pos]
 	o.pos++
@@ -150,13 +150,13 @@ func TestPhase4Aiter(t *testing.T) {
 
 	for _, tc := range []struct {
 		name string
-		obj  py.Object
+		obj  python.Object
 		want string
 	}{
-		{"int", py.Int(5), "'int' object is not an async iterable"},
-		{"list", py.NewList(), "'list' object is not an async iterable"},
+		{"int", python.Int(5), "'int' object is not an async iterable"},
+		{"list", python.NewList(), "'list' object is not an async iterable"},
 	} {
-		_, err := py.Call(aiter, py.Tuple{tc.obj}, py.StringDict{})
+		_, err := python.Call(aiter, python.Tuple{tc.obj}, python.StringDict{})
 		if err == nil {
 			t.Errorf("aiter(%s) did not fail", tc.name)
 			continue
@@ -166,15 +166,15 @@ func TestPhase4Aiter(t *testing.T) {
 		}
 	}
 
-	result, err := py.Call(aiter, py.Tuple{&phase4AsyncIterable{result: py.String("sentinel")}}, py.StringDict{})
+	result, err := python.Call(aiter, python.Tuple{&phase4AsyncIterable{result: python.String("sentinel")}}, python.StringDict{})
 	if err != nil {
 		t.Fatalf("aiter(async iterable) failed: %v", err)
 	}
-	if result != py.String("sentinel") {
+	if result != python.String("sentinel") {
 		t.Errorf("aiter returned %#v, want sentinel", result)
 	}
 
-	if _, err := py.Call(aiter, nil, py.StringDict{}); err == nil {
+	if _, err := python.Call(aiter, nil, python.StringDict{}); err == nil {
 		t.Error("aiter() with no arguments did not fail")
 	} else if got := phase4ExcMessage(t, err); got != "aiter() takes exactly one argument (0 given)" {
 		t.Errorf("aiter() message = %q", got)
@@ -187,7 +187,7 @@ func TestPhase4Anext(t *testing.T) {
 	module := phase4BuiltinsModule(t)
 	anext := phase4Method(t, module, "anext")
 
-	_, err := py.Call(anext, py.Tuple{&phase4PlainObject{}}, py.StringDict{})
+	_, err := python.Call(anext, python.Tuple{&phase4PlainObject{}}, python.StringDict{})
 	if err == nil {
 		t.Fatal("anext(plain object) did not fail")
 	}
@@ -195,72 +195,72 @@ func TestPhase4Anext(t *testing.T) {
 		t.Errorf("anext(plain object) message = %q", got)
 	}
 
-	it := &phase4AsyncIterator{items: []py.Object{py.Int(1)}}
-	got, err := py.Call(anext, py.Tuple{it}, py.StringDict{})
+	it := &phase4AsyncIterator{items: []python.Object{python.Int(1)}}
+	got, err := python.Call(anext, python.Tuple{it}, python.StringDict{})
 	if err != nil {
 		t.Fatalf("anext(first) failed: %v", err)
 	}
-	if got != py.Int(1) {
+	if got != python.Int(1) {
 		t.Errorf("anext(first) = %#v, want 1", got)
 	}
 
-	_, err = py.Call(anext, py.Tuple{it}, py.StringDict{})
-	if err == nil || !py.IsException(py.StopAsyncIteration, err) {
+	_, err = python.Call(anext, python.Tuple{it}, python.StringDict{})
+	if err == nil || !python.IsException(python.StopAsyncIteration, err) {
 		t.Fatalf("anext(exhausted) error = %v, want StopAsyncIteration", err)
 	}
 
-	got, err = py.Call(anext, py.Tuple{it, py.String("default")}, py.StringDict{})
+	got, err = python.Call(anext, python.Tuple{it, python.String("default")}, python.StringDict{})
 	if err != nil {
 		t.Fatalf("anext(exhausted, default) failed: %v", err)
 	}
-	if got != py.String("default") {
+	if got != python.String("default") {
 		t.Errorf("anext(exhausted, default) = %#v, want default", got)
 	}
 
-	boom := py.ExceptionNewf(py.ValueError, "boom")
+	boom := python.ExceptionNewf(python.ValueError, "boom")
 	bad := &phase4AsyncIterator{err: boom}
-	_, err = py.Call(anext, py.Tuple{bad, py.String("default")}, py.StringDict{})
-	if err == nil || !py.IsException(py.ValueError, err) {
+	_, err = python.Call(anext, python.Tuple{bad, python.String("default")}, python.StringDict{})
+	if err == nil || !python.IsException(python.ValueError, err) {
 		t.Errorf("anext(ValueError, default) error = %v, want ValueError", err)
 	}
 
-	if _, err := py.Call(anext, nil, py.StringDict{}); err == nil {
+	if _, err := python.Call(anext, nil, python.StringDict{}); err == nil {
 		t.Error("anext() with no arguments did not fail")
 	} else if got := phase4ExcMessage(t, err); got != "anext expected at least 1 argument, got 0" {
 		t.Errorf("anext() message = %q", got)
 	}
-	if _, err := py.Call(anext, py.Tuple{it, py.None, py.None}, py.StringDict{}); err == nil {
+	if _, err := python.Call(anext, python.Tuple{it, python.None, python.None}, python.StringDict{}); err == nil {
 		t.Error("anext() with three arguments did not fail")
 	} else if got := phase4ExcMessage(t, err); got != "anext expected at most 2 arguments, got 3" {
 		t.Errorf("anext(3 args) message = %q", got)
 	}
 }
 
-// phase4Context implements just enough of py.Context for breakpoint's
+// phase4Context implements just enough of python.Context for breakpoint's
 // GetModule("sys") lookup.
 type phase4Context struct {
-	py.Context
-	sys *py.Module
+	python.Context
+	sys *python.Module
 }
 
-func (c *phase4Context) GetModule(name string) (*py.Module, error) {
+func (c *phase4Context) GetModule(name string) (*python.Module, error) {
 	if name == "sys" && c.sys != nil {
 		return c.sys, nil
 	}
-	return nil, py.ExceptionNewf(py.ModuleNotFoundError, "No module named '%s'", name)
+	return nil, python.ExceptionNewf(python.ModuleNotFoundError, "No module named '%s'", name)
 }
 
 // phase4Hook records the arguments breakpoint forwards to the hook.
 type phase4Hook struct {
-	args   py.Tuple
-	kwargs py.StringDict
-	result py.Object
+	args   python.Tuple
+	kwargs python.StringDict
+	result python.Object
 	called bool
 }
 
-func (h *phase4Hook) Type() *py.Type { return py.ObjectType }
+func (h *phase4Hook) Type() *python.Type { return python.ObjectType }
 
-func (h *phase4Hook) M__call__(args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func (h *phase4Hook) M__call__(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	h.called = true
 	h.args = args
 	h.kwargs = kwargs
@@ -271,49 +271,49 @@ func (h *phase4Hook) M__call__(args py.Tuple, kwargs py.StringDict) (py.Object, 
 // call time, forwards positional and keyword arguments and raises
 // RuntimeError after the attribute is deleted.
 func TestPhase4Breakpoint(t *testing.T) {
-	sysModule := &py.Module{Globals: py.NewStringDict()}
-	hook := &phase4Hook{result: py.String("hooked")}
+	sysModule := &python.Module{Globals: python.NewStringDict()}
+	hook := &phase4Hook{result: python.String("hooked")}
 	sysModule.Globals.Set("breakpointhook", hook)
 	ctx := &phase4Context{sys: sysModule}
-	builtinsModule := &py.Module{Globals: py.NewStringDict(), Context: ctx}
+	builtinsModule := &python.Module{Globals: python.NewStringDict(), Context: ctx}
 
-	kwargs := py.NewStringDict()
-	kwargs.Set("a", py.Int(2))
-	result, err := builtin_breakpoint(builtinsModule, py.Tuple{py.Int(1)}, kwargs)
+	kwargs := python.NewStringDict()
+	kwargs.Set("a", python.Int(2))
+	result, err := builtin_breakpoint(builtinsModule, python.Tuple{python.Int(1)}, kwargs)
 	if err != nil {
 		t.Fatalf("breakpoint failed: %v", err)
 	}
-	if result != py.String("hooked") {
+	if result != python.String("hooked") {
 		t.Errorf("breakpoint returned %#v, want hooked", result)
 	}
 	if !hook.called {
 		t.Fatal("breakpointhook was not called")
 	}
-	if len(hook.args) != 1 || hook.args[0] != py.Int(1) {
+	if len(hook.args) != 1 || hook.args[0] != python.Int(1) {
 		t.Errorf("hook args = %#v, want (1,)", hook.args)
 	}
-	if v, ok := hook.kwargs.Get("a"); !ok || v != py.Int(2) {
+	if v, ok := hook.kwargs.Get("a"); !ok || v != python.Int(2) {
 		t.Errorf("hook kwargs a = %#v (ok=%v), want 2", v, ok)
 	}
 
 	// Replacing the hook is honoured on the next call: the lookup is not
 	// cached in the breakpoint method.
-	replacement := &phase4Hook{result: py.String("replaced")}
+	replacement := &phase4Hook{result: python.String("replaced")}
 	sysModule.Globals.Set("breakpointhook", replacement)
-	result, err = builtin_breakpoint(builtinsModule, nil, py.StringDict{})
+	result, err = builtin_breakpoint(builtinsModule, nil, python.StringDict{})
 	if err != nil {
 		t.Fatalf("breakpoint with replacement hook failed: %v", err)
 	}
-	if result != py.String("replaced") || !replacement.called {
+	if result != python.String("replaced") || !replacement.called {
 		t.Errorf("breakpoint did not use the replacement hook: result %#v called %v", result, replacement.called)
 	}
 
 	// Deleting the module attribute is how CPython's del sys.breakpointhook
 	// behaves; the next breakpoint() raises RuntimeError.
-	if err := py.DeleteAttrString(sysModule, "breakpointhook"); err != nil {
+	if err := python.DeleteAttrString(sysModule, "breakpointhook"); err != nil {
 		t.Fatalf("DeleteAttrString(breakpointhook) failed: %v", err)
 	}
-	_, err = builtin_breakpoint(builtinsModule, nil, py.StringDict{})
+	_, err = builtin_breakpoint(builtinsModule, nil, python.StringDict{})
 	if err == nil {
 		t.Fatal("breakpoint without sys.breakpointhook did not fail")
 	}
@@ -322,7 +322,7 @@ func TestPhase4Breakpoint(t *testing.T) {
 	}
 
 	// A builtins module without a context behaves the same way.
-	_, err = builtin_breakpoint(&py.Module{Globals: py.NewStringDict()}, nil, py.StringDict{})
+	_, err = builtin_breakpoint(&python.Module{Globals: python.NewStringDict()}, nil, python.StringDict{})
 	if err == nil || phase4ExcMessage(t, err) != "lost sys.breakpointhook" {
 		t.Errorf("breakpoint without context error = %v", err)
 	}
@@ -331,9 +331,9 @@ func TestPhase4Breakpoint(t *testing.T) {
 // phase4NoDoc is an object whose type has no doc string.
 type phase4NoDoc struct{}
 
-var phase4NoDocType = py.NewType("NoDoc", "")
+var phase4NoDocType = python.NewType("NoDoc", "")
 
-func (o *phase4NoDoc) Type() *py.Type { return phase4NoDocType }
+func (o *phase4NoDoc) Type() *python.Type { return phase4NoDocType }
 
 // phase4FailingWriter returns an error from every Write call.
 type phase4FailingWriter struct{}
@@ -358,7 +358,7 @@ func TestPhase4PrintingBuiltins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("help() failed: %v", err)
 	}
-	if res != py.None {
+	if res != python.None {
 		t.Errorf("help() returned %#v, want None", res)
 	}
 	if out := buf.String(); !strings.Contains(out, "help utility") || !strings.Contains(out, "gpython") {
@@ -366,11 +366,11 @@ func TestPhase4PrintingBuiltins(t *testing.T) {
 	}
 
 	buf.Reset()
-	res, err = builtin_help(nil, py.Tuple{helpMethod})
+	res, err = builtin_help(nil, python.Tuple{helpMethod})
 	if err != nil {
 		t.Fatalf("help(help) failed: %v", err)
 	}
-	if res != py.None {
+	if res != python.None {
 		t.Errorf("help(help) returned %#v, want None", res)
 	}
 	if out := buf.String(); !strings.Contains(out, "Help on built-in function help in module builtins") ||
@@ -379,29 +379,29 @@ func TestPhase4PrintingBuiltins(t *testing.T) {
 	}
 
 	buf.Reset()
-	res, err = builtin_help(nil, py.Tuple{py.StringType})
+	res, err = builtin_help(nil, python.Tuple{python.StringType})
 	if err != nil {
 		t.Fatalf("help(str) failed: %v", err)
 	}
-	if res != py.None {
+	if res != python.None {
 		t.Errorf("help(str) returned %#v, want None", res)
 	}
 	if out := buf.String(); !strings.Contains(out, "Help on class str in module builtins") ||
-		!strings.Contains(out, py.StringType.Doc) {
+		!strings.Contains(out, python.StringType.Doc) {
 		t.Errorf("help(str) output = %q", out)
 	}
 
 	// A plain Python function uses pydoc's simple function layout.
-	code := &py.Code{Name: "f", Consts: py.Tuple{py.String("doc of f")}}
-	globals := py.NewStringDict()
-	globals.Set("__name__", py.String("__main__"))
-	fn := py.NewFunction(nil, code, globals, "")
+	code := &python.Code{Name: "f", Consts: python.Tuple{python.String("doc of f")}}
+	globals := python.NewStringDict()
+	globals.Set("__name__", python.String("__main__"))
+	fn := python.NewFunction(nil, code, globals, "")
 	buf.Reset()
-	res, err = builtin_help(nil, py.Tuple{fn})
+	res, err = builtin_help(nil, python.Tuple{fn})
 	if err != nil {
 		t.Fatalf("help(f) failed: %v", err)
 	}
-	if res != py.None {
+	if res != python.None {
 		t.Errorf("help(f) returned %#v, want None", res)
 	}
 	if out, want := buf.String(), "Help on function f in module __main__:\n\nf()\n    doc of f\n\n"; out != want {
@@ -410,24 +410,24 @@ func TestPhase4PrintingBuiltins(t *testing.T) {
 
 	// An object with no documentation gets a clear message.
 	buf.Reset()
-	res, err = builtin_help(nil, py.Tuple{&phase4NoDoc{}})
+	res, err = builtin_help(nil, python.Tuple{&phase4NoDoc{}})
 	if err != nil {
 		t.Fatalf("help(no doc) failed: %v", err)
 	}
-	if res != py.None {
+	if res != python.None {
 		t.Errorf("help(no doc) returned %#v, want None", res)
 	}
 	if out := buf.String(); !strings.Contains(out, "No documentation found for NoDoc.") {
 		t.Errorf("help(no doc) output = %q", out)
 	}
 
-	if _, err := builtin_help(nil, py.Tuple{py.None, py.None}); err == nil {
+	if _, err := builtin_help(nil, python.Tuple{python.None, python.None}); err == nil {
 		t.Error("help(1, 2) did not fail")
 	}
 
 	for _, tc := range []struct {
 		name string
-		fn   func(py.Object, py.Tuple) (py.Object, error)
+		fn   func(python.Object, python.Tuple) (python.Object, error)
 		want string
 	}{
 		{"copyright", builtin_copyright, copyright_text},
@@ -440,7 +440,7 @@ func TestPhase4PrintingBuiltins(t *testing.T) {
 			t.Errorf("%s() failed: %v", tc.name, err)
 			continue
 		}
-		if res != py.None {
+		if res != python.None {
 			t.Errorf("%s() returned %#v, want None", tc.name, res)
 		}
 		if out := buf.String(); out != tc.want {
@@ -455,7 +455,7 @@ func TestPhase4PrintingBuiltins(t *testing.T) {
 	builtinOut = phase4FailingWriter{}
 	if _, err := builtin_copyright(nil, nil); err == nil {
 		t.Error("copyright() with a failing writer did not fail")
-	} else if !py.IsException(py.OSError, err) {
+	} else if !python.IsException(python.OSError, err) {
 		t.Errorf("copyright() write error is %v, want OSError", err)
 	}
 }

@@ -18,13 +18,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // parseSymTable parses src in exec mode and returns the analyzed symbol table.
 func parseSymTable(t *testing.T, src string) (*ast.Module, *SymTable) {
 	t.Helper()
-	parsed, err := parser.ParseString(src, py.ExecMode)
+	parsed, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -324,7 +324,7 @@ func TestSymTableInlinedComprehensionErrors(t *testing.T) {
 		{"x = [y for z in (w := a)]\n", "assignment expression cannot be used in a comprehension iterable expression"},
 		{"class C:\n    x = [y := 1 for _ in [0]]\n", "assignment expression within a comprehension cannot be used in a class body"},
 	} {
-		parsed, err := parser.ParseString(test.src, py.ExecMode)
+		parsed, err := parser.ParseString(test.src, python.ExecMode)
 		if err != nil {
 			t.Fatalf("ParseString(%q) failed: %v", test.src, err)
 		}
@@ -333,12 +333,12 @@ func TestSymTableInlinedComprehensionErrors(t *testing.T) {
 			t.Errorf("NewSymTable(%q) succeeded, want %q", test.src, test.msg)
 			continue
 		}
-		exc, ok := err.(*py.Exception)
+		exc, ok := err.(*python.Exception)
 		if !ok {
-			t.Errorf("NewSymTable(%q) error = %T, want *py.Exception", test.src, err)
+			t.Errorf("NewSymTable(%q) error = %T, want *python.Exception", test.src, err)
 			continue
 		}
-		msg, strErr := py.StrAsString(exc)
+		msg, strErr := python.StrAsString(exc)
 		if strErr != nil {
 			t.Errorf("StrAsString(%q) failed: %v", test.src, strErr)
 			continue

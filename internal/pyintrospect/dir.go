@@ -9,7 +9,7 @@
 package pyintrospect
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"sort"
 )
 
@@ -36,9 +36,9 @@ import (
 //   - A plain dict's keys are not listed as attributes, matching CPython,
 //     even though gpython's GetAttrString still reads dict keys as
 //     attributes (the phase 8 dict attribute-model deviation recorded in
-//     internal/py/internal.go).
+//     internal/python/internal.go).
 //   - The sequence returned by a custom __dir__ is converted with
-//     py.SequenceList; a str result is iterated as a sequence only if the
+//     python.SequenceList; a str result is iterated as a sequence only if the
 //     model allows it, which CPython does character by character.
 //   - CPython 3.15's module type also has a bound __dir__ method, so
 //     getattr(module, "__dir__") succeeds there; gpython has no ModuleType
@@ -46,10 +46,10 @@ import (
 //     helper and the dir() builtin. CPython modules also expose a live
 //     __dict__ attribute; gpython's Module has no __dict__ attribute yet
 //     (module object model work still owed by a later phase).
-func Dir(obj py.Object) (py.Object, error) {
+func Dir(obj python.Object) (python.Object, error) {
 	// PEP 562: a module-level __dir__ lives in the module dictionary and
 	// takes precedence over the default listing.
-	if m, ok := obj.(*py.Module); ok {
+	if m, ok := obj.(*python.Module); ok {
 		if custom, ok := m.Globals.Get("__dir__"); ok {
 			return callDirResult(custom)
 		}
@@ -57,7 +57,7 @@ func Dir(obj py.Object) (py.Object, error) {
 	}
 
 	// A Go object implementing the __dir__ interface is next.
-	if d, ok := obj.(py.I__dir__); ok {
+	if d, ok := obj.(python.I__dir__); ok {
 		res, err := d.M__dir__()
 		if err != nil {
 			return nil, err
@@ -71,7 +71,7 @@ func Dir(obj py.Object) (py.Object, error) {
 	if t != nil {
 		if method := t.NativeGetAttrOrNil("__dir__"); method != nil {
 			fn := method
-			if desc, ok := method.(py.I__get__); ok {
+			if desc, ok := method.(python.I__get__); ok {
 				var err error
 				fn, err = desc.M__get__(obj, t)
 				if err != nil {
@@ -86,8 +86,8 @@ func Dir(obj py.Object) (py.Object, error) {
 
 // callDirResult calls a __dir__ callable with no arguments and returns its
 // result converted to a sorted list.
-func callDirResult(fn py.Object) (py.Object, error) {
-	res, err := py.Call(fn, py.Tuple{}, py.StringDict{})
+func callDirResult(fn python.Object) (python.Object, error) {
+	res, err := python.Call(fn, python.Tuple{}, python.StringDict{})
 	if err != nil {
 		return nil, err
 	}
@@ -96,28 +96,28 @@ func callDirResult(fn py.Object) (py.Object, error) {
 
 // sortDirResult converts the sequence returned by __dir__ to a list and
 // sorts it using Python ordering, preserving duplicates.
-func sortDirResult(res py.Object) (py.Object, error) {
-	list, err := py.SequenceList(res)
+func sortDirResult(res python.Object) (python.Object, error) {
+	list, err := python.SequenceList(res)
 	if err != nil {
 		return nil, err
 	}
-	if err := py.SortInPlace(list, py.NewStringDict(), "dir"); err != nil {
+	if err := python.SortInPlace(list, python.NewStringDict(), "dir"); err != nil {
 		return nil, err
 	}
 	return list, nil
 }
 
 // sortedNameList returns a sorted Python list of names.
-func sortedNameList(names []string) py.Object {
+func sortedNameList(names []string) python.Object {
 	sort.Strings(names)
-	return py.NewListFromStrings(names)
+	return python.NewListFromStrings(names)
 }
 
 // defaultDirNames collects the default dir() names of obj, whose type is t.
-func defaultDirNames(obj py.Object, t *py.Type) []string {
+func defaultDirNames(obj python.Object, t *python.Type) []string {
 	names := make(map[string]struct{})
-	if typ, ok := obj.(*py.Type); ok {
-		if typ.Type() == py.TypeType {
+	if typ, ok := obj.(*python.Type); ok {
+		if typ.Type() == python.TypeType {
 			// A class object lists its own dictionary and the bases'
 			// dictionaries, as type.__dir__ does.
 			addTypeMroNames(typ, names)
@@ -133,9 +133,9 @@ func defaultDirNames(obj py.Object, t *py.Type) []string {
 	// A plain dict's keys are not attributes in CPython, so do not read
 	// the dict through IGetDict here even though gpython's GetAttrString
 	// treats them as attributes.
-	if _, isDict := obj.(py.StringDict); !isDict {
-		if _, isDictPtr := obj.(*py.StringDict); !isDictPtr {
-			if d, ok := obj.(py.IGetDict); ok {
+	if _, isDict := obj.(python.StringDict); !isDict {
+		if _, isDictPtr := obj.(*python.StringDict); !isDictPtr {
+			if d, ok := obj.(python.IGetDict); ok {
 				addDictNames(d.GetDict(), names)
 			}
 		}
@@ -145,7 +145,7 @@ func defaultDirNames(obj py.Object, t *py.Type) []string {
 }
 
 // addDictNames adds the keys of dict to names.
-func addDictNames(dict py.StringDict, names map[string]struct{}) {
+func addDictNames(dict python.StringDict, names map[string]struct{}) {
 	for _, name := range dict.Keys() {
 		names[name] = struct{}{}
 	}
@@ -154,28 +154,28 @@ func addDictNames(dict py.StringDict, names map[string]struct{}) {
 // addTypeMroNames adds the dictionary keys of t and every type in its MRO.
 // A type that has not been readied yet has no MRO, so its base chain is
 // walked instead.
-func addTypeMroNames(t *py.Type, names map[string]struct{}) {
+func addTypeMroNames(t *python.Type, names map[string]struct{}) {
 	if t == nil {
 		return
 	}
 	if len(t.Mro) > 0 {
 		for _, baseObj := range t.Mro {
-			if base, ok := baseObj.(*py.Type); ok {
+			if base, ok := baseObj.(*python.Type); ok {
 				addDictNames(base.Dict, names)
 			}
 		}
 		return
 	}
-	seen := make(map[*py.Type]bool)
-	var walk func(*py.Type)
-	walk = func(x *py.Type) {
+	seen := make(map[*python.Type]bool)
+	var walk func(*python.Type)
+	walk = func(x *python.Type) {
 		if x == nil || seen[x] {
 			return
 		}
 		seen[x] = true
 		addDictNames(x.Dict, names)
 		for _, baseObj := range x.Bases {
-			if base, ok := baseObj.(*py.Type); ok {
+			if base, ok := baseObj.(*python.Type); ok {
 				walk(base)
 			}
 		}

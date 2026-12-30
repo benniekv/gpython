@@ -13,8 +13,8 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/pyformat"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -23,14 +23,14 @@ var fstringModuleCounter int
 
 // runFStringSource compiles and executes src in a fresh module and returns its
 // globals and the run error.
-func runFStringSource(t *testing.T, src string) (py.StringDict, error) {
+func runFStringSource(t *testing.T, src string) (python.StringDict, error) {
 	t.Helper()
-	code, err := compile.Compile(src, "<fstring>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<fstring>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile %q failed: %v", src, err)
 	}
-	opts := py.DefaultContextOpts()
-	ctx := py.NewContext(opts)
+	opts := python.DefaultContextOpts()
+	ctx := python.NewContext(opts)
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -38,8 +38,8 @@ func runFStringSource(t *testing.T, src string) (py.StringDict, error) {
 	}()
 	fstringModuleCounter++
 	name := fmt.Sprintf("fstring_vm_mod_%d", fstringModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<fstring>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<fstring>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -54,20 +54,20 @@ func fstringErrorParts(t *testing.T, err error) (string, string) {
 	if err == nil {
 		t.Fatal("expected an error, got nil")
 	}
-	var exc *py.Exception
+	var exc *python.Exception
 	switch e := err.(type) {
-	case *py.Exception:
+	case *python.Exception:
 		exc = e
-	case py.ExceptionInfo:
+	case python.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*py.Exception)
+		exc, ok = e.Value.(*python.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *py.Exception", e.Value)
+			t.Fatalf("error value is %T, want *python.Exception", e.Value)
 		}
 	default:
-		t.Fatalf("error is %T, want *py.Exception or py.ExceptionInfo", err)
+		t.Fatalf("error is %T, want *python.Exception or python.ExceptionInfo", err)
 	}
-	text, strErr := py.StrAsString(exc)
+	text, strErr := python.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString(exception) failed: %v", strErr)
 	}
@@ -130,7 +130,7 @@ func TestFStringRuntime(t *testing.T) {
 			t.Errorf("%s: result missing", test.expr)
 			continue
 		}
-		str, err := py.StrAsString(gotObj)
+		str, err := python.StrAsString(gotObj)
 		if err != nil {
 			t.Errorf("%s: StrAsString(result) failed: %v", test.expr, err)
 			continue
@@ -167,7 +167,7 @@ r3 = f"{D()}"
 			t.Errorf("%s missing", name)
 			continue
 		}
-		got, err := py.StrAsString(obj)
+		got, err := python.StrAsString(obj)
 		if err != nil {
 			t.Errorf("StrAsString(%s) failed: %v", name, err)
 			continue
@@ -266,18 +266,18 @@ r = f"{BadFmt()}"
 // TestFStringPyFormatDirect checks pyformat.Format's argument validation and
 // unsupported-type error directly, the paths the VM handlers call.
 func TestFStringPyFormatDirect(t *testing.T) {
-	_, err := pyformat.Format(py.Int(5), py.Int(3))
+	_, err := pyformat.Format(python.Int(5), python.Int(3))
 	if err == nil {
 		t.Fatal("Format(5, 3) succeeded, want TypeError")
 	}
-	if text, strErr := py.StrAsString(err.(*py.Exception)); strErr != nil || text != "format() argument 2 must be str, not int" {
+	if text, strErr := python.StrAsString(err.(*python.Exception)); strErr != nil || text != "format() argument 2 must be str, not int" {
 		t.Errorf("Format(5, 3) error = %q (%v), want %q", text, strErr, "format() argument 2 must be str, not int")
 	}
-	_, err = pyformat.Format(py.None, py.String(">10"))
+	_, err = pyformat.Format(python.None, python.String(">10"))
 	if err == nil {
 		t.Fatal("Format(None, '>10') succeeded, want TypeError")
 	}
-	if text, strErr := py.StrAsString(err.(*py.Exception)); strErr != nil || text != "unsupported format string passed to NoneType.__format__" {
+	if text, strErr := python.StrAsString(err.(*python.Exception)); strErr != nil || text != "unsupported format string passed to NoneType.__format__" {
 		t.Errorf("Format(None, '>10') error = %q (%v), want %q", text, strErr,
 			"unsupported format string passed to NoneType.__format__")
 	}

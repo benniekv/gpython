@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // actInterpolation is _PyPegen_interpolation.  It builds the Interpolation
@@ -71,7 +71,7 @@ func actInterpolation(p *pegenrt.Parser, expression any, debug pegenrt.Token, co
 	}
 	// The debug Constant sits at the character after the opening '{'.
 	startPos := ast.Pos{Lineno: pos.Lineno, ColOffset: pos.ColOffset + 1}
-	debugConstant := &ast.Str{ExprBase: ast.ExprBase{Pos: startPos}, S: py.String(metadata)}
+	debugConstant := &ast.Str{ExprBase: ast.ExprBase{Pos: startPos}, S: python.String(metadata)}
 	return &ast.JoinedStr{
 		ExprBase: ast.ExprBase{Pos: pos},
 		Values:   []ast.Expr{debugConstant, interp},

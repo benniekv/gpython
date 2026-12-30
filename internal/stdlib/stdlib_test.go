@@ -10,11 +10,11 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
-// The modules the stdlib package registers with py.RegisterModule. Every
+// The modules the stdlib package registers with python.RegisterModule. Every
 // stdlib package adds itself in its init(), so importing the stdlib package
 // for its side effect is what makes an embedded module importable from
 // Python. This list is the contract: a package that is present on disk but
@@ -43,8 +43,8 @@ var wantModules = []string{
 func TestRegisteredModules(t *testing.T) {
 	registered := 0
 	for _, name := range wantModules {
-		if py.GetModuleImpl(name) == nil {
-			t.Errorf("module %q is not registered with py.RegisterModule", name)
+		if python.GetModuleImpl(name) == nil {
+			t.Errorf("module %q is not registered with python.RegisterModule", name)
 			continue
 		}
 		registered++
@@ -52,7 +52,7 @@ func TestRegisteredModules(t *testing.T) {
 	if registered != len(wantModules) {
 		t.Errorf("registered %d of %d expected modules", registered, len(wantModules))
 	}
-	if py.GetModuleImpl("importlib") == nil {
+	if python.GetModuleImpl("importlib") == nil {
 		t.Error("importlib is not registered: `import importlib` will fail to resolve")
 	}
 }
@@ -61,24 +61,24 @@ func TestRegisteredModules(t *testing.T) {
 //
 // This is the phase 1 exit gate: the frozen 3.4 bootstrap has to execute
 // against gpython's VM. It exercises three fixes made while the gate was
-// red: the metatype of a Go-defined type (internal/py/type.go NewTypeFlags), the
+// red: the metatype of a Go-defined type (internal/python/type.go NewTypeFlags), the
 // __locals__ convention of a CPython-compiled class body
-// (internal/py/function.go CallInLocals, internal/stdlib/builtin __build_class__), and the
+// (internal/python/function.go CallInLocals, internal/stdlib/builtin __build_class__), and the
 // STORE_LOCALS opcode that the 3.4 class body starts with (internal/vm/eval.go).
 func TestImportImportlib(t *testing.T) {
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
 
-	code, err := compile.Compile("import importlib\n", "<stdlib_test>", py.ExecMode, 0, true)
+	code, err := compile.Compile("import importlib\n", "<stdlib_test>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{FileDesc: "<stdlib_test>"},
+	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{FileDesc: "<stdlib_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -105,14 +105,14 @@ func TestResolveAbsoluteScriptPath(t *testing.T) {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
 
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
 
-	out, err := ctx.ResolveAndCompile(script, py.CompileOpts{})
+	out, err := ctx.ResolveAndCompile(script, python.CompileOpts{})
 	if err != nil {
 		t.Fatalf("ResolveAndCompile(%q) failed: %v", script, err)
 	}

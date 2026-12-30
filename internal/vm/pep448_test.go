@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -23,14 +23,14 @@ var pep448ModuleCounter int
 
 // runPep448Source compiles and executes src in a fresh module and returns
 // its globals and the run error.
-func runPep448Source(t *testing.T, src string) (py.StringDict, error) {
+func runPep448Source(t *testing.T, src string) (python.StringDict, error) {
 	t.Helper()
-	code, err := compile.Compile(src, "<pep448>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<pep448>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile %q failed: %v", src, err)
 	}
-	opts := py.DefaultContextOpts()
-	ctx := py.NewContext(opts)
+	opts := python.DefaultContextOpts()
+	ctx := python.NewContext(opts)
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -38,8 +38,8 @@ func runPep448Source(t *testing.T, src string) (py.StringDict, error) {
 	}()
 	pep448ModuleCounter++
 	name := fmt.Sprintf("pep448_vm_mod_%d", pep448ModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<pep448>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<pep448>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -54,20 +54,20 @@ func pep448ErrorParts(t *testing.T, err error) (string, string) {
 	if err == nil {
 		t.Fatal("expected an error, got nil")
 	}
-	var exc *py.Exception
+	var exc *python.Exception
 	switch e := err.(type) {
-	case *py.Exception:
+	case *python.Exception:
 		exc = e
-	case py.ExceptionInfo:
+	case python.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*py.Exception)
+		exc, ok = e.Value.(*python.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *py.Exception", e.Value)
+			t.Fatalf("error value is %T, want *python.Exception", e.Value)
 		}
 	default:
-		t.Fatalf("error is %T, want *py.Exception or py.ExceptionInfo", err)
+		t.Fatalf("error is %T, want *python.Exception or python.ExceptionInfo", err)
 	}
-	text, strErr := py.StrAsString(exc)
+	text, strErr := python.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString(exception) failed: %v", strErr)
 	}

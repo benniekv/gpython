@@ -19,7 +19,7 @@ import (
 	"unicode"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // The parser expects the lexer to return 0 on EOF.  Give it a name
@@ -62,7 +62,7 @@ type yyLex struct {
 // back to the grammar in order.
 type pendingToken struct {
 	token int
-	obj   py.Object
+	obj   python.Object
 	str   string
 	pos   ast.Pos
 }
@@ -73,7 +73,7 @@ type pendingToken struct {
 // can be 'exec' if source consists of a sequence of statements,
 // 'eval' if it consists of a single expression, or 'single' if it
 // consists of a single interactive statement
-func NewLex(r io.Reader, filename string, mode py.CompileMode) (*yyLex, error) {
+func NewLex(r io.Reader, filename string, mode python.CompileMode) (*yyLex, error) {
 	x := &yyLex{
 		reader:      bufio.NewReader(r),
 		filename:    filename,
@@ -81,16 +81,16 @@ func NewLex(r io.Reader, filename string, mode py.CompileMode) (*yyLex, error) {
 		state:       readString,
 	}
 	switch mode {
-	case py.ExecMode:
+	case python.ExecMode:
 		x.queue(FILE_INPUT)
 		x.exec = true
-	case py.EvalMode:
+	case python.EvalMode:
 		x.queue(EVAL_INPUT)
-	case py.SingleMode:
+	case python.SingleMode:
 		x.queue(SINGLE_INPUT)
 		x.interactive = true
 	default:
-		return nil, py.ExceptionNewf(py.ValueError, "compile mode must be 'exec', 'eval' or 'single'")
+		return nil, python.ExceptionNewf(python.ValueError, "compile mode must be 'exec', 'eval' or 'single'")
 	}
 	return x, nil
 }
@@ -175,7 +175,7 @@ func countIndent(s string) int {
 			//         a       b
 			indent += tabSize - (indent & (tabSize - 1))
 		default:
-			panic(py.ExceptionNewf(py.IndentationError, "unexpected indent"))
+			panic(python.ExceptionNewf(python.IndentationError, "unexpected indent"))
 		}
 
 	}
@@ -322,7 +322,7 @@ const (
 // A Token with value
 type LexToken struct {
 	token int
-	value py.Object
+	value python.Object
 	pos   ast.Pos
 }
 
@@ -331,7 +331,7 @@ func newLexToken(token int, yylval *yySymType) (lt LexToken) {
 	lt.token = token
 	lt.pos = yylval.pos
 	if token == NAME || token == FSTRING_CONVERSION {
-		lt.value = py.String(yylval.str)
+		lt.value = python.String(yylval.str)
 	} else if token == STRING || token == NUMBER || token == FSTRING_MIDDLE {
 		lt.value = yylval.obj
 	} else {
@@ -1090,7 +1090,7 @@ finishDecimal:
 //
 // The scanner has already validated the syntax, so a conversion error is an
 // internal invariant rather than user input and panics like the old lexer.
-func (x *yyLex) numberValue(lit string) py.Object {
+func (x *yyLex) numberValue(lit string) python.Object {
 	// Base-prefixed integer literal.
 	if len(lit) > 2 && lit[0] == '0' {
 		base := 0
@@ -1104,7 +1104,7 @@ func (x *yyLex) numberValue(lit string) py.Object {
 		}
 		if base != 0 {
 			digits := strings.ReplaceAll(lit[2:], "_", "")
-			value, err := py.IntFromString(digits, base)
+			value, err := python.IntFromString(digits, base)
 			if err != nil {
 				panic(err)
 			}
@@ -1116,22 +1116,22 @@ func (x *yyLex) numberValue(lit string) py.Object {
 	last := lit[len(lit)-1]
 	if last == 'j' || last == 'J' {
 		toParse := strings.ReplaceAll(lit[:len(lit)-1], "_", "")
-		value, err := py.FloatFromString(toParse)
+		value, err := python.FloatFromString(toParse)
 		if err != nil {
 			panic(err)
 		}
-		return py.Complex(complex(0, value.(py.Float)))
+		return python.Complex(complex(0, value.(python.Float)))
 	}
 
 	clean := strings.ReplaceAll(lit, "_", "")
 	if strings.ContainsAny(clean, ".eE") {
-		value, err := py.FloatFromString(clean)
+		value, err := python.FloatFromString(clean)
 		if err != nil {
 			panic(err)
 		}
 		return value
 	}
-	value, err := py.IntFromString(clean, 10)
+	value, err := python.IntFromString(clean, 10)
 	if err != nil {
 		panic(err)
 	}
@@ -1185,7 +1185,7 @@ func shouldReportCPythonNumberError(line, errMsg string) bool {
 // existing regexp path so the pre-existing lexer unit tests and the 3.4
 // grammar golden data do not change; shouldReportCPythonNumberError chooses
 // which of their malformed forms still report the CPython 3.15 text.
-func (x *yyLex) readNumber() (token int, value py.Object) {
+func (x *yyLex) readNumber() (token int, value python.Object) {
 	// Quick check for this being a number
 	if len(x.line) == 0 {
 		return eof, nil
@@ -1223,17 +1223,17 @@ func (x *yyLex) readNumber() (token int, value py.Object) {
 	var s string
 	var err error
 	if s = octalInteger.FindString(x.line); s != "" {
-		value, err = py.IntFromString(s[2:], 8)
+		value, err = python.IntFromString(s[2:], 8)
 		if err != nil {
 			panic(err)
 		}
 	} else if s = hexInteger.FindString(x.line); s != "" {
-		value, err = py.IntFromString(s[2:], 16)
+		value, err = python.IntFromString(s[2:], 16)
 		if err != nil {
 			panic(err)
 		}
 	} else if s = binaryInteger.FindString(x.line); s != "" {
-		value, err = py.IntFromString(s[2:], 2)
+		value, err = python.IntFromString(s[2:], 2)
 		if err != nil {
 			panic(err)
 		}
@@ -1245,22 +1245,22 @@ func (x *yyLex) readNumber() (token int, value py.Object) {
 			imaginary = true
 			toParse = s[:len(s)-1]
 		}
-		value, err = py.FloatFromString(toParse)
+		value, err = python.FloatFromString(toParse)
 		if err != nil {
 			panic(err)
 		}
 		if imaginary {
-			value = py.Complex(complex(0, value.(py.Float)))
+			value = python.Complex(complex(0, value.(python.Float)))
 		}
 	} else if s = decimalInteger.FindString(x.line); s != "" {
 		last := s[len(s)-1]
 		if last == 'j' || last == 'J' {
 			toParse := s[:len(s)-1]
-			value, err = py.FloatFromString(toParse)
+			value, err = python.FloatFromString(toParse)
 			if err != nil {
 				panic(err)
 			}
-			value = py.Complex(complex(0, value.(py.Float)))
+			value = python.Complex(complex(0, value.(python.Float)))
 		} else {
 			// Discard numbers with leading 0 except all 0s
 			if illegalDecimalInteger.FindString(s) != "" {
@@ -1272,7 +1272,7 @@ func (x *yyLex) readNumber() (token int, value py.Object) {
 				}
 				return eofError, nil
 			}
-			value, err = py.IntFromString(s, 10)
+			value, err = python.IntFromString(s, 10)
 			if err != nil {
 				panic(err)
 			}
@@ -1293,7 +1293,7 @@ func (x *yyLex) readNumber() (token int, value py.Object) {
 // triple-quoted forms) are scanned by scanFString, which expands the literal
 // and replacement-field pieces into queued FSTRING_* tokens and expression
 // tokens for the grammar.
-func (x *yyLex) readString() (token int, value py.Object) {
+func (x *yyLex) readString() (token int, value python.Object) {
 	// Quick check for this being a string
 	if len(x.line) == 0 {
 		return eof, nil
@@ -1443,9 +1443,9 @@ foundEndOfString:
 		}
 	}
 	if byteString {
-		return STRING, py.Bytes(buf.Bytes())
+		return STRING, python.Bytes(buf.Bytes())
 	}
-	return STRING, py.String(buf.String())
+	return STRING, python.String(buf.String())
 }
 
 // fstringScan holds the state for one f-string being expanded into queued
@@ -1460,7 +1460,7 @@ type fstringScan struct {
 }
 
 // emit appends one token to the f-string's expansion.
-func (s *fstringScan) emit(token int, obj py.Object, str string, pos ast.Pos) {
+func (s *fstringScan) emit(token int, obj python.Object, str string, pos ast.Pos) {
 	s.toks = append(s.toks, pendingToken{token: token, obj: obj, str: str, pos: pos})
 }
 
@@ -1502,7 +1502,7 @@ func (s *fstringScan) flushLiteral(lit *bytes.Buffer, pos ast.Pos) bool {
 	text := lit.String()
 	lit.Reset()
 	if s.raw {
-		s.emit(FSTRING_MIDDLE, py.String(text), "", pos)
+		s.emit(FSTRING_MIDDLE, python.String(text), "", pos)
 		return true
 	}
 	buf := new(bytes.Buffer)
@@ -1522,7 +1522,7 @@ func (s *fstringScan) flushLiteral(lit *bytes.Buffer, pos ast.Pos) bool {
 		s.x.SyntaxErrorf("Decode error: %v", err)
 		return false
 	}
-	s.emit(FSTRING_MIDDLE, py.String(out.String()), "", pos)
+	s.emit(FSTRING_MIDDLE, python.String(out.String()), "", pos)
 	return true
 }
 
@@ -1530,7 +1530,7 @@ func (s *fstringScan) flushLiteral(lit *bytes.Buffer, pos ast.Pos) bool {
 // with a nested lexer and appends its tokens, hiding the synthetic eval-mode
 // framing tokens. Positions are shifted to the line of the field.
 func (s *fstringScan) appendExprTokens(src string, basePos ast.Pos) bool {
-	sub, err := NewLex(bytes.NewBufferString(src), s.x.filename, py.EvalMode)
+	sub, err := NewLex(bytes.NewBufferString(src), s.x.filename, python.EvalMode)
 	if err != nil {
 		s.x.SyntaxErrorf("f-string: %v", err)
 		return false
@@ -1558,9 +1558,9 @@ func (s *fstringScan) appendExprTokens(src string, basePos ast.Pos) bool {
 	}
 	if subErr := sub.ErrorReturn(); subErr != nil {
 		msg := "invalid syntax"
-		if exc, ok := subErr.(*py.Exception); ok {
-			if args, ok := exc.Args.(py.Tuple); ok && len(args) > 0 {
-				if m, ok := args[0].(py.String); ok {
+		if exc, ok := subErr.(*python.Exception); ok {
+			if args, ok := exc.Args.(python.Tuple); ok && len(args) > 0 {
+				if m, ok := args[0].(python.String); ok {
 					msg = string(m)
 				}
 			}
@@ -1623,7 +1623,7 @@ func (s *fstringScan) scanExprString(buf *bytes.Buffer) bool {
 // literal is kept literal because DecodeEscape does not decode it yet (the
 // braces are still kept out of the field scanner), and no SyntaxWarning is
 // emitted for an invalid escape such as \{.
-func (x *yyLex) scanFString(startPos ast.Pos, quote string, multiLine, raw bool) (int, py.Object) {
+func (x *yyLex) scanFString(startPos ast.Pos, quote string, multiLine, raw bool) (int, python.Object) {
 	s := &fstringScan{
 		x:         x,
 		quote:     quote,
@@ -1971,7 +1971,7 @@ func (s *fstringScan) parseField(fieldPos ast.Pos) bool {
 	if debug {
 		litToken := pendingToken{
 			token: FSTRING_MIDDLE,
-			obj:   py.String(debugLiteral),
+			obj:   python.String(debugLiteral),
 			pos:   fieldPos,
 		}
 		s.toks = append(s.toks, pendingToken{})
@@ -2106,7 +2106,7 @@ func (x *yyLex) ErrorReturn() error {
 				x.errorString = "invalid syntax"
 			}
 		}
-		return py.ExceptionNewf(py.SyntaxError, "%s", x.errorString)
+		return python.ExceptionNewf(python.SyntaxError, "%s", x.errorString)
 	}
 	return nil
 }
@@ -2119,39 +2119,39 @@ func SetDebug(level int) {
 // ParseGoyacc parses a file with the goyacc-generated parser.  It is the
 // oracle side of the pegen comparators and is kept beside the production
 // pegen dispatcher Parse.
-func ParseGoyacc(in io.Reader, filename string, mode py.CompileMode) (mod ast.Mod, err error) {
+func ParseGoyacc(in io.Reader, filename string, mode python.CompileMode) (mod ast.Mod, err error) {
 	lex, err := NewLex(in, filename, mode)
 	if err != nil {
 		return nil, err
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			err = py.MakeSyntaxError(r, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
+			err = python.MakeSyntaxError(r, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
 		}
 	}()
 	yyParse(lex)
 	err = lex.ErrorReturn()
 	if err != nil {
-		err = py.MakeSyntaxError(err, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
+		err = python.MakeSyntaxError(err, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
 	}
 	return lex.mod, err
 }
 
 // ParseStringGoyacc parses a string with the goyacc-generated parser.  It is
 // the oracle counterpart of ParseString.
-func ParseStringGoyacc(in string, mode py.CompileMode) (ast.Ast, error) {
+func ParseStringGoyacc(in string, mode python.CompileMode) (ast.Ast, error) {
 	return ParseGoyacc(bytes.NewBufferString(in), "<string>", mode)
 }
 
 // Lex a file only, returning a sequence of tokens
-func Lex(in io.Reader, filename string, mode py.CompileMode) (lts LexTokens, err error) {
+func Lex(in io.Reader, filename string, mode python.CompileMode) (lts LexTokens, err error) {
 	lex, err := NewLex(in, filename, mode)
 	if err != nil {
 		return nil, err
 	}
 	defer func() {
 		if r := recover(); r != nil {
-			err = py.MakeSyntaxError(r, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
+			err = python.MakeSyntaxError(r, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
 		}
 	}()
 	yylval := yySymType{}
@@ -2165,12 +2165,12 @@ func Lex(in io.Reader, filename string, mode py.CompileMode) (lts LexTokens, err
 	}
 	err = lex.ErrorReturn()
 	if err != nil {
-		err = py.MakeSyntaxError(err, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
+		err = python.MakeSyntaxError(err, filename, lex.pos.Lineno, lex.pos.ColOffset, lex.lastLine)
 	}
 	return
 }
 
 // Lex a string
-func LexString(in string, mode py.CompileMode) (lts LexTokens, err error) {
+func LexString(in string, mode python.CompileMode) (lts LexTokens, err error) {
 	return Lex(bytes.NewBufferString(in), "<string>", mode)
 }

@@ -7,43 +7,43 @@
 package builtin
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // A python CallIterator object
 type CallIterator struct {
-	callable py.Object
-	sentinel py.Object
+	callable python.Object
+	sentinel python.Object
 }
 
-var CallIteratorType = py.NewType("callable_iterator", "callable_iterator type")
+var CallIteratorType = python.NewType("callable_iterator", "callable_iterator type")
 
 // Type of this object
-func (o *CallIterator) Type() *py.Type {
+func (o *CallIterator) Type() *python.Type {
 	return CallIteratorType
 }
 
-func (cit *CallIterator) M__iter__() (py.Object, error) {
+func (cit *CallIterator) M__iter__() (python.Object, error) {
 	return cit, nil
 }
 
 // Get next one from the iteration
-func (cit *CallIterator) M__next__() (py.Object, error) {
-	value, err := py.Call(cit.callable, nil, py.StringDict{})
+func (cit *CallIterator) M__next__() (python.Object, error) {
+	value, err := python.Call(cit.callable, nil, python.StringDict{})
 
 	if err != nil {
 		return nil, err
 	}
 
 	if value == cit.sentinel {
-		return nil, py.StopIteration
+		return nil, python.StopIteration
 	}
 
 	return value, nil
 }
 
 // Define a new CallIterator
-func NewCallIterator(callable py.Object, sentinel py.Object) *CallIterator {
+func NewCallIterator(callable python.Object, sentinel python.Object) *CallIterator {
 	c := &CallIterator{
 		callable: callable,
 		sentinel: sentinel,
@@ -52,4 +52,4 @@ func NewCallIterator(callable py.Object, sentinel py.Object) *CallIterator {
 }
 
 // Check interface is satisfied
-var _ py.I_iterator = (*CallIterator)(nil)
+var _ python.I_iterator = (*CallIterator)(nil)

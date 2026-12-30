@@ -13,21 +13,21 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // typeParamSyntaxText returns the SyntaxError message of err, or "" when err
 // is not a SyntaxError.
 func typeParamSyntaxText(err error) string {
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		return ""
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		return ""
 	}
-	text, ok := args[0].(py.String)
+	text, ok := args[0].(python.String)
 	if !ok {
 		return ""
 	}
@@ -52,7 +52,7 @@ func TestParseTypeParamForms(t *testing.T) {
 		{"type D[T = int, *Ts = *tuple[int, ...], **P = ...] = int", "TypeVar,TypeVarTuple,ParamSpec", 3},
 	}
 	for _, tc := range tests {
-		parsed, err := ParseString(tc.src, py.ExecMode)
+		parsed, err := ParseString(tc.src, python.ExecMode)
 		if err != nil {
 			t.Errorf("ParseString(%q) failed: %v", tc.src, err)
 			continue
@@ -100,7 +100,7 @@ func TestParseTypeParamForms(t *testing.T) {
 // TestParseTypeParamsListOnClassDef checks ClassDefRaw1 keeps the
 // type_params binding separate from the bases and the base's own subscript.
 func TestParseTypeParamsListOnClassDef(t *testing.T) {
-	parsed, err := ParseString("class C[T](list[T]):\n    pass\n", py.ExecMode)
+	parsed, err := ParseString("class C[T](list[T]):\n    pass\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString failed: %v", err)
 	}
@@ -131,11 +131,11 @@ func TestParseTypeStatementSoftKeyword(t *testing.T) {
 		"type = int\ntype X = type",
 		"type X = int\ntype = X",
 	} {
-		if _, err := ParseString(src, py.ExecMode); err != nil {
+		if _, err := ParseString(src, python.ExecMode); err != nil {
 			t.Errorf("ParseString(%q) failed: %v", src, err)
 		}
 	}
-	parsed, err := ParseString("type = int\ntype X = type\n", py.ExecMode)
+	parsed, err := ParseString("type = int\ntype X = type\n", python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString failed: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestParseTypeParamErrors(t *testing.T) {
 		{"type X[T]: int = int\n", "invalid syntax"},
 	}
 	for _, tc := range tests {
-		_, err := ParseString(tc.src, py.ExecMode)
+		_, err := ParseString(tc.src, python.ExecMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded, want SyntaxError", tc.src)
 			continue

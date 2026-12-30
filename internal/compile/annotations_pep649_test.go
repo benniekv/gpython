@@ -27,19 +27,19 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/symtable"
 	"github.com/go-python/gpython/internal/vm"
 )
 
 // pep649CollectCodes returns every nested code object named name in code,
 // depth first in constant order.
-func pep649CollectCodes(code *py.Code, name string) []*py.Code {
-	var out []*py.Code
-	var walk func(*py.Code)
-	walk = func(c *py.Code) {
+func pep649CollectCodes(code *python.Code, name string) []*python.Code {
+	var out []*python.Code
+	var walk func(*python.Code)
+	walk = func(c *python.Code) {
 		for _, obj := range c.Consts {
-			child, ok := obj.(*py.Code)
+			child, ok := obj.(*python.Code)
 			if !ok {
 				continue
 			}
@@ -54,10 +54,10 @@ func pep649CollectCodes(code *py.Code, name string) []*py.Code {
 }
 
 // pep649StringConsts returns the string constants of code in order.
-func pep649StringConsts(code *py.Code) []string {
+func pep649StringConsts(code *python.Code) []string {
 	var out []string
 	for _, c := range code.Consts {
-		if s, ok := c.(py.String); ok {
+		if s, ok := c.(python.String); ok {
 			out = append(out, string(s))
 		}
 	}
@@ -76,7 +76,7 @@ func pep649CountArg(insts []decodedInstr, op vm.OpCode, arg uint32) int {
 }
 
 // pep649HasNameArg reports whether an instruction op takes co_names[want].
-func pep649HasNameArg(insts []decodedInstr, op vm.OpCode, code *py.Code, want string) bool {
+func pep649HasNameArg(insts []decodedInstr, op vm.OpCode, code *python.Code, want string) bool {
 	for _, instr := range insts {
 		if instr.op == op && int(instr.arg) < len(code.Names) && code.Names[instr.arg] == want {
 			return true
@@ -134,7 +134,7 @@ func TestPEP649CompileModuleAnnotations(t *testing.T) {
 			t.Errorf("annotate instruction[%d] = %v, want %v", i, ainsts[i].op, wantOp)
 		}
 	}
-	if ainsts[0].arg != 0 || ainsts[1].arg != pep649ConstIndex(t, ann, py.Int(2)) || int(ainsts[2].arg) != vm.PyCmp_GT {
+	if ainsts[0].arg != 0 || ainsts[1].arg != pep649ConstIndex(t, ann, python.Int(2)) || int(ainsts[2].arg) != vm.PyCmp_GT {
 		t.Errorf("annotate prologue args = %d %d %d, want format/2/GT", ainsts[0].arg, ainsts[1].arg, ainsts[2].arg)
 	}
 	if ainsts[5].arg != 1 {
@@ -390,13 +390,13 @@ func TestPEP649CompileDefensivePanics(t *testing.T) {
 	expectPanic("conditional class annotation without cellvar", func() { c5.annAssign(cond) })
 }
 
-// pep649ConstIndex returns the index of obj in code.Consts using py.Eq,
+// pep649ConstIndex returns the index of obj in code.Consts using python.Eq,
 // failing the test when it is absent.
-func pep649ConstIndex(t *testing.T, c *py.Code, obj py.Object) uint32 {
+func pep649ConstIndex(t *testing.T, c *python.Code, obj python.Object) uint32 {
 	t.Helper()
 	for i, existing := range c.Consts {
-		eq, err := py.Eq(obj, existing)
-		if err == nil && eq == py.True {
+		eq, err := python.Eq(obj, existing)
+		if err == nil && eq == python.True {
 			return uint32(i)
 		}
 	}
@@ -406,7 +406,7 @@ func pep649ConstIndex(t *testing.T, c *py.Code, obj py.Object) uint32 {
 
 // pep649NameIndex returns the index of name in code.Names, failing the test
 // when it is absent.
-func pep649NameIndex(t *testing.T, c *py.Code, name string) int {
+func pep649NameIndex(t *testing.T, c *python.Code, name string) int {
 	t.Helper()
 	for i, existing := range c.Names {
 		if existing == name {

@@ -27,7 +27,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -36,7 +36,7 @@ var annotationModuleCounter int
 
 // annotationRun holds a compiled and executed annotation test module.
 type annotationRun struct {
-	mod *py.Module
+	mod *python.Module
 	err error
 }
 
@@ -44,12 +44,12 @@ type annotationRun struct {
 // the module and the run error. The context lives until the test ends.
 func runAnnotationSource(t *testing.T, src string) *annotationRun {
 	t.Helper()
-	code, err := compile.Compile(src, "<annotation>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<annotation>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile %q failed: %v", src, err)
 	}
-	opts := py.DefaultContextOpts()
-	ctx := py.NewContext(opts)
+	opts := python.DefaultContextOpts()
+	ctx := python.NewContext(opts)
 	t.Cleanup(func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -57,8 +57,8 @@ func runAnnotationSource(t *testing.T, src string) *annotationRun {
 	})
 	annotationModuleCounter++
 	name := fmt.Sprintf("annotation_vm_mod_%d", annotationModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<annotation>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<annotation>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -73,20 +73,20 @@ func annotationErrorParts(t *testing.T, err error) (string, string) {
 	if err == nil {
 		t.Fatal("expected an error, got nil")
 	}
-	var exc *py.Exception
+	var exc *python.Exception
 	switch e := err.(type) {
-	case *py.Exception:
+	case *python.Exception:
 		exc = e
-	case py.ExceptionInfo:
+	case python.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*py.Exception)
+		exc, ok = e.Value.(*python.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *py.Exception", e.Value)
+			t.Fatalf("error value is %T, want *python.Exception", e.Value)
 		}
 	default:
-		t.Fatalf("error is %T, want *py.Exception or py.ExceptionInfo", err)
+		t.Fatalf("error is %T, want *python.Exception or python.ExceptionInfo", err)
 	}
-	text, strErr := py.StrAsString(exc)
+	text, strErr := python.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString(exception) failed: %v", strErr)
 	}
@@ -94,27 +94,27 @@ func annotationErrorParts(t *testing.T, err error) (string, string) {
 }
 
 // annotationDict fetches the __annotations__ attribute of obj as a StringDict.
-func annotationDict(t *testing.T, obj py.Object) py.StringDict {
+func annotationDict(t *testing.T, obj python.Object) python.StringDict {
 	t.Helper()
-	obj, err := py.GetAttrString(obj, "__annotations__")
+	obj, err := python.GetAttrString(obj, "__annotations__")
 	if err != nil {
 		t.Fatalf("GetAttrString(%v, __annotations__) failed: %v", obj, err)
 	}
-	dict, ok := obj.(py.StringDict)
+	dict, ok := obj.(python.StringDict)
 	if !ok {
-		t.Fatalf("__annotations__ is %T, want py.StringDict", obj)
+		t.Fatalf("__annotations__ is %T, want python.StringDict", obj)
 	}
 	return dict
 }
 
 // annotationDictKeys returns the keys of d in insertion order.
-func annotationDictKeys(d py.StringDict) []string {
+func annotationDictKeys(d python.StringDict) []string {
 	return d.Keys()
 }
 
 // annotationCheckDict checks that d has exactly the keys wantKeys in order
 // and the corresponding values wantValues, comparing by identity.
-func annotationCheckDict(t *testing.T, what string, d py.StringDict, wantKeys []string, wantValues []py.Object) {
+func annotationCheckDict(t *testing.T, what string, d python.StringDict, wantKeys []string, wantValues []python.Object) {
 	t.Helper()
 	gotKeys := annotationDictKeys(d)
 	if len(gotKeys) != len(wantKeys) {
@@ -163,11 +163,11 @@ def h(): pass
 	// annotation did not create a module global y.
 	modAnn := annotationDict(t, run.mod)
 	annotationCheckDict(t, "module __annotations__", modAnn,
-		[]string{"x", "y"}, []py.Object{py.IntType, py.StringType})
+		[]string{"x", "y"}, []python.Object{python.IntType, python.StringType})
 	if _, ok := run.mod.Globals.Get("y"); ok {
 		t.Error("bare module annotation y: str bound a global y")
 	}
-	if got, ok := run.mod.Globals.Get("x"); !ok || got != py.Int(1) {
+	if got, ok := run.mod.Globals.Get("x"); !ok || got != python.Int(1) {
 		t.Errorf("module x = %#v (present %v), want 1", got, ok)
 	}
 
@@ -176,21 +176,21 @@ def h(): pass
 	if !ok {
 		t.Fatal("class C missing")
 	}
-	c, ok := cObj.(*py.Type)
+	c, ok := cObj.(*python.Type)
 	if !ok {
-		t.Fatalf("C is %T, want *py.Type", cObj)
+		t.Fatalf("C is %T, want *python.Type", cObj)
 	}
 	cAnn := annotationDict(t, c)
 	annotationCheckDict(t, "class C __annotations__", cAnn,
-		[]string{"a", "b"}, []py.Object{py.IntType, py.StringType})
+		[]string{"a", "b"}, []python.Object{python.IntType, python.StringType})
 	if got, ok := run.mod.Globals.Get("C"); !ok || got != c {
 		t.Fatal("class C lookup changed")
 	}
-	aVal, err := py.GetAttrString(c, "a")
-	if err != nil || aVal != py.Int(2) {
+	aVal, err := python.GetAttrString(c, "a")
+	if err != nil || aVal != python.Int(2) {
 		t.Errorf("C.a = %#v, %v, want 2", aVal, err)
 	}
-	if _, err := py.GetAttrString(c, "b"); err == nil {
+	if _, err := python.GetAttrString(c, "b"); err == nil {
 		t.Error("bare class annotation b: str created C.b")
 	}
 	if got := len(modAnn.Keys()); got != 2 {
@@ -203,12 +203,12 @@ def h(): pass
 	if !ok {
 		t.Fatal("class D missing")
 	}
-	d := dObj.(*py.Type)
+	d := dObj.(*python.Type)
 	dAnn := annotationDict(t, d)
 	if len(dAnn.Keys()) != 0 {
 		t.Errorf("class D __annotations__ = %v, want {}", dAnn.Keys())
 	}
-	dAnn.Set("z", py.IntType)
+	dAnn.Set("z", python.IntType)
 	if got := annotationDict(t, d); len(got.Keys()) != 1 || got.Keys()[0] != "z" {
 		t.Errorf("class D mutated __annotations__ keys = %v, want [z]", got.Keys())
 	}
@@ -222,11 +222,11 @@ def h(): pass
 	fAnn := annotationDict(t, fObj)
 	annotationCheckDict(t, "function f __annotations__", fAnn,
 		[]string{"a", "b", "return"},
-		[]py.Object{py.IntType, py.StringType, py.BoolType})
+		[]python.Object{python.IntType, python.StringType, python.BoolType})
 	if _, ok := fAnn.Get("local"); ok {
 		t.Error("function-local annotation local: float appeared in f.__annotations__")
 	}
-	if res, err := py.Call(fObj, py.Tuple{py.Int(1)}, py.StringDict{}); err != nil || res != py.True {
+	if res, err := python.Call(fObj, python.Tuple{python.Int(1)}, python.StringDict{}); err != nil || res != python.True {
 		t.Errorf("f(1) = %#v, %v, want True", res, err)
 	}
 
@@ -239,7 +239,7 @@ def h(): pass
 	if len(hAnn.Keys()) != 0 {
 		t.Errorf("function h __annotations__ = %v, want {}", hAnn.Keys())
 	}
-	hAnn.Set("k", py.IntType)
+	hAnn.Set("k", python.IntType)
 	if got := annotationDict(t, hObj); len(got.Keys()) != 1 || got.Keys()[0] != "k" {
 		t.Errorf("function h mutated __annotations__ keys = %v, want [k]", got.Keys())
 	}
@@ -259,7 +259,7 @@ func TestAnnotationModuleAndHookFallback(t *testing.T) {
 	if len(ann.Keys()) != 0 {
 		t.Errorf("__annotations__ = %v, want empty dict", ann.Keys())
 	}
-	ann.Set("x", py.IntType)
+	ann.Set("x", python.IntType)
 	if got := annotationDict(t, run.mod); len(got.Keys()) != 1 || got.Keys()[0] != "x" {
 		t.Errorf("module __annotations__ after mutation = %v, want [x]", got.Keys())
 	}
@@ -283,7 +283,7 @@ except AttributeError as e:
 	if !ok {
 		t.Fatal("msg missing")
 	}
-	text, ok := msg.(py.String)
+	text, ok := msg.(python.String)
 	if !ok {
 		t.Fatalf("msg is %T, want str", msg)
 	}
@@ -340,10 +340,10 @@ after_module = list(events)
 	}
 	checkList("before_module", []string{"fn_val", "fn_attr_val"})
 	checkList("after_module", []string{"fn_val", "fn_attr_val", "mod_attr_val"})
-	if got, ok := run.mod.Globals.Get("r1"); !ok || got != py.Int(1) {
+	if got, ok := run.mod.Globals.Get("r1"); !ok || got != python.Int(1) {
 		t.Errorf("local simple result = %#v (present %v), want 1", got, ok)
 	}
-	if got, ok := run.mod.Globals.Get("r2"); !ok || got != py.None {
+	if got, ok := run.mod.Globals.Get("r2"); !ok || got != python.None {
 		t.Errorf("local attribute result = %#v (present %v), want None", got, ok)
 	}
 	// The module-level non-simple annotation must not have created an entry.
@@ -356,15 +356,15 @@ after_module = list(events)
 }
 
 // annotationListStrings converts a Python list of strings to []string.
-func annotationListStrings(t *testing.T, obj py.Object) []string {
+func annotationListStrings(t *testing.T, obj python.Object) []string {
 	t.Helper()
-	list, ok := obj.(*py.List)
+	list, ok := obj.(*python.List)
 	if !ok {
-		t.Fatalf("value is %T, want *py.List", obj)
+		t.Fatalf("value is %T, want *python.List", obj)
 	}
 	out := make([]string, 0, list.Len())
 	for _, item := range list.Items {
-		s, ok := item.(py.String)
+		s, ok := item.(python.String)
 		if !ok {
 			t.Fatalf("list item is %T, want str", item)
 		}
@@ -399,7 +399,7 @@ ok = True
 		typeName, text := annotationErrorParts(t, run.err)
 		t.Fatalf("runtime error %s: %s", typeName, text)
 	}
-	if okObj, ok := run.mod.Globals.Get("ok"); !ok || okObj != py.True {
+	if okObj, ok := run.mod.Globals.Get("ok"); !ok || okObj != python.True {
 		t.Errorf("ok = %#v (present %v), want True", okObj, ok)
 	}
 }

@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -22,18 +22,18 @@ import (
 // message is want.
 func matchCompileError(t *testing.T, src, want string) {
 	t.Helper()
-	_, err := Compile(src, "<string>", py.ExecMode, 0, true)
+	_, err := Compile(src, "<string>", python.ExecMode, 0, true)
 	if err == nil {
 		t.Errorf("Compile(%q) succeeded, want SyntaxError %q", src, want)
 		return
 	}
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		t.Errorf("Compile(%q) error = %#v, want SyntaxError", src, err)
 		return
 	}
-	args := exc.Args.(py.Tuple)
-	msg, _ := args[0].(py.String)
+	args := exc.Args.(python.Tuple)
+	msg, _ := args[0].(python.String)
 	if string(msg) != want {
 		t.Errorf("Compile(%q) error = %q, want %q", src, string(msg), want)
 	}
@@ -221,7 +221,7 @@ func TestMatchCompileAllowed(t *testing.T) {
 		"match x:\n    case [*a]:\n        pass\n",
 		"match x:\n    case {\"a\": x, **r} | {\"b\": x, **r}:\n        pass\n",
 	} {
-		if _, err := Compile(src, "<string>", py.ExecMode, 0, true); err != nil {
+		if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 		}
 	}
@@ -239,7 +239,7 @@ func TestMatchNestedCompile(t *testing.T) {
 		"match s:\n    case [*_]:\n        pass\n    case ():\n        pass\n    case {**r}:\n        pass\n    case C():\n        pass\n    case C(a=1):\n        pass\n    case [a, *b, c]:\n        pass\n    case x as y:\n        pass\n",
 	}
 	for _, src := range sources {
-		if _, err := Compile(src, "<string>", py.ExecMode, 0, true); err != nil {
+		if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 		}
 	}
@@ -255,31 +255,31 @@ func TestMatchConstantKey(t *testing.T) {
 	bin := func(op ast.OperatorNumber, left, right ast.Expr) ast.Expr {
 		return &ast.BinOp{Op: op, Left: left, Right: right}
 	}
-	num := func(n py.Object) ast.Expr { return &ast.Num{N: n} }
+	num := func(n python.Object) ast.Expr { return &ast.Num{N: n} }
 	tests := []struct {
 		name string
 		expr ast.Expr
-		want py.Object
+		want python.Object
 		ok   bool
 	}{
-		{"num", num(py.Int(2)), py.Int(2), true},
-		{"str", &ast.Str{S: "s"}, py.String("s"), true},
-		{"bytes", &ast.Bytes{S: py.Bytes("b")}, py.Bytes("b"), true},
-		{"none", &ast.NameConstant{Value: py.None}, py.None, true},
-		{"true", &ast.NameConstant{Value: py.True}, py.True, true},
-		{"pos_int", pos(ast.UAdd, num(py.Int(2))), py.Int(2), true},
-		{"neg_int", pos(ast.USub, num(py.Int(2))), py.Int(-2), true},
-		{"complex_add", bin(ast.Add, num(py.Int(1)), num(py.Complex(1i))), py.Complex(1 + 1i), true},
-		{"complex_sub", bin(ast.Sub, num(py.Int(1)), num(py.Complex(1i))), py.Complex(1 - 1i), true},
-		{"bad_unary", pos(ast.Invert, num(py.Int(2))), nil, false},
+		{"num", num(python.Int(2)), python.Int(2), true},
+		{"str", &ast.Str{S: "s"}, python.String("s"), true},
+		{"bytes", &ast.Bytes{S: python.Bytes("b")}, python.Bytes("b"), true},
+		{"none", &ast.NameConstant{Value: python.None}, python.None, true},
+		{"true", &ast.NameConstant{Value: python.True}, python.True, true},
+		{"pos_int", pos(ast.UAdd, num(python.Int(2))), python.Int(2), true},
+		{"neg_int", pos(ast.USub, num(python.Int(2))), python.Int(-2), true},
+		{"complex_add", bin(ast.Add, num(python.Int(1)), num(python.Complex(1i))), python.Complex(1 + 1i), true},
+		{"complex_sub", bin(ast.Sub, num(python.Int(1)), num(python.Complex(1i))), python.Complex(1 - 1i), true},
+		{"bad_unary", pos(ast.Invert, num(python.Int(2))), nil, false},
 		{"bad_unary_operand", pos(ast.UAdd, &ast.Name{Id: "x"}), nil, false},
 		{"bad_unary_pos_type", pos(ast.UAdd, &ast.Str{S: "s"}), nil, false},
 		{"bad_unary_neg_type", pos(ast.USub, &ast.Str{S: "s"}), nil, false},
-		{"bad_bin", bin(ast.Mult, num(py.Int(2)), num(py.Int(3))), nil, false},
-		{"bad_bin_left", bin(ast.Add, &ast.Name{Id: "x"}, num(py.Int(3))), nil, false},
-		{"bad_bin_right", bin(ast.Add, num(py.Int(2)), &ast.Name{Id: "y"}), nil, false},
-		{"bad_bin_add_type", bin(ast.Add, &ast.Str{S: "s"}, num(py.Int(2))), nil, false},
-		{"bad_bin_sub_type", bin(ast.Sub, &ast.Str{S: "s"}, num(py.Int(2))), nil, false},
+		{"bad_bin", bin(ast.Mult, num(python.Int(2)), num(python.Int(3))), nil, false},
+		{"bad_bin_left", bin(ast.Add, &ast.Name{Id: "x"}, num(python.Int(3))), nil, false},
+		{"bad_bin_right", bin(ast.Add, num(python.Int(2)), &ast.Name{Id: "y"}), nil, false},
+		{"bad_bin_add_type", bin(ast.Add, &ast.Str{S: "s"}, num(python.Int(2))), nil, false},
+		{"bad_bin_sub_type", bin(ast.Sub, &ast.Str{S: "s"}, num(python.Int(2))), nil, false},
 		{"nonconst_name", &ast.Name{Id: "x"}, nil, false},
 		{"nonconst_attr", &ast.Attribute{Attr: "a"}, nil, false},
 		{"nonconst_other", &ast.Ellipsis{}, nil, false},
@@ -291,8 +291,8 @@ func TestMatchConstantKey(t *testing.T) {
 			continue
 		}
 		if tc.ok {
-			eq, err := py.Eq(got, tc.want)
-			if err != nil || eq != py.True {
+			eq, err := python.Eq(got, tc.want)
+			if err != nil || eq != python.True {
 				t.Errorf("%s: got %#v, want %#v (eq=%v err=%v)", tc.name, got, tc.want, eq, err)
 			}
 		}
@@ -311,8 +311,8 @@ func TestAddMatchCaptureDuplicate(t *testing.T) {
 			t.Error("duplicate addMatchCapture did not panic")
 			return
 		}
-		exc, ok := r.(*py.Exception)
-		if !ok || exc.Type() != py.SyntaxError {
+		exc, ok := r.(*python.Exception)
+		if !ok || exc.Type() != python.SyntaxError {
 			t.Errorf("duplicate addMatchCapture panic = %#v, want SyntaxError", r)
 		}
 	}()

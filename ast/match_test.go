@@ -16,13 +16,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // parseMatch parses src and returns its first statement as *ast.Match.
 func parseMatch(t *testing.T, src string) *ast.Match {
 	t.Helper()
-	mod, err := parser.ParseString(src, py.ExecMode)
+	mod, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -76,7 +76,7 @@ func TestMatchASTShape(t *testing.T) {
 	}
 	if v, ok := or.Patterns[0].(*ast.MatchValue); !ok {
 		t.Errorf("or pattern[0] = %T, want *ast.MatchValue", or.Patterns[0])
-	} else if n, ok := v.Value.(*ast.Num); !ok || n.N != py.Int(1) {
+	} else if n, ok := v.Value.(*ast.Num); !ok || n.N != python.Int(1) {
 		t.Errorf("MatchValue value = %#v, want Num(1)", v.Value)
 	}
 	if c.Guard == nil {
@@ -124,7 +124,7 @@ func TestMatchASTShape(t *testing.T) {
 	}
 
 	// Cases 4-6: None/True/False are MatchSingleton.
-	for i, want := range []py.Object{py.None, py.True, py.False} {
+	for i, want := range []python.Object{python.None, python.True, python.False} {
 		s, ok := match.Cases[4+i].Pattern.(*ast.MatchSingleton)
 		if !ok || s.Value != want {
 			t.Errorf("case %d pattern = %#v, want MatchSingleton(%v)", 4+i, match.Cases[4+i].Pattern, want)

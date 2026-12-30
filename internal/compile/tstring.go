@@ -16,7 +16,7 @@ package compile
 
 import (
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -41,7 +41,7 @@ func (c *compiler) templateStr(node *ast.TemplateStr) {
 	for _, value := range values {
 		if _, ok := value.(*ast.Interpolation); ok {
 			if lastWasInterpolation {
-				c.LoadConst(py.String(""))
+				c.LoadConst(python.String(""))
 				stringsLen++
 			}
 			lastWasInterpolation = true
@@ -52,7 +52,7 @@ func (c *compiler) templateStr(node *ast.TemplateStr) {
 		lastWasInterpolation = false
 	}
 	if lastWasInterpolation {
-		c.LoadConst(py.String(""))
+		c.LoadConst(python.String(""))
 		stringsLen++
 	}
 	c.OpArg(vm.BUILD_TUPLE, uint32(stringsLen))
@@ -76,7 +76,7 @@ func (c *compiler) templateStr(node *ast.TemplateStr) {
 // evaluated, and BUILD_INTERPOLATION packs them with the conversion code.
 func (c *compiler) interpolation(node *ast.Interpolation) {
 	c.Expr(node.Value)
-	c.LoadConst(py.String(node.Str))
+	c.LoadConst(python.String(node.Str))
 	oparg := uint32(interpolationOpArgBase)
 	if node.FormatSpec != nil {
 		oparg |= interpolationFormatBit

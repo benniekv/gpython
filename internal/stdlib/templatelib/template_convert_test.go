@@ -10,7 +10,7 @@ package templatelib_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/stdlib/templatelib"
 )
 
@@ -45,9 +45,9 @@ results = [
 	if !ok {
 		t.Fatal("results missing")
 	}
-	list, ok := obj.(*py.List)
+	list, ok := obj.(*python.List)
 	if !ok {
-		t.Fatalf("results = %T, want *py.List", obj)
+		t.Fatalf("results = %T, want *python.List", obj)
 	}
 	if len(list.Items) != 14 {
 		t.Fatalf("results len = %d, want 14", len(list.Items))
@@ -69,13 +69,13 @@ results = [
 		{"multiple", "TypeError", "convert() got multiple values for argument 'conversion'"},
 	}
 	for i, wantRow := range want {
-		tuple, ok := list.Items[i].(py.Tuple)
+		tuple, ok := list.Items[i].(python.Tuple)
 		if !ok || len(tuple) != 3 {
 			t.Errorf("results[%d] = %#v, want 3-tuple", i, list.Items[i])
 			continue
 		}
 		for j, wantText := range wantRow {
-			got, err := py.StrAsString(tuple[j])
+			got, err := python.StrAsString(tuple[j])
 			if err != nil {
 				t.Errorf("results[%d][%d] StrAsString failed: %v", i, j, err)
 				continue
@@ -123,7 +123,7 @@ bad_str_conv = call(lambda: convert(1, BadStr()))
 // BuildInterpolation conversion codes, its bad-code SystemError and
 // BuildTemplate.
 func TestTemplateGoBuilders(t *testing.T) {
-	interp, err := templatelib.BuildInterpolation(py.Int(7), py.String("x"), 2, py.String(">4"))
+	interp, err := templatelib.BuildInterpolation(python.Int(7), python.String("x"), 2, python.String(">4"))
 	if err != nil {
 		t.Fatalf("BuildInterpolation failed: %v", err)
 	}
@@ -131,14 +131,14 @@ func TestTemplateGoBuilders(t *testing.T) {
 	if !ok {
 		t.Fatalf("BuildInterpolation = %T, want *templatelib.Interpolation", interp)
 	}
-	if pi.Value != py.Int(7) || pi.Expression != py.String("x") ||
-		pi.Conversion != py.String("r") || pi.FormatSpec != py.String(">4") {
+	if pi.Value != python.Int(7) || pi.Expression != python.String("x") ||
+		pi.Conversion != python.String("r") || pi.FormatSpec != python.String(">4") {
 		t.Errorf("BuildInterpolation = %+v", pi)
 	}
-	for code, want := range map[int]py.Object{
-		0: py.None, 1: py.String("s"), 2: py.String("r"), 3: py.String("a"),
+	for code, want := range map[int]python.Object{
+		0: python.None, 1: python.String("s"), 2: python.String("r"), 3: python.String("a"),
 	} {
-		got, err := templatelib.BuildInterpolation(py.Int(1), py.String(""), code, py.String(""))
+		got, err := templatelib.BuildInterpolation(python.Int(1), python.String(""), code, python.String(""))
 		if err != nil {
 			t.Errorf("BuildInterpolation code %d failed: %v", code, err)
 			continue
@@ -147,11 +147,11 @@ func TestTemplateGoBuilders(t *testing.T) {
 			t.Errorf("conversion code %d = %v, want %v", code, conv, want)
 		}
 	}
-	if _, err := templatelib.BuildInterpolation(py.Int(1), py.String(""), 9, py.String("")); !py.IsException(py.SystemError, err) {
+	if _, err := templatelib.BuildInterpolation(python.Int(1), python.String(""), 9, python.String("")); !python.IsException(python.SystemError, err) {
 		t.Errorf("bad conversion error = %v, want SystemError", err)
 	}
-	tpl := templatelib.BuildTemplate(py.Tuple{py.String("a")}, py.Tuple{pi})
-	if tpl.Strings[0] != py.String("a") || tpl.Interpolations[0] != pi {
+	tpl := templatelib.BuildTemplate(python.Tuple{python.String("a")}, python.Tuple{pi})
+	if tpl.Strings[0] != python.String("a") || tpl.Interpolations[0] != pi {
 		t.Errorf("BuildTemplate = %+v", tpl)
 	}
 	if templatelib.TemplateType.Module != "string.templatelib" ||

@@ -19,17 +19,17 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 	"github.com/go-python/gpython/internal/vm"
 )
 
 // newImportOpcodeContext creates a context whose sys.path is dirs.
-func newImportOpcodeContext(t *testing.T, dirs ...string) py.Context {
+func newImportOpcodeContext(t *testing.T, dirs ...string) python.Context {
 	t.Helper()
-	opts := py.DefaultContextOpts()
+	opts := python.DefaultContextOpts()
 	opts.SysPaths = append([]string(nil), dirs...)
-	ctx := py.NewContext(opts)
+	ctx := python.NewContext(opts)
 	t.Cleanup(func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -57,16 +57,16 @@ var importOpcodeModuleCounter int
 
 // runImportOpcodeSource compiles and executes src in a fresh module of ctx
 // and returns the module's globals and the run error.
-func runImportOpcodeSource(t *testing.T, ctx py.Context, src string) (py.StringDict, error) {
+func runImportOpcodeSource(t *testing.T, ctx python.Context, src string) (python.StringDict, error) {
 	t.Helper()
-	code, err := compile.Compile(src, "<vmtest>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<vmtest>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile %q failed: %v", src, err)
 	}
 	importOpcodeModuleCounter++
 	name := fmt.Sprintf("vmtest_import_mod_%d", importOpcodeModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "/tmp/" + name + ".py"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "/tmp/" + name + ".py"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -76,7 +76,7 @@ func runImportOpcodeSource(t *testing.T, ctx py.Context, src string) (py.StringD
 }
 
 // sysModulesOf returns the context's Python-visible sys.modules dict.
-func sysModulesOf(t *testing.T, ctx py.Context) py.StringDict {
+func sysModulesOf(t *testing.T, ctx python.Context) python.StringDict {
 	t.Helper()
 	sysMod, err := ctx.GetModule("sys")
 	if err != nil {
@@ -86,7 +86,7 @@ func sysModulesOf(t *testing.T, ctx py.Context) py.StringDict {
 	if !ok {
 		t.Fatal("sys has no modules attribute")
 	}
-	dict, ok := obj.(py.StringDict)
+	dict, ok := obj.(python.StringDict)
 	if !ok {
 		t.Fatalf("sys.modules is %T, want StringDict", obj)
 	}
@@ -95,40 +95,40 @@ func sysModulesOf(t *testing.T, ctx py.Context) py.StringDict {
 
 // importOpcodeError parts returns the exception type name, str() text and
 // the .name, .path and .name_from attributes.
-func importOpcodeErrorParts(t *testing.T, err error) (typeName, text string, name, path, nameFrom py.Object) {
+func importOpcodeErrorParts(t *testing.T, err error) (typeName, text string, name, path, nameFrom python.Object) {
 	t.Helper()
 	if err == nil {
 		t.Fatal("expected an error, got nil")
 	}
-	var exc *py.Exception
+	var exc *python.Exception
 	switch e := err.(type) {
-	case *py.Exception:
+	case *python.Exception:
 		exc = e
-	case py.ExceptionInfo:
+	case python.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*py.Exception)
+		exc, ok = e.Value.(*python.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *py.Exception", e.Value)
+			t.Fatalf("error value is %T, want *python.Exception", e.Value)
 		}
 	default:
-		t.Fatalf("error is %T, want *py.Exception or py.ExceptionInfo", err)
+		t.Fatalf("error is %T, want *python.Exception or python.ExceptionInfo", err)
 	}
 	typeName = exc.Base.Name
 	var strErr error
-	text, strErr = py.StrAsString(exc)
+	text, strErr = python.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString(exception) failed: %v", strErr)
 	}
-	name = py.None
-	if obj, err := py.GetAttrString(exc, "name"); err == nil {
+	name = python.None
+	if obj, err := python.GetAttrString(exc, "name"); err == nil {
 		name = obj
 	}
-	path = py.None
-	if obj, err := py.GetAttrString(exc, "path"); err == nil {
+	path = python.None
+	if obj, err := python.GetAttrString(exc, "path"); err == nil {
 		path = obj
 	}
-	nameFrom = py.None
-	if obj, err := py.GetAttrString(exc, "name_from"); err == nil {
+	nameFrom = python.None
+	if obj, err := python.GetAttrString(exc, "name_from"); err == nil {
 		nameFrom = obj
 	}
 	return typeName, text, name, path, nameFrom
@@ -205,12 +205,12 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 			"from modx import ghost\nassert ghost is __import__('sys')\n"); err != nil {
 			t.Fatalf("fallback to module failed: %v", err)
 		}
-		mods.Set("modx.halted", py.None)
+		mods.Set("modx.halted", python.None)
 		if _, err := runImportOpcodeSource(t, ctx,
 			"from modx import halted\nassert halted is None\n"); err != nil {
 			t.Fatalf("fallback to None failed: %v", err)
 		}
-		mods.Set("modx.answer", py.Int(42))
+		mods.Set("modx.answer", python.Int(42))
 		if _, err := runImportOpcodeSource(t, ctx,
 			"from modx import answer\nassert answer == 42\n"); err != nil {
 			t.Fatalf("fallback to non-module failed: %v", err)
@@ -228,13 +228,13 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		if typeName != "ImportError" || text != wantText {
 			t.Errorf("got %s %q, want ImportError %q", typeName, text, wantText)
 		}
-		if name != py.Object(py.String("modx")) {
+		if name != python.Object(python.String("modx")) {
 			t.Errorf("name = %v, want modx", name)
 		}
-		if path != py.Object(py.String(modxPath)) {
+		if path != python.Object(python.String(modxPath)) {
 			t.Errorf("path = %v, want %q", path, modxPath)
 		}
-		if nameFrom != py.Object(py.String("nosuch")) {
+		if nameFrom != python.Object(python.String("nosuch")) {
 			t.Errorf("name_from = %v, want nosuch", nameFrom)
 		}
 	})
@@ -247,8 +247,8 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		if typeName != "ImportError" || text != want {
 			t.Errorf("got %s %q, want ImportError %q", typeName, text, want)
 		}
-		if name != py.Object(py.String("sys")) || path != py.Object(py.None) ||
-			nameFrom != py.Object(py.String("nosuchattr")) {
+		if name != python.Object(python.String("sys")) || path != python.Object(python.None) ||
+			nameFrom != python.Object(python.String("nosuchattr")) {
 			t.Errorf("attributes name=%v path=%v name_from=%v", name, path, nameFrom)
 		}
 	})
@@ -262,38 +262,38 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		if !ok {
 			t.Fatal("modx not in sys.modules")
 		}
-		mod := modObj.(*py.Module)
+		mod := modObj.(*python.Module)
 		mod.Globals.Delete("__spec__")
-		_, err := py.ImportFrom(ctx, mod, "nosuch")
+		_, err := python.ImportFrom(ctx, mod, "nosuch")
 		typeName, text, _, path, _ := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'nosuch' from 'modx' (unknown location)"
 		if typeName != "ImportError" || text != want {
 			t.Errorf("got %s %q, want ImportError %q", typeName, text, want)
 		}
-		if path != py.Object(py.None) {
+		if path != python.Object(python.None) {
 			t.Errorf("path = %v, want None despite __file__", path)
 		}
 	})
 
 	t.Run("initializing without origin", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
-		spec := py.NewModuleSpec("init_noorigin", nil, nil, nil, nil)
+		spec := python.NewModuleSpec("init_noorigin", nil, nil, nil, nil)
 		spec.Initializing = true
-		mod := &py.Module{
-			ModuleImpl: &py.ModuleImpl{Info: py.ModuleInfo{Name: "init_noorigin"}},
-			Globals:    py.NewStringDict(),
+		mod := &python.Module{
+			ModuleImpl: &python.ModuleImpl{Info: python.ModuleInfo{Name: "init_noorigin"}},
+			Globals:    python.NewStringDict(),
 			Context:    ctx,
 		}
-		mod.Globals.Set("__name__", py.String("init_noorigin"))
+		mod.Globals.Set("__name__", python.String("init_noorigin"))
 		mod.Globals.Set("__spec__", spec)
-		_, err := py.ImportFrom(ctx, mod, "missing")
+		_, err := python.ImportFrom(ctx, mod, "missing")
 		typeName, text, name, path, _ := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'missing' from partially initialized module 'init_noorigin'" +
 			" (most likely due to a circular import)"
 		if typeName != "ImportError" || text != want {
 			t.Errorf("got %s %q, want ImportError %q", typeName, text, want)
 		}
-		if name != py.Object(py.String("init_noorigin")) || path != py.Object(py.None) {
+		if name != python.Object(python.String("init_noorigin")) || path != python.Object(python.None) {
 			t.Errorf("name=%v path=%v", name, path)
 		}
 	})
@@ -301,24 +301,24 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 	t.Run("initializing with origin", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
 		origin := "/tmp/init_with_origin.py"
-		spec := py.NewModuleSpec("init_origin", nil, py.String(origin), nil, nil)
+		spec := python.NewModuleSpec("init_origin", nil, python.String(origin), nil, nil)
 		spec.SetFileattr = true
 		spec.Initializing = true
-		mod := &py.Module{
-			ModuleImpl: &py.ModuleImpl{Info: py.ModuleInfo{Name: "init_origin"}},
-			Globals:    py.NewStringDict(),
+		mod := &python.Module{
+			ModuleImpl: &python.ModuleImpl{Info: python.ModuleInfo{Name: "init_origin"}},
+			Globals:    python.NewStringDict(),
 			Context:    ctx,
 		}
-		mod.Globals.Set("__name__", py.String("init_origin"))
+		mod.Globals.Set("__name__", python.String("init_origin"))
 		mod.Globals.Set("__spec__", spec)
-		_, err := py.ImportFrom(ctx, mod, "missing")
+		_, err := python.ImportFrom(ctx, mod, "missing")
 		_, text, _, path, _ := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'missing' from partially initialized module 'init_origin'" +
 			" (most likely due to a circular import) (" + origin + ")"
 		if text != want {
 			t.Errorf("got %q, want %q", text, want)
 		}
-		if path != py.Object(py.String(origin)) {
+		if path != python.Object(python.String(origin)) {
 			t.Errorf("path = %v, want %q", path, origin)
 		}
 	})
@@ -332,26 +332,26 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 		if typeName != "ImportError" || text != want {
 			t.Errorf("got %s %q, want ImportError %q", typeName, text, want)
 		}
-		if name != py.Object(py.String("circ_a")) || path != py.Object(py.String(circulA)) {
+		if name != python.Object(python.String("circ_a")) || path != python.Object(python.String(circulA)) {
 			t.Errorf("name=%v path=%v", name, path)
 		}
 	})
 
 	t.Run("unknown module name", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
-		mod := &py.Module{
-			ModuleImpl: &py.ModuleImpl{Info: py.ModuleInfo{Name: "anon"}},
-			Globals:    py.NewStringDict(),
+		mod := &python.Module{
+			ModuleImpl: &python.ModuleImpl{Info: python.ModuleInfo{Name: "anon"}},
+			Globals:    python.NewStringDict(),
 			Context:    ctx,
 		}
-		_, err := py.ImportFrom(ctx, mod, "nope")
+		_, err := python.ImportFrom(ctx, mod, "nope")
 		_, text, name, path, nameFrom := importOpcodeErrorParts(t, err)
 		want := "cannot import name 'nope' from '<unknown module name>' (unknown location)"
 		if text != want {
 			t.Errorf("got %q, want %q", text, want)
 		}
-		if name != py.Object(py.None) || path != py.Object(py.None) ||
-			nameFrom != py.Object(py.String("nope")) {
+		if name != python.Object(python.None) || path != python.Object(python.None) ||
+			nameFrom != python.Object(python.String("nope")) {
 			t.Errorf("name=%v path=%v name_from=%v", name, path, nameFrom)
 		}
 	})
@@ -361,52 +361,52 @@ func TestImportFromFallbackAndErrors(t *testing.T) {
 // used to exercise IMPORT_STAR on non-module objects (the intrinsic accepts
 // any object with __all__ or __dict__).
 type vmTestStarObject struct {
-	attrs map[string]py.Object
+	attrs map[string]python.Object
 }
 
 // Type reports ObjectType for the test object.
-func (o *vmTestStarObject) Type() *py.Type { return py.ObjectType }
+func (o *vmTestStarObject) Type() *python.Type { return python.ObjectType }
 
-// M__getattr__ implements py.I__getattr__ for the attribute map.
-func (o *vmTestStarObject) M__getattr__(name string) (py.Object, error) {
+// M__getattr__ implements python.I__getattr__ for the attribute map.
+func (o *vmTestStarObject) M__getattr__(name string) (python.Object, error) {
 	if value, ok := o.attrs[name]; ok {
 		return value, nil
 	}
-	return nil, py.ExceptionNewf(py.AttributeError,
+	return nil, python.ExceptionNewf(python.AttributeError,
 		"'testobject' object has no attribute '%s'", name)
 }
 
 // vmTestMappingObject is a non-StringDict mapping for the IMPORT_STAR
 // __dict__ fallback: only keys() is provided, returning a tuple of names.
 type vmTestMappingObject struct {
-	keys py.Tuple
+	keys python.Tuple
 }
 
 // Type reports ObjectType for the test mapping.
-func (m *vmTestMappingObject) Type() *py.Type { return py.ObjectType }
+func (m *vmTestMappingObject) Type() *python.Type { return python.ObjectType }
 
-// M__getattr__ implements py.I__getattr__: keys() returns the key tuple.
-func (m *vmTestMappingObject) M__getattr__(name string) (py.Object, error) {
+// M__getattr__ implements python.I__getattr__: keys() returns the key tuple.
+func (m *vmTestMappingObject) M__getattr__(name string) (python.Object, error) {
 	if name == "keys" {
-		return py.MustNewMethod("keys", func(self py.Object, args py.Tuple) (py.Object, error) {
+		return python.MustNewMethod("keys", func(self python.Object, args python.Tuple) (python.Object, error) {
 			return m.keys, nil
 		}, 0, ""), nil
 	}
-	return nil, py.ExceptionNewf(py.AttributeError,
+	return nil, python.ExceptionNewf(python.AttributeError,
 		"'testmapping' object has no attribute '%s'", name)
 }
 
 // withFakeImport replaces builtins.__import__ for the test and restores it
 // when the test ends.
-func withFakeImport(t *testing.T, ctx py.Context, result py.Object) {
+func withFakeImport(t *testing.T, ctx python.Context, result python.Object) {
 	t.Helper()
 	builtins, err := ctx.GetModule("builtins")
 	if err != nil {
 		t.Fatalf("GetModule(builtins) failed: %v", err)
 	}
 	orig, hadOrig := builtins.Globals.Get("__import__")
-	fake := py.MustNewMethod("__import__",
-		func(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+	fake := python.MustNewMethod("__import__",
+		func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 			return result, nil
 		}, 0, "")
 	builtins.Globals.Set("__import__", fake)
@@ -444,8 +444,8 @@ func TestImportStar(t *testing.T) {
 		}
 		for _, want := range []struct {
 			name string
-			val  py.Object
-		}{{"exported", py.Int(1)}, {"renamed", py.Int(4)}} {
+			val  python.Object
+		}{{"exported", python.Int(1)}, {"renamed", python.Int(4)}} {
 			got, ok := globals.Get(want.name)
 			if !ok || got != want.val {
 				t.Errorf("%s = %v (present %v), want %v", want.name, got, ok, want.val)
@@ -464,7 +464,7 @@ func TestImportStar(t *testing.T) {
 		if err != nil {
 			t.Fatalf("from modplain import * failed: %v", err)
 		}
-		if got, ok := globals.Get("public"); !ok || got != py.Object(py.Int(5)) {
+		if got, ok := globals.Get("public"); !ok || got != python.Object(python.Int(5)) {
 			t.Errorf("public = %v (present %v), want 5", got, ok)
 		}
 		if _, ok := globals.Get("_private"); ok {
@@ -494,8 +494,8 @@ func TestImportStar(t *testing.T) {
 
 	t.Run("object without __all__ or __dict__", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
-		withFakeImport(t, ctx, &vmTestStarObject{attrs: map[string]py.Object{
-			"__name__": py.String("fake"),
+		withFakeImport(t, ctx, &vmTestStarObject{attrs: map[string]python.Object{
+			"__name__": python.String("fake"),
 		}})
 		_, err := runImportOpcodeSource(t, ctx, "from fake import *\n")
 		typeName, text, _, _, _ := importOpcodeErrorParts(t, err)
@@ -507,19 +507,19 @@ func TestImportStar(t *testing.T) {
 
 	t.Run("object __dict__ mapping fallback", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
-		withFakeImport(t, ctx, &vmTestStarObject{attrs: map[string]py.Object{
-			"__name__": py.String("fakedict"),
-			"__dict__": &vmTestMappingObject{keys: py.Tuple{
-				py.String("exported"), py.String("_hidden"),
+		withFakeImport(t, ctx, &vmTestStarObject{attrs: map[string]python.Object{
+			"__name__": python.String("fakedict"),
+			"__dict__": &vmTestMappingObject{keys: python.Tuple{
+				python.String("exported"), python.String("_hidden"),
 			}},
-			"exported": py.Int(9),
-			"_hidden":  py.Int(10),
+			"exported": python.Int(9),
+			"_hidden":  python.Int(10),
 		}})
 		globals, err := runImportOpcodeSource(t, ctx, "from fakedict import *\n")
 		if err != nil {
 			t.Fatalf("star import over keys() mapping failed: %v", err)
 		}
-		if got, ok := globals.Get("exported"); !ok || got != py.Object(py.Int(9)) {
+		if got, ok := globals.Get("exported"); !ok || got != python.Object(python.Int(9)) {
 			t.Errorf("exported = %v (present %v), want 9", got, ok)
 		}
 		if _, ok := globals.Get("_hidden"); ok {
@@ -529,8 +529,8 @@ func TestImportStar(t *testing.T) {
 
 	t.Run("object without __name__ and non-string __all__ item", func(t *testing.T) {
 		ctx := newImportOpcodeContext(t, dir)
-		withFakeImport(t, ctx, &vmTestStarObject{attrs: map[string]py.Object{
-			"__all__": py.Tuple{py.Int(1)},
+		withFakeImport(t, ctx, &vmTestStarObject{attrs: map[string]python.Object{
+			"__all__": python.Tuple{python.Int(1)},
 		}})
 		_, err := runImportOpcodeSource(t, ctx, "from fake import *\n")
 		typeName, text, _, _, _ := importOpcodeErrorParts(t, err)
@@ -549,19 +549,19 @@ func TestImportSpecDifference(t *testing.T) {
 	writeImportOpcodeFile(t, dir, "a/__init__.py", "")
 	aBPath := writeImportOpcodeFile(t, dir, "a/b.py", "x = 1\n")
 
-	checkABSpec := func(t *testing.T, ctx py.Context, modObj py.Object, wantParent string) {
+	checkABSpec := func(t *testing.T, ctx python.Context, modObj python.Object, wantParent string) {
 		t.Helper()
-		mod, ok := modObj.(*py.Module)
+		mod, ok := modObj.(*python.Module)
 		if !ok {
-			t.Fatalf("module is %T, want *py.Module", modObj)
+			t.Fatalf("module is %T, want *python.Module", modObj)
 		}
 		specObj, ok := mod.Globals.Get("__spec__")
 		if !ok {
 			t.Fatal("module has no __spec__")
 		}
-		spec, ok := specObj.(*py.ModuleSpec)
+		spec, ok := specObj.(*python.ModuleSpec)
 		if !ok {
-			t.Fatalf("__spec__ is %T, want *py.ModuleSpec", specObj)
+			t.Fatalf("__spec__ is %T, want *python.ModuleSpec", specObj)
 		}
 		if spec.Name != "a.b" {
 			t.Errorf("spec.Name = %q, want a.b", spec.Name)
@@ -569,7 +569,7 @@ func TestImportSpecDifference(t *testing.T) {
 		if spec.Parent() != wantParent {
 			t.Errorf("spec.Parent() = %q, want %q", spec.Parent(), wantParent)
 		}
-		if spec.Origin != py.Object(py.String(aBPath)) {
+		if spec.Origin != python.Object(python.String(aBPath)) {
 			t.Errorf("spec.Origin = %v, want %q", spec.Origin, aBPath)
 		}
 		if !spec.SetFileattr {
@@ -592,7 +592,7 @@ func TestImportSpecDifference(t *testing.T) {
 		if !ok {
 			t.Fatal("top-level a not bound")
 		}
-		if _, ok := topObj.(*py.Module).Globals.Get("__spec__"); !ok {
+		if _, ok := topObj.(*python.Module).Globals.Get("__spec__"); !ok {
 			t.Error("top-level a has no __spec__")
 		}
 	})
@@ -633,9 +633,9 @@ func TestImportSpecDifference(t *testing.T) {
 		if err != nil {
 			t.Fatalf("__import__ without fromlist failed: %v", err)
 		}
-		top := mustGet(t, globals, "top").(*py.Module)
+		top := mustGet(t, globals, "top").(*python.Module)
 		specObj, _ := top.Globals.Get("__spec__")
-		spec, ok := specObj.(*py.ModuleSpec)
+		spec, ok := specObj.(*python.ModuleSpec)
 		if !ok || spec.Name != "a" {
 			t.Errorf("top-level spec = %v, want name a", specObj)
 		}
@@ -645,7 +645,7 @@ func TestImportSpecDifference(t *testing.T) {
 }
 
 // mustGet looks up key in dict or fails the test.
-func mustGet(t *testing.T, dict py.StringDict, key string) py.Object {
+func mustGet(t *testing.T, dict python.StringDict, key string) python.Object {
 	t.Helper()
 	obj, ok := dict.Get(key)
 	if !ok {

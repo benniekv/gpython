@@ -14,7 +14,7 @@ package vm_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestComprehensionInliningRuntime runs a Python program that asserts the
@@ -117,14 +117,14 @@ assert class_err
 // outermost to innermost.
 func tracebackNames(t *testing.T, err error) []string {
 	t.Helper()
-	var tb *py.Traceback
+	var tb *python.Traceback
 	switch e := err.(type) {
-	case py.ExceptionInfo:
+	case python.ExceptionInfo:
 		tb = e.Traceback
-	case *py.ExceptionInfo:
+	case *python.ExceptionInfo:
 		tb = e.Traceback
 	default:
-		t.Fatalf("error is %T, want py.ExceptionInfo: %v", err, err)
+		t.Fatalf("error is %T, want python.ExceptionInfo: %v", err, err)
 	}
 	var names []string
 	for ; tb != nil; tb = tb.Next {

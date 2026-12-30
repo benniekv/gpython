@@ -18,13 +18,13 @@ import (
 
 	// This is the primary import for gpython.
 	// It contains all symbols needed to fully compile and run python.
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 func main() {
 
 	// The total job count implies a fixed amount of work.
-	// The number of workers is how many py.Context (in concurrent goroutines) to pull jobs off the queue.
+	// The number of workers is how many python.Context (in concurrent goroutines) to pull jobs off the queue.
 	// One worker does all the work serially while N number of workers will (ideally) divides up.
 	totalJobs := 20
 
@@ -54,15 +54,15 @@ print("%s ready!" % (WORKER_ID))
 
 type worker struct {
 	name string
-	ctx  py.Context
-	main *py.Module
-	job  *py.Code
+	ctx  python.Context
+	main *python.Module
+	job  *python.Code
 }
 
 func (w *worker) compileTemplate(pySrc string) {
 	pySrc = strings.Replace(pySrc, "{{WORKER_ID}}", w.name, -1)
 
-	mainImpl := py.ModuleImpl{
+	mainImpl := python.ModuleImpl{
 		CodeSrc: pySrc,
 	}
 
@@ -86,8 +86,8 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 		close(jobPipe)
 	}()
 
-	// Note that py.Code can be shared (accessed concurrently) since it is an inherently read-only object
-	jobCode, err := py.Compile(jobScript, "<jobScript>", py.ExecMode, 0, true)
+	// Note that python.Code can be shared (accessed concurrently) since it is an inherently read-only object
+	jobCode, err := python.Compile(jobScript, "<jobScript>", python.ExecMode, 0, true)
 	if err != nil {
 		log.Fatal("jobScript failed to comple")
 	}
@@ -95,14 +95,14 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 	workers := make([]worker, numWorkers)
 	for i := 0; i < numWorkers; i++ {
 
-		opts := py.DefaultContextOpts()
+		opts := python.DefaultContextOpts()
 
 		// Make sure our import statement will find pi_chudnovsky_bs
 		opts.SysPaths = append(opts.SysPaths, "..")
 
 		workers[i] = worker{
 			name: fmt.Sprintf("Worker #%d", i+1),
-			ctx:  py.NewContext(opts),
+			ctx:  python.NewContext(opts),
 			job:  jobCode,
 		}
 
@@ -115,7 +115,7 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 		w := workers[i]
 		go func() {
 
-			// Compiling can be concurrent since there is no associated py.Context
+			// Compiling can be concurrent since there is no associated python.Context
 			w.compileTemplate(jobSrcTemplate)
 
 			for jobID := range jobPipe {
@@ -123,8 +123,8 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 				if jobID%2 == 0 {
 					numDigits *= 10
 				}
-				py.SetAttrString(w.main.Globals, "numDigits", py.Int(numDigits))
-				py.SetAttrString(w.main.Globals, "jobID", py.Int(jobID))
+				python.SetAttrString(w.main.Globals, "numDigits", python.Int(numDigits))
+				python.SetAttrString(w.main.Globals, "jobID", python.Int(jobID))
 				w.ctx.RunCode(jobCode, w.main.Globals, w.main.Globals, nil)
 			}
 			workersRunning.Done()

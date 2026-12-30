@@ -14,7 +14,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -22,22 +22,22 @@ import (
 // whose message is want.
 func asyncCompileError(t *testing.T, src, want string) {
 	t.Helper()
-	_, err := Compile(src, "<string>", py.ExecMode, 0, true)
+	_, err := Compile(src, "<string>", python.ExecMode, 0, true)
 	if err == nil {
 		t.Errorf("Compile(%q) succeeded, want SyntaxError %q", src, want)
 		return
 	}
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		t.Errorf("Compile(%q) error = %#v, want SyntaxError", src, err)
 		return
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		t.Errorf("Compile(%q) SyntaxError has no message: %#v", src, exc)
 		return
 	}
-	if got := string(args[0].(py.String)); got != want {
+	if got := string(args[0].(python.String)); got != want {
 		t.Errorf("Compile(%q) error = %q, want %q", src, got, want)
 	}
 }
@@ -63,10 +63,10 @@ func TestAsyncCompileFlagsAndOpcodes(t *testing.T) {
 	if f == nil {
 		t.Fatal("nested code f not found")
 	}
-	if f.Flags&py.CO_COROUTINE == 0 {
+	if f.Flags&python.CO_COROUTINE == 0 {
 		t.Errorf("async def Flags = %#x, want CO_COROUTINE set", f.Flags)
 	}
-	if f.Flags&py.CO_ASYNC_GENERATOR != 0 || f.Flags&py.CO_GENERATOR != 0 {
+	if f.Flags&python.CO_ASYNC_GENERATOR != 0 || f.Flags&python.CO_GENERATOR != 0 {
 		t.Errorf("async def Flags = %#x, want no generator flags", f.Flags)
 	}
 	insts := decodeCode(t, []byte(f.Code))
@@ -100,10 +100,10 @@ func TestAsyncCompileFlagsAndOpcodes(t *testing.T) {
 	if ag == nil {
 		t.Fatal("nested code ag not found")
 	}
-	if ag.Flags&py.CO_ASYNC_GENERATOR == 0 {
+	if ag.Flags&python.CO_ASYNC_GENERATOR == 0 {
 		t.Errorf("async generator Flags = %#x, want CO_ASYNC_GENERATOR set", ag.Flags)
 	}
-	if ag.Flags&py.CO_COROUTINE != 0 || ag.Flags&py.CO_GENERATOR != 0 {
+	if ag.Flags&python.CO_COROUTINE != 0 || ag.Flags&python.CO_GENERATOR != 0 {
 		t.Errorf("async generator Flags = %#x, want only CO_ASYNC_GENERATOR", ag.Flags)
 	}
 	insts = decodeCode(t, []byte(ag.Code))
@@ -121,14 +121,14 @@ func TestAsyncCompileFlagsAndOpcodes(t *testing.T) {
 	if f == nil {
 		t.Fatal("nested code f not found")
 	}
-	if f.Flags&py.CO_COROUTINE != 0 || f.Flags&py.CO_ASYNC_GENERATOR != 0 {
+	if f.Flags&python.CO_COROUTINE != 0 || f.Flags&python.CO_ASYNC_GENERATOR != 0 {
 		t.Errorf("sync def Flags = %#x, want plain function", f.Flags)
 	}
 	ge := findCode(module, "<genexpr>")
 	if ge == nil {
 		t.Fatal("nested code <genexpr> not found")
 	}
-	if ge.Flags&py.CO_ASYNC_GENERATOR == 0 {
+	if ge.Flags&python.CO_ASYNC_GENERATOR == 0 {
 		t.Errorf("async genexpr Flags = %#x, want CO_ASYNC_GENERATOR set", ge.Flags)
 	}
 	insts = decodeCode(t, []byte(ge.Code))
@@ -234,7 +234,7 @@ func TestAsyncComprehensionInlineBytecode(t *testing.T) {
 	if ge == nil {
 		t.Fatal("async genexpr code object not found")
 	}
-	if ge.Flags&py.CO_ASYNC_GENERATOR == 0 {
+	if ge.Flags&python.CO_ASYNC_GENERATOR == 0 {
 		t.Errorf("async genexpr Flags = %#x, want CO_ASYNC_GENERATOR", ge.Flags)
 	}
 }
@@ -259,10 +259,10 @@ func TestAsyncCompileErrors(t *testing.T) {
 	for _, tc := range tests {
 		asyncCompileError(t, tc.src, tc.want)
 	}
-	if _, err := Compile("async def f():\n    return 2\n", "<string>", py.ExecMode, 0, true); err != nil {
+	if _, err := Compile("async def f():\n    return 2\n", "<string>", python.ExecMode, 0, true); err != nil {
 		t.Errorf("valid async def failed to compile: %v", err)
 	}
-	if _, err := Compile("def f():\n    return (x async for x in y)\n", "<string>", py.ExecMode, 0, true); err != nil {
+	if _, err := Compile("def f():\n    return (x async for x in y)\n", "<string>", python.ExecMode, 0, true); err != nil {
 		t.Errorf("valid async genexpr in sync def failed to compile: %v", err)
 	}
 }

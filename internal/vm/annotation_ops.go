@@ -10,7 +10,7 @@
 // closures into MAKE_FUNCTION, so only flag 16 is emitted today.
 package vm
 
-import "github.com/go-python/gpython/internal/py"
+import "github.com/go-python/gpython/internal/python"
 
 // SET_FUNCTION_ATTRIBUTE flag values measured from CPython 3.15's dis output
 // (`SET_FUNCTION_ATTRIBUTE 16 (annotate)`, `2 (kwdefaults)`, `1 (defaults)`,
@@ -41,38 +41,38 @@ const (
 // 16 annotate.
 func do_SET_FUNCTION_ATTRIBUTE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return py.ExceptionNewf(py.SystemError, "SET_FUNCTION_ATTRIBUTE stack underflow")
+		return python.ExceptionNewf(python.SystemError, "SET_FUNCTION_ATTRIBUTE stack underflow")
 	}
 	value := vm.SECOND()
 	fnObj := vm.TOP()
-	fn, ok := fnObj.(*py.Function)
+	fn, ok := fnObj.(*python.Function)
 	if !ok {
-		return py.ExceptionNewf(py.TypeError, "SET_FUNCTION_ATTRIBUTE expects a function")
+		return python.ExceptionNewf(python.TypeError, "SET_FUNCTION_ATTRIBUTE expects a function")
 	}
 	switch arg {
 	case setFunctionAttrDefaults:
-		defaults, ok := value.(py.Tuple)
+		defaults, ok := value.(python.Tuple)
 		if !ok {
-			return py.ExceptionNewf(py.TypeError, "__defaults__ must be set to a tuple object")
+			return python.ExceptionNewf(python.TypeError, "__defaults__ must be set to a tuple object")
 		}
 		fn.Defaults = defaults
 	case setFunctionAttrKwDefaults:
-		kwdefaults, ok := value.(py.StringDict)
+		kwdefaults, ok := value.(python.StringDict)
 		if !ok {
-			return py.ExceptionNewf(py.TypeError, "__kwdefaults__ must be set to a dict object")
+			return python.ExceptionNewf(python.TypeError, "__kwdefaults__ must be set to a dict object")
 		}
 		fn.KwDefaults = kwdefaults
 	case setFunctionAttrAnnotations:
-		annotations, ok := value.(py.StringDict)
+		annotations, ok := value.(python.StringDict)
 		if !ok {
-			return py.ExceptionNewf(py.TypeError, "__annotations__ must be set to a dict object")
+			return python.ExceptionNewf(python.TypeError, "__annotations__ must be set to a dict object")
 		}
 		fn.Annotations = annotations
 		fn.Annotate = nil
 	case setFunctionAttrClosure:
-		closure, ok := value.(py.Tuple)
+		closure, ok := value.(python.Tuple)
 		if !ok {
-			return py.ExceptionNewf(py.TypeError, "__closure__ must be set to a tuple object")
+			return python.ExceptionNewf(python.TypeError, "__closure__ must be set to a tuple object")
 		}
 		fn.Closure = closure
 	case setFunctionAttrAnnotate:
@@ -80,7 +80,7 @@ func do_SET_FUNCTION_ATTRIBUTE(vm *Vm, arg int32) error {
 			return err
 		}
 	default:
-		return py.ExceptionNewf(py.SystemError, "unknown SET_FUNCTION_ATTRIBUTE flag %d", arg)
+		return python.ExceptionNewf(python.SystemError, "unknown SET_FUNCTION_ATTRIBUTE flag %d", arg)
 	}
 	vm.DROPN(2)
 	vm.PUSH(fn)

@@ -9,25 +9,25 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // runPhase4Source compiles and runs source in a fresh gpython context.
 func runPhase4Source(t *testing.T, source string) {
 	t.Helper()
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
-	code, err := compile.Compile(source, "<phase4_test>", py.ExecMode, 0, true)
+	code, err := compile.Compile(source, "<phase4_test>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{FileDesc: "<phase4_test>"},
+	module, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{FileDesc: "<phase4_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -92,7 +92,7 @@ else:
 
 	// With the os module not imported, the process environment is consulted.
 	t.Setenv("PYTHONBREAKPOINT", "0")
-	ctx := py.NewContext(py.DefaultContextOpts())
+	ctx := python.NewContext(python.DefaultContextOpts())
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -106,16 +106,16 @@ else:
 	if !ok {
 		t.Fatal("sys.breakpointhook is missing")
 	}
-	res, err := py.Call(hook, nil, py.StringDict{})
+	res, err := python.Call(hook, nil, python.StringDict{})
 	if err != nil {
 		t.Fatalf("sys.breakpointhook() with PYTHONBREAKPOINT=0 failed: %v", err)
 	}
-	if res != py.None {
+	if res != python.None {
 		t.Errorf("sys.breakpointhook() returned %#v, want None", res)
 	}
 
 	t.Setenv("PYTHONBREAKPOINT", "")
-	_, err = py.Call(hook, nil, py.StringDict{})
+	_, err = python.Call(hook, nil, python.StringDict{})
 	if err == nil {
 		t.Fatal("sys.breakpointhook() without PYTHONBREAKPOINT=0 did not fail")
 	}

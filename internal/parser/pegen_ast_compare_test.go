@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // classifiedASTDeviations lists the corpus files where python.gram's action
@@ -64,7 +64,7 @@ func astDiffKind(gd, pd string) string {
 // compareASTOne compares both parsers' ASTs on one corpus file.
 func compareASTOne(path string, src []byte, sum *astCompareSummary) {
 	sum.files++
-	gmod, gerr := ParseStringGoyacc(string(src), py.ExecMode)
+	gmod, gerr := ParseStringGoyacc(string(src), python.ExecMode)
 	pmod, _, pok, perr := ParsePegAST(src)
 	if gerr != nil || !pok || perr != nil {
 		if gerr != nil && (perr != nil || !pok) {

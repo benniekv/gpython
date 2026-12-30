@@ -10,13 +10,13 @@ package ast
 import (
 	"fmt"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
-type Identifier py.String
-type String py.String
-type Object py.Object
-type Singleton py.Object
+type Identifier python.String
+type String python.String
+type Object python.Object
+type Singleton python.Object
 
 // Definitions originally made with python3 asdl_go.py Python.asdl then edited by hand
 //
@@ -30,7 +30,7 @@ type Singleton py.Object
 
 // All node types implement the Ast interface
 type Ast interface {
-	py.Object
+	python.Object
 	GetLineno() int
 	GetColOffset() int
 }
@@ -645,12 +645,12 @@ type Num struct {
 
 type Str struct {
 	ExprBase
-	S py.String
+	S python.String
 }
 
 type Bytes struct {
 	ExprBase
-	S py.Bytes
+	S python.Bytes
 }
 
 type NameConstant struct {
@@ -1144,7 +1144,7 @@ var _ Ast = (*Alias)(nil)
 var _ Ast = (*WithItem)(nil)
 
 // Python types
-var ASTType = py.ObjectType.NewTypeFlags("AST", "AST Node", nil, nil, py.ObjectType.Flags|py.TPFLAGS_BASE_EXC_SUBCLASS)
+var ASTType = python.ObjectType.NewTypeFlags("AST", "AST Node", nil, nil, python.ObjectType.Flags|python.TPFLAGS_BASE_EXC_SUBCLASS)
 
 // Mod
 var ModBaseType = ASTType.NewType("Mod", "Mod Node", nil, nil)
@@ -1277,103 +1277,103 @@ var AliasType = ASTType.NewType("Alias", "Alias Node", nil, nil)
 var WithItemType = ASTType.NewType("WithItem", "WithItem Node", nil, nil)
 
 // Python type definitions
-func (o *AST) Type() *py.Type         { return ASTType }
-func (o *ModBase) Type() *py.Type     { return ModBaseType }
-func (o *Module) Type() *py.Type      { return ModuleType }
-func (o *Interactive) Type() *py.Type { return InteractiveType }
-func (o *Expression) Type() *py.Type  { return ExpressionType }
-func (o *Suite) Type() *py.Type       { return SuiteType }
-func (o *StmtBase) Type() *py.Type    { return StmtBaseType }
-func (o *FunctionDef) Type() *py.Type { return FunctionDefType }
+func (o *AST) Type() *python.Type         { return ASTType }
+func (o *ModBase) Type() *python.Type     { return ModBaseType }
+func (o *Module) Type() *python.Type      { return ModuleType }
+func (o *Interactive) Type() *python.Type { return InteractiveType }
+func (o *Expression) Type() *python.Type  { return ExpressionType }
+func (o *Suite) Type() *python.Type       { return SuiteType }
+func (o *StmtBase) Type() *python.Type    { return StmtBaseType }
+func (o *FunctionDef) Type() *python.Type { return FunctionDefType }
 
 // Type returns the Python type object of the AsyncFunctionDef node.
-func (o *AsyncFunctionDef) Type() *py.Type { return AsyncFunctionDefType }
-func (o *ClassDef) Type() *py.Type         { return ClassDefType }
-func (o *Return) Type() *py.Type           { return ReturnType }
-func (o *Delete) Type() *py.Type           { return DeleteType }
-func (o *Assign) Type() *py.Type           { return AssignType }
-func (o *AugAssign) Type() *py.Type        { return AugAssignType }
-func (o *AnnAssign) Type() *py.Type        { return AnnAssignType }
-func (o *For) Type() *py.Type              { return ForType }
+func (o *AsyncFunctionDef) Type() *python.Type { return AsyncFunctionDefType }
+func (o *ClassDef) Type() *python.Type         { return ClassDefType }
+func (o *Return) Type() *python.Type           { return ReturnType }
+func (o *Delete) Type() *python.Type           { return DeleteType }
+func (o *Assign) Type() *python.Type           { return AssignType }
+func (o *AugAssign) Type() *python.Type        { return AugAssignType }
+func (o *AnnAssign) Type() *python.Type        { return AnnAssignType }
+func (o *For) Type() *python.Type              { return ForType }
 
 // Type returns the Python type object of the AsyncFor node.
-func (o *AsyncFor) Type() *py.Type { return AsyncForType }
-func (o *While) Type() *py.Type    { return WhileType }
-func (o *If) Type() *py.Type       { return IfType }
-func (o *With) Type() *py.Type     { return WithType }
+func (o *AsyncFor) Type() *python.Type { return AsyncForType }
+func (o *While) Type() *python.Type    { return WhileType }
+func (o *If) Type() *python.Type       { return IfType }
+func (o *With) Type() *python.Type     { return WithType }
 
 // Type returns the Python type object of the AsyncWith node.
-func (o *AsyncWith) Type() *py.Type    { return AsyncWithType }
-func (o *Raise) Type() *py.Type        { return RaiseType }
-func (o *Try) Type() *py.Type          { return TryType }
-func (o *TryStar) Type() *py.Type      { return TryStarType }
-func (o *TypeAlias) Type() *py.Type    { return TypeAliasType }
-func (o *Match) Type() *py.Type        { return MatchType }
-func (o *MatchCase) Type() *py.Type    { return MatchCaseType }
-func (o *Assert) Type() *py.Type       { return AssertType }
-func (o *Import) Type() *py.Type       { return ImportType }
-func (o *ImportFrom) Type() *py.Type   { return ImportFromType }
-func (o *Global) Type() *py.Type       { return GlobalType }
-func (o *Nonlocal) Type() *py.Type     { return NonlocalType }
-func (o *ExprStmt) Type() *py.Type     { return ExprStmtType }
-func (o *Pass) Type() *py.Type         { return PassType }
-func (o *Break) Type() *py.Type        { return BreakType }
-func (o *Continue) Type() *py.Type     { return ContinueType }
-func (o *ExprBase) Type() *py.Type     { return ExprBaseType }
-func (o *BoolOp) Type() *py.Type       { return BoolOpType }
-func (o *BinOp) Type() *py.Type        { return BinOpType }
-func (o *UnaryOp) Type() *py.Type      { return UnaryOpType }
-func (o *Lambda) Type() *py.Type       { return LambdaType }
-func (o *IfExp) Type() *py.Type        { return IfExpType }
-func (o *Dict) Type() *py.Type         { return DictType }
-func (o *Set) Type() *py.Type          { return SetType }
-func (o *ListComp) Type() *py.Type     { return ListCompType }
-func (o *SetComp) Type() *py.Type      { return SetCompType }
-func (o *DictComp) Type() *py.Type     { return DictCompType }
-func (o *GeneratorExp) Type() *py.Type { return GeneratorExpType }
-func (o *Yield) Type() *py.Type        { return YieldType }
-func (o *YieldFrom) Type() *py.Type    { return YieldFromType }
+func (o *AsyncWith) Type() *python.Type    { return AsyncWithType }
+func (o *Raise) Type() *python.Type        { return RaiseType }
+func (o *Try) Type() *python.Type          { return TryType }
+func (o *TryStar) Type() *python.Type      { return TryStarType }
+func (o *TypeAlias) Type() *python.Type    { return TypeAliasType }
+func (o *Match) Type() *python.Type        { return MatchType }
+func (o *MatchCase) Type() *python.Type    { return MatchCaseType }
+func (o *Assert) Type() *python.Type       { return AssertType }
+func (o *Import) Type() *python.Type       { return ImportType }
+func (o *ImportFrom) Type() *python.Type   { return ImportFromType }
+func (o *Global) Type() *python.Type       { return GlobalType }
+func (o *Nonlocal) Type() *python.Type     { return NonlocalType }
+func (o *ExprStmt) Type() *python.Type     { return ExprStmtType }
+func (o *Pass) Type() *python.Type         { return PassType }
+func (o *Break) Type() *python.Type        { return BreakType }
+func (o *Continue) Type() *python.Type     { return ContinueType }
+func (o *ExprBase) Type() *python.Type     { return ExprBaseType }
+func (o *BoolOp) Type() *python.Type       { return BoolOpType }
+func (o *BinOp) Type() *python.Type        { return BinOpType }
+func (o *UnaryOp) Type() *python.Type      { return UnaryOpType }
+func (o *Lambda) Type() *python.Type       { return LambdaType }
+func (o *IfExp) Type() *python.Type        { return IfExpType }
+func (o *Dict) Type() *python.Type         { return DictType }
+func (o *Set) Type() *python.Type          { return SetType }
+func (o *ListComp) Type() *python.Type     { return ListCompType }
+func (o *SetComp) Type() *python.Type      { return SetCompType }
+func (o *DictComp) Type() *python.Type     { return DictCompType }
+func (o *GeneratorExp) Type() *python.Type { return GeneratorExpType }
+func (o *Yield) Type() *python.Type        { return YieldType }
+func (o *YieldFrom) Type() *python.Type    { return YieldFromType }
 
 // Type returns the Python type object of the Await node.
-func (o *Await) Type() *py.Type          { return AwaitType }
-func (o *Compare) Type() *py.Type        { return CompareType }
-func (o *Call) Type() *py.Type           { return CallType }
-func (o *Num) Type() *py.Type            { return NumType }
-func (o *Str) Type() *py.Type            { return StrType }
-func (o *Bytes) Type() *py.Type          { return BytesType }
-func (o *NameConstant) Type() *py.Type   { return NameConstantType }
-func (o *Ellipsis) Type() *py.Type       { return EllipsisType }
-func (o *JoinedStr) Type() *py.Type      { return JoinedStrType }
-func (o *FormattedValue) Type() *py.Type { return FormattedValueType }
-func (o *TemplateStr) Type() *py.Type    { return TemplateStrType }
-func (o *Interpolation) Type() *py.Type  { return InterpolationType }
-func (o *NamedExpr) Type() *py.Type      { return NamedExprType }
-func (o *Attribute) Type() *py.Type      { return AttributeType }
-func (o *Subscript) Type() *py.Type      { return SubscriptType }
-func (o *Starred) Type() *py.Type        { return StarredType }
-func (o *Name) Type() *py.Type           { return NameType }
-func (o *List) Type() *py.Type           { return ListType }
-func (o *Tuple) Type() *py.Type          { return TupleType }
-func (o *SliceBase) Type() *py.Type      { return SliceBaseType }
-func (o *Slice) Type() *py.Type          { return SliceType }
-func (o *ExtSlice) Type() *py.Type       { return ExtSliceType }
-func (o *Index) Type() *py.Type          { return IndexType }
-func (o *PatternBase) Type() *py.Type    { return PatternBaseType }
-func (o *MatchValue) Type() *py.Type     { return MatchValueType }
-func (o *MatchSingleton) Type() *py.Type { return MatchSingletonType }
-func (o *MatchSequence) Type() *py.Type  { return MatchSequenceType }
-func (o *MatchMapping) Type() *py.Type   { return MatchMappingType }
-func (o *MatchClass) Type() *py.Type     { return MatchClassType }
-func (o *MatchStar) Type() *py.Type      { return MatchStarType }
-func (o *MatchAs) Type() *py.Type        { return MatchAsType }
-func (o *MatchOr) Type() *py.Type        { return MatchOrType }
-func (o *TypeParamBase) Type() *py.Type  { return TypeParamBaseType }
-func (o *TypeVar) Type() *py.Type        { return TypeVarType }
-func (o *TypeVarTuple) Type() *py.Type   { return TypeVarTupleType }
-func (o *ParamSpec) Type() *py.Type      { return ParamSpecType }
-func (o *ExceptHandler) Type() *py.Type  { return ExceptHandlerType }
-func (o *Arguments) Type() *py.Type      { return ArgumentsType }
-func (o *Arg) Type() *py.Type            { return ArgType }
-func (o *Keyword) Type() *py.Type        { return KeywordType }
-func (o *Alias) Type() *py.Type          { return AliasType }
-func (o *WithItem) Type() *py.Type       { return WithItemType }
+func (o *Await) Type() *python.Type          { return AwaitType }
+func (o *Compare) Type() *python.Type        { return CompareType }
+func (o *Call) Type() *python.Type           { return CallType }
+func (o *Num) Type() *python.Type            { return NumType }
+func (o *Str) Type() *python.Type            { return StrType }
+func (o *Bytes) Type() *python.Type          { return BytesType }
+func (o *NameConstant) Type() *python.Type   { return NameConstantType }
+func (o *Ellipsis) Type() *python.Type       { return EllipsisType }
+func (o *JoinedStr) Type() *python.Type      { return JoinedStrType }
+func (o *FormattedValue) Type() *python.Type { return FormattedValueType }
+func (o *TemplateStr) Type() *python.Type    { return TemplateStrType }
+func (o *Interpolation) Type() *python.Type  { return InterpolationType }
+func (o *NamedExpr) Type() *python.Type      { return NamedExprType }
+func (o *Attribute) Type() *python.Type      { return AttributeType }
+func (o *Subscript) Type() *python.Type      { return SubscriptType }
+func (o *Starred) Type() *python.Type        { return StarredType }
+func (o *Name) Type() *python.Type           { return NameType }
+func (o *List) Type() *python.Type           { return ListType }
+func (o *Tuple) Type() *python.Type          { return TupleType }
+func (o *SliceBase) Type() *python.Type      { return SliceBaseType }
+func (o *Slice) Type() *python.Type          { return SliceType }
+func (o *ExtSlice) Type() *python.Type       { return ExtSliceType }
+func (o *Index) Type() *python.Type          { return IndexType }
+func (o *PatternBase) Type() *python.Type    { return PatternBaseType }
+func (o *MatchValue) Type() *python.Type     { return MatchValueType }
+func (o *MatchSingleton) Type() *python.Type { return MatchSingletonType }
+func (o *MatchSequence) Type() *python.Type  { return MatchSequenceType }
+func (o *MatchMapping) Type() *python.Type   { return MatchMappingType }
+func (o *MatchClass) Type() *python.Type     { return MatchClassType }
+func (o *MatchStar) Type() *python.Type      { return MatchStarType }
+func (o *MatchAs) Type() *python.Type        { return MatchAsType }
+func (o *MatchOr) Type() *python.Type        { return MatchOrType }
+func (o *TypeParamBase) Type() *python.Type  { return TypeParamBaseType }
+func (o *TypeVar) Type() *python.Type        { return TypeVarType }
+func (o *TypeVarTuple) Type() *python.Type   { return TypeVarTupleType }
+func (o *ParamSpec) Type() *python.Type      { return ParamSpecType }
+func (o *ExceptHandler) Type() *python.Type  { return ExceptHandlerType }
+func (o *Arguments) Type() *python.Type      { return ArgumentsType }
+func (o *Arg) Type() *python.Type            { return ArgType }
+func (o *Keyword) Type() *python.Type        { return KeywordType }
+func (o *Alias) Type() *python.Type          { return AliasType }
+func (o *WithItem) Type() *python.Type       { return WithItemType }

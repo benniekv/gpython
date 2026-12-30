@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // FIXME(sbinet): consider creating an "array handler" type for each of the typecodes
@@ -23,27 +23,27 @@ type array struct {
 	esize int  // element size in bytes
 	data  any
 
-	append func(v py.Object) (py.Object, error)
-	extend func(seq py.Object) (py.Object, error)
+	append func(v python.Object) (python.Object, error)
+	extend func(seq python.Object) (python.Object, error)
 }
 
 // Type of this StringDict object
-func (*array) Type() *py.Type {
+func (*array) Type() *python.Type {
 	return ArrayType
 }
 
 var (
-	_ py.Object       = (*array)(nil)
-	_ py.I__getitem__ = (*array)(nil)
-	_ py.I__setitem__ = (*array)(nil)
-	_ py.I__len__     = (*array)(nil)
-	_ py.I__repr__    = (*array)(nil)
-	_ py.I__str__     = (*array)(nil)
+	_ python.Object       = (*array)(nil)
+	_ python.I__getitem__ = (*array)(nil)
+	_ python.I__setitem__ = (*array)(nil)
+	_ python.I__len__     = (*array)(nil)
+	_ python.I__repr__    = (*array)(nil)
+	_ python.I__str__     = (*array)(nil)
 )
 
 var (
-	typecodes = py.String("bBuhHiIlLqQfd")
-	ArrayType = py.ObjectType.NewType("array.array", array_doc, array_new, nil)
+	typecodes = python.String("bBuhHiIlLqQfd")
+	ArrayType = python.ObjectType.NewType("array.array", array_doc, array_new, nil)
 
 	descr2esize = map[byte]int{
 		'b': 1,
@@ -63,36 +63,36 @@ var (
 )
 
 func init() {
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "array",
 			Doc: "This module defines an object type which can efficiently represent\n" +
 				"an array of basic values: characters, integers, floating point\n" +
 				"numbers.  Arrays are sequence types and behave very much like lists,\n" +
 				"except that the type of objects stored in them is constrained.\n",
 		},
-		Methods: []*py.Method{},
-		Globals: py.NewStringDictFromItems(py.DictItem{Key: "typecodes", Value: typecodes}, py.DictItem{Key: "array", Value: ArrayType}, py.DictItem{Key: "ArrayType", Value: ArrayType}),
+		Methods: []*python.Method{},
+		Globals: python.NewStringDictFromItems(python.DictItem{Key: "typecodes", Value: typecodes}, python.DictItem{Key: "array", Value: ArrayType}, python.DictItem{Key: "ArrayType", Value: ArrayType}),
 	})
 
-	ArrayType.Dict.Set("itemsize", &py.Property{
-		Fget: func(self py.Object) (py.Object, error) {
+	ArrayType.Dict.Set("itemsize", &python.Property{
+		Fget: func(self python.Object) (python.Object, error) {
 			arr := self.(*array)
-			return py.Int(arr.esize), nil
+			return python.Int(arr.esize), nil
 		},
 		Doc: "the size, in bytes, of one array item",
 	})
 
-	ArrayType.Dict.Set("typecode", &py.Property{
-		Fget: func(self py.Object) (py.Object, error) {
+	ArrayType.Dict.Set("typecode", &python.Property{
+		Fget: func(self python.Object) (python.Object, error) {
 			arr := self.(*array)
-			return py.String(arr.descr), nil
+			return python.String(arr.descr), nil
 		},
 		Doc: "the typecode character used to create the array",
 	})
 
-	ArrayType.Dict.Set("append", py.MustNewMethod("append", array_append, 0, array_append_doc))
-	ArrayType.Dict.Set("extend", py.MustNewMethod("extend", array_extend, 0, array_extend_doc))
+	ArrayType.Dict.Set("append", python.MustNewMethod("append", array_append, 0, array_append_doc))
+	ArrayType.Dict.Set("extend", python.MustNewMethod("extend", array_extend, 0, array_extend_doc))
 }
 
 const array_doc = `array(typecode [, initializer]) -> array
@@ -154,27 +154,27 @@ itemsize -- the length in bytes of one array item
 
 `
 
-func array_new(metatype *py.Type, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func array_new(metatype *python.Type, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	switch n := len(args); n {
 	case 0:
-		return nil, py.ExceptionNewf(py.TypeError, "array() takes at least 1 argument (0 given)")
+		return nil, python.ExceptionNewf(python.TypeError, "array() takes at least 1 argument (0 given)")
 	case 1, 2:
 		// ok
 	default:
-		return nil, py.ExceptionNewf(py.TypeError, "array() takes at most 2 arguments (%d given)", n)
+		return nil, python.ExceptionNewf(python.TypeError, "array() takes at most 2 arguments (%d given)", n)
 	}
 
 	if kwargs.Len() != 0 {
-		return nil, py.ExceptionNewf(py.TypeError, "array.array() takes no keyword arguments")
+		return nil, python.ExceptionNewf(python.TypeError, "array.array() takes no keyword arguments")
 	}
 
-	descr, ok := args[0].(py.String)
+	descr, ok := args[0].(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "array() argument 1 must be a unicode character, not %s", args[0].Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "array() argument 1 must be a unicode character, not %s", args[0].Type().Name)
 	}
 
 	if len(descr) != 1 {
-		return nil, py.ExceptionNewf(py.TypeError, "array() argument 1 must be a unicode character, not str")
+		return nil, python.ExceptionNewf(python.TypeError, "array() argument 1 must be a unicode character, not str")
 	}
 
 	if !strings.ContainsAny(string(descr), string(typecodes)) {
@@ -190,7 +190,7 @@ func array_new(metatype *py.Type, args py.Tuple, kwargs py.StringDict) (py.Objec
 			}
 			ts.WriteString(string(v))
 		}
-		return nil, py.ExceptionNewf(py.ValueError, "bad typecode (must be %s)", ts)
+		return nil, python.ExceptionNewf(python.ValueError, "bad typecode (must be %s)", ts)
 	}
 
 	arr := &array{
@@ -268,13 +268,13 @@ func array_new(metatype *py.Type, args py.Tuple, kwargs py.StringDict) (py.Objec
 
 const array_append_doc = `Append new value v to the end of the array.`
 
-func array_append(self py.Object, args py.Tuple) (py.Object, error) {
+func array_append(self python.Object, args python.Tuple) (python.Object, error) {
 	arr, ok := self.(*array)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "expected an array, got '%s'", self.Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "expected an array, got '%s'", self.Type().Name)
 	}
 	if len(args) != 1 {
-		return nil, py.ExceptionNewf(py.TypeError, "array.append() takes exactly one argument (%d given)", len(args))
+		return nil, python.ExceptionNewf(python.TypeError, "array.append() takes exactly one argument (%d given)", len(args))
 	}
 
 	return arr.append(args[0])
@@ -282,22 +282,22 @@ func array_append(self py.Object, args py.Tuple) (py.Object, error) {
 
 const array_extend_doc = `Append items to the end of the array.`
 
-func array_extend(self py.Object, args py.Tuple) (py.Object, error) {
+func array_extend(self python.Object, args python.Tuple) (python.Object, error) {
 	arr, ok := self.(*array)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "expected an array, got '%s'", self.Type().Name)
+		return nil, python.ExceptionNewf(python.TypeError, "expected an array, got '%s'", self.Type().Name)
 	}
 	if len(args) == 0 {
-		return nil, py.ExceptionNewf(py.TypeError, "extend() takes exactly 1 positional argument (%d given)", len(args))
+		return nil, python.ExceptionNewf(python.TypeError, "extend() takes exactly 1 positional argument (%d given)", len(args))
 	}
 	if len(args) != 1 {
-		return nil, py.ExceptionNewf(py.TypeError, "extend() takes at most 1 argument (%d given)", len(args))
+		return nil, python.ExceptionNewf(python.TypeError, "extend() takes at most 1 argument (%d given)", len(args))
 	}
 
 	return arr.extend(args[0])
 }
 
-func (arr *array) M__repr__() (py.Object, error) {
+func (arr *array) M__repr__() (python.Object, error) {
 	o := new(strings.Builder)
 	o.WriteString("array('" + string(arr.descr) + "'")
 	if data := reflect.ValueOf(arr.data); arr.data != nil && data.Len() > 0 {
@@ -319,24 +319,24 @@ func (arr *array) M__repr__() (py.Object, error) {
 		}
 	}
 	o.WriteString(")")
-	return py.String(o.String()), nil
+	return python.String(o.String()), nil
 }
 
-func (arr *array) M__str__() (py.Object, error) {
+func (arr *array) M__str__() (python.Object, error) {
 	return arr.M__repr__()
 }
 
-func (arr *array) M__len__() (py.Object, error) {
+func (arr *array) M__len__() (python.Object, error) {
 	if arr.data == nil {
-		return py.Int(0), nil
+		return python.Int(0), nil
 	}
 	sli := reflect.ValueOf(arr.data)
-	return py.Int(sli.Len()), nil
+	return python.Int(sli.Len()), nil
 }
 
-func (arr *array) M__getitem__(k py.Object) (py.Object, error) {
+func (arr *array) M__getitem__(k python.Object) (python.Object, error) {
 	switch k := k.(type) {
-	case py.Int:
+	case python.Int:
 		var (
 			sli = reflect.ValueOf(arr.data)
 			i   = int(k)
@@ -345,30 +345,30 @@ func (arr *array) M__getitem__(k py.Object) (py.Object, error) {
 			i = sli.Len() + i
 		}
 		if i < 0 || sli.Len() <= i {
-			return nil, py.ExceptionNewf(py.IndexError, "array index out of range")
+			return nil, python.ExceptionNewf(python.IndexError, "array index out of range")
 		}
 		switch arr.descr {
 		case 'b', 'h', 'i', 'l', 'q':
-			return py.Int(sli.Index(i).Int()), nil
+			return python.Int(sli.Index(i).Int()), nil
 		case 'B', 'H', 'I', 'L', 'Q':
-			return py.Int(sli.Index(i).Uint()), nil
+			return python.Int(sli.Index(i).Uint()), nil
 		case 'u':
-			return py.String([]rune{rune(sli.Index(i).Int())}), nil
+			return python.String([]rune{rune(sli.Index(i).Int())}), nil
 		case 'f', 'd':
-			return py.Float(sli.Index(i).Float()), nil
+			return python.Float(sli.Index(i).Float()), nil
 		default:
-			return nil, py.ExceptionNewf(py.TypeError, "bad array typecode %s", string(arr.descr))
+			return nil, python.ExceptionNewf(python.TypeError, "bad array typecode %s", string(arr.descr))
 		}
-	case *py.Slice:
-		return nil, py.NotImplementedError
+	case *python.Slice:
+		return nil, python.NotImplementedError
 	default:
-		return nil, py.ExceptionNewf(py.TypeError, "array indices must be integers")
+		return nil, python.ExceptionNewf(python.TypeError, "array indices must be integers")
 	}
 }
 
-func (arr *array) M__setitem__(k, v py.Object) (py.Object, error) {
+func (arr *array) M__setitem__(k, v python.Object) (python.Object, error) {
 	switch k := k.(type) {
-	case py.Int:
+	case python.Int:
 		var (
 			sli = reflect.ValueOf(arr.data)
 			i   = int(k)
@@ -377,160 +377,160 @@ func (arr *array) M__setitem__(k, v py.Object) (py.Object, error) {
 			i = sli.Len() + i
 		}
 		if i < 0 || sli.Len() <= i {
-			return nil, py.ExceptionNewf(py.IndexError, "array index out of range")
+			return nil, python.ExceptionNewf(python.IndexError, "array index out of range")
 		}
 		switch arr.descr {
 		case 'b', 'h', 'i', 'l', 'q':
-			vv, ok := v.(py.Int)
+			vv, ok := v.(python.Int)
 			if !ok {
-				return nil, py.ExceptionNewf(py.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
+				return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
 			}
 			sli.Index(i).SetInt(int64(vv))
 		case 'B', 'H', 'I', 'L', 'Q':
-			vv, ok := v.(py.Int)
+			vv, ok := v.(python.Int)
 			if !ok {
-				return nil, py.ExceptionNewf(py.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
+				return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
 			}
 			sli.Index(i).SetUint(uint64(vv))
 		case 'u':
-			vv, ok := v.(py.Int)
+			vv, ok := v.(python.Int)
 			if !ok {
-				return nil, py.ExceptionNewf(py.TypeError, "array item must be unicode character")
+				return nil, python.ExceptionNewf(python.TypeError, "array item must be unicode character")
 			}
 			sli.Index(i).SetInt(int64(vv))
 		case 'f', 'd':
 			var vv float64
 			switch v := v.(type) {
-			case py.Int:
+			case python.Int:
 				vv = float64(v)
-			case py.Float:
+			case python.Float:
 				vv = float64(v)
 			default:
-				return nil, py.ExceptionNewf(py.TypeError, "must be real number, not %s", v.Type().Name)
+				return nil, python.ExceptionNewf(python.TypeError, "must be real number, not %s", v.Type().Name)
 			}
 			sli.Index(i).SetFloat(vv)
 		default:
-			return nil, py.ExceptionNewf(py.TypeError, "bad array typecode %s", string(arr.descr))
+			return nil, python.ExceptionNewf(python.TypeError, "bad array typecode %s", string(arr.descr))
 		}
-		return py.None, nil
-	case *py.Slice:
-		return nil, py.NotImplementedError
+		return python.None, nil
+	case *python.Slice:
+		return nil, python.NotImplementedError
 	default:
-		return nil, py.ExceptionNewf(py.TypeError, "array indices must be integers")
+		return nil, python.ExceptionNewf(python.TypeError, "array indices must be integers")
 	}
 }
 
-func (arr *array) appendRune(v py.Object) (py.Object, error) {
-	str, ok := v.(py.String)
+func (arr *array) appendRune(v python.Object) (python.Object, error) {
+	str, ok := v.(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "array item must be unicode character")
+		return nil, python.ExceptionNewf(python.TypeError, "array item must be unicode character")
 	}
 
 	arr.data = append(arr.data.([]rune), []rune(str)...)
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendI8(v py.Object) (py.Object, error) {
+func (arr *array) appendI8(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]int8), int8(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendI16(v py.Object) (py.Object, error) {
+func (arr *array) appendI16(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]int16), int16(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendI32(v py.Object) (py.Object, error) {
+func (arr *array) appendI32(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]int32), int32(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendI64(v py.Object) (py.Object, error) {
+func (arr *array) appendI64(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]int64), int64(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendU8(v py.Object) (py.Object, error) {
+func (arr *array) appendU8(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]uint8), uint8(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendU16(v py.Object) (py.Object, error) {
+func (arr *array) appendU16(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]uint16), uint16(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendU32(v py.Object) (py.Object, error) {
+func (arr *array) appendU32(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]uint32), uint32(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendU64(v py.Object) (py.Object, error) {
+func (arr *array) appendU64(v python.Object) (python.Object, error) {
 	vv, err := asInt(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]uint64), uint64(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendF32(v py.Object) (py.Object, error) {
-	vv, err := py.FloatAsFloat64(v)
+func (arr *array) appendF32(v python.Object) (python.Object, error) {
+	vv, err := python.FloatAsFloat64(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]float32), float32(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) appendF64(v py.Object) (py.Object, error) {
-	vv, err := py.FloatAsFloat64(v)
+func (arr *array) appendF64(v python.Object) (python.Object, error) {
+	vv, err := python.FloatAsFloat64(v)
 	if err != nil {
 		return nil, err
 	}
 	arr.data = append(arr.data.([]float64), float64(vv))
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendRune(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendRune(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendRune(o)
@@ -538,20 +538,20 @@ func (arr *array) extendRune(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendI8(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendI8(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendI8(o)
@@ -559,20 +559,20 @@ func (arr *array) extendI8(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendI16(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendI16(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendI16(o)
@@ -580,20 +580,20 @@ func (arr *array) extendI16(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendI32(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendI32(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendI32(o)
@@ -601,20 +601,20 @@ func (arr *array) extendI32(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendI64(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendI64(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendI64(o)
@@ -622,20 +622,20 @@ func (arr *array) extendI64(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendU8(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendU8(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendU8(o)
@@ -643,20 +643,20 @@ func (arr *array) extendU8(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendU16(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendU16(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendU16(o)
@@ -664,20 +664,20 @@ func (arr *array) extendU16(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendU32(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendU32(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendU32(o)
@@ -685,20 +685,20 @@ func (arr *array) extendU32(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendU64(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendU64(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendU64(o)
@@ -706,20 +706,20 @@ func (arr *array) extendU64(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendF32(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendF32(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendF32(o)
@@ -727,20 +727,20 @@ func (arr *array) extendF32(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func (arr *array) extendF64(arg py.Object) (py.Object, error) {
-	itr, err := py.Iter(arg)
+func (arr *array) extendF64(arg python.Object) (python.Object, error) {
+	itr, err := python.Iter(arg)
 	if err != nil {
 		return nil, err
 	}
 
-	nxt := itr.(py.I__next__)
+	nxt := itr.(python.I__next__)
 
 	for {
 		o, err := nxt.M__next__()
-		if err == py.StopIteration {
+		if err == python.StopIteration {
 			break
 		}
 		_, err = arr.appendF64(o)
@@ -748,13 +748,13 @@ func (arr *array) extendF64(arg py.Object) (py.Object, error) {
 			return nil, err
 		}
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
-func asInt(o py.Object) (int64, error) {
-	v, ok := o.(py.Int)
+func asInt(o python.Object) (int64, error) {
+	v, ok := o.(python.Int)
 	if !ok {
-		return 0, py.ExceptionNewf(py.TypeError, "unsupported operand type(s) for int: '%s'", o.Type().Name)
+		return 0, python.ExceptionNewf(python.TypeError, "unsupported operand type(s) for int: '%s'", o.Type().Name)
 	}
 	return int64(v), nil
 }

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
 )
 
@@ -18,7 +18,7 @@ import (
 // constants survive.
 func TestWriteObjectRoundTrip(t *testing.T) {
 	src := "x = 41\ny = 'hello'\nz = 1.5\ndef f(a):\n    return a + x\n"
-	code, err := compile.Compile(src, "<marshal_test>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<marshal_test>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
@@ -30,9 +30,9 @@ func TestWriteObjectRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadObject failed: %v", err)
 	}
-	got, ok := obj.(*py.Code)
+	got, ok := obj.(*python.Code)
 	if !ok {
-		t.Fatalf("ReadObject returned %T, want *py.Code", obj)
+		t.Fatalf("ReadObject returned %T, want *python.Code", obj)
 	}
 	if got.Name != code.Name || got.Filename != code.Filename || got.Firstlineno != code.Firstlineno {
 		t.Errorf("code metadata = %q/%q/%d, want %q/%q/%d",
@@ -51,17 +51,17 @@ func TestWriteObjectRoundTrip(t *testing.T) {
 
 // TestWritePrimitiveValues checks the primitive marshal encodings round-trip.
 func TestWritePrimitiveValues(t *testing.T) {
-	values := []py.Object{
-		py.None,
-		py.True,
-		py.False,
-		py.Ellipsis,
-		py.Int(7),
-		py.Int(-9),
-		py.Float(2.5),
-		py.Complex(complex(1, 2)),
-		py.String("héllo"),
-		py.Tuple{py.Int(1), py.String("two")},
+	values := []python.Object{
+		python.None,
+		python.True,
+		python.False,
+		python.Ellipsis,
+		python.Int(7),
+		python.Int(-9),
+		python.Float(2.5),
+		python.Complex(complex(1, 2)),
+		python.String("héllo"),
+		python.Tuple{python.Int(1), python.String("two")},
 	}
 	for _, v := range values {
 		var buf bytes.Buffer
@@ -74,8 +74,8 @@ func TestWritePrimitiveValues(t *testing.T) {
 			t.Errorf("ReadObject(%#v) failed: %v", v, err)
 			continue
 		}
-		if wantTuple, ok := v.(py.Tuple); ok {
-			gotTuple, ok := got.(py.Tuple)
+		if wantTuple, ok := v.(python.Tuple); ok {
+			gotTuple, ok := got.(python.Tuple)
 			if !ok || len(gotTuple) != len(wantTuple) || gotTuple[0] != wantTuple[0] || gotTuple[1] != wantTuple[1] {
 				t.Errorf("tuple round trip = %#v, want %#v", got, v)
 			}
@@ -90,7 +90,7 @@ func TestWritePrimitiveValues(t *testing.T) {
 // TestWriteUnsupported checks an unsupported object is reported.
 func TestWriteUnsupported(t *testing.T) {
 	var buf bytes.Buffer
-	if err := marshal.WriteObject(&buf, py.NewSet()); err == nil {
+	if err := marshal.WriteObject(&buf, python.NewSet()); err == nil {
 		t.Error("WriteObject accepted a set")
 	}
 }

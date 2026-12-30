@@ -14,47 +14,47 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/pyexec"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // asyncTestType makes a fresh type object for an opcode-test Go object.
-func asyncTestType(name string) *py.Type {
-	return py.ObjectType.NewType(name, name+" test type", nil, nil)
+func asyncTestType(name string) *python.Type {
+	return python.ObjectType.NewType(name, name+" test type", nil, nil)
 }
 
 // asyncTestIter is an awaitable iterator whose next/send results are scripted.
 type asyncTestIter struct {
-	typ         *py.Type
-	nextResults []py.Object
+	typ         *python.Type
+	nextResults []python.Object
 	err         error
-	sent        []py.Object
+	sent        []python.Object
 }
 
 // Type of the test iterator.
-func (o *asyncTestIter) Type() *py.Type { return o.typ }
+func (o *asyncTestIter) Type() *python.Type { return o.typ }
 
 // M__iter__ returns the iterator itself.
-func (o *asyncTestIter) M__iter__() (py.Object, error) { return o, nil }
+func (o *asyncTestIter) M__iter__() (python.Object, error) { return o, nil }
 
 // M__next__ returns the next scripted result or error.
-func (o *asyncTestIter) M__next__() (py.Object, error) {
+func (o *asyncTestIter) M__next__() (python.Object, error) {
 	return o.step()
 }
 
 // Send records value and returns the next scripted result or error.
-func (o *asyncTestIter) Send(value py.Object) (py.Object, error) {
+func (o *asyncTestIter) Send(value python.Object) (python.Object, error) {
 	o.sent = append(o.sent, value)
 	return o.step()
 }
 
 // step consumes one scripted result.
-func (o *asyncTestIter) step() (py.Object, error) {
+func (o *asyncTestIter) step() (python.Object, error) {
 	if o.err != nil {
 		return nil, o.err
 	}
 	if len(o.nextResults) == 0 {
-		return nil, &py.Exception{Base: py.StopIteration, Args: py.Tuple{}, Dict: py.NewStringDict()}
+		return nil, &python.Exception{Base: python.StopIteration, Args: python.Tuple{}, Dict: python.NewStringDict()}
 	}
 	r := o.nextResults[0]
 	o.nextResults = o.nextResults[1:]
@@ -63,117 +63,117 @@ func (o *asyncTestIter) step() (py.Object, error) {
 
 // asyncTestAwaitable implements the awaitable protocol returning itself.
 type asyncTestAwaitable struct {
-	typ   *py.Type
-	value py.Object
+	typ   *python.Type
+	value python.Object
 }
 
 // Type of the test awaitable.
-func (o *asyncTestAwaitable) Type() *py.Type { return o.typ }
+func (o *asyncTestAwaitable) Type() *python.Type { return o.typ }
 
 // M__await__ returns the configured value.
-func (o *asyncTestAwaitable) M__await__() (py.Object, error) {
+func (o *asyncTestAwaitable) M__await__() (python.Object, error) {
 	return o.value, nil
 }
 
 // M__iter__ makes the test awaitable an iterator.
-func (o *asyncTestAwaitable) M__iter__() (py.Object, error) { return o, nil }
+func (o *asyncTestAwaitable) M__iter__() (python.Object, error) { return o, nil }
 
 // M__next__ makes the test awaitable satisfy the iterator check GET_AWAITABLE
 // performs on the result of __await__().
-func (o *asyncTestAwaitable) M__next__() (py.Object, error) { return py.None, nil }
+func (o *asyncTestAwaitable) M__next__() (python.Object, error) { return python.None, nil }
 
 // asyncTestAIter is an object whose __aiter__ returns a configured result.
 type asyncTestAIter struct {
-	typ    *py.Type
-	result py.Object
+	typ    *python.Type
+	result python.Object
 }
 
 // Type of the test async iterable.
-func (o *asyncTestAIter) Type() *py.Type { return o.typ }
+func (o *asyncTestAIter) Type() *python.Type { return o.typ }
 
 // M__aiter__ returns the configured result.
-func (o *asyncTestAIter) M__aiter__() (py.Object, error) {
+func (o *asyncTestAIter) M__aiter__() (python.Object, error) {
 	return o.result, nil
 }
 
 // asyncTestAnext is an async iterator with a scripted __anext__ result.
 type asyncTestAnext struct {
-	typ    *py.Type
-	result py.Object
+	typ    *python.Type
+	result python.Object
 	calls  int
 }
 
 // Type of the test async iterator.
-func (o *asyncTestAnext) Type() *py.Type { return o.typ }
+func (o *asyncTestAnext) Type() *python.Type { return o.typ }
 
 // M__anext__ returns the configured awaitable.
-func (o *asyncTestAnext) M__anext__() (py.Object, error) {
+func (o *asyncTestAnext) M__anext__() (python.Object, error) {
 	o.calls++
 	return o.result, nil
 }
 
 // asyncTestCM is an asynchronous context manager for the async with opcodes.
 type asyncTestCM struct {
-	typ    *py.Type
-	enter  py.Object
-	exit   py.Object
+	typ    *python.Type
+	enter  python.Object
+	exit   python.Object
 	called bool
 }
 
 // Type of the test context manager.
-func (o *asyncTestCM) Type() *py.Type { return o.typ }
+func (o *asyncTestCM) Type() *python.Type { return o.typ }
 
 // M__aenter__ returns the scripted awaitable.
-func (o *asyncTestCM) M__aenter__() (py.Object, error) {
+func (o *asyncTestCM) M__aenter__() (python.Object, error) {
 	o.called = true
 	return o.enter, nil
 }
 
 // M__aexit__ returns the scripted exit result.
-func (o *asyncTestCM) M__aexit__(exc, val, tb py.Object) (py.Object, error) {
+func (o *asyncTestCM) M__aexit__(exc, val, tb python.Object) (python.Object, error) {
 	return o.exit, nil
 }
 
 // asyncTestNoEnter has __aexit__ but no __aenter__.
-type asyncTestNoEnter struct{ typ *py.Type }
+type asyncTestNoEnter struct{ typ *python.Type }
 
 // Type of the test object.
-func (o *asyncTestNoEnter) Type() *py.Type { return o.typ }
+func (o *asyncTestNoEnter) Type() *python.Type { return o.typ }
 
 // M__aexit__ exists so BEFORE_ASYNC_WITH reaches the missing __aenter__ case.
-func (o *asyncTestNoEnter) M__aexit__(exc, val, tb py.Object) (py.Object, error) {
-	return py.False, nil
+func (o *asyncTestNoEnter) M__aexit__(exc, val, tb python.Object) (python.Object, error) {
+	return python.False, nil
 }
 
 // asyncTestCallable records its call arguments and returns a scripted value.
 type asyncTestCallable struct {
-	typ    *py.Type
-	result py.Object
-	args   py.Tuple
+	typ    *python.Type
+	result python.Object
+	args   python.Tuple
 	calls  int
 }
 
 // Type of the test callable.
-func (o *asyncTestCallable) Type() *py.Type { return o.typ }
+func (o *asyncTestCallable) Type() *python.Type { return o.typ }
 
 // M__call__ records args and returns result.
-func (o *asyncTestCallable) M__call__(args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func (o *asyncTestCallable) M__call__(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	o.calls++
 	o.args = args
 	return o.result, nil
 }
 
-// asyncTestErrorText extracts the message of a py.Exception error.
+// asyncTestErrorText extracts the message of a python.Exception error.
 func asyncTestErrorText(err error) string {
-	exc, ok := err.(*py.Exception)
+	exc, ok := err.(*python.Exception)
 	if !ok {
 		return ""
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		return ""
 	}
-	s, _ := args[0].(py.String)
+	s, _ := args[0].(python.String)
 	return string(s)
 }
 
@@ -182,7 +182,7 @@ func asyncTestErrorText(err error) string {
 // with TypeErrors.
 func TestGetAwaitableOpcode(t *testing.T) {
 	awTyp := asyncTestType("TestAwaitable")
-	aw := &asyncTestAwaitable{typ: awTyp, value: py.None}
+	aw := &asyncTestAwaitable{typ: awTyp, value: python.None}
 	aw.value = aw
 	vm := newOpcodeTestVm(nil, nil)
 	vm.PUSH(aw)
@@ -195,7 +195,7 @@ func TestGetAwaitableOpcode(t *testing.T) {
 
 	// Native coroutine is returned unchanged (CPython cr_await reports the
 	// coroutine itself rather than its coroutine_wrapper).
-	coro := pyexec.NewCoroutine(&py.Frame{Code: &py.Code{Name: "c"}})
+	coro := pyexec.NewCoroutine(&python.Frame{Code: &python.Code{Name: "c"}})
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(coro)
 	if err := do_GET_AWAITABLE(vm, 0); err != nil {
@@ -207,7 +207,7 @@ func TestGetAwaitableOpcode(t *testing.T) {
 
 	// Non-awaitable object.
 	vm = newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(3))
+	vm.PUSH(python.Int(3))
 	err := do_GET_AWAITABLE(vm, 0)
 	if got := asyncTestErrorText(err); got != "'int' object can't be awaited" {
 		t.Errorf("GET_AWAITABLE(int) error = %q", got)
@@ -217,7 +217,7 @@ func TestGetAwaitableOpcode(t *testing.T) {
 		2: "'async with' received an object from __aexit__ that does not implement __await__: int",
 	} {
 		vm = newOpcodeTestVm(nil, nil)
-		vm.PUSH(py.Int(3))
+		vm.PUSH(python.Int(3))
 		if got := asyncTestErrorText(do_GET_AWAITABLE(vm, arg)); got != want {
 			t.Errorf("GET_AWAITABLE(%d) error = %q, want %q", arg, got, want)
 		}
@@ -225,7 +225,7 @@ func TestGetAwaitableOpcode(t *testing.T) {
 
 	// __await__ returning a non-iterator.
 	badTyp := asyncTestType("BadAwait")
-	bad := &asyncTestAwaitable{typ: badTyp, value: py.Int(5)}
+	bad := &asyncTestAwaitable{typ: badTyp, value: python.Int(5)}
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(bad)
 	err = do_GET_AWAITABLE(vm, 0)
@@ -241,7 +241,7 @@ func TestGetAwaitableOpcode(t *testing.T) {
 // TestGetAiterAndAnextOpcodes checks GET_AITER, GET_ANEXT and their errors.
 func TestGetAiterAndAnextOpcodes(t *testing.T) {
 	anextTyp := asyncTestType("TestAnext")
-	aw := py.Int(11)
+	aw := python.Int(11)
 	it := &asyncTestAnext{typ: anextTyp, result: aw}
 	iterable := &asyncTestAIter{typ: asyncTestType("TestAIter"), result: it}
 
@@ -264,13 +264,13 @@ func TestGetAiterAndAnextOpcodes(t *testing.T) {
 	}
 
 	vm = newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(4))
+	vm.PUSH(python.Int(4))
 	err := do_GET_AITER(vm, 0)
 	if got := asyncTestErrorText(err); got != "'async for' requires an object with __aiter__ method, got int" {
 		t.Errorf("GET_AITER(int) error = %q", got)
 	}
 
-	bad := &asyncTestAIter{typ: asyncTestType("BadAIter"), result: py.Int(5)}
+	bad := &asyncTestAIter{typ: asyncTestType("BadAIter"), result: python.Int(5)}
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(bad)
 	err = do_GET_AITER(vm, 0)
@@ -279,7 +279,7 @@ func TestGetAiterAndAnextOpcodes(t *testing.T) {
 	}
 
 	vm = newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(4))
+	vm.PUSH(python.Int(4))
 	err = do_GET_ANEXT(vm, 0)
 	if got := asyncTestErrorText(err); got != "'async for' received an object from __aiter__ that does not implement __anext__: int" {
 		t.Errorf("GET_ANEXT(int) error = %q", got)
@@ -296,20 +296,20 @@ func TestGetAiterAndAnextOpcodes(t *testing.T) {
 // TestEndAsyncForOpcode checks END_ASYNC_FOR consumes a StopAsyncIteration
 // handler state and pops the iterator, and re-raises any other exception.
 func TestEndAsyncForOpcode(t *testing.T) {
-	iterObj := py.Int(1)
-	newStop := &py.Exception{Base: py.StopAsyncIteration, Args: py.Tuple{}, Dict: py.NewStringDict()}
-	buildHandler := func(excType py.Object, excVal *py.Exception) *Vm {
+	iterObj := python.Int(1)
+	newStop := &python.Exception{Base: python.StopAsyncIteration, Args: python.Tuple{}, Dict: python.NewStringDict()}
+	buildHandler := func(excType python.Object, excVal *python.Exception) *Vm {
 		vm := newOpcodeTestVm(nil, nil)
-		oldTB := py.None
-		oldVal := py.None
-		oldType := py.None
-		vm.frame.Stack = []py.Object{iterObj, oldTB, oldVal, oldType, py.None, py.None, excType}
-		vm.frame.PushBlock(py.TryBlockExceptHandler, -1, 1)
-		vm.exc = py.ExceptionInfo{Type: excType.(*py.Type), Value: excVal}
+		oldTB := python.None
+		oldVal := python.None
+		oldType := python.None
+		vm.frame.Stack = []python.Object{iterObj, oldTB, oldVal, oldType, python.None, python.None, excType}
+		vm.frame.PushBlock(python.TryBlockExceptHandler, -1, 1)
+		vm.exc = python.ExceptionInfo{Type: excType.(*python.Type), Value: excVal}
 		return vm
 	}
 
-	vm := buildHandler(py.StopAsyncIteration, newStop)
+	vm := buildHandler(python.StopAsyncIteration, newStop)
 	if err := do_END_ASYNC_FOR(vm, 0); err != nil {
 		t.Fatalf("END_ASYNC_FOR StopAsyncIteration failed: %v", err)
 	}
@@ -320,8 +320,8 @@ func TestEndAsyncForOpcode(t *testing.T) {
 		t.Errorf("block after END_ASYNC_FOR = %#v, want nil", vm.frame.Block)
 	}
 
-	valErr := &py.Exception{Base: py.ValueError, Args: py.Tuple{py.String("boom")}, Dict: py.NewStringDict()}
-	vm = buildHandler(py.ValueError, valErr)
+	valErr := &python.Exception{Base: python.ValueError, Args: python.Tuple{python.String("boom")}, Dict: python.NewStringDict()}
+	vm = buildHandler(python.ValueError, valErr)
 	err := do_END_ASYNC_FOR(vm, 0)
 	if err != valErr {
 		t.Errorf("END_ASYNC_FOR ValueError = %#v, want the original exception", err)
@@ -335,11 +335,11 @@ func TestEndAsyncForOpcode(t *testing.T) {
 // TestBeforeAsyncWithOpcode checks BEFORE_ASYNC_WITH resolves __aexit__ and
 // __aenter__, calls __aenter__, and reports the missed-method errors.
 func TestBeforeAsyncWithOpcode(t *testing.T) {
-	aw := py.Int(12)
+	aw := python.Int(12)
 	cm := &asyncTestCM{
 		typ:   asyncTestType("TestCM"),
 		enter: aw,
-		exit:  py.False,
+		exit:  python.False,
 	}
 	vm := newOpcodeTestVm(nil, nil)
 	vm.PUSH(cm)
@@ -380,7 +380,7 @@ func TestBeforeAsyncWithOpcode(t *testing.T) {
 // TestSetupAsyncWithOpcode checks SETUP_ASYNC_WITH pushes a finally block.
 func TestSetupAsyncWithOpcode(t *testing.T) {
 	vm := newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(1))
+	vm.PUSH(python.Int(1))
 	vm.frame.Lasti = 5
 	if err := do_SETUP_ASYNC_WITH(vm, 10); err != nil {
 		t.Fatalf("SETUP_ASYNC_WITH failed: %v", err)
@@ -389,7 +389,7 @@ func TestSetupAsyncWithOpcode(t *testing.T) {
 	if block == nil {
 		t.Fatal("SETUP_ASYNC_WITH pushed no block")
 	}
-	if block.Type != py.TryBlockSetupFinally || block.Handler != 15 || block.Level != 1 {
+	if block.Type != python.TryBlockSetupFinally || block.Handler != 15 || block.Level != 1 {
 		t.Errorf("block = %#v, want finally handler 15 level 1", block)
 	}
 }
@@ -398,29 +398,29 @@ func TestSetupAsyncWithOpcode(t *testing.T) {
 // send delegation to non-None values.
 func TestSendOpcode(t *testing.T) {
 	iterTyp := asyncTestType("SendIter")
-	it := &asyncTestIter{typ: iterTyp, nextResults: []py.Object{py.Int(1)}}
+	it := &asyncTestIter{typ: iterTyp, nextResults: []python.Object{python.Int(1)}}
 	vm := newOpcodeTestVm(nil, nil)
 	vm.PUSH(it)
-	vm.PUSH(py.None)
+	vm.PUSH(python.None)
 	if err := do_SEND(vm, 42); err != nil {
 		t.Fatalf("SEND yield failed: %v", err)
 	}
-	if len(vm.frame.Stack) != 2 || vm.frame.Stack[0] != it || vm.frame.Stack[1] != py.Int(1) {
+	if len(vm.frame.Stack) != 2 || vm.frame.Stack[0] != it || vm.frame.Stack[1] != python.Int(1) {
 		t.Errorf("SEND yield stack = %#v, want [iterator, 1]", vm.frame.Stack)
 	}
 	if vm.frame.SendIter != it || vm.frame.SendTarget != 42 {
 		t.Errorf("SendIter/SendTarget = %#v/%d, want iterator/42", vm.frame.SendIter, vm.frame.SendTarget)
 	}
 
-	stop := &py.Exception{Base: py.StopIteration, Args: py.Tuple{py.Int(9)}, Dict: py.NewStringDict()}
+	stop := &python.Exception{Base: python.StopIteration, Args: python.Tuple{python.Int(9)}, Dict: python.NewStringDict()}
 	it = &asyncTestIter{typ: iterTyp, err: stop}
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(it)
-	vm.PUSH(py.None)
+	vm.PUSH(python.None)
 	if err := do_SEND(vm, 77); err != nil {
 		t.Fatalf("SEND stop failed: %v", err)
 	}
-	if len(vm.frame.Stack) != 2 || vm.frame.Stack[0] != it || vm.frame.Stack[1] != py.Int(9) {
+	if len(vm.frame.Stack) != 2 || vm.frame.Stack[0] != it || vm.frame.Stack[1] != python.Int(9) {
 		t.Errorf("SEND stop stack = %#v, want [iterator, 9]", vm.frame.Stack)
 	}
 	if vm.frame.Lasti != 77 || vm.frame.SendIter != nil {
@@ -428,26 +428,26 @@ func TestSendOpcode(t *testing.T) {
 	}
 
 	// Non-None send uses the iterator's Send method.
-	it = &asyncTestIter{typ: iterTyp, nextResults: []py.Object{py.Int(3)}}
+	it = &asyncTestIter{typ: iterTyp, nextResults: []python.Object{python.Int(3)}}
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(it)
-	vm.PUSH(py.String("v"))
+	vm.PUSH(python.String("v"))
 	if err := do_SEND(vm, 1); err != nil {
 		t.Fatalf("SEND value failed: %v", err)
 	}
-	if len(it.sent) != 1 || it.sent[0] != py.String("v") {
+	if len(it.sent) != 1 || it.sent[0] != python.String("v") {
 		t.Errorf("sent = %#v, want [v]", it.sent)
 	}
-	if vm.frame.Stack[1] != py.Int(3) {
+	if vm.frame.Stack[1] != python.Int(3) {
 		t.Errorf("SEND value top = %#v, want 3", vm.frame.Stack[1])
 	}
 
 	// A non-StopIteration error propagates and clears SendIter.
-	boom := &py.Exception{Base: py.ValueError, Args: py.Tuple{py.String("boom")}, Dict: py.NewStringDict()}
+	boom := &python.Exception{Base: python.ValueError, Args: python.Tuple{python.String("boom")}, Dict: python.NewStringDict()}
 	it = &asyncTestIter{typ: iterTyp, err: boom}
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(it)
-	vm.PUSH(py.None)
+	vm.PUSH(python.None)
 	if err := do_SEND(vm, 1); err != boom {
 		t.Errorf("SEND error = %#v, want ValueError", err)
 	}
@@ -463,13 +463,13 @@ func TestSendOpcode(t *testing.T) {
 // TestEndSendAndAsyncGenWrapOpcodes checks END_SEND and ASYNC_GEN_WRAP.
 func TestEndSendAndAsyncGenWrapOpcodes(t *testing.T) {
 	vm := newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(1))
-	vm.PUSH(py.Int(4))
-	vm.frame.SendIter = py.Int(1)
+	vm.PUSH(python.Int(1))
+	vm.PUSH(python.Int(4))
+	vm.frame.SendIter = python.Int(1)
 	if err := do_END_SEND(vm, 0); err != nil {
 		t.Fatalf("END_SEND failed: %v", err)
 	}
-	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != py.Int(4) {
+	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != python.Int(4) {
 		t.Errorf("END_SEND stack = %#v, want [4]", vm.frame.Stack)
 	}
 	if vm.frame.SendIter != nil {
@@ -480,12 +480,12 @@ func TestEndSendAndAsyncGenWrapOpcodes(t *testing.T) {
 	}
 
 	vm = newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.String("value"))
+	vm.PUSH(python.String("value"))
 	if err := do_ASYNC_GEN_WRAP(vm, 0); err != nil {
 		t.Fatalf("ASYNC_GEN_WRAP failed: %v", err)
 	}
 	value, ok := pyexec.UnwrapAsyncGenYield(vm.TOP())
-	if !ok || value != py.String("value") {
+	if !ok || value != python.String("value") {
 		t.Errorf("wrapped value = %#v (ok %v), want 'value'", value, ok)
 	}
 	if _, ok := systemErrorText(do_ASYNC_GEN_WRAP(newOpcodeTestVm(nil, nil), 0)); !ok {
@@ -498,56 +498,56 @@ func TestEndSendAndAsyncGenWrapOpcodes(t *testing.T) {
 // ASYNC_WITH_CLEANUP/ASYNC_WITH_CLEANUP_FINISH.
 func TestAsyncWithCleanupOpcodes(t *testing.T) {
 	cbTyp := asyncTestType("ExitCallable")
-	awaitable := py.Int(8)
+	awaitable := python.Int(8)
 	cb := &asyncTestCallable{typ: cbTyp, result: awaitable}
 	vm := newOpcodeTestVm(nil, nil)
 	vm.PUSH(cb)
-	vm.PUSH(py.None)
+	vm.PUSH(python.None)
 	if err := do_ASYNC_WITH_CLEANUP(vm, 0); err != nil {
 		t.Fatalf("ASYNC_WITH_CLEANUP failed: %v", err)
 	}
 	if cb.calls != 1 {
 		t.Fatalf("__aexit__ calls = %d, want 1", cb.calls)
 	}
-	if len(cb.args) != 3 || cb.args[0] != py.None || cb.args[1] != py.None || cb.args[2] != py.None {
+	if len(cb.args) != 3 || cb.args[0] != python.None || cb.args[1] != python.None || cb.args[2] != python.None {
 		t.Errorf("__aexit__ args = %#v, want (None, None, None)", cb.args)
 	}
 	if len(vm.frame.Stack) != 3 {
 		t.Fatalf("stack = %#v, want [None, flag, awaitable]", vm.frame.Stack)
 	}
-	if vm.frame.Stack[0] != py.None || vm.frame.Stack[1] != py.Int(0) || vm.frame.Stack[2] != awaitable {
+	if vm.frame.Stack[0] != python.None || vm.frame.Stack[1] != python.Int(0) || vm.frame.Stack[2] != awaitable {
 		t.Errorf("cleanup stack = %#v, want [None, 0, awaitable]", vm.frame.Stack)
 	}
 	// Await result false with flag 0 leaves the normal-path None on top.
-	vm.SET_TOP(py.False)
+	vm.SET_TOP(python.False)
 	if err := do_ASYNC_WITH_CLEANUP_FINISH(vm, 0); err != nil {
 		t.Fatalf("ASYNC_WITH_CLEANUP_FINISH failed: %v", err)
 	}
-	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != py.None {
+	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != python.None {
 		t.Errorf("finish stack = %#v, want [None]", vm.frame.Stack)
 	}
 
 	// An exception-suppressing true result becomes whySilenced.
 	vm = newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(99))
-	vm.PUSH(py.Int(1))
-	vm.PUSH(py.True)
+	vm.PUSH(python.Int(99))
+	vm.PUSH(python.Int(1))
+	vm.PUSH(python.True)
 	if err := do_ASYNC_WITH_CLEANUP_FINISH(vm, 0); err != nil {
 		t.Fatalf("ASYNC_WITH_CLEANUP_FINISH suppress failed: %v", err)
 	}
-	if len(vm.frame.Stack) != 2 || vm.frame.Stack[0] != py.Int(99) || vm.frame.Stack[1] != py.Int(whySilenced) {
+	if len(vm.frame.Stack) != 2 || vm.frame.Stack[0] != python.Int(99) || vm.frame.Stack[1] != python.Int(whySilenced) {
 		t.Errorf("suppress stack = %#v, want [99, whySilenced]", vm.frame.Stack)
 	}
 
 	// False during exception handling does not push whySilenced.
 	vm = newOpcodeTestVm(nil, nil)
-	vm.PUSH(py.Int(99))
-	vm.PUSH(py.Int(1))
-	vm.PUSH(py.False)
+	vm.PUSH(python.Int(99))
+	vm.PUSH(python.Int(1))
+	vm.PUSH(python.False)
 	if err := do_ASYNC_WITH_CLEANUP_FINISH(vm, 0); err != nil {
 		t.Fatalf("ASYNC_WITH_CLEANUP_FINISH false failed: %v", err)
 	}
-	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != py.Int(99) {
+	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != python.Int(99) {
 		t.Errorf("false finish stack = %#v, want [99]", vm.frame.Stack)
 	}
 
@@ -562,7 +562,7 @@ func TestAsyncWithCleanupOpcodes(t *testing.T) {
 	// SystemError from the stack analysis.
 	vm = newOpcodeTestVm(nil, nil)
 	for i := 0; i < 7; i++ {
-		vm.PUSH(py.String("x"))
+		vm.PUSH(python.String("x"))
 	}
 	if err := do_ASYNC_WITH_CLEANUP(vm, 0); err == nil || !strings.Contains(err.Error(), "TryBlockExceptHandler") {
 		t.Errorf("ASYNC_WITH_CLEANUP without handler block error = %v", err)

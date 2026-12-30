@@ -8,7 +8,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 func TestDecodeEscape(t *testing.T) {
@@ -122,9 +122,9 @@ func TestDecodeEscape(t *testing.T) {
 			if test.errString == "" {
 				t.Errorf("%q: not expecting error but got: %v", test.in, err)
 			} else {
-				exc := err.(*py.Exception)
-				args := exc.Args.(py.Tuple)
-				if string(args[0].(py.String)) != test.errString {
+				exc := err.(*python.Exception)
+				args := exc.Args.(python.Tuple)
+				if string(args[0].(python.String)) != test.errString {
 					t.Errorf("%q: want error %q but got %q", test.in, test.errString, args[0])
 				}
 			}

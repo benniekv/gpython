@@ -4,7 +4,7 @@
 
 // Runtime tests for phase 30 (PEP 649 deferred annotations and __annotate__)
 // across compile and VM. Measured against CPython 3.15.2/3.15.3; the Python
-// differential script internal/py/tests/annotations_pep649.py covers the shared
+// differential script internal/python/tests/annotations_pep649.py covers the shared
 // surface, and this file checks the Go-visible module/class/function
 // descriptor semantics, the class/type dictionary keys, partial module
 // execution and the exact error texts.
@@ -14,7 +14,7 @@ package vm_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestPEP649RuntimeProgram runs the phase 30 Python runtime assertions.
@@ -259,7 +259,7 @@ func TestPEP649ModulePartialExecution(t *testing.T) {
 	if len(ann.Keys()) != 1 || ann.Keys()[0] != "a" {
 		t.Errorf("partial module annotations = %v, want [a]", ann.Keys())
 	}
-	if v, ok := ann.Get("a"); !ok || v != py.IntType {
+	if v, ok := ann.Get("a"); !ok || v != python.IntType {
 		t.Errorf("partial module a = %#v (present %v), want int", v, ok)
 	}
 	// The attribute read caches the partial dict in the module globals.
@@ -279,7 +279,7 @@ func TestPEP649ClassInternals(t *testing.T) {
 		t.Fatalf("runtime error %s: %s", typeName, text)
 	}
 	cObj, _ := run.mod.Globals.Get("C")
-	c := cObj.(*py.Type)
+	c := cObj.(*python.Type)
 	if _, ok := c.Dict.Get("__annotate_func__"); !ok {
 		t.Error("class C lacks __annotate_func__ in its dictionary")
 	} else if _, ok := c.Dict.Get("__annotations_cache__"); ok {
@@ -288,13 +288,13 @@ func TestPEP649ClassInternals(t *testing.T) {
 	if _, ok := c.Dict.Get("__annotations__"); ok {
 		t.Error("class C stores __annotations__ in its dictionary, want the descriptor")
 	}
-	if _, err := py.GetAttrString(c, "__annotations__"); err != nil {
+	if _, err := python.GetAttrString(c, "__annotations__"); err != nil {
 		t.Fatalf("C.__annotations__ failed: %v", err)
 	}
 	if _, ok := c.Dict.Get("__annotations_cache__"); !ok {
 		t.Error("class C __annotations__ access did not cache __annotations_cache__")
 	}
-	if err := py.DeleteAttrString(c, "__annotations__"); err != nil {
+	if err := python.DeleteAttrString(c, "__annotations__"); err != nil {
 		t.Fatalf("del C.__annotations__ failed: %v", err)
 	}
 	if _, ok := c.Dict.Get("__annotations_cache__"); ok {
@@ -303,10 +303,10 @@ func TestPEP649ClassInternals(t *testing.T) {
 	if _, ok := c.Dict.Get("__annotate_func__"); ok {
 		t.Error("del C.__annotations__ left __annotate_func__")
 	}
-	if err := py.DeleteAttrString(c, "__annotations__"); !py.IsException(py.AttributeError, err) {
+	if err := python.DeleteAttrString(c, "__annotations__"); !python.IsException(python.AttributeError, err) {
 		t.Errorf("second del C.__annotations__ error = %v, want AttributeError", err)
 	}
-	if _, err := py.GetAttrString(c, "__annotations__"); err != nil {
+	if _, err := python.GetAttrString(c, "__annotations__"); err != nil {
 		t.Fatalf("C.__annotations__ after delete failed: %v", err)
 	}
 	if _, ok := c.Dict.Get("__annotate_func__"); !ok {
@@ -317,11 +317,11 @@ func TestPEP649ClassInternals(t *testing.T) {
 	}
 
 	dObj, _ := run.mod.Globals.Get("D")
-	d := dObj.(*py.Type)
+	d := dObj.(*python.Type)
 	if _, ok := d.Dict.Get("__annotate_func__"); ok {
 		t.Error("empty class D has __annotate_func__ before __annotate__/__annotations__ access")
 	}
-	if v, err := py.GetAttrString(d, "__annotate__"); err != nil {
+	if v, err := python.GetAttrString(d, "__annotate__"); err != nil {
 		t.Fatalf("D.__annotate__ failed: %v", err)
 	} else if !isNone(v) {
 		t.Errorf("D.__annotate__ = %#v, want None", v)
@@ -337,16 +337,16 @@ func TestPEP649ClassInternals(t *testing.T) {
 	}
 
 	condObj, _ := run.mod.Globals.Get("Cond")
-	cond := condObj.(*py.Type)
+	cond := condObj.(*python.Type)
 	if ann := annotationDict(t, cond); len(ann.Keys()) != 1 || ann.Keys()[0] != "z" {
 		t.Errorf("Cond.__annotations__ = %v, want [z]", ann.Keys())
 	}
 }
 
-// isNone reports whether v is py.None (a helper so the test does not import
+// isNone reports whether v is python.None (a helper so the test does not import
 // the unexported predicate from py).
-func isNone(v py.Object) bool {
-	return v == py.None
+func isNone(v python.Object) bool {
+	return v == python.None
 }
 
 // annotationPEP649ErrorText returns the str() text of an exception error.
@@ -355,16 +355,16 @@ func annotationPEP649ErrorText(t *testing.T, err error) (string, bool) {
 	if err == nil {
 		return "", false
 	}
-	exc, ok := err.(*py.Exception)
+	exc, ok := err.(*python.Exception)
 	if !ok {
-		if ei, isInfo := err.(py.ExceptionInfo); isInfo {
-			exc, ok = ei.Value.(*py.Exception)
+		if ei, isInfo := err.(python.ExceptionInfo); isInfo {
+			exc, ok = ei.Value.(*python.Exception)
 		}
 	}
 	if !ok {
 		return "", false
 	}
-	text, strErr := py.StrAsString(exc)
+	text, strErr := python.StrAsString(exc)
 	if strErr != nil {
 		return "", false
 	}
@@ -375,9 +375,9 @@ func annotationPEP649ErrorText(t *testing.T, err error) (string, bool) {
 type pep649BadCallable struct{}
 
 // Type reports the test callable's type.
-func (pep649BadCallable) Type() *py.Type { return py.ObjectType }
+func (pep649BadCallable) Type() *python.Type { return python.ObjectType }
 
 // M__call__ returns int 5, an invalid __annotate__ result.
-func (pep649BadCallable) M__call__(args py.Tuple, kwargs py.StringDict) (py.Object, error) {
-	return py.Int(5), nil
+func (pep649BadCallable) M__call__(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+	return python.Int(5), nil
 }

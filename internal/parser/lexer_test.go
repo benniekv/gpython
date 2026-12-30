@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 func TestCountIndent(t *testing.T) {
@@ -58,12 +58,12 @@ func TestLexToken(t *testing.T) {
 	for _, test := range []struct {
 		token       int
 		valueString string
-		valueObj    py.Object
+		valueObj    python.Object
 		expected    string
 	}{
-		{NAME, "potato", nil, `"NAME" (57348) = py.String{potato} 0:0`},
-		{STRING, "", py.String("potato"), `"STRING" (57351) = py.String{potato} 0:0`},
-		{NUMBER, "", py.Int(1), `"NUMBER" (57352) = py.Int{1} 0:0`},
+		{NAME, "potato", nil, `"NAME" (57348) = python.String{potato} 0:0`},
+		{STRING, "", python.String("potato"), `"STRING" (57351) = python.String{potato} 0:0`},
+		{NUMBER, "", python.Int(1), `"NUMBER" (57352) = python.Int{1} 0:0`},
 		{'+', "", nil, `"+" (43) 0:0`},
 		{LTLTEQ, "", nil, `"<<=" (57367) 0:0`},
 	} {
@@ -91,62 +91,62 @@ func TestLexTokensEq(t *testing.T) {
 		},
 		{
 			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			},
 			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			true,
-		},
-		{
-			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			false,
-		},
-		{
-			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			LexTokens{
-				{NUMBER, py.Int(2), ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			false,
-		},
-		{
-			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			LexTokens{
-				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			false,
-		},
-		{
-			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-				{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-			},
-			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-				{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			},
 			true,
 		},
 		{
 			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			LexTokens{
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			false,
+		},
+		{
+			LexTokens{
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			LexTokens{
+				{NUMBER, python.Int(2), ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			false,
+		},
+		{
+			LexTokens{
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			LexTokens{
+				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			false,
+		},
+		{
+			LexTokens{
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
 				{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
 			},
 			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
+				{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			true,
+		},
+		{
+			LexTokens{
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
+				{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
+			},
+			LexTokens{
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
 				{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
 			},
@@ -171,16 +171,16 @@ func TestLexTokensString(t *testing.T) {
 		},
 		{
 			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			},
-			`[{"NUMBER" (57352) = py.Int{1} 1:0}, ]`,
+			`[{"NUMBER" (57352) = python.Int{1} 1:0}, ]`,
 		},
 		{
 			LexTokens{
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 2}},
-				{NUMBER, py.Int(1), ast.Pos{Lineno: 3, ColOffset: 4}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 2}},
+				{NUMBER, python.Int(1), ast.Pos{Lineno: 3, ColOffset: 4}},
 			},
-			`[{"NUMBER" (57352) = py.Int{1} 1:2}, {"NUMBER" (57352) = py.Int{1} 3:4}, ]`,
+			`[{"NUMBER" (57352) = python.Int{1} 1:2}, {"NUMBER" (57352) = python.Int{1} 3:4}, ]`,
 		},
 	} {
 		got := test.as.String()
@@ -194,7 +194,7 @@ func TestLex(t *testing.T) {
 	for _, test := range []struct {
 		in        string
 		errString string
-		mode      py.CompileMode
+		mode      python.CompileMode
 		lts       LexTokens
 	}{
 		{"", "", "exec", LexTokens{
@@ -229,17 +229,17 @@ func TestLex(t *testing.T) {
 		}},
 		{"1\n 2\n", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 1}},
 			{INDENT, nil, ast.Pos{Lineno: 2, ColOffset: 0}},
-			{NUMBER, py.Int(2), ast.Pos{Lineno: 2, ColOffset: 1}},
+			{NUMBER, python.Int(2), ast.Pos{Lineno: 2, ColOffset: 1}},
 			{NEWLINE, nil, ast.Pos{Lineno: 2, ColOffset: 2}},
 			{DEDENT, nil, ast.Pos{Lineno: 3, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 3, ColOffset: 0}},
 		}},
 		{"1", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 1}},
 		}},
 		{"01", "illegal decimal with leading zero 1:0", "eval", LexTokens{
@@ -247,15 +247,15 @@ func TestLex(t *testing.T) {
 		}},
 		{"1", "", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 1}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 1}},
 		}},
 		{"1 2 3", "", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			{NUMBER, py.Int(2), ast.Pos{Lineno: 1, ColOffset: 2}},
-			{NUMBER, py.Int(3), ast.Pos{Lineno: 1, ColOffset: 4}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(2), ast.Pos{Lineno: 1, ColOffset: 2}},
+			{NUMBER, python.Int(3), ast.Pos{Lineno: 1, ColOffset: 4}},
 			{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 5}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 5}},
 		}},
@@ -264,24 +264,24 @@ func TestLex(t *testing.T) {
 		}},
 		{"1\n 2\r\n  3\r\n4\n", "", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 1}},
 			{INDENT, nil, ast.Pos{Lineno: 2, ColOffset: 0}},
-			{NUMBER, py.Int(2), ast.Pos{Lineno: 2, ColOffset: 1}},
+			{NUMBER, python.Int(2), ast.Pos{Lineno: 2, ColOffset: 1}},
 			{NEWLINE, nil, ast.Pos{Lineno: 2, ColOffset: 2}},
 			{INDENT, nil, ast.Pos{Lineno: 3, ColOffset: 0}},
-			{NUMBER, py.Int(3), ast.Pos{Lineno: 3, ColOffset: 2}},
+			{NUMBER, python.Int(3), ast.Pos{Lineno: 3, ColOffset: 2}},
 			{NEWLINE, nil, ast.Pos{Lineno: 3, ColOffset: 3}},
 			{DEDENT, nil, ast.Pos{Lineno: 4, ColOffset: 0}},
 			{DEDENT, nil, ast.Pos{Lineno: 4, ColOffset: 0}},
-			{NUMBER, py.Int(4), ast.Pos{Lineno: 4, ColOffset: 0}},
+			{NUMBER, python.Int(4), ast.Pos{Lineno: 4, ColOffset: 0}},
 			{NEWLINE, nil, ast.Pos{Lineno: 4, ColOffset: 1}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 5, ColOffset: 0}},
 		}},
 		{"if 1:\n  pass \n pass\n", "Inconsistent indent 3:1", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
 			{IF, nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 3}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 3}},
 			{':', nil, ast.Pos{Lineno: 1, ColOffset: 4}},
 			{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 5}},
 			{INDENT, nil, ast.Pos{Lineno: 2, ColOffset: 0}},
@@ -291,7 +291,7 @@ func TestLex(t *testing.T) {
 		{"(\n  1\n)", "", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
 			{'(', nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 2, ColOffset: 2}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 2, ColOffset: 2}},
 			{')', nil, ast.Pos{Lineno: 3, ColOffset: 0}},
 			{NEWLINE, nil, ast.Pos{Lineno: 3, ColOffset: 1}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 3, ColOffset: 1}},
@@ -299,43 +299,43 @@ func TestLex(t *testing.T) {
 		{"{\n  1\n}", "", "single", LexTokens{
 			{SINGLE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
 			{'{', nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 2, ColOffset: 2}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 2, ColOffset: 2}},
 			{'}', nil, ast.Pos{Lineno: 3, ColOffset: 0}},
 		}},
 		{"[\n  1\n]", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
 			{'[', nil, ast.Pos{Lineno: 1, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 2, ColOffset: 2}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 2, ColOffset: 2}},
 			{']', nil, ast.Pos{Lineno: 3, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 3, ColOffset: 1}},
 		}},
 		{"1\\\n2", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
-			{NUMBER, py.Int(2), ast.Pos{Lineno: 2, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(2), ast.Pos{Lineno: 2, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 2, ColOffset: 1}},
 		}},
 		{"1\\\n", "", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 2, ColOffset: 0}},
 		}},
 		{"1\\", "", "exec", LexTokens{
 			{FILE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 1}},
 		}},
 		{"'1\\\n2'", "", "single", LexTokens{
 			{SINGLE_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{STRING, py.String("12"), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{STRING, python.String("12"), ast.Pos{Lineno: 1, ColOffset: 0}},
 		}},
 		{"0x1234 +\t0.1-6.1j", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(0x1234), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(0x1234), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{'+', nil, ast.Pos{Lineno: 1, ColOffset: 7}},
-			{NUMBER, py.Float(0.1), ast.Pos{Lineno: 1, ColOffset: 9}},
+			{NUMBER, python.Float(0.1), ast.Pos{Lineno: 1, ColOffset: 9}},
 			{'-', nil, ast.Pos{Lineno: 1, ColOffset: 12}},
-			{NUMBER, py.Complex(complex(0, 6.1)), ast.Pos{Lineno: 1, ColOffset: 13}},
+			{NUMBER, python.Complex(complex(0, 6.1)), ast.Pos{Lineno: 1, ColOffset: 13}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 1, ColOffset: 17}},
 		}},
 		{"001", "illegal decimal with leading zero 1:0", "eval", LexTokens{
@@ -343,7 +343,7 @@ func TestLex(t *testing.T) {
 		}},
 		{"u'''1\n2\n'''", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{STRING, py.String("1\n2\n"), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{STRING, python.String("1\n2\n"), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 3, ColOffset: 3}},
 		}},
 		{"\"hello\n", "EOL while scanning string literal 1:1", "eval", LexTokens{
@@ -351,15 +351,15 @@ func TestLex(t *testing.T) {
 		}},
 		{"1 >>-3\na <<=+12", "", "eval", LexTokens{
 			{EVAL_INPUT, nil, ast.Pos{Lineno: 0, ColOffset: 0}},
-			{NUMBER, py.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
+			{NUMBER, python.Int(1), ast.Pos{Lineno: 1, ColOffset: 0}},
 			{GTGT, nil, ast.Pos{Lineno: 1, ColOffset: 2}},
 			{'-', nil, ast.Pos{Lineno: 1, ColOffset: 4}},
-			{NUMBER, py.Int(3), ast.Pos{Lineno: 1, ColOffset: 5}},
+			{NUMBER, python.Int(3), ast.Pos{Lineno: 1, ColOffset: 5}},
 			{NEWLINE, nil, ast.Pos{Lineno: 1, ColOffset: 6}},
-			{NAME, py.String("a"), ast.Pos{Lineno: 2, ColOffset: 0}},
+			{NAME, python.String("a"), ast.Pos{Lineno: 2, ColOffset: 0}},
 			{LTLTEQ, nil, ast.Pos{Lineno: 2, ColOffset: 2}},
 			{'+', nil, ast.Pos{Lineno: 2, ColOffset: 5}},
-			{NUMBER, py.Int(12), ast.Pos{Lineno: 2, ColOffset: 6}},
+			{NUMBER, python.Int(12), ast.Pos{Lineno: 2, ColOffset: 6}},
 			{ENDMARKER, nil, ast.Pos{Lineno: 2, ColOffset: 8}},
 		}},
 		{"$asdasd", "invalid syntax 1:0", "eval", LexTokens{
@@ -421,12 +421,12 @@ func TestLex(t *testing.T) {
 		if err != nil {
 			lineno := -1
 			offset := -1
-			if exc, ok := err.(*py.Exception); ok {
+			if exc, ok := err.(*python.Exception); ok {
 				linenoObj, _ := exc.Dict.Get("lineno")
-				lineno = int(linenoObj.(py.Int))
+				lineno = int(linenoObj.(python.Int))
 				offsetObj, _ := exc.Dict.Get("offset")
-				offset = int(offsetObj.(py.Int))
-				errString = fmt.Sprintf("%s %d:%d", exc.Args.(py.Tuple)[0], lineno, offset)
+				offset = int(offsetObj.(python.Int))
+				errString = fmt.Sprintf("%s %d:%d", exc.Args.(python.Tuple)[0], lineno, offset)
 			} else {
 				panic("bad exception")
 			}
@@ -574,50 +574,50 @@ func TestLexerReadNumber(t *testing.T) {
 	for _, test := range []struct {
 		in    string
 		token int
-		value py.Object
+		value python.Object
 		out   string
 	}{
 		{"", eof, nil, ""},
-		{"break", eof, py.Object(nil), "break"},
+		{"break", eof, python.Object(nil), "break"},
 
-		{"0o0", NUMBER, py.Int(0), ""},
-		{"0O765a", NUMBER, py.Int(0765), "a"},
-		{"0o0007779", NUMBER, py.Int(0777), "9"},
+		{"0o0", NUMBER, python.Int(0), ""},
+		{"0O765a", NUMBER, python.Int(0765), "a"},
+		{"0o0007779", NUMBER, python.Int(0777), "9"},
 
-		{"0x0", NUMBER, py.Int(0), ""},
-		{"0XaBcDeFg", NUMBER, py.Int(0xABCDEF), "g"},
-		{"0x000123z", NUMBER, py.Int(0x123), "z"},
-		{"0x0b", NUMBER, py.Int(11), ""},
+		{"0x0", NUMBER, python.Int(0), ""},
+		{"0XaBcDeFg", NUMBER, python.Int(0xABCDEF), "g"},
+		{"0x000123z", NUMBER, python.Int(0x123), "z"},
+		{"0x0b", NUMBER, python.Int(11), ""},
 
-		{"0b0", NUMBER, py.Int(0), ""},
-		{"0B100", NUMBER, py.Int(4), ""},
-		{"0B0001112", NUMBER, py.Int(7), "2"},
+		{"0b0", NUMBER, python.Int(0), ""},
+		{"0B100", NUMBER, python.Int(4), ""},
+		{"0B0001112", NUMBER, python.Int(7), "2"},
 
-		{"1.", NUMBER, py.Float(1), ""},
-		{".1", NUMBER, py.Float(.1), ""},
-		{"0.1", NUMBER, py.Float(0.1), ""},
-		{"00000.10000", NUMBER, py.Float(0.1), ""},
-		{"1.E1", NUMBER, py.Float(10), ""},
-		{".1e1", NUMBER, py.Float(1), ""},
-		{"0.1e-01", NUMBER, py.Float(0.01), ""},
-		{"00000.10000E-000001", NUMBER, py.Float(0.01), ""},
-		{"1.j", NUMBER, py.Complex(complex(0, 1)), ""},
-		{".1j", NUMBER, py.Complex(complex(0, .1)), ""},
-		{"0.1j", NUMBER, py.Complex(complex(0, 0.1)), ""},
-		{"00000.10000j", NUMBER, py.Complex(complex(0, 0.1)), ""},
-		{"1.E1j", NUMBER, py.Complex(complex(0, 10)), ""},
-		{".1e1j", NUMBER, py.Complex(complex(0, 1)), ""},
-		{"0.1e-01j", NUMBER, py.Complex(complex(0, 0.01)), ""},
-		{"00000.10000E-000001j", NUMBER, py.Complex(complex(0, 0.01)), ""},
+		{"1.", NUMBER, python.Float(1), ""},
+		{".1", NUMBER, python.Float(.1), ""},
+		{"0.1", NUMBER, python.Float(0.1), ""},
+		{"00000.10000", NUMBER, python.Float(0.1), ""},
+		{"1.E1", NUMBER, python.Float(10), ""},
+		{".1e1", NUMBER, python.Float(1), ""},
+		{"0.1e-01", NUMBER, python.Float(0.01), ""},
+		{"00000.10000E-000001", NUMBER, python.Float(0.01), ""},
+		{"1.j", NUMBER, python.Complex(complex(0, 1)), ""},
+		{".1j", NUMBER, python.Complex(complex(0, .1)), ""},
+		{"0.1j", NUMBER, python.Complex(complex(0, 0.1)), ""},
+		{"00000.10000j", NUMBER, python.Complex(complex(0, 0.1)), ""},
+		{"1.E1j", NUMBER, python.Complex(complex(0, 10)), ""},
+		{".1e1j", NUMBER, python.Complex(complex(0, 1)), ""},
+		{"0.1e-01j", NUMBER, python.Complex(complex(0, 0.01)), ""},
+		{"00000.10000E-000001j", NUMBER, python.Complex(complex(0, 0.01)), ""},
 
-		{"1", NUMBER, py.Int(1), ""},
-		{"1+2", NUMBER, py.Int(1), "+2"},
+		{"1", NUMBER, python.Int(1), ""},
+		{"1+2", NUMBER, python.Int(1), "+2"},
 		{"01", eofError, nil, "01"},
-		{"00", NUMBER, py.Int(0), ""},
-		{"123", NUMBER, py.Int(123), ""},
+		{"00", NUMBER, python.Int(0), ""},
+		{"123", NUMBER, python.Int(123), ""},
 		{"0123", eofError, nil, "0123"},
-		{"0123j", NUMBER, py.Complex(complex(0, 123)), ""},
-		{"00j", NUMBER, py.Complex(complex(0, 0)), ""},
+		{"0123j", NUMBER, python.Complex(complex(0, 123)), ""},
+		{"00j", NUMBER, python.Complex(complex(0, 0)), ""},
 	} {
 		x.line = test.in
 		token, value := x.readNumber()
@@ -631,60 +631,60 @@ func TestLexerReadString(t *testing.T) {
 	for _, test := range []struct {
 		in    string
 		token int
-		value py.Object
+		value python.Object
 		out   string
 	}{
 		{``, eof, nil, ``},
 		{`1`, eof, nil, `1`},
 
-		{`""a`, STRING, py.String(""), `a`},
-		{`u"abc"`, STRING, py.String("abc"), ``},
-		{`"a\nc"`, STRING, py.String("a\nc"), ``},
-		{`r"a\nc"`, STRING, py.String(`a\nc`), ``},
-		{`"a\"c"`, STRING, py.String("a\"c"), ``},
-		{`"a\\"+`, STRING, py.String("a\\"), `+`},
+		{`""a`, STRING, python.String(""), `a`},
+		{`u"abc"`, STRING, python.String("abc"), ``},
+		{`"a\nc"`, STRING, python.String("a\nc"), ``},
+		{`r"a\nc"`, STRING, python.String(`a\nc`), ``},
+		{`"a\"c"`, STRING, python.String("a\"c"), ``},
+		{`"a\\"+`, STRING, python.String("a\\"), `+`},
 		{`"a`, eofError, nil, "a"},
 		{"\"a\n", eofError, nil, "a\n"},
-		{"\"a\\\nb\"c", STRING, py.String(`ab`), `c`},
+		{"\"a\\\nb\"c", STRING, python.String(`ab`), `c`},
 
-		{`''a`, STRING, py.String(``), `a`},
-		{`U'abc'`, STRING, py.String(`abc`), ``},
-		{`'a\nc'`, STRING, py.String("a\nc"), ``},
-		{`R'a\nc'`, STRING, py.String(`a\nc`), ``},
-		{`'a\'c'`, STRING, py.String("a'c"), ``},
+		{`''a`, STRING, python.String(``), `a`},
+		{`U'abc'`, STRING, python.String(`abc`), ``},
+		{`'a\nc'`, STRING, python.String("a\nc"), ``},
+		{`R'a\nc'`, STRING, python.String(`a\nc`), ``},
+		{`'a\'c'`, STRING, python.String("a'c"), ``},
 		{`'\n`, eofError, nil, `\n`},
 		{`'a`, eofError, nil, `a`},
-		{"'\\\n\\\npotato\\\nX\\\n'c", STRING, py.String(`potatoX`), `c`},
+		{"'\\\n\\\npotato\\\nX\\\n'c", STRING, python.String(`potatoX`), `c`},
 
-		{`""""""a`, STRING, py.String(``), `a`},
-		{`u"""abc"""`, STRING, py.String(`abc`), ``},
-		{`"""a\nc"""`, STRING, py.String("a\nc"), ``},
-		{`r"""a\"""c"""`, STRING, py.String(`a\"""c`), ``},
-		{`"""a\"""c"""`, STRING, py.String(`a"""c`), ``},
+		{`""""""a`, STRING, python.String(``), `a`},
+		{`u"""abc"""`, STRING, python.String(`abc`), ``},
+		{`"""a\nc"""`, STRING, python.String("a\nc"), ``},
+		{`r"""a\"""c"""`, STRING, python.String(`a\"""c`), ``},
+		{`"""a\"""c"""`, STRING, python.String(`a"""c`), ``},
 		{`"""a`, eofError, nil, `a`},
-		{"\"\"\"a\nb\nc\n\"\"\"\n", STRING, py.String("a\nb\nc\n"), "\n"},
+		{"\"\"\"a\nb\nc\n\"\"\"\n", STRING, python.String("a\nb\nc\n"), "\n"},
 		{"\"\"\"a\nb\nc\na", eofError, nil, "a"},
-		{"\"\"\"a\\\nb\"\"\"c", STRING, py.String(`ab`), `c`},
+		{"\"\"\"a\\\nb\"\"\"c", STRING, python.String(`ab`), `c`},
 
-		{`''''''a`, STRING, py.String(``), `a`},
-		{`U'''abc'''`, STRING, py.String(`abc`), ``},
-		{`'''a\nc'''`, STRING, py.String("a\nc"), ``},
-		{`R'''a\nc'''`, STRING, py.String(`a\nc`), ``},
-		{`'''a\'''c'''`, STRING, py.String(`a'''c`), ``},
+		{`''''''a`, STRING, python.String(``), `a`},
+		{`U'''abc'''`, STRING, python.String(`abc`), ``},
+		{`'''a\nc'''`, STRING, python.String("a\nc"), ``},
+		{`R'''a\nc'''`, STRING, python.String(`a\nc`), ``},
+		{`'''a\'''c'''`, STRING, python.String(`a'''c`), ``},
 		{`'''a`, eofError, nil, `a`},
-		{"'''a\nb\nc\n'''\n", STRING, py.String("a\nb\nc\n"), "\n"},
+		{"'''a\nb\nc\n'''\n", STRING, python.String("a\nb\nc\n"), "\n"},
 		{"'''a\nb\nc\na", eofError, nil, "a"},
-		{"'''\\\na\\\nb\\\n'''c", STRING, py.String(`ab`), `c`},
+		{"'''\\\na\\\nb\\\n'''c", STRING, python.String(`ab`), `c`},
 
-		{`b""a`, STRING, py.Bytes{}, "a"},
-		{`b'abc'`, STRING, py.Bytes(string(`abc`)), ``},
-		{`B"""a\nc"""`, STRING, py.Bytes(string("a\nc")), ``},
-		{`B'''a\"c'''`, STRING, py.Bytes(string(`a"c`)), ``},
+		{`b""a`, STRING, python.Bytes{}, "a"},
+		{`b'abc'`, STRING, python.Bytes(string(`abc`)), ``},
+		{`B"""a\nc"""`, STRING, python.Bytes(string("a\nc")), ``},
+		{`B'''a\"c'''`, STRING, python.Bytes(string(`a"c`)), ``},
 
-		{`rb""a`, STRING, py.Bytes{}, "a"},
-		{`bR'abc'`, STRING, py.Bytes(string(`abc`)), ``},
-		{`BR"""a\nc"""`, STRING, py.Bytes(string(`a\nc`)), ``},
-		{`rB'''a\"c'''`, STRING, py.Bytes(string(`a\"c`)), ``},
+		{`rb""a`, STRING, python.Bytes{}, "a"},
+		{`bR'abc'`, STRING, python.Bytes(string(`abc`)), ``},
+		{`BR"""a\nc"""`, STRING, python.Bytes(string(`a\nc`)), ``},
+		{`rB'''a\"c'''`, STRING, python.Bytes(string(`a\"c`)), ``},
 	} {
 		x, err := NewLex(bytes.NewBufferString(test.in), "<string>", "eval")
 		if err != nil {
@@ -693,9 +693,9 @@ func TestLexerReadString(t *testing.T) {
 		x.refill()
 		token, value := x.readString()
 		equal := false
-		if valueBytes, ok := value.(py.Bytes); ok {
-			if testValueBytes, ok := test.value.(py.Bytes); !ok {
-				t.Error("Expecting py.Bytes")
+		if valueBytes, ok := value.(python.Bytes); ok {
+			if testValueBytes, ok := test.value.(python.Bytes); !ok {
+				t.Error("Expecting python.Bytes")
 			} else {
 				equal = bytes.Equal(valueBytes, testValueBytes)
 			}

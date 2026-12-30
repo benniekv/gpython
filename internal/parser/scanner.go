@@ -30,7 +30,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // Scanner is a lexical scanner for Python source.
@@ -44,7 +44,7 @@ type Scanner struct {
 	filename string
 	// mode is the compile mode, which decides whether the input is a
 	// file, an eval or a single interactive statement.
-	mode py.CompileMode
+	mode python.CompileMode
 	// eofNewlineQueued reports that the single-mode trailing NEWLINE has
 	// already been queued at EOF.
 	eofNewlineQueued bool
@@ -73,7 +73,7 @@ type Scanner struct {
 	bracketStack []byte
 	// lastValue is the value of the last token, for the tokens that
 	// carry one.
-	lastValue py.Object
+	lastValue python.Object
 	// lastText is the source text of the last token. It is empty for
 	// the tokens that have no text, such as NEWLINE and INDENT.
 	lastText string
@@ -110,7 +110,7 @@ type Scanner struct {
 }
 
 // NewScanner returns a new Scanner reading Python source from r.
-func NewScanner(r io.Reader, filename string, mode py.CompileMode) *Scanner {
+func NewScanner(r io.Reader, filename string, mode python.CompileMode) *Scanner {
 	return &Scanner{
 		r:           bufio.NewReader(r),
 		filename:    filename,
@@ -135,7 +135,7 @@ func (s *Scanner) TokenPos() ast.Pos {
 
 // Value returns the value of the last token returned by Scan. It is
 // meaningful only for NUMBER and STRING tokens.
-func (s *Scanner) Value() py.Object {
+func (s *Scanner) Value() python.Object {
 	return s.lastValue
 }
 
@@ -345,7 +345,7 @@ func (s *Scanner) Scan() (Token, error) {
 			// Single (interactive) input ends with a NEWLINE
 			// after any DEDENTs, the token the interactive
 			// grammar's single_compound_stmt NEWLINE expects.
-			if s.mode == py.SingleMode && !s.eofNewlineQueued {
+			if s.mode == python.SingleMode && !s.eofNewlineQueued {
 				s.eofNewlineQueued = true
 				s.queue(tokNewline, "")
 			}
@@ -878,7 +878,7 @@ func (s *Scanner) scanNumber() (Token, error) {
 // The prefix is the string's prefix, such as "b" or "rb". It is empty
 // for a string with no prefix. The raw and bytesStr flags come from
 // the prefix. A raw string keeps its backslashes, and a bytes string
-// produces a py.Bytes rather than a py.String.  Inside an f-string
+// produces a python.Bytes rather than a python.String.  Inside an f-string
 // expression an unterminated string whose quote and quote size match the
 // enclosing f-string is CPython's missing-'}' error, reported by
 // unterminatedStringError.
@@ -994,9 +994,9 @@ foundEnd:
 		buf = out
 	}
 	if bytesStr {
-		s.lastValue = py.Bytes(buf.Bytes())
+		s.lastValue = python.Bytes(buf.Bytes())
 	} else {
-		s.lastValue = py.String(buf.String())
+		s.lastValue = python.String(buf.String())
 	}
 	return tokString, nil
 }

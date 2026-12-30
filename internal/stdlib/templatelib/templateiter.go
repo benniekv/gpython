@@ -7,16 +7,16 @@
 package templatelib
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TemplateIter is the iterator Template.__iter__ returns: it alternates the
 // strings and interpolations tuples and skips empty strings.
 type TemplateIter struct {
 	// Strings is the Template's strings tuple.
-	Strings py.Tuple
+	Strings python.Tuple
 	// Interpolations is the Template's interpolations tuple.
-	Interpolations py.Tuple
+	Interpolations python.Tuple
 	// stringIndex is the next strings entry.
 	stringIndex int
 	// interpIndex is the next interpolations entry.
@@ -27,27 +27,27 @@ type TemplateIter struct {
 }
 
 // Type returns the Python type object of the TemplateIter.
-func (it *TemplateIter) Type() *py.Type { return TemplateIterType }
+func (it *TemplateIter) Type() *python.Type { return TemplateIterType }
 
 // M__iter__ returns the TemplateIter itself.
-func (it *TemplateIter) M__iter__() (py.Object, error) {
+func (it *TemplateIter) M__iter__() (python.Object, error) {
 	return it, nil
 }
 
 // M__next__ yields the next item of the template: it alternates the strings
 // tuple with the interpolations tuple, replacing an empty string with the
 // next interpolation the way CPython's templateiter_next does.
-func (it *TemplateIter) M__next__() (py.Object, error) {
+func (it *TemplateIter) M__next__() (python.Object, error) {
 	if it.fromStrings {
 		if it.stringIndex >= len(it.Strings) {
-			return nil, py.StopIteration
+			return nil, python.StopIteration
 		}
 		item := it.Strings[it.stringIndex]
 		it.stringIndex++
 		it.fromStrings = false
-		s, ok := item.(py.String)
+		s, ok := item.(python.String)
 		if !ok {
-			return nil, py.ExceptionNewf(py.SystemError, "TemplateIter strings item is not a str")
+			return nil, python.ExceptionNewf(python.SystemError, "TemplateIter strings item is not a str")
 		}
 		if len(s) == 0 {
 			return it.nextInterpolation()
@@ -59,10 +59,10 @@ func (it *TemplateIter) M__next__() (py.Object, error) {
 
 // nextInterpolation returns the next interpolation and switches the iterator
 // back to reading strings, matching CPython's templateiter_next.
-func (it *TemplateIter) nextInterpolation() (py.Object, error) {
+func (it *TemplateIter) nextInterpolation() (python.Object, error) {
 	it.fromStrings = true
 	if it.interpIndex >= len(it.Interpolations) {
-		return nil, py.StopIteration
+		return nil, python.StopIteration
 	}
 	item := it.Interpolations[it.interpIndex]
 	it.interpIndex++

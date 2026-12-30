@@ -22,21 +22,21 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // annotationErrorText returns the SyntaxError message of err, or "" when err
 // is not a SyntaxError.
 func annotationErrorText(err error) string {
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		return ""
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		return ""
 	}
-	msg, _ := args[0].(py.String)
+	msg, _ := args[0].(python.String)
 	return string(msg)
 }
 
@@ -83,7 +83,7 @@ func TestAnnotationsGrammarAccepts(t *testing.T) {
 		"def f(a, *, b=1, c): pass",
 	}
 	for _, src := range validExec {
-		if _, err := ParseString(src, py.ExecMode); err != nil {
+		if _, err := ParseString(src, python.ExecMode); err != nil {
 			t.Errorf("ParseString(%q, exec) failed: %v", src, err)
 		}
 	}
@@ -95,7 +95,7 @@ func TestAnnotationsGrammarAccepts(t *testing.T) {
 		"lambda a, *, b: a",
 	}
 	for _, src := range validEval {
-		if _, err := ParseString(src, py.EvalMode); err != nil {
+		if _, err := ParseString(src, python.EvalMode); err != nil {
 			t.Errorf("ParseString(%q, eval) failed: %v", src, err)
 		}
 	}
@@ -117,7 +117,7 @@ func TestAnnotationsGrammarAST(t *testing.T) {
 		{"x[0]: int = 1", 0, "Subscript"},
 	}
 	for _, test := range tests {
-		mod, err := ParseString(test.src, py.ExecMode)
+		mod, err := ParseString(test.src, python.ExecMode)
 		if err != nil {
 			t.Errorf("ParseString(%q) failed: %v", test.src, err)
 			continue
@@ -136,7 +136,7 @@ func TestAnnotationsGrammarAST(t *testing.T) {
 		}
 	}
 
-	mod, err := ParseString("def f(a=1, /, b=2, *, c, d=3): pass", py.ExecMode)
+	mod, err := ParseString("def f(a=1, /, b=2, *, c, d=3): pass", python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(def) failed: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestAnnotationsGrammarRejects(t *testing.T) {
 		{"def f(a, / b): pass\n", "invalid syntax"},
 	}
 	for _, test := range tests {
-		_, err := ParseString(test.src, py.ExecMode)
+		_, err := ParseString(test.src, python.ExecMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded, want SyntaxError", test.src)
 			continue
@@ -197,26 +197,26 @@ func TestAnnotationsParameterRejects(t *testing.T) {
 	tests := []struct {
 		src  string
 		msg  string
-		mode py.CompileMode
+		mode python.CompileMode
 	}{
-		{"def f(/, a): pass", "at least one parameter must precede /", py.ExecMode},
-		{"def f(/,): pass", "at least one parameter must precede /", py.ExecMode},
-		{"def f(/): pass", "invalid syntax", py.ExecMode},
-		{"lambda /: 1", "invalid syntax", py.EvalMode},
-		{"lambda /, a: a", "at least one parameter must precede /", py.EvalMode},
-		{"def f(a, /, /): pass", "/ may appear only once", py.ExecMode},
-		{"def f(a, /, b, /): pass", "/ may appear only once", py.ExecMode},
-		{"lambda a, /, b, /: a", "/ may appear only once", py.EvalMode},
-		{"def f(*, /): pass", "/ must be ahead of *", py.ExecMode},
-		{"def f(a, *, b, /): pass", "/ must be ahead of *", py.ExecMode},
-		{"def f(*args, /): pass", "/ must be ahead of *", py.ExecMode},
-		{"def f(a, **kw, /): pass", "parameters cannot follow var-keyword parameter", py.ExecMode},
-		{"def f(a, **kw, b): pass", "parameters cannot follow var-keyword parameter", py.ExecMode},
-		{"def f(a=1, b): pass", "parameter without a default follows parameter with a default", py.ExecMode},
-		{"def f(a, /, b=1, c): pass", "parameter without a default follows parameter with a default", py.ExecMode},
-		{"lambda a=1, b: a", "parameter without a default follows parameter with a default", py.EvalMode},
-		{"def f(*,): pass", "named parameters must follow bare *", py.ExecMode},
-		{"def f(a, *,): pass", "named parameters must follow bare *", py.ExecMode},
+		{"def f(/, a): pass", "at least one parameter must precede /", python.ExecMode},
+		{"def f(/,): pass", "at least one parameter must precede /", python.ExecMode},
+		{"def f(/): pass", "invalid syntax", python.ExecMode},
+		{"lambda /: 1", "invalid syntax", python.EvalMode},
+		{"lambda /, a: a", "at least one parameter must precede /", python.EvalMode},
+		{"def f(a, /, /): pass", "/ may appear only once", python.ExecMode},
+		{"def f(a, /, b, /): pass", "/ may appear only once", python.ExecMode},
+		{"lambda a, /, b, /: a", "/ may appear only once", python.EvalMode},
+		{"def f(*, /): pass", "/ must be ahead of *", python.ExecMode},
+		{"def f(a, *, b, /): pass", "/ must be ahead of *", python.ExecMode},
+		{"def f(*args, /): pass", "/ must be ahead of *", python.ExecMode},
+		{"def f(a, **kw, /): pass", "parameters cannot follow var-keyword parameter", python.ExecMode},
+		{"def f(a, **kw, b): pass", "parameters cannot follow var-keyword parameter", python.ExecMode},
+		{"def f(a=1, b): pass", "parameter without a default follows parameter with a default", python.ExecMode},
+		{"def f(a, /, b=1, c): pass", "parameter without a default follows parameter with a default", python.ExecMode},
+		{"lambda a=1, b: a", "parameter without a default follows parameter with a default", python.EvalMode},
+		{"def f(*,): pass", "named parameters must follow bare *", python.ExecMode},
+		{"def f(a, *,): pass", "named parameters must follow bare *", python.ExecMode},
 	}
 	for _, test := range tests {
 		_, err := ParseString(test.src, test.mode)

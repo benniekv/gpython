@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // Package main implements generate-stdlib-module-names, the Go port of
-// CPython's Tools/build/generate_stdlib_module_names.py. It builds the sorted
+// CPython's Tools/build/generate_stdlib_module_names.python. It builds the sorted
 // sys.stdlib_module_names list from Lib/ and the Go-provided module table and
 // emits the Go table used by the sys module.
 package main
@@ -16,12 +16,12 @@ import (
 	"strings"
 
 	_ "github.com/go-python/gpython/internal/importlib"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // ignoreNames is CPython's IGNORE set from
-// Tools/build/generate_stdlib_module_names.py.
+// Tools/build/generate_stdlib_module_names.python.
 var ignoreNames = map[string]bool{
 	"__init__":            true,
 	"__pycache__":         true,
@@ -95,14 +95,14 @@ func scanLib(libDir string) (map[string]bool, error) {
 // registered as carried source.
 //
 // The blank imports of internal/stdlib and internal/importlib in this file
-// run their init() functions so py.Inittab() and py.GetModuleImpl see the
+// run their init() functions so python.Inittab() and python.GetModuleImpl see the
 // entire Go-provided table.
 func goProvidedNames() []string {
 	var names []string
-	for _, entry := range py.Inittab() {
+	for _, entry := range python.Inittab() {
 		names = append(names, entry.Name)
 	}
-	if py.GetModuleImpl("importlib") != nil {
+	if python.GetModuleImpl("importlib") != nil {
 		names = append(names, "importlib")
 	}
 	return names

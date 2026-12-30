@@ -16,13 +16,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // parseTypeParamsModule parses src in exec mode and returns its module body.
 func parseTypeParamsModule(t *testing.T, src string) []ast.Stmt {
 	t.Helper()
-	parsed, err := parser.ParseString(src, py.ExecMode)
+	parsed, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -164,7 +164,7 @@ func TestTypeParamsASTShape(t *testing.T) {
 // and the bound/default expressions inside them.
 func TestTypeParamsWalk(t *testing.T) {
 	src := "type X[T: list[T], *Ts = *tuple[T, ...], **P = ...] = T"
-	parsed, err := parser.ParseString(src, py.ExecMode)
+	parsed, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString failed: %v", err)
 	}

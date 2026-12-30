@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 var (
-	gblTempDir py.Object = py.None
+	gblTempDir python.Object = python.None
 )
 
 const tempfile_doc = `Temporary files.
@@ -41,53 +41,53 @@ This module also provides some data items to the user:
 			 another candidate location to store temporary files.`
 
 func init() {
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "tempfile",
 			Doc:  tempfile_doc,
 		},
-		Methods: []*py.Method{
-			py.MustNewMethod("gettempdir", gettempdir, 0, gettempdir_doc),
-			py.MustNewMethod("gettempdirb", gettempdirb, 0, gettempdirb_doc),
-			py.MustNewMethod("mkdtemp", mkdtemp, 0, mkdtemp_doc),
-			py.MustNewMethod("mkstemp", mkstemp, 0, mkstemp_doc),
+		Methods: []*python.Method{
+			python.MustNewMethod("gettempdir", gettempdir, 0, gettempdir_doc),
+			python.MustNewMethod("gettempdirb", gettempdirb, 0, gettempdirb_doc),
+			python.MustNewMethod("mkdtemp", mkdtemp, 0, mkdtemp_doc),
+			python.MustNewMethod("mkstemp", mkstemp, 0, mkstemp_doc),
 		},
-		Globals: py.NewStringDictFromItems(py.DictItem{Key: "tempdir", Value: gblTempDir}),
+		Globals: python.NewStringDictFromItems(python.DictItem{Key: "tempdir", Value: gblTempDir}),
 	})
 }
 
 const gettempdir_doc = `Returns tempfile.tempdir as str.`
 
-func gettempdir(self py.Object) (py.Object, error) {
+func gettempdir(self python.Object) (python.Object, error) {
 	// FIXME(sbinet): lock access to glbTempDir?
-	if gblTempDir != py.None {
+	if gblTempDir != python.None {
 		switch dir := gblTempDir.(type) {
-		case py.String:
+		case python.String:
 			return dir, nil
-		case py.Bytes:
-			return py.String(dir), nil
+		case python.Bytes:
+			return python.String(dir), nil
 		default:
-			return nil, py.ExceptionNewf(py.TypeError, "expected str, bytes or os.PathLike object, not %s", dir.Type().Name)
+			return nil, python.ExceptionNewf(python.TypeError, "expected str, bytes or os.PathLike object, not %s", dir.Type().Name)
 		}
 	}
-	return py.String(os.TempDir()), nil
+	return python.String(os.TempDir()), nil
 }
 
 const gettempdirb_doc = `Returns tempfile.tempdir as bytes.`
 
-func gettempdirb(self py.Object) (py.Object, error) {
+func gettempdirb(self python.Object) (python.Object, error) {
 	// FIXME(sbinet): lock access to glbTempDir?
-	if gblTempDir != py.None {
+	if gblTempDir != python.None {
 		switch dir := gblTempDir.(type) {
-		case py.String:
-			return py.Bytes(dir), nil
-		case py.Bytes:
+		case python.String:
+			return python.Bytes(dir), nil
+		case python.Bytes:
 			return dir, nil
 		default:
-			return nil, py.ExceptionNewf(py.TypeError, "expected str, bytes or os.PathLike object, not %s", dir.Type().Name)
+			return nil, python.ExceptionNewf(python.TypeError, "expected str, bytes or os.PathLike object, not %s", dir.Type().Name)
 		}
 	}
-	return py.Bytes(os.TempDir()), nil
+	return python.Bytes(os.TempDir()), nil
 }
 
 const mkdtemp_doc = `mkdtemp(suffix=None, prefix=None, dir=None)
@@ -102,13 +102,13 @@ const mkdtemp_doc = `mkdtemp(suffix=None, prefix=None, dir=None)
     
     Caller is responsible for deleting the directory when done with it.`
 
-func mkdtemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func mkdtemp(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pysuffix py.Object = py.None
-		pyprefix py.Object = py.None
-		pydir    py.Object = py.None
+		pysuffix python.Object = python.None
+		pyprefix python.Object = python.None
+		pydir    python.Object = python.None
 	)
-	err := py.ParseTupleAndKeywords(args, kwargs,
+	err := python.ParseTupleAndKeywords(args, kwargs,
 		"|z#z#z#:mkdtemp",
 		[]string{"suffix", "prefix", "dir"},
 		&pysuffix, &pyprefix, &pydir,
@@ -117,15 +117,15 @@ func mkdtemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 		return nil, err
 	}
 
-	str := func(v py.Object, typ *uint8) string {
+	str := func(v python.Object, typ *uint8) string {
 		switch v := v.(type) {
-		case py.Bytes:
+		case python.Bytes:
 			*typ = 2
 			return string(v)
-		case py.String:
+		case python.String:
 			*typ = 1
 			return string(v)
-		case py.NoneType:
+		case python.NoneType:
 			*typ = 0
 			return ""
 		default:
@@ -150,7 +150,7 @@ func mkdtemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 	}
 
 	if !cmp(t1, t2) || !cmp(t1, t3) || !cmp(t2, t3) {
-		return nil, py.ExceptionNewf(py.TypeError, "Can't mix bytes and non-bytes in path components")
+		return nil, python.ExceptionNewf(python.TypeError, "Can't mix bytes and non-bytes in path components")
 	}
 
 	tmp, err := os.MkdirTemp(dir, pattern)
@@ -168,9 +168,9 @@ func mkdtemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 
 	switch typ {
 	case 2:
-		return py.Bytes(tmp), nil
+		return python.Bytes(tmp), nil
 	default:
-		return py.String(tmp), nil
+		return python.String(tmp), nil
 	}
 }
 
@@ -203,15 +203,15 @@ descriptor is not inherited by children of this process.
 
 Caller is responsible for deleting the file when done with it.`
 
-func mkstemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func mkstemp(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	var (
-		pysuffix py.Object = py.None
-		pyprefix py.Object = py.None
-		pydir    py.Object = py.None
-		pytext   py.Object = py.False // FIXME(sbinet): can we do something with that?
+		pysuffix python.Object = python.None
+		pyprefix python.Object = python.None
+		pydir    python.Object = python.None
+		pytext   python.Object = python.False // FIXME(sbinet): can we do something with that?
 	)
 
-	err := py.ParseTupleAndKeywords(args, kwargs,
+	err := python.ParseTupleAndKeywords(args, kwargs,
 		"|z#z#z#p:mkstemp",
 		[]string{"suffix", "prefix", "dir", "text"},
 		&pysuffix, &pyprefix, &pydir, &pytext,
@@ -220,15 +220,15 @@ func mkstemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 		return nil, err
 	}
 
-	str := func(v py.Object, typ *uint8) string {
+	str := func(v python.Object, typ *uint8) string {
 		switch v := v.(type) {
-		case py.Bytes:
+		case python.Bytes:
 			*typ = 2
 			return string(v)
-		case py.String:
+		case python.String:
 			*typ = 1
 			return string(v)
-		case py.NoneType:
+		case python.NoneType:
 			*typ = 0
 			return ""
 		default:
@@ -253,7 +253,7 @@ func mkstemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 	}
 
 	if !cmp(t1, t2) || !cmp(t1, t3) || !cmp(t2, t3) {
-		return nil, py.ExceptionNewf(py.TypeError, "Can't mix bytes and non-bytes in path components")
+		return nil, python.ExceptionNewf(python.TypeError, "Can't mix bytes and non-bytes in path components")
 	}
 
 	f, err := os.CreateTemp(dir, pattern)
@@ -269,12 +269,12 @@ func mkstemp(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, er
 		typ = t3
 	}
 
-	tuple := py.Tuple{py.Int(f.Fd())}
+	tuple := python.Tuple{python.Int(f.Fd())}
 	switch typ {
 	case 2:
-		tuple = append(tuple, py.Bytes(f.Name()))
+		tuple = append(tuple, python.Bytes(f.Name()))
 	default:
-		tuple = append(tuple, py.String(f.Name()))
+		tuple = append(tuple, python.String(f.Name()))
 	}
 
 	return tuple, nil

@@ -20,13 +20,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // annotationParse parses src in exec mode and returns the module AST.
 func annotationParse(t *testing.T, src string) *ast.Module {
 	t.Helper()
-	mod, err := parser.ParseString(src, py.ExecMode)
+	mod, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -66,7 +66,7 @@ func TestAnnAssignASTShape(t *testing.T) {
 		t.Errorf("x: int = 1 annotation = %#v, want Name(id='int')", ann.Annotation)
 	}
 	value, ok := ann.Value.(*ast.Num)
-	if !ok || value.N != py.Int(1) {
+	if !ok || value.N != python.Int(1) {
 		t.Errorf("x: int = 1 value = %#v, want Num(n=1)", ann.Value)
 	}
 	if ann.Simple != 1 {
@@ -188,7 +188,7 @@ func TestArgumentsPosonlyDumpOmittedWhenEmpty(t *testing.T) {
 // TestArgumentsPosonlyLambdaAST checks the `/` marker in a lambda parameter
 // list reaches Posonlyargs.
 func TestArgumentsPosonlyLambdaAST(t *testing.T) {
-	mod, err := parser.ParseString("lambda a, /, b: a", py.EvalMode)
+	mod, err := parser.ParseString("lambda a, /, b: a", python.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(lambda) failed: %v", err)
 	}
@@ -224,10 +224,10 @@ func TestArgumentsPosonlyDefaultsAST(t *testing.T) {
 	if len(args.Defaults) != 2 {
 		t.Fatalf("Defaults has %d entries, want 2", len(args.Defaults))
 	}
-	if n, ok := args.Defaults[0].(*ast.Num); !ok || n.N != py.Int(1) {
+	if n, ok := args.Defaults[0].(*ast.Num); !ok || n.N != python.Int(1) {
 		t.Errorf("Defaults[0] = %#v, want Num(1)", args.Defaults[0])
 	}
-	if n, ok := args.Defaults[1].(*ast.Num); !ok || n.N != py.Int(2) {
+	if n, ok := args.Defaults[1].(*ast.Num); !ok || n.N != python.Int(2) {
 		t.Errorf("Defaults[1] = %#v, want Num(2)", args.Defaults[1])
 	}
 	if len(args.Kwonlyargs) != 2 || args.Kwonlyargs[0].Arg != "c" || args.Kwonlyargs[1].Arg != "d" {
@@ -236,7 +236,7 @@ func TestArgumentsPosonlyDefaultsAST(t *testing.T) {
 	if len(args.KwDefaults) != 2 || args.KwDefaults[0] != nil {
 		t.Fatalf("KwDefaults = %#v, want [nil Num(3)]", args.KwDefaults)
 	}
-	if n, ok := args.KwDefaults[1].(*ast.Num); !ok || n.N != py.Int(3) {
+	if n, ok := args.KwDefaults[1].(*ast.Num); !ok || n.N != python.Int(3) {
 		t.Errorf("KwDefaults[1] = %#v, want Num(3)", args.KwDefaults[1])
 	}
 }

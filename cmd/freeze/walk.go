@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // moduleFile is one Python source file collected by the import-closure walk.
@@ -211,7 +211,7 @@ type walker struct {
 // Python file. The generated binary imports the same engine packages, so the
 // registry seen by cmd/freeze matches the registry at runtime.
 func isProvidedModule(name string) bool {
-	return py.GetModuleImpl(name) != nil
+	return python.GetModuleImpl(name) != nil
 }
 
 // isExcludedByFlag reports whether name matches a -x flag or is a submodule
@@ -528,7 +528,7 @@ func (w *walker) handleImportFrom(p pendingModule, node *ast.ImportFrom, guarded
 
 // walkModule parses one collected module and follows its static imports.
 func (w *walker) walkModule(p pendingModule) error {
-	mod, err := parser.Parse(bytes.NewReader(p.data), p.loc.origin(), py.ExecMode)
+	mod, err := parser.Parse(bytes.NewReader(p.data), p.loc.origin(), python.ExecMode)
 	if err != nil {
 		return fmt.Errorf("parse %s: %w", p.loc.origin(), err)
 	}
@@ -615,7 +615,7 @@ func walkClosure(opts walkOptions) (*closure, error) {
 		}
 		lib = newDiskTree("lib", absLib, "", true)
 	case opts.LibFS != nil:
-		lib = newFSTree("lib", opts.LibFS, py.EmbeddedLibPath, true)
+		lib = newFSTree("lib", opts.LibFS, python.EmbeddedLibPath, true)
 	default:
 		return nil, fmt.Errorf("no carried Lib tree: set LibDir or LibFS")
 	}

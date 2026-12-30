@@ -14,7 +14,7 @@ import "embed"
 // whose names begin with "." or "_", so Lib/test, Lib/MANIFEST.md and the
 // underscore files (Lib/_pyio.py, every __init__.py) are all present.
 // It is mounted on the virtual sys.path entry /lib/python3.15 by
-// cmd/gpython through py.RegisterEmbeddedPath. Paths inside LibFS use
+// cmd/gpython through python.RegisterEmbeddedPath. Paths inside LibFS use
 // forward slashes and start with "Lib/".
 //
 //go:embed all:Lib

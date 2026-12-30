@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // findTypedChild finds the first child of st with the given type and name.
@@ -342,7 +342,7 @@ func TestTypeParamsAliasClosure(t *testing.T) {
 // for src, or "" when NewSymTable succeeds.
 func typeParamSymTableError(t *testing.T, src string) string {
 	t.Helper()
-	parsed, err := parser.ParseString(src, py.ExecMode)
+	parsed, err := parser.ParseString(src, python.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -350,15 +350,15 @@ func typeParamSymTableError(t *testing.T, src string) string {
 	if err == nil {
 		return ""
 	}
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		t.Fatalf("NewSymTable(%q) error = %#v, want SyntaxError", src, err)
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("NewSymTable(%q) SyntaxError has no message: %#v", src, exc)
 	}
-	msg, _ := args[0].(py.String)
+	msg, _ := args[0].(python.String)
 	return string(msg)
 }
 
@@ -390,14 +390,14 @@ func TestTypeParamsSymTableErrors(t *testing.T) {
 		}
 	}
 	// The duplicate message includes the second parameter's position.
-	parsed, _ := parser.ParseString("type X[T, T] = int\n", py.ExecMode)
+	parsed, _ := parser.ParseString("type X[T, T] = int\n", python.ExecMode)
 	_, err := NewSymTable(parsed, "<string>")
-	exc, ok := err.(*py.Exception)
+	exc, ok := err.(*python.Exception)
 	if !ok {
-		t.Fatalf("error = %#v, want *py.Exception", err)
+		t.Fatalf("error = %#v, want *python.Exception", err)
 	}
-	off, _ := py.GetAttrString(exc, "offset")
-	if off != py.Int(11) {
+	off, _ := python.GetAttrString(exc, "offset")
+	if off != python.Int(11) {
 		t.Errorf("duplicate offset = %v, want 11", off)
 	}
 	if !strings.Contains(exc.Error(), "duplicate type parameter") {

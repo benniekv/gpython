@@ -140,7 +140,7 @@ class StructVisitor(EmitVisitor):
 
         emit('var %(name)sType = ASTType.NewType("%(name)s", "%(name)s Node", nil, nil)')
         self.emit("func (o *%s) Ast() {}" % name, depth)
-        self.emit("func (o *%s) Type() *py.Type {return %sType}" % (name, name), depth)
+        self.emit("func (o *%s) Type() *python.Type {return %sType}" % (name, name), depth)
 
         emit("type %(name)s struct {")
         emit("kind %(name)s_kind;", depth + 1)
@@ -167,7 +167,7 @@ class StructVisitor(EmitVisitor):
             self.visit(f, depth + 1)
         self.emit("}", depth)
         self.emit("func (o *%s) Ast() {}" % cons.name, depth)
-        self.emit("func (o *%s) Type() *py.Type {return %sType}" % (cons.name, cons.name), depth)
+        self.emit("func (o *%s) Type() *python.Type {return %sType}" % (cons.name, cons.name), depth)
         self.emit("", depth)
 
     def visitField(self, field, depth):
@@ -283,7 +283,7 @@ class FunctionVisitor(PrototypeVisitor):
             if not opt and argtype != "int":
                 emit("if %s == nil {" % argname, 1)
                 msg = "field %s is required for %s" % (argname, name)
-                emit('panic(py.ExceptionNewf(py.ValueError, "%s"))' % msg)
+                emit('panic(python.ExceptionNewf(python.ValueError, "%s"))' % msg)
                 emit('}', 1)
 
         #emit("p = (%s)PyArena_Malloc(arena, sizeof(*p));" % ctype, 1);
@@ -573,7 +573,7 @@ class PyTypesDeclareVisitor(PickleVisitor):
             for t in sum.types:
                 tnames.append(str(t.name)+"_singleton")
             tnames = ", ".join(tnames)
-            self.emit("var %s py.Object" % tnames, 0)
+            self.emit("var %s python.Object" % tnames, 0)
         #self.emit("PyObject* ast2obj_%s(%s);" % (name, ptype), 0)
         for t in sum.types:
             self.visitConstructor(t, name)
@@ -1042,7 +1042,7 @@ class ObjVisitor(PickleVisitor):
 
     def func_begin(self, name):
         ctype = get_go_type(name)
-        self.emit("func ast2obj_%s(void* _o) py.Object" % (name), 0)
+        self.emit("func ast2obj_%s(void* _o) python.Object" % (name), 0)
         self.emit("{", 0)
         self.emit("%s o = (%s)_o;" % (ctype, ctype), 1)
         self.emit("PyObject *result = NULL, *value = NULL;", 1)
@@ -1236,7 +1236,7 @@ def main(srcfile):
     f = open(p, "w")
     f.write(auto_gen_msg)
     f.write('package ast\n')
-    f.write('import "github.com/go-python/gpython/internal/py"\n')
+    f.write('import "github.com/go-python/gpython/internal/python"\n')
     c = ChainOfVisitors(TypeDefVisitor(f),
                         StructVisitor(f),
                         PrototypeVisitor(f),

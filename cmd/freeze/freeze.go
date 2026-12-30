@@ -15,7 +15,7 @@ import (
 	// Register the Go stdlib modules so isProvidedModule recognizes them and
 	// the walker's registry matches the generated binary's engine.
 	gpython "github.com/go-python/gpython"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -118,7 +118,7 @@ func discoverLibTree(root string, explicitRoot bool) (string, fs.FS, error) {
 			dir = cand
 		}
 	} else {
-		dir = py.FindCarriedLib()
+		dir = python.FindCarriedLib()
 	}
 	if dir != "" {
 		abs, err := filepath.Abs(dir)

@@ -18,8 +18,8 @@ package sys
 import (
 	"strings"
 
-	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/pycodec"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // FlagsType is the type of the sys.flags object.
@@ -27,8 +27,8 @@ var FlagsType = newFlagsType()
 
 // newFlagsType creates the flags type with its module set to sys so
 // type(sys.flags).__module__ matches CPython 3.15.
-func newFlagsType() *py.Type {
-	t := py.NewType("flags", "Flags provided through command line arguments or environment vars.")
+func newFlagsType() *python.Type {
+	t := python.NewType("flags", "Flags provided through command line arguments or environment vars.")
 	t.Module = "sys"
 	return t
 }
@@ -37,14 +37,14 @@ func newFlagsType() *py.Type {
 type Flags struct{}
 
 // Type of this object.
-func (f *Flags) Type() *py.Type {
+func (f *Flags) Type() *python.Type {
 	return FlagsType
 }
 
 // flagField pairs a sys.flags attribute name with its value.
 type flagField struct {
 	name  string
-	value py.Object
+	value python.Object
 }
 
 // flagSequenceFields returns the 18 sys.flags sequence fields in CPython
@@ -52,30 +52,30 @@ type flagField struct {
 // remaining fields, with utf8_mode read from the runtime UTF-8 mode state.
 func flagSequenceFields() []flagField {
 	return []flagField{
-		{"debug", py.Int(0)},
-		{"inspect", py.Int(0)},
-		{"interactive", py.Int(0)},
-		{"optimize", py.Int(0)},
-		{"dont_write_bytecode", py.Int(0)},
-		{"no_user_site", py.Int(0)},
-		{"no_site", py.Int(0)},
-		{"ignore_environment", py.Int(0)},
-		{"verbose", py.Int(0)},
-		{"bytes_warning", py.Int(0)},
-		{"quiet", py.Int(0)},
-		{"hash_randomization", py.Int(1)},
-		{"isolated", py.Int(0)},
-		{"dev_mode", py.False},
+		{"debug", python.Int(0)},
+		{"inspect", python.Int(0)},
+		{"interactive", python.Int(0)},
+		{"optimize", python.Int(0)},
+		{"dont_write_bytecode", python.Int(0)},
+		{"no_user_site", python.Int(0)},
+		{"no_site", python.Int(0)},
+		{"ignore_environment", python.Int(0)},
+		{"verbose", python.Int(0)},
+		{"bytes_warning", python.Int(0)},
+		{"quiet", python.Int(0)},
+		{"hash_randomization", python.Int(1)},
+		{"isolated", python.Int(0)},
+		{"dev_mode", python.False},
 		{"utf8_mode", utf8ModeInt()},
-		{"warn_default_encoding", py.Int(0)},
-		{"safe_path", py.False},
-		{"int_max_str_digits", py.Int(4300)},
+		{"warn_default_encoding", python.Int(0)},
+		{"safe_path", python.False},
+		{"int_max_str_digits", python.Int(4300)},
 	}
 }
 
 // utf8ModeInt returns sys.flags.utf8_mode as 1 when UTF-8 mode is on and 0
 // when it is off.
-func utf8ModeInt() py.Int {
+func utf8ModeInt() python.Int {
 	if pycodec.UTF8Mode() {
 		return 1
 	}
@@ -86,18 +86,18 @@ func utf8ModeInt() py.Int {
 // are not part of its 18-item sequence.
 func flagExtraFields() []flagField {
 	return []flagField{
-		{"context_aware_warnings", py.Int(0)},
-		{"gil", py.Int(1)},
-		{"lazy_imports", py.Int(-1)},
-		{"thread_inherit_context", py.Int(0)},
-		{"n_fields", py.Int(22)},
-		{"n_sequence_fields", py.Int(18)},
-		{"n_unnamed_fields", py.Int(0)},
+		{"context_aware_warnings", python.Int(0)},
+		{"gil", python.Int(1)},
+		{"lazy_imports", python.Int(-1)},
+		{"thread_inherit_context", python.Int(0)},
+		{"n_fields", python.Int(22)},
+		{"n_sequence_fields", python.Int(18)},
+		{"n_unnamed_fields", python.Int(0)},
 	}
 }
 
 // M__getattr__ exposes each measured sys.flags field as an attribute.
-func (f *Flags) M__getattr__(name string) (py.Object, error) {
+func (f *Flags) M__getattr__(name string) (python.Object, error) {
 	for _, field := range flagSequenceFields() {
 		if field.name == name {
 			return field.value, nil
@@ -111,12 +111,12 @@ func (f *Flags) M__getattr__(name string) (py.Object, error) {
 	// SMOKE-FIX: flagsprobe.py exposed that gpython reported "'flags' object has
 	// no attribute 'nope'" where CPython 3.15.2 reports "'sys.flags' object has
 	// no attribute 'nope'"; fixed by naming sys.flags in the AttributeError.
-	return nil, py.ExceptionNewf(py.AttributeError, "'sys.flags' object has no attribute '%s'", name)
+	return nil, python.ExceptionNewf(python.AttributeError, "'sys.flags' object has no attribute '%s'", name)
 }
 
 // M__repr__ matches CPython 3.15's struct-sequence repr for the 18 sequence
 // fields, for example sys.flags(debug=0, ..., utf8_mode=1, ...).
-func (f *Flags) M__repr__() (py.Object, error) {
+func (f *Flags) M__repr__() (python.Object, error) {
 	var out strings.Builder
 	out.WriteString("sys.flags(")
 	for i, field := range flagSequenceFields() {
@@ -125,14 +125,14 @@ func (f *Flags) M__repr__() (py.Object, error) {
 		}
 		out.WriteString(field.name)
 		out.WriteByte('=')
-		rep, err := py.ReprAsString(field.value)
+		rep, err := python.ReprAsString(field.value)
 		if err != nil {
 			return nil, err
 		}
 		out.WriteString(rep)
 	}
 	out.WriteByte(')')
-	return py.String(out.String()), nil
+	return python.String(out.String()), nil
 }
 
 // flagsInstance is the single sys.flags object installed in the sys module.

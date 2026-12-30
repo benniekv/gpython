@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestTStringRuntime checks the runtime Template repr for the measured probes.
@@ -65,7 +65,7 @@ func TestTStringRuntime(t *testing.T) {
 			t.Errorf("%s: result missing", test.expr)
 			continue
 		}
-		got, err := py.ReprAsString(gotObj)
+		got, err := python.ReprAsString(gotObj)
 		if err != nil {
 			t.Errorf("%s: ReprAsString failed: %v", test.expr, err)
 			continue
@@ -111,14 +111,14 @@ func TestTStringRuntimeTypeAndFields(t *testing.T) {
 			t.Errorf("%s missing", name)
 			continue
 		}
-		got, err := py.ReprAsString(obj)
+		got, err := python.ReprAsString(obj)
 		if err != nil {
 			t.Errorf("ReprAsString(%s) failed: %v", name, err)
 			continue
 		}
 		if name == "tname" || name == "tmodule" || name == "iexpr" || name == "iconv" || name == "ispec" {
 			// String attributes compare by their text, not a quoted repr.
-			text, err := py.StrAsString(obj)
+			text, err := python.StrAsString(obj)
 			if err != nil {
 				t.Errorf("StrAsString(%s) failed: %v", name, err)
 				continue
@@ -146,26 +146,26 @@ func TestTStringCompileErrors(t *testing.T) {
 		{"result = t\"}\"\n", "t-string: single '}' is not allowed"},
 	}
 	for _, test := range cases {
-		_, err := compile.Compile(test.src, "<tstring>", py.ExecMode, 0, true)
+		_, err := compile.Compile(test.src, "<tstring>", python.ExecMode, 0, true)
 		if err == nil {
 			t.Errorf("Compile(%q) succeeded, want SyntaxError", test.src)
 			continue
 		}
-		var exc *py.Exception
+		var exc *python.Exception
 		switch e := err.(type) {
-		case *py.Exception:
+		case *python.Exception:
 			exc = e
-		case py.ExceptionInfo:
-			exc, _ = e.Value.(*py.Exception)
+		case python.ExceptionInfo:
+			exc, _ = e.Value.(*python.Exception)
 		}
 		if exc == nil {
-			t.Errorf("Compile(%q) error = %T %v, want *py.Exception", test.src, err, err)
+			t.Errorf("Compile(%q) error = %T %v, want *python.Exception", test.src, err, err)
 			continue
 		}
 		if exc.Base.Name != "SyntaxError" {
 			t.Errorf("Compile(%q) exception type = %q, want SyntaxError", test.src, exc.Base.Name)
 		}
-		got, strErr := py.StrAsString(exc)
+		got, strErr := python.StrAsString(exc)
 		if strErr != nil {
 			t.Errorf("StrAsString failed: %v", strErr)
 			continue

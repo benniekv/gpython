@@ -9,7 +9,7 @@ package time
 import (
 	"time"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 const time_doc = `time() -> floating point number
@@ -17,8 +17,8 @@ const time_doc = `time() -> floating point number
 Return the current time in seconds since the Epoch.
 Fractions of a second may be present if the system clock provides them.`
 
-func time_time(self py.Object) (py.Object, error) {
-	return py.Float(time.Now().UnixNano()) / 1e9, nil
+func time_time(self python.Object) (python.Object, error) {
+	return python.Float(time.Now().UnixNano()) / 1e9, nil
 }
 
 const time_ns_doc = `time_ns() -> int
@@ -26,11 +26,11 @@ const time_ns_doc = `time_ns() -> int
 Return the current time in nanoseconds since the Epoch.
 `
 
-func time_time_ns(self py.Object) (py.Object, error) {
-	return py.Int(time.Now().UnixNano()), nil
+func time_time_ns(self python.Object) (python.Object, error) {
+	return python.Int(time.Now().UnixNano()), nil
 }
 
-// func floatclock(_Py_clock_info_t *info) (py.Object, error) {
+// func floatclock(_Py_clock_info_t *info) (python.Object, error) {
 // 	value := clock()
 // 	if value == (clock_t)-1 {
 // 		PyErr_SetString(PyExc_RuntimeError, "the processor time used is not available or its value cannot be represented")
@@ -42,10 +42,10 @@ func time_time_ns(self py.Object) (py.Object, error) {
 // 		info.monotonic = 1
 // 		info.adjustable = 0
 // 	}
-// 	return py.Float(float64(value) / CLOCKS_PER_SEC)
+// 	return python.Float(float64(value) / CLOCKS_PER_SEC)
 // }
 
-// func pyclock(info *_Py_clock_info_t) (py.Object, error) {
+// func pyclock(info *_Py_clock_info_t) (python.Object, error) {
 // 	return floatclock(info)
 // }
 
@@ -55,7 +55,7 @@ Return the CPU time or real time since the start of the process or since
 the first call to clock().  This has as much precision as the system
 records.`
 
-func time_clock(self py.Object) (py.Object, error) {
+func time_clock(self python.Object) (python.Object, error) {
 	return time_time(self)
 }
 
@@ -63,7 +63,7 @@ const clock_gettime_doc = `clock_gettime(clk_id) -> floating point number
 
 Return the time of the specified clock clk_id.`
 
-func time_clock_gettime(self py.Object, args py.Tuple) (py.Object, error) {
+func time_clock_gettime(self python.Object, args python.Tuple) (python.Object, error) {
 	// var ret int
 	// var clk_id int
 	// var tp timespec
@@ -77,17 +77,17 @@ func time_clock_gettime(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	PyErr_SetFromErrno(PyExc_IOError)
 	// 	return nil
 	// }
-	// return py.Float(tp.tv_sec + tp.tv_nsec*1e-9)
-	return nil, py.NotImplementedError
+	// return python.Float(tp.tv_sec + tp.tv_nsec*1e-9)
+	return nil, python.NotImplementedError
 }
 
 const clock_settime_doc = `clock_settime(clk_id, time)
 
 Set the time of the specified clock clk_id.`
 
-func time_clock_settime(self py.Object, args py.Tuple) (py.Object, error) {
+func time_clock_settime(self python.Object, args python.Tuple) (python.Object, error) {
 	// var clk_id int
-	// var obj py.Object
+	// var obj python.Object
 	// var tv_sec time_t
 	// var tv_nsec int64
 	// var tp timespec
@@ -109,14 +109,14 @@ func time_clock_settime(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	return nil
 	// }
 	// Py_RETURN_NONE
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const clock_getres_doc = `clock_getres(clk_id) -> floating point number
 
 Return the resolution (precision) of the specified clock clk_id.`
 
-func time_clock_getres(self py.Object, args py.Tuple) (py.Object, error) {
+func time_clock_getres(self python.Object, args python.Tuple) (python.Object, error) {
 	// var ret int
 	// var clk_id int
 	// var tp timespec
@@ -131,8 +131,8 @@ func time_clock_getres(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	return nil
 	// }
 
-	// return py.Float(tp.tv_sec + tp.tv_nsec*1e-9)
-	return nil, py.NotImplementedError
+	// return python.Float(tp.tv_sec + tp.tv_nsec*1e-9)
+	return nil, python.NotImplementedError
 }
 
 const sleep_doc = `sleep(seconds)
@@ -140,18 +140,18 @@ const sleep_doc = `sleep(seconds)
 Delay execution for a given number of seconds.  The argument may be
 a floating point number for subsecond precision.`
 
-func time_sleep(self py.Object, args py.Tuple) (py.Object, error) {
-	var secsObj py.Object
-	err := py.ParseTuple(args, "d:sleep", &secsObj)
+func time_sleep(self python.Object, args python.Tuple) (python.Object, error) {
+	var secsObj python.Object
+	err := python.ParseTuple(args, "d:sleep", &secsObj)
 	if err != nil {
 		return nil, err
 	}
-	secs := secsObj.(py.Float)
+	secs := secsObj.(python.Float)
 	if secs < 0 {
-		return nil, py.ExceptionNewf(py.ValueError, "sleep length must be non-negative")
+		return nil, python.ExceptionNewf(python.ValueError, "sleep length must be non-negative")
 	}
-	time.Sleep(time.Duration(secs * py.Float(time.Second)))
-	return py.None, nil
+	time.Sleep(time.Duration(secs * python.Float(time.Second)))
+	return python.None, nil
 }
 
 // var struct_time_type_fields = []PyStructSequence_Field{
@@ -185,7 +185,7 @@ func time_sleep(self py.Object, args py.Tuple) (py.Object, error) {
 // var initialized int
 // var StructTimeType PyTypeObject
 
-// func tmtotuple(p *tm) py.Object {
+// func tmtotuple(p *tm) python.Object {
 // 	v := PyStructSequence_New(&StructTimeType)
 // 	if v == nil {
 // 		return nil
@@ -217,8 +217,8 @@ func time_sleep(self py.Object, args py.Tuple) (py.Object, error) {
 //    format needs to be "|O:name".
 //    Returns non-zero on success (parallels PyArg_ParseTuple).
 // */
-// func parse_time_t_args(args py.Tuple, format string, pwhen *time_t) int {
-// 	var ot py.Object
+// func parse_time_t_args(args python.Tuple, format string, pwhen *time_t) int {
+// 	var ot python.Object
 // 	var whent time_t
 
 // 	if !PyArg_ParseTuple(args, format, &ot) {
@@ -244,7 +244,7 @@ GMT).  When 'seconds' is not passed in, convert the current time instead.
 If the platform supports the tm_gmtoff and tm_zone, they are available as
 attributes only.`
 
-func time_gmtime(self py.Object, args py.Tuple) (py.Object, error) {
+func time_gmtime(self python.Object, args python.Tuple) (python.Object, error) {
 	// var when time_t
 	// var buf tm
 	// var local *tm
@@ -263,7 +263,7 @@ func time_gmtime(self py.Object, args py.Tuple) (py.Object, error) {
 	// }
 	// buf = *local
 	// return tmtotuple(&buf)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 // func pylocaltime(timep *time_t, result *tm) int {
@@ -289,7 +289,7 @@ const localtime_doc = `localtime([seconds]) -> (tm_year,tm_mon,tm_mday,tm_hour,t
 Convert seconds since the Epoch to a time tuple expressing local time.
 When 'seconds' is not passed in, convert the current time instead.`
 
-func time_localtime(self py.Object, args py.Tuple) (py.Object, error) {
+func time_localtime(self python.Object, args python.Tuple) (python.Object, error) {
 	// var when time_t
 	// var buf tm
 
@@ -300,14 +300,14 @@ func time_localtime(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	return nil
 	// }
 	// return tmtotuple(&buf)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 /* Convert 9-item tuple to tm structure.  Return 1 on success, set
  * an exception and return 0 on error.
  */
 
-// func gettmarg(args py.Tuple, p *tm) int {
+// func gettmarg(args python.Tuple, p *tm) int {
 // 	var y int
 
 // 	// FIXME memset(p, '\0', sizeof(struct tm));
@@ -415,16 +415,16 @@ Convert a time tuple to a string according to a format specification.
 See the library reference manual for formatting codes. When the time tuple
 is not present, current time as returned by localtime() is used.`
 
-func time_strftime(self py.Object, args py.Tuple) (py.Object, error) {
-	// var tup py.Object
+func time_strftime(self python.Object, args python.Tuple) (python.Object, error) {
+	// var tup python.Object
 	// var buf tm
 	// var fmt *time_char
-	// var format py.Object
-	// var format_arg py.Object
+	// var format python.Object
+	// var format_arg python.Object
 	// var fmtlen, buflen int
 	// var outbuf *time_char
 	// var i int
-	// var ret py.Object
+	// var ret python.Object
 
 	// // memset((void *) &buf, '\0', sizeof(buf));
 
@@ -487,7 +487,7 @@ func time_strftime(self py.Object, args py.Tuple) (py.Object, error) {
 	// }
 	// Py_DECREF(format)
 	// return ret
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const strptime_doc = `strptime(string, format) -> struct_time
@@ -495,7 +495,7 @@ const strptime_doc = `strptime(string, format) -> struct_time
 Parse a string to a time tuple according to a format specification.
 See the library reference manual for formatting codes (same as strftime()).`
 
-func time_strptime(self py.Object, args py.Tuple) (py.Object, error) {
+func time_strptime(self python.Object, args python.Tuple) (python.Object, error) {
 	// strptime_module := PyImport_ImportModuleNoBlock("_strptime")
 
 	// if !strptime_module {
@@ -505,10 +505,10 @@ func time_strptime(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	"_strptime_time", "O", args)
 	// Py_DECREF(strptime_module)
 	// return strptime_result
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
-// func _asctime(timeptr *tm) py.Object {
+// func _asctime(timeptr *tm) python.Object {
 // 	/* Inspired by Open Group reference implementation available at
 // 	 * http://pubs.opengroup.org/onlinepubs/009695399/functions/asctime.html */
 // 	var wday_name = [7]string{
@@ -533,8 +533,8 @@ Convert a time tuple to a string, e.g. 'Sat Jun 06 16:26:11 1998'.
 When the time tuple is not present, current time as returned by localtime()
 is used.`
 
-func time_asctime(self py.Object, args py.Tuple) (py.Object, error) {
-	// var tup py.Object
+func time_asctime(self python.Object, args python.Tuple) (python.Object, error) {
+	// var tup python.Object
 	// var buf tm
 
 	// if !PyArg_UnpackTuple(args, "asctime", 0, 1, &tup) {
@@ -550,7 +550,7 @@ func time_asctime(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	return nil
 	// }
 	// return _asctime(&buf)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const ctime_doc = `ctime(seconds) -> string
@@ -559,7 +559,7 @@ Convert a time in seconds since the Epoch to a string in local time.
 This is equivalent to asctime(localtime(seconds)). When the time tuple is
 not present, current time as returned by localtime() is used.`
 
-func time_ctime(self py.Object, args py.Tuple) (py.Object, error) {
+func time_ctime(self python.Object, args python.Tuple) (python.Object, error) {
 	// var tt int
 	// var tm buf
 	// if !parse_time_t_args(args, "|O:ctime", &tt) {
@@ -569,7 +569,7 @@ func time_ctime(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	return nil
 	// }
 	// return _asctime(&buf)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const mktime_doc = `mktime(tuple) -> floating point number
@@ -579,7 +579,7 @@ Note that mktime(gmtime(0)) will not generally return zero for most
 time zones; instead the returned value will either be equal to that
 of the timezone or altzone attributes on the time module.`
 
-func time_mktime(self, tup py.Object) (py.Object, error) {
+func time_mktime(self, tup python.Object) (python.Object, error) {
 	// var buf tm
 	// var tt int
 	// if !gettmarg(tup, &buf) {
@@ -594,8 +594,8 @@ func time_mktime(self, tup py.Object) (py.Object, error) {
 	// 		"mktime argument out of range")
 	// 	return nil
 	// }
-	// return py.Float(float64(tt))
-	return nil, py.NotImplementedError
+	// return python.Float(float64(tt))
+	return nil, python.NotImplementedError
 }
 
 const tzset_doc = `tzset()
@@ -610,8 +610,8 @@ Changing the TZ environment variable without calling tzset *may* change
 the local timezone used by methods such as localtime, but this behaviour
 should not be relied on.`
 
-func time_tzset(self py.Object) (py.Object, error) {
-	// py.Object * m
+func time_tzset(self python.Object) (python.Object, error) {
+	// python.Object * m
 
 	// m = PyImport_ImportModuleNoBlock("time")
 	// if m == nil {
@@ -626,14 +626,14 @@ func time_tzset(self py.Object) (py.Object, error) {
 
 	// Py_INCREF(Py_None)
 	// return Py_None
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const monotonic_doc = `monotonic() -> float
 
 Monotonic clock, cannot go backward.`
 
-// func pymonotonic(_Py_clock_info_t *info) (py.Object, error) {
+// func pymonotonic(_Py_clock_info_t *info) (python.Object, error) {
 // 	const clockid_t clk_id = CLOCK_HIGHRES
 // 	const char *function = "clock_gettime(CLOCK_HIGHRES)"
 // 	// const clockid_t clk_id = CLOCK_MONOTONIC;
@@ -655,15 +655,15 @@ Monotonic clock, cannot go backward.`
 // 			info.resolution = 1e-9
 // 		}
 // 	}
-// 	return py.Float(tp.tv_sec + tp.tv_nsec*1e-9)
+// 	return python.Float(tp.tv_sec + tp.tv_nsec*1e-9)
 // }
 
-func time_monotonic(self py.Object) (py.Object, error) {
+func time_monotonic(self python.Object) (python.Object, error) {
 	// return pymonotonic(nil)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
-// func perf_counter(_Py_clock_info_t *info) py.Object {
+// func perf_counter(_Py_clock_info_t *info) python.Object {
 // 	use_monotonic := true
 
 // 	if use_monotonic {
@@ -682,12 +682,12 @@ const perf_counter_doc = `perf_counter() -> float
 
 Performance counter for benchmarking.`
 
-func time_perf_counter(self py.Object) (py.Object, error) {
+func time_perf_counter(self python.Object) (python.Object, error) {
 	// return perf_counter(nil)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
-// func py_process_time(_Py_clock_info_t *info) py.Object {
+// func py_process_time(_Py_clock_info_t *info) python.Object {
 
 // #if defined(HAVE_SYS_RESOURCE_H)
 //     struct rusage ru;
@@ -720,7 +720,7 @@ func time_perf_counter(self py.Object) (py.Object, error) {
 //                 info.resolution = 1e-9;
 //             }
 //         }
-//         return py.Float(tp.tv_sec + tp.tv_nsec * 1e-9);
+//         return python.Float(tp.tv_sec + tp.tv_nsec * 1e-9);
 //     }
 // #endif
 
@@ -735,7 +735,7 @@ func time_perf_counter(self py.Object) (py.Object, error) {
 //             info.adjustable = 0;
 //             info.resolution = 1e-6;
 //         }
-//         return py.Float(total);
+//         return python.Float(total);
 //     }
 // #endif
 
@@ -765,7 +765,7 @@ func time_perf_counter(self py.Object) (py.Object, error) {
 //                 info.adjustable = 0;
 //                 info.resolution = 1.0 / ticks_per_second;
 //             }
-//             return py.Float(total);
+//             return python.Float(total);
 //         }
 //     }
 // #endif
@@ -777,19 +777,19 @@ const process_time_doc = `process_time() . float
 
 Process time for profiling: sum of the kernel and user-space CPU time.`
 
-func time_process_time(self py.Object) (py.Object, error) {
+func time_process_time(self python.Object) (python.Object, error) {
 	// return py_process_time(nil)
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const get_clock_info_doc = `get_clock_info(name: str) -> dict
 
 Get information of the specified clock.`
 
-func time_get_clock_info(self py.Object, args py.Tuple) (py.Object, error) {
+func time_get_clock_info(self python.Object, args python.Tuple) (python.Object, error) {
 	// 	char * name
 	// 	var info _Py_clock_info_t
-	// 	var obj, dict, ns py.Object
+	// 	var obj, dict, ns python.Object
 
 	// 	if !PyArg_ParseTuple(args, "s:get_clock_info", &name) {
 	// 		return nil
@@ -856,7 +856,7 @@ func time_get_clock_info(self py.Object, args py.Tuple) (py.Object, error) {
 
 	// 	assert(info.resolution > 0.0)
 	// 	assert(info.resolution <= 1.0)
-	// 	obj = py.Float(info.resolution)
+	// 	obj = python.Float(info.resolution)
 	// 	if obj == nil {
 	// 		goto error
 	// 	}
@@ -873,10 +873,10 @@ func time_get_clock_info(self py.Object, args py.Tuple) (py.Object, error) {
 	// 	Py_DECREF(dict)
 	// 	Py_XDECREF(obj)
 	// 	return nil
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
-func PyInit_timezone(m py.Object) {
+func PyInit_timezone(m python.Object) {
 	/* This code moved from PyInit_time wholesale to allow calling it from
 	   time_tzset. In the future, some parts of it can be moved back
 	   (for platforms that don't HAVE_WORKING_TZSET, when we know what they
@@ -894,7 +894,7 @@ func PyInit_timezone(m py.Object) {
 	   And I'm lazy and hate C so nyer.
 	*/
 	// #if defined(HAVE_TZNAME) && !defined(__GLIBC__) && !defined(__CYGWIN__)
-	//     py.Object otz0, *otz1;
+	//     python.Object otz0, *otz1;
 	//     tzset();
 	// #ifdef PYOS_OS2
 	//     PyModule_AddIntConstant(m, "timezone", _timezone);
@@ -986,35 +986,35 @@ func PyInit_timezone(m py.Object) {
 
 // Initialise the module
 func init() {
-	methods := []*py.Method{
-		py.MustNewMethod("time", time_time, 0, time_doc),
-		py.MustNewMethod("time_ns", time_time_ns, 0, time_ns_doc),
-		py.MustNewMethod("clock", time_clock, 0, clock_doc),
-		py.MustNewMethod("clock_gettime", time_clock_gettime, 0, clock_gettime_doc),
-		py.MustNewMethod("clock_settime", time_clock_settime, 0, clock_settime_doc),
-		py.MustNewMethod("clock_getres", time_clock_getres, 0, clock_getres_doc),
-		py.MustNewMethod("sleep", time_sleep, 0, sleep_doc),
-		py.MustNewMethod("gmtime", time_gmtime, 0, gmtime_doc),
-		py.MustNewMethod("localtime", time_localtime, 0, localtime_doc),
-		py.MustNewMethod("asctime", time_asctime, 0, asctime_doc),
-		py.MustNewMethod("ctime", time_ctime, 0, ctime_doc),
-		py.MustNewMethod("mktime", time_mktime, 0, mktime_doc),
-		py.MustNewMethod("strftime", time_strftime, 0, strftime_doc),
-		py.MustNewMethod("strptime", time_strptime, 0, strptime_doc),
-		py.MustNewMethod("tzset", time_tzset, 0, tzset_doc),
-		py.MustNewMethod("monotonic", time_monotonic, 0, monotonic_doc),
-		py.MustNewMethod("process_time", time_process_time, 0, process_time_doc),
-		py.MustNewMethod("perf_counter", time_perf_counter, 0, perf_counter_doc),
-		py.MustNewMethod("get_clock_info", time_get_clock_info, 0, get_clock_info_doc),
+	methods := []*python.Method{
+		python.MustNewMethod("time", time_time, 0, time_doc),
+		python.MustNewMethod("time_ns", time_time_ns, 0, time_ns_doc),
+		python.MustNewMethod("clock", time_clock, 0, clock_doc),
+		python.MustNewMethod("clock_gettime", time_clock_gettime, 0, clock_gettime_doc),
+		python.MustNewMethod("clock_settime", time_clock_settime, 0, clock_settime_doc),
+		python.MustNewMethod("clock_getres", time_clock_getres, 0, clock_getres_doc),
+		python.MustNewMethod("sleep", time_sleep, 0, sleep_doc),
+		python.MustNewMethod("gmtime", time_gmtime, 0, gmtime_doc),
+		python.MustNewMethod("localtime", time_localtime, 0, localtime_doc),
+		python.MustNewMethod("asctime", time_asctime, 0, asctime_doc),
+		python.MustNewMethod("ctime", time_ctime, 0, ctime_doc),
+		python.MustNewMethod("mktime", time_mktime, 0, mktime_doc),
+		python.MustNewMethod("strftime", time_strftime, 0, strftime_doc),
+		python.MustNewMethod("strptime", time_strptime, 0, strptime_doc),
+		python.MustNewMethod("tzset", time_tzset, 0, tzset_doc),
+		python.MustNewMethod("monotonic", time_monotonic, 0, monotonic_doc),
+		python.MustNewMethod("process_time", time_process_time, 0, process_time_doc),
+		python.MustNewMethod("perf_counter", time_perf_counter, 0, perf_counter_doc),
+		python.MustNewMethod("get_clock_info", time_get_clock_info, 0, get_clock_info_doc),
 	}
 
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "time",
 			Doc:  module_doc,
 		},
 		Methods: methods,
-		Globals: py.NewStringDict(),
+		Globals: python.NewStringDict(),
 	})
 }
 
@@ -1064,7 +1064,7 @@ strptime() -- parse string to time tuple according to format specification
 tzset() -- change the local timezone`
 
 // func PyInit_time() {
-//     py.Object m;
+//     python.Object m;
 //     m = PyModule_Create(&timemodule);
 //     if (m == nil) {
 //         return nil;
@@ -1080,12 +1080,12 @@ tzset() -- change the local timezone`
 //     }
 //     Py_INCREF(&StructTimeType);
 //     PyModule_AddIntConstant(m, "_STRUCT_TM_ITEMS", 11);
-//     PyModule_AddObject(m, "struct_time", (py.Object*) &StructTimeType);
+//     PyModule_AddObject(m, "struct_time", (python.Object*) &StructTimeType);
 //     initialized = 1;
 //     return m;
 // }
 
-// func floattime(_Py_clock_info_t *info) py.Object {
+// func floattime(_Py_clock_info_t *info) python.Object {
 // 	var t _PyTime_timeval
 // 	var tp timespec
 // 	var ret int
@@ -1106,8 +1106,8 @@ tzset() -- change the local timezone`
 // 				info.resolution = 1e-9
 // 			}
 // 		}
-// 		return py.Float(tp.tv_sec + tp.tv_nsec*1e-9)
+// 		return python.Float(tp.tv_sec + tp.tv_nsec*1e-9)
 // 	}
 // 	_PyTime_gettimeofday_info(&t, info)
-// 	return py.Float(float64(t.tv_sec) + float64(t.tv_usec)*1e-6)
+// 	return python.Float(float64(t.tv_sec) + float64(t.tv_usec)*1e-6)
 // }

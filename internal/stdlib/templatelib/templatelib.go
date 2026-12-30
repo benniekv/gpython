@@ -7,14 +7,14 @@
 package templatelib
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // templatelibConvert implements string.templatelib.convert(obj, /,
 // conversion): it converts obj using f-string conversion semantics (None
 // leaves it unchanged, 'r' repr, 's' str, 'a' ascii) and raises ValueError for
 // any other conversion.
-func templatelibConvert(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func templatelibConvert(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	obj, conversion, err := templatelibConvertArgs(args, kwargs)
 	if err != nil {
 		return nil, err
@@ -22,62 +22,62 @@ func templatelibConvert(self py.Object, args py.Tuple, kwargs py.StringDict) (py
 	if isNoneObject(conversion) {
 		return obj, nil
 	}
-	if s, ok := conversion.(py.String); ok {
+	if s, ok := conversion.(python.String); ok {
 		switch s {
 		case "r":
-			return py.Repr(obj)
+			return python.Repr(obj)
 		case "s":
-			return py.Str(obj)
+			return python.Str(obj)
 		case "a":
-			repr, err := py.Repr(obj)
+			repr, err := python.Repr(obj)
 			if err != nil {
 				return nil, err
 			}
-			text, ok := repr.(py.String)
+			text, ok := repr.(python.String)
 			if !ok {
-				return nil, py.ExceptionNewf(py.TypeError, "__repr__ returned non-string (type %s)", repr.Type().Name)
+				return nil, python.ExceptionNewf(python.TypeError, "__repr__ returned non-string (type %s)", repr.Type().Name)
 			}
-			return py.String(py.StringEscape(text, true)), nil
+			return python.String(python.StringEscape(text, true)), nil
 		}
 	}
-	text, err := py.StrAsString(conversion)
+	text, err := python.StrAsString(conversion)
 	if err != nil {
 		return nil, err
 	}
-	return nil, py.ExceptionNewf(py.ValueError, "invalid conversion specifier: %s", text)
+	return nil, python.ExceptionNewf(python.ValueError, "invalid conversion specifier: %s", text)
 }
 
 // templatelibConvertArgs binds convert's positional-only obj and the
 // conversion parameter with CPython's measured argument errors.
-func templatelibConvertArgs(args py.Tuple, kwargs py.StringDict) (py.Object, py.Object, error) {
+func templatelibConvertArgs(args python.Tuple, kwargs python.StringDict) (python.Object, python.Object, error) {
 	if _, ok := kwargs.Get("obj"); ok {
-		return nil, nil, py.ExceptionNewf(py.TypeError,
+		return nil, nil, python.ExceptionNewf(python.TypeError,
 			"convert() got some positional-only arguments passed as keyword arguments: 'obj'")
 	}
 	for _, item := range kwargs.Items() {
 		if item.Key != "conversion" {
-			return nil, nil, py.ExceptionNewf(py.TypeError, "convert() got an unexpected keyword argument '%s'", item.Key)
+			return nil, nil, python.ExceptionNewf(python.TypeError, "convert() got an unexpected keyword argument '%s'", item.Key)
 		}
 	}
 	for _, item := range kwargs.Items() {
 		if item.Key == "conversion" && len(args) >= 2 {
-			return nil, nil, py.ExceptionNewf(py.TypeError, "convert() got multiple values for argument 'conversion'")
+			return nil, nil, python.ExceptionNewf(python.TypeError, "convert() got multiple values for argument 'conversion'")
 		}
 	}
 	switch {
 	case len(args) > 2:
-		return nil, nil, py.ExceptionNewf(py.TypeError, "convert() takes 2 positional arguments but %d were given", len(args))
+		return nil, nil, python.ExceptionNewf(python.TypeError, "convert() takes 2 positional arguments but %d were given", len(args))
 	case len(args) == 0:
 		if _, ok := kwargs.Get("conversion"); ok {
-			return nil, nil, py.ExceptionNewf(py.TypeError, "convert() missing 1 required positional argument: 'obj'")
+			return nil, nil, python.ExceptionNewf(python.TypeError, "convert() missing 1 required positional argument: 'obj'")
 		}
-		return nil, nil, py.ExceptionNewf(py.TypeError,
+		return nil, nil, python.ExceptionNewf(python.TypeError,
 			"convert() missing 2 required positional arguments: 'obj' and 'conversion'")
 	case len(args) == 1:
 		if conv, ok := kwargs.Get("conversion"); ok {
 			return args[0], conv, nil
 		}
-		return nil, nil, py.ExceptionNewf(py.TypeError, "convert() missing 1 required positional argument: 'conversion'")
+		return nil, nil, python.ExceptionNewf(python.TypeError, "convert() missing 1 required positional argument: 'conversion'")
 	}
 	return args[0], args[1], nil
 }

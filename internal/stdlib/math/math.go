@@ -16,7 +16,7 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 /* Here are some comments from Tim Peters, extracted from the
@@ -71,8 +71,8 @@ OverflowError.  In all other circumstances a value should be
 returned.
 */
 var (
-	EDOM   = py.ExceptionNewf(py.ValueError, "math domain error")
-	ERANGE = py.ExceptionNewf(py.OverflowError, "math range error")
+	EDOM   = python.ExceptionNewf(python.ValueError, "math domain error")
+	ERANGE = python.ExceptionNewf(python.OverflowError, "math range error")
 )
 
 // isFinite is true if x is not Nan or +/-Inf
@@ -114,8 +114,8 @@ math_1 only works for functions that don't have singularities *and*
 the possibility of overflow; fortunately, that covers everything we
 care about right now.
 */
-func math_1_to_whatever(arg py.Object, fn func(float64) float64, can_overflow bool) (float64, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_1_to_whatever(arg python.Object, fn func(float64) float64, can_overflow bool) (float64, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return 0, err
 	}
@@ -144,13 +144,13 @@ variant of math_1, to be used when the function being wrapped is known to
 	set errno properly (that is, errno = EDOM for invalid or divide-by-zero,
 	errno = ERANGE for overflow).
 */
-func math_1a(arg py.Object, fn func(float64) float64) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_1a(arg python.Object, fn func(float64) float64) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
 	r := fn(x)
-	return py.Float(r), nil
+	return python.Float(r), nil
 }
 
 /*
@@ -184,34 +184,34 @@ specified in 'Annex F' of the C99 standard, with the 'invalid' and
 ValueError and the 'overflow' floating-point exception mapping to
 OverflowError.
 */
-func math_1(arg py.Object, fn func(float64) float64, can_overflow bool) (py.Object, error) {
+func math_1(arg python.Object, fn func(float64) float64, can_overflow bool) (python.Object, error) {
 	f, err := math_1_to_whatever(arg, fn, can_overflow)
 	if err != nil {
 		return nil, err
 	}
-	return py.Float(f), nil
+	return python.Float(f), nil
 }
 
-func math_1_to_int(arg py.Object, fn func(float64) float64, can_overflow bool) (py.Object, error) {
+func math_1_to_int(arg python.Object, fn func(float64) float64, can_overflow bool) (python.Object, error) {
 	f, err := math_1_to_whatever(arg, fn, can_overflow)
 	if err != nil {
 		return nil, err
 	}
-	return py.Float(f).M__int__()
+	return python.Float(f).M__int__()
 }
 
-func math_2(args py.Tuple, fn func(float64, float64) float64, fnname string) (py.Object, error) {
-	var ox, oy py.Object
+func math_2(args python.Tuple, fn func(float64, float64) float64, fnname string) (python.Object, error) {
+	var ox, oy python.Object
 	var x, y, r float64
-	err := py.UnpackTuple(args, py.StringDict{}, fnname, 2, 2, &ox, &oy)
+	err := python.UnpackTuple(args, python.StringDict{}, fnname, 2, 2, &ox, &oy)
 	if err != nil {
 		return nil, err
 	}
-	x, err = py.FloatAsFloat64(ox)
+	x, err = python.FloatAsFloat64(ox)
 	if err != nil {
 		return nil, err
 	}
-	y, err = py.FloatAsFloat64(oy)
+	y, err = python.FloatAsFloat64(oy)
 	if err != nil {
 		return nil, err
 	}
@@ -225,55 +225,55 @@ func math_2(args py.Tuple, fn func(float64, float64) float64, fnname string) (py
 			return nil, ERANGE
 		}
 	}
-	return py.Float(r), nil
+	return python.Float(r), nil
 }
 
-func math_acos(self py.Object, arg py.Object) (py.Object, error) {
+func math_acos(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Acos, false)
 }
 
 const math_acos_doc = "acos(x)\n\nReturn the arc cosine (measured in radians) of x."
 
-func math_acosh(self py.Object, arg py.Object) (py.Object, error) {
+func math_acosh(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Acosh, false)
 }
 
 const math_acosh_doc = "acosh(x)\n\nReturn the inverse hyperbolic cosine of x."
 
-func math_asin(self py.Object, arg py.Object) (py.Object, error) {
+func math_asin(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Asin, false)
 }
 
 const math_asin_doc = "asin(x)\n\nReturn the arc sine (measured in radians) of x."
 
-func math_asinh(self py.Object, arg py.Object) (py.Object, error) {
+func math_asinh(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Asinh, false)
 }
 
 const math_asinh_doc = "asinh(x)\n\nReturn the inverse hyperbolic sine of x."
 
-func math_atan(self py.Object, arg py.Object) (py.Object, error) {
+func math_atan(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Atan, false)
 }
 
 const math_atan_doc = "atan(x)\n\nReturn the arc tangent (measured in radians) of x."
 
-func math_atan2(self py.Object, args py.Tuple) (py.Object, error) {
+func math_atan2(self python.Object, args python.Tuple) (python.Object, error) {
 	return math_2(args, math.Atan2, "atan2")
 }
 
 const math_atan2_doc = "atan2(y, x)\n\nReturn the arc tangent (measured in radians) of y/x.\nUnlike atan(y/x), the signs of both x and y are considered."
 
-func math_atanh(self py.Object, arg py.Object) (py.Object, error) {
+func math_atanh(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Atanh, false)
 }
 
 const math_atanh_doc = "atanh(x)\n\nReturn the inverse hyperbolic tangent of x."
 
-func math_ceil(self py.Object, number py.Object) (py.Object, error) {
-	if I, ok := number.(py.I__ceil__); ok {
+func math_ceil(self python.Object, number python.Object) (python.Object, error) {
+	if I, ok := number.(python.I__ceil__); ok {
 		return I.M__ceil__()
-	} else if res, ok, err := py.TypeCall0(number, "__ceil__"); ok {
+	} else if res, ok, err := python.TypeCall0(number, "__ceil__"); ok {
 		return res, err
 	}
 	return math_1_to_int(number, math.Ceil, false)
@@ -282,58 +282,58 @@ func math_ceil(self py.Object, number py.Object) (py.Object, error) {
 const math_ceil_doc = `ceil(x)\n\nReturn the ceiling of x as an int.
 This is the smallest integral value >= x.`
 
-func math_copysign(self py.Object, args py.Tuple) (py.Object, error) {
+func math_copysign(self python.Object, args python.Tuple) (python.Object, error) {
 	return math_2(args, math.Copysign, "copysign")
 }
 
 const math_copysign_doc = "copysign(x, y)\n\nReturn a float with the magnitude (absolute value) of x but the sign \nof y. On platforms that support signed zeros, copysign(1.0, -0.0) nreturns -1.0.\n"
 
-func math_cos(self py.Object, arg py.Object) (py.Object, error) {
+func math_cos(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Cos, false)
 }
 
 const math_cos_doc = "cos(x)\n\nReturn the cosine of x (measured in radians)."
 
-func math_cosh(self py.Object, arg py.Object) (py.Object, error) {
+func math_cosh(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Cosh, true)
 }
 
 const math_cosh_doc = "cosh(x)\n\nReturn the hyperbolic cosine of x."
 
-func math_erf(self py.Object, arg py.Object) (py.Object, error) {
+func math_erf(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1a(arg, math.Erf)
 }
 
 const math_erf_doc = "erf(x)\n\nError function at x."
 
-func math_erfc(self py.Object, arg py.Object) (py.Object, error) {
+func math_erfc(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1a(arg, math.Erfc)
 }
 
 const math_erfc_doc = "erfc(x)\n\nComplementary error function at x."
 
-func math_exp(self py.Object, arg py.Object) (py.Object, error) {
+func math_exp(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Exp, true)
 }
 
 const math_exp_doc = "exp(x)\n\nReturn e raised to the power of x."
 
-func math_expm1(self py.Object, arg py.Object) (py.Object, error) {
+func math_expm1(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Expm1, true)
 }
 
 const math_expm1_doc = "expm1(x)\n\nReturn exp(x)-1.\nThis function avoids the loss of precision involved in the direct evaluation of exp(x)-1 for small x."
 
-func math_fabs(self py.Object, arg py.Object) (py.Object, error) {
+func math_fabs(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Abs, false)
 }
 
 const math_fabs_doc = "fabs(x)\n\nReturn the absolute value of the float x."
 
-func math_floor(self py.Object, number py.Object) (py.Object, error) {
-	if I, ok := number.(py.I__floor__); ok {
+func math_floor(self python.Object, number python.Object) (python.Object, error) {
+	if I, ok := number.(python.I__floor__); ok {
 		return I.M__floor__()
-	} else if res, ok, err := py.TypeCall0(number, "__floor__"); ok {
+	} else if res, ok, err := python.TypeCall0(number, "__floor__"); ok {
 		return res, err
 	}
 	return math_1_to_int(number, math.Floor, false)
@@ -342,8 +342,8 @@ func math_floor(self py.Object, number py.Object) (py.Object, error) {
 const math_floor_doc = `floor(x)\n\nReturn the floor of x as an int.
 This is the largest integral value <= x.`
 
-func math_gamma(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_gamma(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
@@ -356,13 +356,13 @@ func math_gamma(self py.Object, arg py.Object) (py.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return py.Float(res), nil
+	return python.Float(res), nil
 }
 
 const math_gamma_doc = "gamma(x)\n\nGamma function at x."
 
-func math_lgamma(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_lgamma(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
@@ -375,42 +375,42 @@ func math_lgamma(self py.Object, arg py.Object) (py.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return py.Float(res), nil
+	return python.Float(res), nil
 }
 
 const math_lgamma_doc = "lgamma(x)\n\nNatural logarithm of absolute value of Gamma function at x."
 
-func math_log1p(self py.Object, arg py.Object) (py.Object, error) {
+func math_log1p(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Log1p, false)
 }
 
 const math_log1p_doc = "log1p(x)\n\nReturn the natural logarithm of 1+x (base e).\nThe result is computed in a way which is accurate for x near zero."
 
-func math_sin(self py.Object, arg py.Object) (py.Object, error) {
+func math_sin(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Sin, false)
 }
 
 const math_sin_doc = "sin(x)\n\nReturn the sine of x (measured in radians)."
 
-func math_sinh(self py.Object, arg py.Object) (py.Object, error) {
+func math_sinh(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Sinh, true)
 }
 
 const math_sinh_doc = "sinh(x)\n\nReturn the hyperbolic sine of x."
 
-func math_sqrt(self py.Object, arg py.Object) (py.Object, error) {
+func math_sqrt(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Sqrt, false)
 }
 
 const math_sqrt_doc = "sqrt(x)\n\nReturn the square root of x."
 
-func math_tan(self py.Object, arg py.Object) (py.Object, error) {
+func math_tan(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Tan, false)
 }
 
 const math_tan_doc = "tan(x)\n\nReturn the tangent of x (measured in radians)."
 
-func math_tanh(self py.Object, arg py.Object) (py.Object, error) {
+func math_tanh(self python.Object, arg python.Object) (python.Object, error) {
 	return math_1(arg, math.Tanh, false)
 }
 
@@ -482,7 +482,7 @@ Full precision summation of a sequence of floats.
 
 	Depends on IEEE 754 arithmetic guarantees and half-even rounding.
 */
-func math_fsum(self py.Object, seq py.Object) (py.Object, error) {
+func math_fsum(self python.Object, seq python.Object) (python.Object, error) {
 	const NUM_PARTIALS = 32 /* initial partials array size, on stack */
 	var i, j int
 	var x, y float64
@@ -491,20 +491,20 @@ func math_fsum(self py.Object, seq py.Object) (py.Object, error) {
 	inf_sum := 0.0
 	var hi, yr, lo float64
 
-	iter, err := py.Iter(seq)
+	iter, err := python.Iter(seq)
 	if err != nil {
 		return nil, err
 	}
 
 	for { /* for x in iterable */
-		item, err := py.Next(iter)
+		item, err := python.Next(iter)
 		if err != nil {
-			if py.IsException(py.StopIteration, err) {
+			if python.IsException(python.StopIteration, err) {
 				break
 			}
 			return nil, err
 		}
-		x, err = py.FloatAsFloat64(item)
+		x, err = python.FloatAsFloat64(item)
 		if err != nil {
 			return nil, err
 		}
@@ -533,7 +533,7 @@ func math_fsum(self py.Object, seq py.Object) (py.Object, error) {
 				   as a result of a nan or inf in the
 				   summands */
 				if isFinite(xsave) {
-					return nil, py.ExceptionNewf(py.OverflowError, "intermediate overflow in fsum")
+					return nil, python.ExceptionNewf(python.OverflowError, "intermediate overflow in fsum")
 				}
 				if math.IsInf(xsave, 0) {
 					inf_sum += xsave
@@ -549,9 +549,9 @@ func math_fsum(self py.Object, seq py.Object) (py.Object, error) {
 
 	if special_sum != 0.0 {
 		if math.IsNaN(inf_sum) {
-			return nil, py.ExceptionNewf(py.ValueError, "-inf + inf in fsum")
+			return nil, python.ExceptionNewf(python.ValueError, "-inf + inf in fsum")
 		} else {
-			return py.Float(special_sum), nil
+			return python.Float(special_sum), nil
 		}
 	}
 
@@ -588,7 +588,7 @@ func math_fsum(self py.Object, seq py.Object) (py.Object, error) {
 			}
 		}
 	}
-	return py.Float(hi), nil
+	return python.Float(hi), nil
 }
 
 const math_fsum_doc = `fsum(iterable)
@@ -692,9 +692,9 @@ func count_set_bits(n int64) int64 {
 /* factorial_partial_product: Compute product(range(start, stop, 2)) using
  * divide and conquer.  Assumes start and stop are odd and stop > start.
  * max_bits must be >= bit_length(stop - 2). */
-func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Object, error) {
+func factorial_partial_product(start int64, stop int64, max_bits int64) (python.Object, error) {
 	var midpoint, num_operands int64
-	var left, right, result py.Object
+	var left, right, result python.Object
 	var err error
 
 	/* If the return value will fit an int64, then we can
@@ -721,7 +721,7 @@ func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Obje
 		for total, j = start, start+2; j < stop; j += 2 {
 			total *= j
 		}
-		return py.Int(total), nil
+		return python.Int(total), nil
 	}
 
 	/* find midpoint of range(start, stop), rounded up to next odd number. */
@@ -734,7 +734,7 @@ func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Obje
 	if err != nil {
 		return nil, err
 	}
-	result, err = py.Mul(left, right)
+	result, err = python.Mul(left, right)
 	if err != nil {
 		return nil, err
 	}
@@ -742,12 +742,12 @@ func factorial_partial_product(start int64, stop int64, max_bits int64) (py.Obje
 }
 
 /* factorial_odd_part:  compute the odd part of factorial(n). */
-func factorial_odd_part(n int64) (py.Object, error) {
+func factorial_odd_part(n int64) (python.Object, error) {
 	var v, lower, upper int64
-	var partial, tmp, inner, outer py.Object
+	var partial, tmp, inner, outer python.Object
 	var err error
 
-	inner = py.Int(1)
+	inner = python.Int(1)
 	outer = inner
 
 	upper = 3
@@ -767,7 +767,7 @@ func factorial_odd_part(n int64) (py.Object, error) {
 			return nil, err
 		}
 		/* inner *= partial */
-		tmp, err = py.Mul(inner, partial)
+		tmp, err = python.Mul(inner, partial)
 		if err != nil {
 			return nil, err
 		}
@@ -776,7 +776,7 @@ func factorial_odd_part(n int64) (py.Object, error) {
 		   n/2**i], giving the inner product in the formula above. */
 
 		/* outer *= inner; */
-		tmp, err = py.Mul(outer, inner)
+		tmp, err = python.Mul(outer, inner)
 		if err != nil {
 			return nil, err
 		}
@@ -786,7 +786,7 @@ func factorial_odd_part(n int64) (py.Object, error) {
 }
 
 /* Lookup table for small factorial values */
-var smallFactorials = []py.Int{
+var smallFactorials = []python.Int{
 	1, 1, 2, 6, 24, 120, 720, 5040, 40320,
 	362880, 3628800, 39916800, 479001600,
 	6227020800, 87178291200, 1307674368000,
@@ -794,24 +794,24 @@ var smallFactorials = []py.Int{
 	121645100408832000, 2432902008176640000,
 }
 
-func math_factorial(self py.Object, arg py.Object) (py.Object, error) {
-	var odd_part, two_valuation py.Object
+func math_factorial(self python.Object, arg python.Object) (python.Object, error) {
+	var odd_part, two_valuation python.Object
 	var x int64
 	var err error
 
-	if dxObj, err := py.FloatCheck(arg); err == nil {
+	if dxObj, err := python.FloatCheck(arg); err == nil {
 		dx := float64(dxObj)
 		if !isFinite(dx) || dx != math.Floor(dx) {
-			return nil, py.ExceptionNewf(py.ValueError, "factorial() only accepts integral values")
+			return nil, python.ExceptionNewf(python.ValueError, "factorial() only accepts integral values")
 		}
-		arg = py.Int(dx)
+		arg = python.Int(dx)
 	}
-	x, err = py.MakeGoInt64(arg)
+	x, err = python.MakeGoInt64(arg)
 	if err != nil {
 		return nil, err
 	}
 	if x < 0 {
-		return nil, py.ExceptionNewf(py.ValueError, "factorial() not defined for negative values")
+		return nil, python.ExceptionNewf(python.ValueError, "factorial() not defined for negative values")
 	}
 
 	/* use lookup table if x is small */
@@ -825,18 +825,18 @@ func math_factorial(self py.Object, arg py.Object) (py.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	two_valuation = py.Int(x - count_set_bits(x))
-	return py.Lshift(odd_part, two_valuation)
+	two_valuation = python.Int(x - count_set_bits(x))
+	return python.Lshift(odd_part, two_valuation)
 }
 
 const math_factorial_doc = `factorial(x) -> Integral
 
 Find x!. Raise a ValueError if x is negative or non-integral.`
 
-func math_trunc(self py.Object, number py.Object) (py.Object, error) {
-	if I, ok := number.(py.I__trunc__); ok {
+func math_trunc(self python.Object, number python.Object) (python.Object, error) {
+	if I, ok := number.(python.I__trunc__); ok {
 		return I.M__trunc__()
-	} else if res, ok, err := py.TypeCall0(number, "__trunc__"); ok {
+	} else if res, ok, err := python.TypeCall0(number, "__trunc__"); ok {
 		return res, err
 	}
 	return math_1_to_int(number, math.Trunc, false)
@@ -846,9 +846,9 @@ const math_trunc_doc = `trunc(x:Real) -> Integral
 
 Truncates x to the nearest Integral toward 0. Uses the __trunc__ magic method.`
 
-func math_frexp(self py.Object, arg py.Object) (py.Object, error) {
+func math_frexp(self python.Object, arg python.Object) (python.Object, error) {
 	var exp int
-	x, err := py.FloatAsFloat64(arg)
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
@@ -858,7 +858,7 @@ func math_frexp(self py.Object, arg py.Object) (py.Object, error) {
 	} else {
 		x, exp = math.Frexp(x)
 	}
-	return py.Tuple{py.Float(x), py.Int(exp)}, nil
+	return python.Tuple{python.Float(x), python.Int(exp)}, nil
 }
 
 const math_frexp_doc = `frexp(x)
@@ -867,35 +867,35 @@ Return the mantissa and exponent of x, as pair (m, e).
 m is a float and e is an int, such that x = m * 2.**e.
 If x is 0, m and e are both 0.  Else 0.5 <= abs(m) < 1.0.`
 
-func math_ldexp(self py.Object, args py.Tuple) (py.Object, error) {
+func math_ldexp(self python.Object, args python.Tuple) (python.Object, error) {
 	var x, r float64
-	var xObj py.Object
-	var expObj py.Object
+	var xObj python.Object
+	var expObj python.Object
 	var exp int
-	err := py.UnpackTuple(args, py.StringDict{}, "ldexp", 2, 2, &xObj, &expObj)
+	err := python.UnpackTuple(args, python.StringDict{}, "ldexp", 2, 2, &xObj, &expObj)
 	if err != nil {
 		return nil, err
 	}
-	x, err = py.FloatAsFloat64(xObj)
+	x, err = python.FloatAsFloat64(xObj)
 	if err != nil {
 		return nil, err
 	}
-	exp, err = py.MakeGoInt(expObj)
+	exp, err = python.MakeGoInt(expObj)
 	if err != nil {
 		// on overflow, replace exponent with either LONG_MAX
 		// or LONG_MIN, depending on the sign.
-		expInt, err := py.MakeInt(expObj)
+		expInt, err := python.MakeInt(expObj)
 		if err != nil {
 			return nil, err
 		}
-		lt, err := py.Lt(expInt, py.Int(0))
+		lt, err := python.Lt(expInt, python.Int(0))
 		if err != nil {
 			return nil, err
 		}
-		if lt == py.True {
-			exp = py.GoIntMin
+		if lt == python.True {
+			exp = python.GoIntMin
 		} else {
-			exp = py.GoIntMax
+			exp = python.GoIntMax
 		}
 	}
 	if x == 0. || !isFinite(x) {
@@ -914,16 +914,16 @@ func math_ldexp(self py.Object, args py.Tuple) (py.Object, error) {
 			return nil, ERANGE
 		}
 	}
-	return py.Float(r), nil
+	return python.Float(r), nil
 }
 
 const math_ldexp_doc = `ldexp(x, i)
 
 Return x * (2**i).`
 
-func math_modf(self py.Object, arg py.Object) (py.Object, error) {
+func math_modf(self python.Object, arg python.Object) (python.Object, error) {
 	var y float64
-	x, err := py.FloatAsFloat64(arg)
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
@@ -931,14 +931,14 @@ func math_modf(self py.Object, arg py.Object) (py.Object, error) {
 	   infinities, so we take care of special cases directly. */
 	if !isFinite(x) {
 		if math.IsInf(x, 0) {
-			return py.Tuple{py.Float(math.Copysign(0., x)), py.Float(x)}, nil
+			return python.Tuple{python.Float(math.Copysign(0., x)), python.Float(x)}, nil
 		} else if math.IsNaN(x) {
-			return py.Tuple{py.Float(x), py.Float(x)}, nil
+			return python.Tuple{python.Float(x), python.Float(x)}, nil
 		}
 	}
 
 	y, x = math.Modf(x)
-	return py.Tuple{py.Float(x), py.Float(y)}, nil
+	return python.Tuple{python.Float(x), python.Float(y)}, nil
 }
 
 const math_modf_doc = `modf(x)
@@ -957,9 +957,9 @@ A decent logarithm is easy to compute even for huge ints, but libm can't
 	However, intermediate overflow is possible for an int if the number of bits
 	in that int is larger than PY_SSIZE_T_MAX.
 */
-func loghelper(arg py.Object, fn func(float64) float64, fnname string) (py.Object, error) {
+func loghelper(arg python.Object, fn func(float64) float64, fnname string) (python.Object, error) {
 	/* If it is int, do it ourselves. */
-	if xBig, err := py.BigIntCheck(arg); err == nil {
+	if xBig, err := python.BigIntCheck(arg); err == nil {
 		var x, result float64
 		var e int
 
@@ -980,17 +980,17 @@ func loghelper(arg py.Object, fn func(float64) float64, fnname string) (py.Objec
 			/* Successfully converted x to a float64. */
 			result = fn(x)
 		}
-		return py.Float(result), nil
+		return python.Float(result), nil
 	}
 	/* Else let libm handle it by itself. */
 	return math_1(arg, fn, false)
 }
 
-func math_log(self py.Object, args py.Tuple) (py.Object, error) {
-	var arg py.Object
-	var base py.Object = py.Float(math.E)
+func math_log(self python.Object, args python.Tuple) (python.Object, error) {
+	var arg python.Object
+	var base python.Object = python.Float(math.E)
 
-	err := py.UnpackTuple(args, py.StringDict{}, "log", 1, 2, &arg, &base)
+	err := python.UnpackTuple(args, python.StringDict{}, "log", 1, 2, &arg, &base)
 	if err != nil {
 		return nil, err
 	}
@@ -1005,7 +1005,7 @@ func math_log(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, err
 	}
 
-	return py.TrueDiv(num, den)
+	return python.TrueDiv(num, den)
 }
 
 const math_log_doc = `log(x[, base])
@@ -1013,38 +1013,38 @@ const math_log_doc = `log(x[, base])
 Return the logarithm of x to the given base.
 If the base not specified, returns the natural logarithm (base e) of x.`
 
-func math_log2(self py.Object, arg py.Object) (py.Object, error) {
+func math_log2(self python.Object, arg python.Object) (python.Object, error) {
 	return loghelper(arg, math.Log2, "log2")
 }
 
 const math_log2_doc = `log2(x)
 Return the base 2 logarithm of x.`
 
-func math_log10(self py.Object, arg py.Object) (py.Object, error) {
+func math_log10(self python.Object, arg python.Object) (python.Object, error) {
 	return loghelper(arg, math.Log10, "log10")
 }
 
 const math_log10_doc = `log10(x)
 Return the base 10 logarithm of x.`
 
-func math_fmod(self py.Object, args py.Tuple) (py.Object, error) {
-	var ox, oy py.Object
+func math_fmod(self python.Object, args python.Tuple) (python.Object, error) {
+	var ox, oy python.Object
 	var r, x, y float64
-	err := py.UnpackTuple(args, py.StringDict{}, "fmod", 2, 2, &ox, &oy)
+	err := python.UnpackTuple(args, python.StringDict{}, "fmod", 2, 2, &ox, &oy)
 	if err != nil {
 		return nil, err
 	}
-	x, err = py.FloatAsFloat64(ox)
+	x, err = python.FloatAsFloat64(ox)
 	if err != nil {
 		return nil, err
 	}
-	y, err = py.FloatAsFloat64(oy)
+	y, err = python.FloatAsFloat64(oy)
 	if err != nil {
 		return nil, err
 	}
 	/* fmod(x, +/-Inf) returns x for finite x. */
 	if math.IsInf(y, 0) && isFinite(x) {
-		return py.Float(x), nil
+		return python.Float(x), nil
 	}
 	r = math.Mod(x, y)
 	if math.IsNaN(r) {
@@ -1052,34 +1052,34 @@ func math_fmod(self py.Object, args py.Tuple) (py.Object, error) {
 			return nil, EDOM
 		}
 	}
-	return py.Float(r), nil
+	return python.Float(r), nil
 }
 
 const math_fmod_doc = `fmod(x, y)
 
 Return fmod(x, y), according to platform C.  x % y may differ.`
 
-func math_hypot(self py.Object, args py.Tuple) (py.Object, error) {
-	var ox, oy py.Object
+func math_hypot(self python.Object, args python.Tuple) (python.Object, error) {
+	var ox, oy python.Object
 	var r, x, y float64
-	err := py.UnpackTuple(args, py.StringDict{}, "hypot", 2, 2, &ox, &oy)
+	err := python.UnpackTuple(args, python.StringDict{}, "hypot", 2, 2, &ox, &oy)
 	if err != nil {
 		return nil, err
 	}
-	x, err = py.FloatAsFloat64(ox)
+	x, err = python.FloatAsFloat64(ox)
 	if err != nil {
 		return nil, err
 	}
-	y, err = py.FloatAsFloat64(oy)
+	y, err = python.FloatAsFloat64(oy)
 	if err != nil {
 		return nil, err
 	}
 	/* hypot(x, +/-Inf) returns Inf, even if x is a NaN. */
 	if math.IsInf(x, 0) {
-		return py.Float(math.Abs(x)), nil
+		return python.Float(math.Abs(x)), nil
 	}
 	if math.IsInf(y, 0) {
-		return py.Float(math.Abs(y)), nil
+		return python.Float(math.Abs(y)), nil
 	}
 	r = math.Hypot(x, y)
 	if math.IsNaN(r) {
@@ -1091,7 +1091,7 @@ func math_hypot(self py.Object, args py.Tuple) (py.Object, error) {
 			return nil, ERANGE
 		}
 	}
-	return py.Float(r), nil
+	return python.Float(r), nil
 }
 
 const math_hypot_doc = `hypot(x, y)
@@ -1104,19 +1104,19 @@ pow can't use math_2, but needs its own wrapper: the problem is
 	(in which case OverflowError should be raised) or as a result of
 	e.g. 0.**-5. (for which ValueError needs to be raised.)
 */
-func math_pow(self py.Object, args py.Tuple) (py.Object, error) {
-	var ox, oy py.Object
+func math_pow(self python.Object, args python.Tuple) (python.Object, error) {
+	var ox, oy python.Object
 	var r, x, y float64
 
-	err := py.UnpackTuple(args, py.StringDict{}, "pow", 2, 2, &ox, &oy)
+	err := python.UnpackTuple(args, python.StringDict{}, "pow", 2, 2, &ox, &oy)
 	if err != nil {
 		return nil, err
 	}
-	x, err = py.FloatAsFloat64(ox)
+	x, err = python.FloatAsFloat64(ox)
 	if err != nil {
 		return nil, err
 	}
-	y, err = py.FloatAsFloat64(oy)
+	y, err = python.FloatAsFloat64(oy)
 	if err != nil {
 		return nil, err
 	}
@@ -1192,7 +1192,7 @@ func math_pow(self py.Object, args py.Tuple) (py.Object, error) {
 			}
 		}
 	}
-	return py.Float(r), nil
+	return python.Float(r), nil
 }
 
 const math_pow_doc = `pow(x, y)
@@ -1204,85 +1204,85 @@ const (
 	radToDeg = 180.0 / math.Pi
 )
 
-func math_degrees(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_degrees(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
-	return py.Float(x * radToDeg), nil
+	return python.Float(x * radToDeg), nil
 }
 
 const math_degrees_doc = `degrees(x)
 
 Convert angle x from radians to degrees.`
 
-func math_radians(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_radians(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
-	return py.Float(x * degToRad), nil
+	return python.Float(x * degToRad), nil
 }
 
 const math_radians_doc = `radians(x)
 
 Convert angle x from degrees to radians.`
 
-func math_isfinite(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_isfinite(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
-	return py.Bool(isFinite(x)), nil
+	return python.Bool(isFinite(x)), nil
 }
 
 const math_isfinite_doc = `isfinite(x) -> bool
 
 Return True if x is neither an infinity nor a NaN, and False otherwise.`
 
-func math_isnan(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_isnan(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
-	return py.Bool(math.IsNaN(x)), nil
+	return python.Bool(math.IsNaN(x)), nil
 }
 
 const math_isnan_doc = `isnan(x) -> bool
 
 Return True if x is a NaN (not a number), and False otherwise.`
 
-func math_isinf(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_isinf(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
-	return py.Bool(math.IsInf(x, 0)), nil
+	return python.Bool(math.IsInf(x, 0)), nil
 }
 
 const math_isinf_doc = `isinf(x) -> bool
 
 Return True if x is a positive or negative infinity, and False otherwise.`
 
-func math_to_ulps(self py.Object, arg py.Object) (py.Object, error) {
-	x, err := py.FloatAsFloat64(arg)
+func math_to_ulps(self python.Object, arg python.Object) (python.Object, error) {
+	x, err := python.FloatAsFloat64(arg)
 	if err != nil {
 		return nil, err
 	}
 	var buf bytes.Buffer
 	err = binary.Write(&buf, binary.LittleEndian, x)
 	if err != nil {
-		return py.ExceptionNewf(py.ValueError, "to_ulps: binary.Write failed: %v", err), nil
+		return python.ExceptionNewf(python.ValueError, "to_ulps: binary.Write failed: %v", err), nil
 	}
 	var n int64
 	err = binary.Read(&buf, binary.LittleEndian, &n)
 	if err != nil {
-		return py.ExceptionNewf(py.ValueError, "to_ulps: binary.Read failed: %v", err), nil
+		return python.ExceptionNewf(python.ValueError, "to_ulps: binary.Read failed: %v", err), nil
 	}
 	if n < 0 {
 		n = -n + -(1 << 63)
 	}
-	return py.Int(n), nil
+	return python.Int(n), nil
 }
 
 const math_to_ulps_doc = `to_ulps(x) -> int
@@ -1300,59 +1300,59 @@ mathematical functions defined by the C standard.`
 
 // Initialise the module
 func init() {
-	methods := []*py.Method{
-		py.MustNewMethod("acos", math_acos, 0, math_acos_doc),
-		py.MustNewMethod("acosh", math_acosh, 0, math_acosh_doc),
-		py.MustNewMethod("asin", math_asin, 0, math_asin_doc),
-		py.MustNewMethod("asinh", math_asinh, 0, math_asinh_doc),
-		py.MustNewMethod("atan", math_atan, 0, math_atan_doc),
-		py.MustNewMethod("atan2", math_atan2, 0, math_atan2_doc),
-		py.MustNewMethod("atanh", math_atanh, 0, math_atanh_doc),
-		py.MustNewMethod("ceil", math_ceil, 0, math_ceil_doc),
-		py.MustNewMethod("copysign", math_copysign, 0, math_copysign_doc),
-		py.MustNewMethod("cos", math_cos, 0, math_cos_doc),
-		py.MustNewMethod("cosh", math_cosh, 0, math_cosh_doc),
-		py.MustNewMethod("degrees", math_degrees, 0, math_degrees_doc),
-		py.MustNewMethod("erf", math_erf, 0, math_erf_doc),
-		py.MustNewMethod("erfc", math_erfc, 0, math_erfc_doc),
-		py.MustNewMethod("exp", math_exp, 0, math_exp_doc),
-		py.MustNewMethod("expm1", math_expm1, 0, math_expm1_doc),
-		py.MustNewMethod("fabs", math_fabs, 0, math_fabs_doc),
-		py.MustNewMethod("factorial", math_factorial, 0, math_factorial_doc),
-		py.MustNewMethod("floor", math_floor, 0, math_floor_doc),
-		py.MustNewMethod("fmod", math_fmod, 0, math_fmod_doc),
-		py.MustNewMethod("frexp", math_frexp, 0, math_frexp_doc),
-		py.MustNewMethod("fsum", math_fsum, 0, math_fsum_doc),
-		py.MustNewMethod("gamma", math_gamma, 0, math_gamma_doc),
-		py.MustNewMethod("hypot", math_hypot, 0, math_hypot_doc),
-		py.MustNewMethod("isfinite", math_isfinite, 0, math_isfinite_doc),
-		py.MustNewMethod("isinf", math_isinf, 0, math_isinf_doc),
-		py.MustNewMethod("isnan", math_isnan, 0, math_isnan_doc),
-		py.MustNewMethod("ldexp", math_ldexp, 0, math_ldexp_doc),
-		py.MustNewMethod("lgamma", math_lgamma, 0, math_lgamma_doc),
-		py.MustNewMethod("log", math_log, 0, math_log_doc),
-		py.MustNewMethod("log1p", math_log1p, 0, math_log1p_doc),
-		py.MustNewMethod("log10", math_log10, 0, math_log10_doc),
-		py.MustNewMethod("log2", math_log2, 0, math_log2_doc),
-		py.MustNewMethod("modf", math_modf, 0, math_modf_doc),
-		py.MustNewMethod("pow", math_pow, 0, math_pow_doc),
-		py.MustNewMethod("radians", math_radians, 0, math_radians_doc),
-		py.MustNewMethod("sin", math_sin, 0, math_sin_doc),
-		py.MustNewMethod("sinh", math_sinh, 0, math_sinh_doc),
-		py.MustNewMethod("sqrt", math_sqrt, 0, math_sqrt_doc),
-		py.MustNewMethod("tan", math_tan, 0, math_tan_doc),
-		py.MustNewMethod("tanh", math_tanh, 0, math_tanh_doc),
-		py.MustNewMethod("trunc", math_trunc, 0, math_trunc_doc),
-		py.MustNewMethod("to_ulps", math_to_ulps, 0, math_to_ulps_doc),
+	methods := []*python.Method{
+		python.MustNewMethod("acos", math_acos, 0, math_acos_doc),
+		python.MustNewMethod("acosh", math_acosh, 0, math_acosh_doc),
+		python.MustNewMethod("asin", math_asin, 0, math_asin_doc),
+		python.MustNewMethod("asinh", math_asinh, 0, math_asinh_doc),
+		python.MustNewMethod("atan", math_atan, 0, math_atan_doc),
+		python.MustNewMethod("atan2", math_atan2, 0, math_atan2_doc),
+		python.MustNewMethod("atanh", math_atanh, 0, math_atanh_doc),
+		python.MustNewMethod("ceil", math_ceil, 0, math_ceil_doc),
+		python.MustNewMethod("copysign", math_copysign, 0, math_copysign_doc),
+		python.MustNewMethod("cos", math_cos, 0, math_cos_doc),
+		python.MustNewMethod("cosh", math_cosh, 0, math_cosh_doc),
+		python.MustNewMethod("degrees", math_degrees, 0, math_degrees_doc),
+		python.MustNewMethod("erf", math_erf, 0, math_erf_doc),
+		python.MustNewMethod("erfc", math_erfc, 0, math_erfc_doc),
+		python.MustNewMethod("exp", math_exp, 0, math_exp_doc),
+		python.MustNewMethod("expm1", math_expm1, 0, math_expm1_doc),
+		python.MustNewMethod("fabs", math_fabs, 0, math_fabs_doc),
+		python.MustNewMethod("factorial", math_factorial, 0, math_factorial_doc),
+		python.MustNewMethod("floor", math_floor, 0, math_floor_doc),
+		python.MustNewMethod("fmod", math_fmod, 0, math_fmod_doc),
+		python.MustNewMethod("frexp", math_frexp, 0, math_frexp_doc),
+		python.MustNewMethod("fsum", math_fsum, 0, math_fsum_doc),
+		python.MustNewMethod("gamma", math_gamma, 0, math_gamma_doc),
+		python.MustNewMethod("hypot", math_hypot, 0, math_hypot_doc),
+		python.MustNewMethod("isfinite", math_isfinite, 0, math_isfinite_doc),
+		python.MustNewMethod("isinf", math_isinf, 0, math_isinf_doc),
+		python.MustNewMethod("isnan", math_isnan, 0, math_isnan_doc),
+		python.MustNewMethod("ldexp", math_ldexp, 0, math_ldexp_doc),
+		python.MustNewMethod("lgamma", math_lgamma, 0, math_lgamma_doc),
+		python.MustNewMethod("log", math_log, 0, math_log_doc),
+		python.MustNewMethod("log1p", math_log1p, 0, math_log1p_doc),
+		python.MustNewMethod("log10", math_log10, 0, math_log10_doc),
+		python.MustNewMethod("log2", math_log2, 0, math_log2_doc),
+		python.MustNewMethod("modf", math_modf, 0, math_modf_doc),
+		python.MustNewMethod("pow", math_pow, 0, math_pow_doc),
+		python.MustNewMethod("radians", math_radians, 0, math_radians_doc),
+		python.MustNewMethod("sin", math_sin, 0, math_sin_doc),
+		python.MustNewMethod("sinh", math_sinh, 0, math_sinh_doc),
+		python.MustNewMethod("sqrt", math_sqrt, 0, math_sqrt_doc),
+		python.MustNewMethod("tan", math_tan, 0, math_tan_doc),
+		python.MustNewMethod("tanh", math_tanh, 0, math_tanh_doc),
+		python.MustNewMethod("trunc", math_trunc, 0, math_trunc_doc),
+		python.MustNewMethod("to_ulps", math_to_ulps, 0, math_to_ulps_doc),
 	}
 
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name:  "math",
 			Doc:   math_doc,
-			Flags: py.ShareModule,
+			Flags: python.ShareModule,
 		},
 		Methods: methods,
-		Globals: py.NewStringDictFromItems(py.DictItem{Key: "pi", Value: py.Float(math.Pi)}, py.DictItem{Key: "e", Value: py.Float(math.E)}),
+		Globals: python.NewStringDictFromItems(python.DictItem{Key: "pi", Value: python.Float(math.Pi)}, python.DictItem{Key: "e", Value: python.Float(math.E)}),
 	})
 }

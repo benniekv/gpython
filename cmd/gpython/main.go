@@ -16,7 +16,7 @@ import (
 	"runtime/pprof"
 
 	gpython "github.com/go-python/gpython"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
 
@@ -32,7 +32,7 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
-	py.RegisterEmbeddedPath(py.EmbeddedLibPath, lib)
+	python.RegisterEmbeddedPath(python.EmbeddedLibPath, lib)
 }
 
 var (
@@ -65,14 +65,14 @@ func main() {
 }
 
 func xmain(args []string) {
-	opts := py.DefaultContextOpts()
+	opts := python.DefaultContextOpts()
 	if len(args) > 0 {
 		// `gpython script.py` puts the script's directory in sys.path[0],
 		// matching CPython 3.15's script mode.
-		opts = py.DefaultContextOptsForScript(args[0])
+		opts = python.DefaultContextOptsForScript(args[0])
 	}
 	opts.SysArgs = args
-	ctx := py.NewContext(opts)
+	ctx := python.NewContext(opts)
 	defer ctx.Close()
 
 	if *cpuprofile != "" {
@@ -99,23 +99,23 @@ func xmain(args []string) {
 		replCtx := repl.New(ctx)
 		err = cli.RunREPL(replCtx)
 	} else {
-		_, err = py.RunFile(ctx, args[0], py.CompileOpts{}, nil)
+		_, err = python.RunFile(ctx, args[0], python.CompileOpts{}, nil)
 	}
 	if err != nil {
-		if py.IsException(py.SystemExit, err) {
-			handleSystemExit(err.(py.ExceptionInfo).Value.(*py.Exception))
+		if python.IsException(python.SystemExit, err) {
+			handleSystemExit(err.(python.ExceptionInfo).Value.(*python.Exception))
 		}
-		py.TracebackDump(err)
+		python.TracebackDump(err)
 		os.Exit(1)
 	}
 }
 
-func handleSystemExit(exc *py.Exception) {
-	args := exc.Args.(py.Tuple)
+func handleSystemExit(exc *python.Exception) {
+	args := exc.Args.(python.Tuple)
 	if len(args) == 0 {
 		os.Exit(0)
 	} else if len(args) == 1 {
-		if code, ok := args[0].(py.Int); ok {
+		if code, ok := args[0].(python.Int); ok {
 			c, err := code.GoInt()
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
@@ -123,7 +123,7 @@ func handleSystemExit(exc *py.Exception) {
 			}
 			os.Exit(c)
 		}
-		msg, err := py.ReprAsString(args[0])
+		msg, err := python.ReprAsString(args[0])
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		} else {
@@ -131,7 +131,7 @@ func handleSystemExit(exc *py.Exception) {
 		}
 		os.Exit(1)
 	} else {
-		msg, err := py.ReprAsString(args)
+		msg, err := python.ReprAsString(args)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		} else {

@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestPegTStringErrors checks CPython 3.15.2's exact SyntaxError texts and
@@ -126,7 +126,7 @@ func TestActTemplateStrDecode(t *testing.T) {
 	if got := flattened.(*ast.TemplateStr); len(got.Values) != 2 {
 		t.Errorf("debug wrapper actTemplateStr values = %#v, want 2", got.Values)
 	}
-	num := &ast.Num{N: py.Int(1)}
+	num := &ast.Num{N: python.Int(1)}
 	kept := actTemplateStr(tstringStartToken(`t"`), []ast.Expr{num})
 	if got := kept.(*ast.TemplateStr); len(got.Values) != 1 || got.Values[0] != num {
 		t.Errorf("non-literal actTemplateStr values = %#v, want the Num", got.Values)
@@ -137,7 +137,7 @@ func TestActTemplateStrDecode(t *testing.T) {
 // branches of the adjacent t-string concatenation action.
 func TestActConcatenateTStrings(t *testing.T) {
 	joined := &ast.JoinedStr{Values: []ast.Expr{&ast.Str{S: "a"}}}
-	num := &ast.Num{N: py.Int(1)}
+	num := &ast.Num{N: python.Int(1)}
 	first := &ast.TemplateStr{Values: []ast.Expr{&ast.Str{S: ""}}}
 	got := actConcatenateTStrings(nil, []ast.Expr{
 		joined, num, first, &ast.TemplateStr{Values: []ast.Expr{&ast.Str{S: "b"}, &ast.Str{S: "c"}}},

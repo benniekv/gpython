@@ -21,8 +21,8 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/go-python/gpython/internal/py"
 	"github.com/go-python/gpython/internal/pyio"
+	"github.com/go-python/gpython/internal/python"
 )
 
 const module_doc = `This module provides access to some objects used or maintained by the
@@ -100,16 +100,16 @@ const displayhook_doc = `displayhook(object) -> None
 
 Print an object to sys.stdout and also save it in builtins._`
 
-func sys_displayhook(self, o py.Object) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_displayhook(self, o python.Object) (python.Object, error) {
+	return nil, python.NotImplementedError
 }
 
 const excepthook_doc = `excepthook(exctype, value, traceback) -> None
 
 Handle an exception by displaying it with a traceback on sys.stderr.`
 
-func sys_excepthook(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_excepthook(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 }
 
 const exc_info_doc = `exc_info() -> (type, value, traceback)
@@ -117,8 +117,8 @@ const exc_info_doc = `exc_info() -> (type, value, traceback)
 Return information about the most recent exception caught by an except
 clause in the current stack frame or in an older stack frame.`
 
-func sys_exc_info(self py.Object) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_exc_info(self python.Object) (python.Object, error) {
+	return nil, python.NotImplementedError
 }
 
 const exit_doc = `exit([status])
@@ -129,18 +129,18 @@ If the status is an integer, it will be used as the system exit status.
 If it is another kind of object, it will be printed and the system
 exit status will be one (i.e., failure).`
 
-func sys_exit(self py.Object, args py.Tuple) (py.Object, error) {
-	var exit_code py.Object
-	err := py.UnpackTuple(args, py.StringDict{}, "exit", 0, 1, &exit_code)
+func sys_exit(self python.Object, args python.Tuple) (python.Object, error) {
+	var exit_code python.Object
+	err := python.UnpackTuple(args, python.StringDict{}, "exit", 0, 1, &exit_code)
 	if err != nil {
 		return nil, err
 	}
 	// Raise SystemExit so callers may catch it or clean up.
-	exc, err := py.ExceptionNew(py.SystemExit, args, py.StringDict{})
+	exc, err := python.ExceptionNew(python.SystemExit, args, python.StringDict{})
 	if err != nil {
 		return nil, err
 	}
-	return nil, exc.(*py.Exception)
+	return nil, exc.(*python.Exception)
 }
 
 // const breakpointhook_doc = `This hook function is called by built-in breakpoint().`
@@ -150,13 +150,13 @@ const breakpointhook_doc = `This hook function is called by built-in breakpoint(
 // environment in __breakpointhook__; gpython's os.environ is a separate dict
 // snapshot, so that dict is consulted when the os module is loaded and the
 // process environment is used otherwise.
-func breakpointEnv(self py.Object) string {
-	if module, ok := self.(*py.Module); ok && module != nil && module.Context != nil {
+func breakpointEnv(self python.Object) string {
+	if module, ok := self.(*python.Module); ok && module != nil && module.Context != nil {
 		if osModule, err := module.Context.GetModule("os"); err == nil {
 			if environ, ok := osModule.Globals.Get("environ"); ok {
-				if dict, ok := environ.(py.StringDict); ok {
+				if dict, ok := environ.(python.StringDict); ok {
 					if v, ok := dict.Get("PYTHONBREAKPOINT"); ok {
-						if s, ok := v.(py.String); ok {
+						if s, ok := v.(python.String); ok {
 							return string(s)
 						}
 					}
@@ -178,11 +178,11 @@ func breakpointEnv(self py.Object) string {
 // PYTHONBREAKPOINT (or pdb.set_trace when it is unset). gpython neither
 // imports a named hook nor provides pdb; only the disabling value '0' is
 // honoured.
-func sys_breakpointhook(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func sys_breakpointhook(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	if breakpointEnv(self) == "0" {
-		return py.None, nil
+		return python.None, nil
 	}
-	return nil, py.ExceptionNewf(py.RuntimeError, "gpython has no pdb; set PYTHONBREAKPOINT=0 to disable breakpoint()")
+	return nil, python.ExceptionNewf(python.RuntimeError, "gpython has no pdb; set PYTHONBREAKPOINT=0 to disable breakpoint()")
 }
 
 const intern_doc = `intern(string) -> string
@@ -192,9 +192,9 @@ table of interned strings whose purpose is to speed up dictionary lookups.
 Return the string itself or the previously interned string object with the
 same value.`
 
-func sys_intern(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
-	// py.Object s;
+func sys_intern(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
+	// python.Object s;
 	// if (!PyArg_ParseTuple(args, "U:intern", &s)) {
 	//     return nil;
 	// }
@@ -214,7 +214,7 @@ const settrace_doc = `settrace(function)
 Set the global debug tracing function.  It will be called on each
 function call.  See the debugger chapter in the library manual.`
 
-func sys_settrace(self py.Object, args py.Tuple) (py.Object, error) {
+func sys_settrace(self python.Object, args python.Tuple) (python.Object, error) {
 	// if (trace_init() == -1) {
 	//     return nil;
 	// }
@@ -225,7 +225,7 @@ func sys_settrace(self py.Object, args py.Tuple) (py.Object, error) {
 	// }
 	// Py_INCREF(Py_None);
 	// return Py_None;
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const gettrace_doc = `gettrace()
@@ -233,10 +233,10 @@ const gettrace_doc = `gettrace()
 Return the global debug tracing function set with sys.settrace.
 See the debugger chapter in the library manual.`
 
-func sys_gettrace(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_gettrace(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 	// PyThreadState *tstate = PyThreadState_GET();
-	// py.Object temp = tstate->c_traceobj;
+	// python.Object temp = tstate->c_traceobj;
 
 	// if (temp == nil) {
 	//     temp = Py_None;
@@ -250,8 +250,8 @@ const setprofile_doc = `setprofile(function)
 Set the profiling function.  It will be called on each function call
 and return.  See the profiler chapter in the library manual.`
 
-func sys_setprofile(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_setprofile(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 	// if (trace_init() == -1) {
 	//     return nil;
 	// }
@@ -269,10 +269,10 @@ const getprofile_doc = `getprofile()
 Return the profiling function set with sys.setprofile.
 See the profiler chapter in the library manual.`
 
-func sys_getprofile(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_getprofile(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 	// PyThreadState *tstate = PyThreadState_GET();
-	// py.Object temp = tstate->c_profileobj;
+	// python.Object temp = tstate->c_profileobj;
 
 	// if (temp == nil) {
 	//     temp = Py_None;
@@ -288,8 +288,8 @@ const setcheckinterval_doc = `setcheckinterval(n)
 Tell the Python interpreter to check for asynchronous events every
 n instructions.  This also affects how often thread switches occur.`
 
-func sys_setcheckinterval(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_setcheckinterval(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 	// if (PyErr_WarnEx(PyExc_DeprecationWarning,
 	//                  "sys.getcheckinterval() and sys.setcheckinterval() "
 	//                  "are deprecated.  Use sys.setswitchinterval() "
@@ -305,8 +305,8 @@ func sys_setcheckinterval(self py.Object, args py.Tuple) (py.Object, error) {
 
 const getcheckinterval_doc = `getcheckinterval() -> current check interval; see setcheckinterval().`
 
-func sys_getcheckinterval(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_getcheckinterval(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 	// if (PyErr_WarnEx(PyExc_DeprecationWarning,
 	//                  "sys.getcheckinterval() and sys.setcheckinterval() "
 	//                  "are deprecated.  Use sys.getswitchinterval() "
@@ -326,8 +326,8 @@ interpreter executes long sequences of uninterruptible code
 The parameter must represent the desired switching delay in seconds
 A typical value is 0.005 (5 milliseconds).`
 
-func sys_setswitchinterval(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_setswitchinterval(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 	// double d;
 	// if (!PyArg_ParseTuple(args, "d:setswitchinterval", &d)) {
 	//     return nil;
@@ -344,9 +344,9 @@ func sys_setswitchinterval(self py.Object, args py.Tuple) (py.Object, error) {
 
 const getswitchinterval_doc = `getswitchinterval() -> current thread switch interval; see setswitchinterval().`
 
-func sys_getswitchinterval(self py.Object, args py.Tuple) (py.Object, error) {
+func sys_getswitchinterval(self python.Object, args python.Tuple) (python.Object, error) {
 	// return PyFloat_FromDouble(1e-6 * _PyEval_GetSwitchInterval());
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const setrecursionlimit_doc = `setrecursionlimit(n)
@@ -356,7 +356,7 @@ limit prevents infinite recursion from causing an overflow of the C
 stack and crashing Python.  The highest possible limit is platform-
 dependent.`
 
-func sys_setrecursionlimit(self py.Object, args py.Tuple) (py.Object, error) {
+func sys_setrecursionlimit(self python.Object, args python.Tuple) (python.Object, error) {
 	// int new_limit;
 	// if (!PyArg_ParseTuple(args, "i:setrecursionlimit", &new_limit)) {
 	//     return nil;
@@ -369,7 +369,7 @@ func sys_setrecursionlimit(self py.Object, args py.Tuple) (py.Object, error) {
 	// Py_SetRecursionLimit(new_limit);
 	// Py_INCREF(Py_None);
 	// return Py_None;
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 // const hash_info_doc = `hash_info
@@ -397,7 +397,7 @@ func sys_setrecursionlimit(self py.Object, args py.Tuple) (py.Object, error) {
 // };
 
 // get_hash_info(void) {
-//     py.Object hash_info;
+//     python.Object hash_info;
 //     int field = 0;
 //     hash_info = PyStructSequence_New(&Hash_InfoType);
 //     if (hash_info == nil) {
@@ -426,28 +426,28 @@ Return the current value of the recursion limit, the maximum depth
 of the Python interpreter stack.  This limit prevents infinite
 recursion from causing an overflow of the C stack and crashing Python.`
 
-func sys_getrecursionlimit(self py.Object) (py.Object, error) {
+func sys_getrecursionlimit(self python.Object) (python.Object, error) {
 	// return PyLong_FromLong(Py_GetRecursionLimit());
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const getsizeof_doc = `getsizeof(object, default) -> int
 
 Return the size of object in bytes.`
 
-func sys_getsizeof(self py.Object, args py.Tuple, kwds py.StringDict) (py.Object, error) {
-	// py.Object res = nil;
-	//  py.Object gc_head_size = nil;
+func sys_getsizeof(self python.Object, args python.Tuple, kwds python.StringDict) (python.Object, error) {
+	// python.Object res = nil;
+	//  python.Object gc_head_size = nil;
 	//  char *kwlist[] = {"object", "default", 0};
-	// py.Object o, *dflt = nil;
-	// py.Object method;
+	// python.Object o, *dflt = nil;
+	// python.Object method;
 	// _Py_IDENTIFIER(__sizeof__);
 
 	// if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|O:getsizeof",
 	//                                  kwlist, &o, &dflt)) {
 	//     return nil;
 	// }
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const getrefcount_doc = `getrefcount(object) -> integer
@@ -456,8 +456,8 @@ Return the reference count of object.  The count returned is generally
 one higher than you might expect, because it includes the (temporary)
 reference as an argument to getrefcount().`
 
-func sys_getrefcount(self, arg py.Object) (py.Object, error) {
-	return py.Int(2), nil
+func sys_getrefcount(self, arg python.Object) (python.Object, error) {
+	return python.Int(2), nil
 }
 
 const getframe_doc = `_getframe([depth]) -> frameobject
@@ -470,7 +470,7 @@ for depth is zero, returning the frame at the top of the call stack.
 This function should be used for internal and specialized
 purposes only.`
 
-func sys_getframe(self py.Object, args py.Tuple) (py.Object, error) {
+func sys_getframe(self python.Object, args python.Tuple) (python.Object, error) {
 	// PyFrameObject *f = PyThreadState_GET()->frame;
 	// int depth = -1;
 
@@ -489,7 +489,7 @@ func sys_getframe(self py.Object, args py.Tuple) (py.Object, error) {
 	// }
 	// Py_INCREF(f);
 	// return (PyObject*)f;
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const current_frames_doc = `_current_frames() -> dictionary
@@ -499,9 +499,9 @@ current stack frame.
 
 This function should be used for specialized purposes only.`
 
-func sys_current_frames(self py.Object) (py.Object, error) {
+func sys_current_frames(self python.Object) (python.Object, error) {
 	// return _PyThread_CurrentFrames();
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const call_tracing_doc = `call_tracing(func, args) -> object
@@ -510,13 +510,13 @@ Call func(*args), while tracing is enabled.  The tracing state is
 saved, and restored afterwards.  This is intended to be called from
 a debugger from a checkpoint, to recursively debug some other code.`
 
-func sys_call_tracing(self py.Object, args py.Tuple) (py.Object, error) {
-	// py.Object func, *funcargs;
+func sys_call_tracing(self python.Object, args python.Tuple) (python.Object, error) {
+	// python.Object func, *funcargs;
 	// if (!PyArg_ParseTuple(args, "OO!:call_tracing", &func, &PyTuple_Type, &funcargs)) {
 	//     return nil;
 	// }
 	// return _PyEval_CallTracing(func, funcargs);
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 const callstats_doc = `callstats() -> tuple of integers
@@ -540,8 +540,8 @@ a 11-tuple where the entries in the tuple are counts of:
 9. All other calls
 10. Number of stack pops performed by call_function()`
 
-func sys_callstats(self py.Object, args py.Tuple) (py.Object, error) {
-	return py.None, nil
+func sys_callstats(self python.Object, args python.Tuple) (python.Object, error) {
+	return python.None, nil
 }
 
 const debugmallocstats_doc = `_debugmallocstats()
@@ -552,16 +552,16 @@ pymalloc's structures.
 In Py_DEBUG mode, also perform some expensive internal consistency
 checks.`
 
-func sys_debugmallocstats(self py.Object, args py.Tuple) (py.Object, error) {
-	return nil, py.NotImplementedError
+func sys_debugmallocstats(self python.Object, args python.Tuple) (python.Object, error) {
+	return nil, python.NotImplementedError
 }
 
 const sys_clear_type_cache__doc__ = `_clear_type_cache() -> None
 Clear the internal type lookup cache.`
 
-func sys_clear_type_cache(self py.Object, args py.Tuple) (py.Object, error) {
+func sys_clear_type_cache(self python.Object, args python.Tuple) (python.Object, error) {
 	// PyType_ClearCache()
-	return nil, py.NotImplementedError
+	return nil, python.NotImplementedError
 }
 
 // const flags__doc__ = `sys.flags
@@ -597,7 +597,7 @@ func sys_clear_type_cache(self py.Object, args py.Tuple) (py.Object, error) {
 //  PyObject*
 // make_flags(void) {
 //     int pos = 0;
-//     py.Object seq;
+//     python.Object seq;
 
 //     seq = PyStructSequence_New(&FlagsType);
 //     if (seq == nil) {
@@ -686,21 +686,21 @@ Pass None to clear the filter.`
 
 // sysStoreOf returns the ModuleStore of the context that owns the sys module
 // self.
-func sysStoreOf(self py.Object) (*py.ModuleStore, error) {
-	if m, ok := self.(*py.Module); ok && m != nil && m.Context != nil {
+func sysStoreOf(self python.Object) (*python.ModuleStore, error) {
+	if m, ok := self.(*python.Module); ok && m != nil && m.Context != nil {
 		return m.Context.Store(), nil
 	}
-	return nil, py.ExceptionNewf(py.SystemError, "sys module has no context")
+	return nil, python.ExceptionNewf(python.SystemError, "sys module has no context")
 }
 
 // sysClinicNoArgs reproduces CPython 3.15 Argument Clinic's zero-argument
 // validation wording for a sys function, including the qualified name.
-func sysClinicNoArgs(qualified string, args py.Tuple, kwargs py.StringDict) error {
+func sysClinicNoArgs(qualified string, args python.Tuple, kwargs python.StringDict) error {
 	if kwargs.Len() > 0 {
-		return py.ExceptionNewf(py.TypeError, "%s() takes no keyword arguments", qualified)
+		return python.ExceptionNewf(python.TypeError, "%s() takes no keyword arguments", qualified)
 	}
 	if len(args) > 0 {
-		return py.ExceptionNewf(py.TypeError, "%s() takes no arguments (%d given)", qualified, len(args))
+		return python.ExceptionNewf(python.TypeError, "%s() takes no arguments (%d given)", qualified, len(args))
 	}
 	return nil
 }
@@ -709,24 +709,24 @@ func sysClinicNoArgs(qualified string, args py.Tuple, kwargs py.StringDict) erro
 // parsing for a sys function: one optional positional or keyword argument,
 // the required keyword name paramName, and the exact TypeError texts for a
 // missing, extra or duplicate argument.
-func sysClinicOneArg(funcName, paramName string, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func sysClinicOneArg(funcName, paramName string, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	if len(args) > 1 {
-		return nil, py.ExceptionNewf(py.TypeError,
+		return nil, python.ExceptionNewf(python.TypeError,
 			"%s() takes at most 1 argument (%d given)", funcName, len(args))
 	}
 	if len(args) == 0 && kwargs.Len() > 1 {
-		return nil, py.ExceptionNewf(py.TypeError,
+		return nil, python.ExceptionNewf(python.TypeError,
 			"%s() takes at most 1 keyword argument (%d given)", funcName, kwargs.Len())
 	}
 	if len(args) == 1 && kwargs.Len() > 0 {
-		return nil, py.ExceptionNewf(py.TypeError,
+		return nil, python.ExceptionNewf(python.TypeError,
 			"%s() takes at most 1 argument (2 given)", funcName)
 	}
 	if len(args) == 0 {
 		if value, ok := kwargs.Get(paramName); ok {
 			return value, nil
 		}
-		return nil, py.ExceptionNewf(py.TypeError,
+		return nil, python.ExceptionNewf(python.TypeError,
 			"%s() missing required argument '%s' (pos 1)", funcName, paramName)
 	}
 	return args[0], nil
@@ -737,7 +737,7 @@ func sysClinicOneArg(funcName, paramName string, args py.Tuple, kwargs py.String
 // Deviation from the task/spec naming: CPython 3.15.3 exposes
 // sys.get_lazy_imports and sys.lazy_modules (a set), not sys.lazy_imports;
 // gpython measures against and matches the oracle.
-func sys_get_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func sys_get_lazy_imports(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	if err := sysClinicNoArgs("sys.get_lazy_imports", args, kwargs); err != nil {
 		return nil, err
 	}
@@ -745,7 +745,7 @@ func sys_get_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (
 	if err != nil {
 		return nil, err
 	}
-	return py.String(store.LazyImportsMode()), nil
+	return python.String(store.LazyImportsMode()), nil
 }
 
 // sys_set_lazy_imports implements sys.set_lazy_imports(mode).
@@ -754,18 +754,18 @@ func sys_get_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (
 // type raises TypeError "mode must be a string: 'normal' or 'all'" and any
 // other string raises ValueError "mode must be 'normal' or 'all'". The
 // function returns None.
-func sys_set_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func sys_set_lazy_imports(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	value, err := sysClinicOneArg("set_lazy_imports", "mode", args, kwargs)
 	if err != nil {
 		return nil, err
 	}
-	modeObj, ok := value.(py.String)
+	modeObj, ok := value.(python.String)
 	if !ok {
-		return nil, py.ExceptionNewf(py.TypeError, "mode must be a string: 'normal' or 'all'")
+		return nil, python.ExceptionNewf(python.TypeError, "mode must be a string: 'normal' or 'all'")
 	}
 	mode := string(modeObj)
 	if mode != "normal" && mode != "all" {
-		return nil, py.ExceptionNewf(py.ValueError, "mode must be 'normal' or 'all'")
+		return nil, python.ExceptionNewf(python.ValueError, "mode must be 'normal' or 'all'")
 	}
 	store, err := sysStoreOf(self)
 	if err != nil {
@@ -774,11 +774,11 @@ func sys_set_lazy_imports(self py.Object, args py.Tuple, kwargs py.StringDict) (
 	if err := store.SetLazyImportsMode(mode); err != nil {
 		return nil, err
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
 // sys_get_lazy_imports_filter implements sys.get_lazy_imports_filter().
-func sys_get_lazy_imports_filter(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func sys_get_lazy_imports_filter(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	if err := sysClinicNoArgs("sys.get_lazy_imports_filter", args, kwargs); err != nil {
 		return nil, err
 	}
@@ -794,7 +794,7 @@ func sys_get_lazy_imports_filter(self py.Object, args py.Tuple, kwargs py.String
 // None clears the filter; any other non-callable value raises ValueError
 // "filter provided but is not callable", matching CPython 3.15.3. The
 // function returns None.
-func sys_set_lazy_imports_filter(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
+func sys_set_lazy_imports_filter(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
 	value, err := sysClinicOneArg("set_lazy_imports_filter", "filter", args, kwargs)
 	if err != nil {
 		return nil, err
@@ -806,43 +806,43 @@ func sys_set_lazy_imports_filter(self py.Object, args py.Tuple, kwargs py.String
 	if err := store.SetLazyImportsFilter(value); err != nil {
 		return nil, err
 	}
-	return py.None, nil
+	return python.None, nil
 }
 
 // Initialise the module
 func init() {
-	methods := []*py.Method{
-		py.MustNewMethod("callstats", sys_callstats, 0, callstats_doc),
-		py.MustNewMethod("breakpointhook", sys_breakpointhook, 0, breakpointhook_doc),
-		py.MustNewMethod("_clear_type_cache", sys_clear_type_cache, 0, sys_clear_type_cache__doc__),
-		py.MustNewMethod("_current_frames", sys_current_frames, 0, current_frames_doc),
-		py.MustNewMethod("displayhook", sys_displayhook, 0, displayhook_doc),
-		py.MustNewMethod("exc_info", sys_exc_info, 0, exc_info_doc),
-		py.MustNewMethod("excepthook", sys_excepthook, 0, excepthook_doc),
-		py.MustNewMethod("exit", sys_exit, 0, exit_doc),
-		py.MustNewMethod("getdefaultencoding", sys_getdefaultencoding, 0, getdefaultencoding_doc),
-		py.MustNewMethod("getfilesystemencoding", sys_getfilesystemencoding, 0, getfilesystemencoding_doc),
-		py.MustNewMethod("getfilesystemencodeerrors", sys_getfilesystemencodeerrors, 0, getfilesystemencodeerrors_doc),
-		py.MustNewMethod("get_lazy_imports", sys_get_lazy_imports, 0, get_lazy_imports_doc),
-		py.MustNewMethod("get_lazy_imports_filter", sys_get_lazy_imports_filter, 0, get_lazy_imports_filter_doc),
-		py.MustNewMethod("set_lazy_imports", sys_set_lazy_imports, 0, set_lazy_imports_doc),
-		py.MustNewMethod("set_lazy_imports_filter", sys_set_lazy_imports_filter, 0, set_lazy_imports_filter_doc),
-		py.MustNewMethod("getrefcount", sys_getrefcount, 0, getrefcount_doc),
-		py.MustNewMethod("getrecursionlimit", sys_getrecursionlimit, 0, getrecursionlimit_doc),
-		py.MustNewMethod("getsizeof", sys_getsizeof, 0, getsizeof_doc),
-		py.MustNewMethod("_getframe", sys_getframe, 0, getframe_doc),
-		py.MustNewMethod("intern", sys_intern, 0, intern_doc),
-		py.MustNewMethod("setcheckinterval", sys_setcheckinterval, 0, setcheckinterval_doc),
-		py.MustNewMethod("getcheckinterval", sys_getcheckinterval, 0, getcheckinterval_doc),
-		py.MustNewMethod("setswitchinterval", sys_setswitchinterval, 0, setswitchinterval_doc),
-		py.MustNewMethod("getswitchinterval", sys_getswitchinterval, 0, getswitchinterval_doc),
-		py.MustNewMethod("setprofile", sys_setprofile, 0, setprofile_doc),
-		py.MustNewMethod("getprofile", sys_getprofile, 0, getprofile_doc),
-		py.MustNewMethod("setrecursionlimit", sys_setrecursionlimit, 0, setrecursionlimit_doc),
-		py.MustNewMethod("settrace", sys_settrace, 0, settrace_doc),
-		py.MustNewMethod("gettrace", sys_gettrace, 0, gettrace_doc),
-		py.MustNewMethod("call_tracing", sys_call_tracing, 0, call_tracing_doc),
-		py.MustNewMethod("_debugmallocstats", sys_debugmallocstats, 0, debugmallocstats_doc),
+	methods := []*python.Method{
+		python.MustNewMethod("callstats", sys_callstats, 0, callstats_doc),
+		python.MustNewMethod("breakpointhook", sys_breakpointhook, 0, breakpointhook_doc),
+		python.MustNewMethod("_clear_type_cache", sys_clear_type_cache, 0, sys_clear_type_cache__doc__),
+		python.MustNewMethod("_current_frames", sys_current_frames, 0, current_frames_doc),
+		python.MustNewMethod("displayhook", sys_displayhook, 0, displayhook_doc),
+		python.MustNewMethod("exc_info", sys_exc_info, 0, exc_info_doc),
+		python.MustNewMethod("excepthook", sys_excepthook, 0, excepthook_doc),
+		python.MustNewMethod("exit", sys_exit, 0, exit_doc),
+		python.MustNewMethod("getdefaultencoding", sys_getdefaultencoding, 0, getdefaultencoding_doc),
+		python.MustNewMethod("getfilesystemencoding", sys_getfilesystemencoding, 0, getfilesystemencoding_doc),
+		python.MustNewMethod("getfilesystemencodeerrors", sys_getfilesystemencodeerrors, 0, getfilesystemencodeerrors_doc),
+		python.MustNewMethod("get_lazy_imports", sys_get_lazy_imports, 0, get_lazy_imports_doc),
+		python.MustNewMethod("get_lazy_imports_filter", sys_get_lazy_imports_filter, 0, get_lazy_imports_filter_doc),
+		python.MustNewMethod("set_lazy_imports", sys_set_lazy_imports, 0, set_lazy_imports_doc),
+		python.MustNewMethod("set_lazy_imports_filter", sys_set_lazy_imports_filter, 0, set_lazy_imports_filter_doc),
+		python.MustNewMethod("getrefcount", sys_getrefcount, 0, getrefcount_doc),
+		python.MustNewMethod("getrecursionlimit", sys_getrecursionlimit, 0, getrecursionlimit_doc),
+		python.MustNewMethod("getsizeof", sys_getsizeof, 0, getsizeof_doc),
+		python.MustNewMethod("_getframe", sys_getframe, 0, getframe_doc),
+		python.MustNewMethod("intern", sys_intern, 0, intern_doc),
+		python.MustNewMethod("setcheckinterval", sys_setcheckinterval, 0, setcheckinterval_doc),
+		python.MustNewMethod("getcheckinterval", sys_getcheckinterval, 0, getcheckinterval_doc),
+		python.MustNewMethod("setswitchinterval", sys_setswitchinterval, 0, setswitchinterval_doc),
+		python.MustNewMethod("getswitchinterval", sys_getswitchinterval, 0, getswitchinterval_doc),
+		python.MustNewMethod("setprofile", sys_setprofile, 0, setprofile_doc),
+		python.MustNewMethod("getprofile", sys_getprofile, 0, getprofile_doc),
+		python.MustNewMethod("setrecursionlimit", sys_setrecursionlimit, 0, setrecursionlimit_doc),
+		python.MustNewMethod("settrace", sys_settrace, 0, settrace_doc),
+		python.MustNewMethod("gettrace", sys_gettrace, 0, gettrace_doc),
+		python.MustNewMethod("call_tracing", sys_call_tracing, 0, call_tracing_doc),
+		python.MustNewMethod("_debugmallocstats", sys_debugmallocstats, 0, debugmallocstats_doc),
 	}
 
 	stdin := pyio.NewTextFile(os.Stdin, pyio.FileRead, "surrogateescape")
@@ -861,9 +861,9 @@ func init() {
 		}
 	}
 
-	globals := py.NewStringDictFromItems(py.DictItem{Key: "path", Value: py.NewList()}, py.DictItem{Key: "argv", Value: py.NewListFromStrings(os.Args[1:])}, py.DictItem{Key: "flags", Value: flagsInstance}, py.DictItem{Key: "stdin", Value: stdin}, py.DictItem{Key: "stdout", Value: stdout}, py.DictItem{Key: "stderr", Value: stderr}, py.DictItem{Key: "__stdin__", Value: stdin}, py.DictItem{Key: "__stdout__", Value: stdout}, py.DictItem{Key: "__stderr__", Value: stderr}, py.DictItem{Key: "executable", Value: py.String(executable)})
+	globals := python.NewStringDictFromItems(python.DictItem{Key: "path", Value: python.NewList()}, python.DictItem{Key: "argv", Value: python.NewListFromStrings(os.Args[1:])}, python.DictItem{Key: "flags", Value: flagsInstance}, python.DictItem{Key: "stdin", Value: stdin}, python.DictItem{Key: "stdout", Value: stdout}, python.DictItem{Key: "stderr", Value: stderr}, python.DictItem{Key: "__stdin__", Value: stdin}, python.DictItem{Key: "__stdout__", Value: stdout}, python.DictItem{Key: "__stderr__", Value: stderr}, python.DictItem{Key: "executable", Value: python.String(executable)})
 
-	//"version": py.Int(MARSHAL_VERSION),
+	//"version": python.Int(MARSHAL_VERSION),
 	//     /* stdin/stdout/stderr are now set by pythonrun.c */
 
 	//     PyDict_SetItemString(sysdict, "__displayhook__",
@@ -986,8 +986,8 @@ func init() {
 	//     SET_SYS_FROM_STRING("thread_info", PyThread_GetInfo());
 	// #endif
 
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "sys",
 			Doc:  module_doc,
 		},

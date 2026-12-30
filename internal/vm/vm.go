@@ -6,7 +6,7 @@
 package vm
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 //go:generate stringer -type=vmStatus,OpCode -output stringer.go
@@ -28,19 +28,19 @@ const (
 // Virtual machine state
 type Vm struct {
 	// Current frame
-	frame *py.Frame
+	frame *python.Frame
 	// Whether ext should be added to the next arg
 	extended bool
 	// 16 bit extension for argument for next opcode
 	ext int32
 	// Return value
-	retval py.Object
+	retval python.Object
 	// VM Status code for main loop
 	why vmStatus
 	// Current Pending exception type, value and traceback
-	curexc py.ExceptionInfo
+	curexc python.ExceptionInfo
 	// Previous exception type, value and traceback
-	exc py.ExceptionInfo
+	exc python.ExceptionInfo
 	// VM access to state / modules
-	context py.Context
+	context python.Context
 }

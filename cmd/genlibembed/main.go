@@ -68,7 +68,7 @@ func renderEmbedFile() ([]byte, error) {
 	b.WriteString("// whose names begin with \".\" or \"_\", so Lib/test, Lib/MANIFEST.md and the\n")
 	b.WriteString("// underscore files (Lib/_pyio.py, every __init__.py) are all present.\n")
 	b.WriteString("// It is mounted on the virtual sys.path entry /lib/python3.15 by\n")
-	b.WriteString("// cmd/gpython through py.RegisterEmbeddedPath. Paths inside LibFS use\n")
+	b.WriteString("// cmd/gpython through python.RegisterEmbeddedPath. Paths inside LibFS use\n")
 	b.WriteString("// forward slashes and start with \"Lib/\".\n")
 	b.WriteString("//\n")
 	b.WriteString("//go:embed ")

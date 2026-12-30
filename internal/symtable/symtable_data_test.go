@@ -7,14 +7,14 @@
 package symtable
 
 import (
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 var symtableTestData = []struct {
 	in            string
-	mode          py.CompileMode
+	mode          python.CompileMode
 	out           *SymTable
-	exceptionType *py.Type
+	exceptionType *python.Type
 	errString     string
 }{
 	{"1", "eval", &SymTable{
@@ -568,8 +568,8 @@ var symtableTestData = []struct {
 			},
 		},
 	}, nil, ""},
-	{"def inner():\n  print(x)\n  global x\n", "exec", nil, py.SyntaxError, "name 'x' is used prior to global declaration"},
-	{"def fn(a):\n    b = 6\n    global b\n    b = a", "exec", nil, py.SyntaxError, "name 'b' is assigned to before global declaration"},
+	{"def inner():\n  print(x)\n  global x\n", "exec", nil, python.SyntaxError, "name 'x' is used prior to global declaration"},
+	{"def fn(a):\n    b = 6\n    global b\n    b = a", "exec", nil, python.SyntaxError, "name 'b' is assigned to before global declaration"},
 	{"def fn(a=b,c=1):\n    return a+b", "exec", &SymTable{
 		Type:              ModuleBlock,
 		Name:              "top",
@@ -711,13 +711,13 @@ var symtableTestData = []struct {
 			},
 		},
 	}, nil, ""},
-	{"def fn(a):\n    nonlocal b\n    ", "exec", nil, py.SyntaxError, "no binding for nonlocal 'b' found"},
-	{"def outer():\n   def inner():\n       nonlocal x\n       x = 2", "exec", nil, py.SyntaxError, "no binding for nonlocal 'x' found"},
-	{"def outer():\n   x = 1\n   def inner():\n       print(x)\n       nonlocal x\n", "exec", nil, py.SyntaxError, "name 'x' is used prior to nonlocal declaration"},
-	{"def outer():\n   x = 1\n   def inner():\n       x = 2\n       nonlocal x", "exec", nil, py.SyntaxError, "name 'x' is assigned to before nonlocal declaration"},
-	{"def outer():\n   x = 1\n   def inner(x):\n       nonlocal x", "exec", nil, py.SyntaxError, "name 'x' is parameter and nonlocal"},
-	{"def outer():\n   x = 1\n   def inner(x):\n       global x", "exec", nil, py.SyntaxError, "name 'x' is parameter and global"},
-	{"def outer():\n   def inner():\n       global x\n       nonlocal x\n       ", "exec", nil, py.SyntaxError, "name 'x' is nonlocal and global"},
+	{"def fn(a):\n    nonlocal b\n    ", "exec", nil, python.SyntaxError, "no binding for nonlocal 'b' found"},
+	{"def outer():\n   def inner():\n       nonlocal x\n       x = 2", "exec", nil, python.SyntaxError, "no binding for nonlocal 'x' found"},
+	{"def outer():\n   x = 1\n   def inner():\n       print(x)\n       nonlocal x\n", "exec", nil, python.SyntaxError, "name 'x' is used prior to nonlocal declaration"},
+	{"def outer():\n   x = 1\n   def inner():\n       x = 2\n       nonlocal x", "exec", nil, python.SyntaxError, "name 'x' is assigned to before nonlocal declaration"},
+	{"def outer():\n   x = 1\n   def inner(x):\n       nonlocal x", "exec", nil, python.SyntaxError, "name 'x' is parameter and nonlocal"},
+	{"def outer():\n   x = 1\n   def inner(x):\n       global x", "exec", nil, python.SyntaxError, "name 'x' is parameter and global"},
+	{"def outer():\n   def inner():\n       global x\n       nonlocal x\n       ", "exec", nil, python.SyntaxError, "name 'x' is nonlocal and global"},
 	{"def outer():\n   x = 1\n   def inner():\n       y = 2\n       return x + y + z\n", "exec", &SymTable{
 		Type:              ModuleBlock,
 		Name:              "top",
@@ -874,8 +874,8 @@ var symtableTestData = []struct {
 			},
 		},
 	}, nil, ""},
-	{"nonlocal x\n", "exec", nil, py.SyntaxError, "nonlocal declaration not allowed at module level"},
-	{"def fn(a,a): pass", "exec", nil, py.SyntaxError, "duplicate argument 'a' in function definition"},
+	{"nonlocal x\n", "exec", nil, python.SyntaxError, "nonlocal declaration not allowed at module level"},
+	{"def fn(a,a): pass", "exec", nil, python.SyntaxError, "duplicate argument 'a' in function definition"},
 	{"[ x for x in xs ]", "exec", &SymTable{
 		Type:              ModuleBlock,
 		Name:              "top",
@@ -2509,7 +2509,7 @@ var symtableTestData = []struct {
 		Symbols:           Symbols{},
 		Children:          Children{},
 	}, nil, ""},
-	{"def fn():\n  from potato import *\n", "exec", nil, py.SyntaxError, "import * only allowed at module level"},
+	{"def fn():\n  from potato import *\n", "exec", nil, python.SyntaxError, "import * only allowed at module level"},
 	{"def f():\n    yield\n    ", "exec", &SymTable{
 		Type:              ModuleBlock,
 		Name:              "top",

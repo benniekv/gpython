@@ -13,13 +13,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // parseWalrusExpr parses src in eval mode and returns its expression.
 func parseWalrusExpr(t *testing.T, src string) ast.Expr {
 	t.Helper()
-	mod, err := parser.ParseString(src, py.EvalMode)
+	mod, err := parser.ParseString(src, python.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -53,7 +53,7 @@ func TestWalrusASTShape(t *testing.T) {
 	if !ok {
 		t.Fatalf("Value is %T, want *ast.Num", named.Value)
 	}
-	if value.N != py.Int(1) {
+	if value.N != python.Int(1) {
 		t.Errorf("Value.N = %v, want 1", value.N)
 	}
 	if got := named.Type().Name; got != "NamedExpr" {

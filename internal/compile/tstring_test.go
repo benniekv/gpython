@@ -14,14 +14,14 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
 // tstringOpNames returns the opcode sequence of src compiled in eval mode.
-func tstringOpNames(t *testing.T, src string) ([]decodedInstr, *py.Code) {
+func tstringOpNames(t *testing.T, src string) ([]decodedInstr, *python.Code) {
 	t.Helper()
-	code, err := Compile(src, "<tstring>", py.EvalMode, 0, true)
+	code, err := Compile(src, "<tstring>", python.EvalMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile(%q) failed: %v", src, err)
 	}
@@ -29,13 +29,13 @@ func tstringOpNames(t *testing.T, src string) ([]decodedInstr, *py.Code) {
 }
 
 // tstringConstStrings returns the string constants of code in order.
-func tstringConstStrings(t *testing.T, code *py.Code) []string {
+func tstringConstStrings(t *testing.T, code *python.Code) []string {
 	t.Helper()
 	out := make([]string, 0, len(code.Consts))
 	for _, c := range code.Consts {
-		s, ok := c.(py.String)
+		s, ok := c.(python.String)
 		if !ok {
-			t.Fatalf("constant %#v is not a py.String", c)
+			t.Fatalf("constant %#v is not a python.String", c)
 		}
 		out = append(out, string(s))
 	}
@@ -202,7 +202,7 @@ func TestTStringCompileNamesReachSymtable(t *testing.T) {
 		"    return t\"{x!r:>{w}}\"\n" +
 		"def g(y):\n" +
 		"    return t\"{y}\"\n"
-	if _, err := Compile(src, "<tstring>", py.ExecMode, 0, true); err != nil {
+	if _, err := Compile(src, "<tstring>", python.ExecMode, 0, true); err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
 }
@@ -213,14 +213,14 @@ func TestTStringCompileNamesReachSymtable(t *testing.T) {
 func TestTStringHandBuiltASTCompiles(t *testing.T) {
 	c := newCompiler(nil, compilerScopeModule)
 	c.Expr(&ast.Interpolation{
-		Value:      &ast.Num{N: py.Int(1)},
+		Value:      &ast.Num{N: python.Int(1)},
 		Str:        "1",
 		Conversion: -1,
 	})
 	c2 := newCompiler(nil, compilerScopeModule)
 	c2.Expr(&ast.TemplateStr{Values: []ast.Expr{
-		&ast.Num{N: py.Int(2)},
-		&ast.Interpolation{Value: &ast.Num{N: py.Int(3)}, Str: "3", Conversion: int('s')},
+		&ast.Num{N: python.Int(2)},
+		&ast.Interpolation{Value: &ast.Num{N: python.Int(3)}, Str: "3", Conversion: int('s')},
 	}})
 	if len(c.OpCodes) == 0 || len(c2.OpCodes) == 0 {
 		t.Errorf("hand-built t-string AST compiled to no instructions")

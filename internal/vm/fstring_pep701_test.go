@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // TestFStringPEP701Runtime checks the values produced by the PEP 701 forms.
@@ -80,7 +80,7 @@ func TestFStringPEP701Runtime(t *testing.T) {
 			t.Errorf("%s: result missing", test.expr)
 			continue
 		}
-		got, err := py.StrAsString(gotObj)
+		got, err := python.StrAsString(gotObj)
 		if err != nil {
 			t.Errorf("%s: StrAsString(result) failed: %v", test.expr, err)
 			continue
@@ -106,7 +106,7 @@ func TestFStringPEP701YieldRuntime(t *testing.T) {
 			t.Errorf("%s missing", name)
 			continue
 		}
-		got, err := py.StrAsString(obj)
+		got, err := python.StrAsString(obj)
 		if err != nil || got != want {
 			t.Errorf("%s = %q (%v), want %q", name, got, err, want)
 		}
@@ -116,24 +116,24 @@ func TestFStringPEP701YieldRuntime(t *testing.T) {
 // TestFStringPEP701CompileError checks that a module with an invalid f-string
 // fails to compile with CPython 3.15.2's message.
 func TestFStringPEP701CompileError(t *testing.T) {
-	_, err := compile.Compile("result = f\"{x!z}\"\n", "<fstring>", py.ExecMode, 0, true)
+	_, err := compile.Compile("result = f\"{x!z}\"\n", "<fstring>", python.ExecMode, 0, true)
 	if err == nil {
 		t.Fatal("Compile succeeded, want SyntaxError")
 	}
-	var exc *py.Exception
+	var exc *python.Exception
 	switch e := err.(type) {
-	case *py.Exception:
+	case *python.Exception:
 		exc = e
-	case py.ExceptionInfo:
-		exc, _ = e.Value.(*py.Exception)
+	case python.ExceptionInfo:
+		exc, _ = e.Value.(*python.Exception)
 	}
 	if exc == nil {
-		t.Fatalf("Compile error = %T %v, want *py.Exception", err, err)
+		t.Fatalf("Compile error = %T %v, want *python.Exception", err, err)
 	}
 	if exc.Base.Name != "SyntaxError" {
 		t.Errorf("exception type = %q, want SyntaxError", exc.Base.Name)
 	}
-	got, strErr := py.StrAsString(exc)
+	got, strErr := python.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString failed: %v", strErr)
 	}

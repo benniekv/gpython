@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -22,31 +22,31 @@ import (
 // its message and the four measured position attributes.
 func lazyCompileSyntaxError(t *testing.T, src string) (msg string, lineno, offset, endLineno, endOffset int) {
 	t.Helper()
-	_, err := Compile(src, "<lazy>", py.ExecMode, 0, true)
+	_, err := Compile(src, "<lazy>", python.ExecMode, 0, true)
 	if err == nil {
 		t.Fatalf("Compile(%q) succeeded, want SyntaxError", src)
 	}
-	var exc *py.Exception
+	var exc *python.Exception
 	switch e := err.(type) {
-	case *py.Exception:
+	case *python.Exception:
 		exc = e
-	case py.ExceptionInfo:
+	case python.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*py.Exception)
+		exc, ok = e.Value.(*python.Exception)
 		if !ok {
-			t.Fatalf("Compile(%q) error value is %T, want *py.Exception", src, e.Value)
+			t.Fatalf("Compile(%q) error value is %T, want *python.Exception", src, e.Value)
 		}
 	default:
-		t.Fatalf("Compile(%q) error is %T, want *py.Exception", src, err)
+		t.Fatalf("Compile(%q) error is %T, want *python.Exception", src, err)
 	}
-	if !py.IsException(py.SyntaxError, exc) {
+	if !python.IsException(python.SyntaxError, exc) {
 		t.Fatalf("Compile(%q) error type is %v, want SyntaxError", src, exc.Type())
 	}
-	args, ok := exc.Args.(py.Tuple)
+	args, ok := exc.Args.(python.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("Compile(%q) args = %#v, want a message", src, exc.Args)
 	}
-	msgStr, ok := args[0].(py.String)
+	msgStr, ok := args[0].(python.String)
 	if !ok {
 		t.Fatalf("Compile(%q) message = %#v, want str", src, args[0])
 	}
@@ -55,7 +55,7 @@ func lazyCompileSyntaxError(t *testing.T, src string) (msg string, lineno, offse
 		if !ok {
 			t.Fatalf("Compile(%q) error has no %s: %v", src, key, exc.Dict)
 		}
-		n, ok := v.(py.Int)
+		n, ok := v.(python.Int)
 		if !ok {
 			t.Fatalf("Compile(%q) error %s = %#v, want int", src, key, v)
 		}

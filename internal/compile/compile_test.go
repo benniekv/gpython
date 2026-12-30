@@ -14,7 +14,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 func EqString(t *testing.T, name string, a, b string) {
@@ -74,7 +74,7 @@ func EqStrings(t *testing.T, name string, a, b []string) {
 	}
 }
 
-func EqObjs(t *testing.T, name string, a, b []py.Object) {
+func EqObjs(t *testing.T, name string, a, b []python.Object) {
 	if len(a) != len(b) {
 		t.Errorf("%s has differing length, want %v, got %v", name, a, b)
 		return
@@ -82,16 +82,16 @@ func EqObjs(t *testing.T, name string, a, b []py.Object) {
 	for i := range a {
 		equal := a[i].Type() == b[i].Type()
 		if equal {
-			if a[i].Type() == py.CodeType {
-				A := a[i].(*py.Code)
-				B := b[i].(*py.Code)
+			if a[i].Type() == python.CodeType {
+				A := a[i].(*python.Code)
+				B := b[i].(*python.Code)
 				EqCode(t, name, A, B)
 			} else {
-				eq, err := py.Eq(a[i], b[i])
+				eq, err := python.Eq(a[i], b[i])
 				if err != nil {
 					t.Fatalf("Eq error %v", err)
 				}
-				equal = eq == py.True
+				equal = eq == python.True
 			}
 		}
 		if !equal {
@@ -129,7 +129,7 @@ func EqCodeCode(t *testing.T, name string, a, b string) {
 	t.Error(string(stdoutData))
 }
 
-func EqCode(t *testing.T, name string, a, b *py.Code) {
+func EqCode(t *testing.T, name string, a, b *python.Code) {
 	// int32
 	EqInt32(t, name+": Argcount", a.Argcount, b.Argcount)
 	EqInt32(t, name+": Kwonlyargcount", a.Kwonlyargcount, b.Kwonlyargcount)
@@ -168,26 +168,26 @@ func TestCompile(t *testing.T) {
 			if test.exceptionType == nil {
 				t.Errorf("%s: Got exception %v when not expecting one", test.in, err)
 				return
-			} else if exc, ok := err.(*py.Exception); !ok {
+			} else if exc, ok := err.(*python.Exception); !ok {
 				t.Errorf("%s: Got non python exception %T %v", test.in, err, err)
 				return
 			} else if exc.Type() != test.exceptionType {
 				t.Errorf("%s: want exception type %v(%s) got %v(%v)", test.in, test.exceptionType, test.errString, exc.Type(), err)
 				return
 			} else {
-				msg := string(exc.Args.(py.Tuple)[0].(py.String))
+				msg := string(exc.Args.(python.Tuple)[0].(python.String))
 				if msg != test.errString {
 					t.Errorf("%s: want exception text %q got %q", test.in, test.errString, msg)
 				}
 				if lineno, ok := exc.Dict.Get("lineno"); ok {
-					if lineno.(py.Int) == 0 {
+					if lineno.(python.Int) == 0 {
 						t.Errorf("%s: lineno not set in exception: %v", test.in, exc.Dict)
 					}
 				} else {
 					t.Errorf("%s: lineno not found in exception: %v", test.in, exc.Dict)
 				}
 				if filename, ok := exc.Dict.Get("filename"); ok {
-					if filename.(py.String) == py.String("") {
+					if filename.(python.String) == python.String("") {
 						t.Errorf("%s: filename not set in exception: %v", test.in, exc.Dict)
 					}
 				} else {
@@ -197,7 +197,7 @@ func TestCompile(t *testing.T) {
 		} else {
 			if test.out == nil {
 				if code != nil {
-					t.Errorf("%s: Expecting nil *py.Code but got %T", test.in, code)
+					t.Errorf("%s: Expecting nil *python.Code but got %T", test.in, code)
 				}
 			} else {
 				//t.Logf("Testing %q", test.in)

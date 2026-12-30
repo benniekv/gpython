@@ -12,7 +12,7 @@ import (
 	"os/user"
 	"path/filepath"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/peterh/liner"
 )
@@ -127,10 +127,10 @@ func RunREPL(replCtx *repl.REPL) error {
 	defer rl.Close()
 
 	// Set up InputHook for the input() builtin function
-	py.InputHook = func(prompt string) (string, error) {
+	python.InputHook = func(prompt string) (string, error) {
 		return rl.Prompt(prompt)
 	}
-	defer func() { py.InputHook = nil }()
+	defer func() { python.InputHook = nil }()
 
 	err := rl.ReadHistory()
 	if err != nil {

@@ -20,7 +20,7 @@ import (
 	"fmt"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -184,19 +184,19 @@ func sameMatchCaptureNames(a, b *matchCaptureSet) bool {
 // the compiler does and compared with Python equality, so 1 and True or 1 and
 // 1.0 are duplicates.
 func (c *compiler) validateMatchMappingKeys(p *ast.MatchMapping) {
-	var seen []py.Object
+	var seen []python.Object
 	for _, keyExpr := range p.Keys {
 		key, ok := matchConstantKey(keyExpr)
 		if !ok {
 			continue
 		}
 		for _, prev := range seen {
-			eq, err := py.Eq(prev, key)
-			if err == nil && eq == py.True {
+			eq, err := python.Eq(prev, key)
+			if err == nil && eq == python.True {
 				// DebugRepr returns the repr string of a literal
 				// constant without an error path; all keys reaching
 				// here are primitive constants.
-				repr := py.DebugRepr(key)
+				repr := python.DebugRepr(key)
 				c.panicSyntaxErrorf(p, "mapping pattern checks duplicate key (%s)", repr)
 			}
 		}
@@ -208,7 +208,7 @@ func (c *compiler) validateMatchMappingKeys(p *ast.MatchMapping) {
 // constant (a number, complex number, string, bytes or singleton, including a
 // unary sign or complex literal fold). It reports false for an attribute
 // key, which is not subject to the duplicate check.
-func matchConstantKey(expr ast.Expr) (py.Object, bool) {
+func matchConstantKey(expr ast.Expr) (python.Object, bool) {
 	switch node := expr.(type) {
 	case *ast.Num:
 		return node.N, true
@@ -223,13 +223,13 @@ func matchConstantKey(expr ast.Expr) (py.Object, bool) {
 		if !ok {
 			return nil, false
 		}
-		var res py.Object
+		var res python.Object
 		var err error
 		switch node.Op {
 		case ast.UAdd:
-			res, err = py.Pos(value)
+			res, err = python.Pos(value)
 		case ast.USub:
-			res, err = py.Neg(value)
+			res, err = python.Neg(value)
 		default:
 			return nil, false
 		}
@@ -246,13 +246,13 @@ func matchConstantKey(expr ast.Expr) (py.Object, bool) {
 		if !ok {
 			return nil, false
 		}
-		var res py.Object
+		var res python.Object
 		var err error
 		switch node.Op {
 		case ast.Add:
-			res, err = py.Add(left, right)
+			res, err = python.Add(left, right)
 		case ast.Sub:
-			res, err = py.Sub(left, right)
+			res, err = python.Sub(left, right)
 		default:
 			return nil, false
 		}
@@ -364,7 +364,7 @@ func (c *compiler) emitMatchLenCheck(valueTemp string, want int, op uint32, fail
 	check := c.matchTemp("len-check")
 	c.matchLoadTemp(valueTemp)
 	c.Op(vm.GET_LEN)
-	c.LoadConst(py.Int(want))
+	c.LoadConst(python.Int(want))
 	c.OpArg(vm.COMPARE_OP, op)
 	c.matchStoreTemp(check)
 	c.Op(vm.POP_TOP)
@@ -500,7 +500,7 @@ func (c *compiler) compileMatchMapping(p *ast.MatchMapping, valueTemp string, fa
 
 	keysTemp := c.matchTemp("keys")
 	if nkeys == 0 {
-		c.LoadConst(py.Tuple{})
+		c.LoadConst(python.Tuple{})
 	} else {
 		for _, key := range p.Keys {
 			c.SetLineno(key)
@@ -546,7 +546,7 @@ func (c *compiler) compileMatchMapping(p *ast.MatchMapping, valueTemp string, fa
 		for i := 0; i < nkeys; i++ {
 			c.matchLoadTemp(restTemp)
 			c.matchLoadTemp(keysTemp)
-			c.LoadConst(py.Int(i))
+			c.LoadConst(python.Int(i))
 			c.Op(vm.BINARY_SUBSCR)
 			c.Op(vm.DELETE_SUBSCR)
 		}
@@ -559,9 +559,9 @@ func (c *compiler) compileMatchMapping(p *ast.MatchMapping, valueTemp string, fa
 // positional and keyword subpatterns.
 func (c *compiler) compileMatchClass(p *ast.MatchClass, valueTemp string, fail *Label, captures map[string]string) {
 	c.SetLineno(p)
-	kwdAttrs := make(py.Tuple, len(p.KwdAttrs))
+	kwdAttrs := make(python.Tuple, len(p.KwdAttrs))
 	for i, attr := range p.KwdAttrs {
-		kwdAttrs[i] = py.String(attr)
+		kwdAttrs[i] = python.String(attr)
 	}
 	c.matchLoadTemp(valueTemp)
 	c.Expr(p.Cls)

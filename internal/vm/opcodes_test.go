@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // opcodeName is one entry of the canonical opcode list. The list exists so
@@ -338,7 +338,7 @@ func TestOpcodeDispatchCoverage(t *testing.T) {
 		err := jumpTable[op](&Vm{}, 0)
 		text, ok := systemErrorText(err)
 		if !ok {
-			t.Errorf("unused opcode %d error = %T, want *py.Exception SystemError", i, err)
+			t.Errorf("unused opcode %d error = %T, want *python.Exception SystemError", i, err)
 		} else if text != "Illegal opcode" {
 			t.Errorf("unused opcode %d error text = %q, want %q", i, text, "Illegal opcode")
 		}
@@ -383,7 +383,7 @@ func TestNewOpcodeStubs(t *testing.T) {
 		err := jumpTable[test.op](&Vm{}, 0)
 		text, ok := systemErrorText(err)
 		if !ok {
-			t.Errorf("%s stub error = %T, want *py.Exception SystemError", test.name, err)
+			t.Errorf("%s stub error = %T, want *python.Exception SystemError", test.name, err)
 			continue
 		}
 		var want string
@@ -476,14 +476,14 @@ func systemErrorText(err error) (string, bool) {
 	if err == nil {
 		return "", false
 	}
-	exc, ok := err.(*py.Exception)
+	exc, ok := err.(*python.Exception)
 	if !ok {
 		return "", false
 	}
-	if exc.Base != py.SystemError {
+	if exc.Base != python.SystemError {
 		return "", false
 	}
-	text, strErr := py.StrAsString(exc)
+	text, strErr := python.StrAsString(exc)
 	if strErr != nil {
 		return "", false
 	}

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -140,18 +140,18 @@ func TestTryStarWithElseFinally(t *testing.T) {
 // message is want.
 func tryStarCompileError(t *testing.T, src, want string) {
 	t.Helper()
-	_, err := Compile(src, "<string>", py.ExecMode, 0, true)
+	_, err := Compile(src, "<string>", python.ExecMode, 0, true)
 	if err == nil {
 		t.Errorf("Compile(%q) succeeded, want SyntaxError %q", src, want)
 		return
 	}
-	exc, ok := err.(*py.Exception)
-	if !ok || exc.Type() != py.SyntaxError {
+	exc, ok := err.(*python.Exception)
+	if !ok || exc.Type() != python.SyntaxError {
 		t.Errorf("Compile(%q) error = %#v, want SyntaxError", src, err)
 		return
 	}
-	args := exc.Args.(py.Tuple)
-	msg, _ := args[0].(py.String)
+	args := exc.Args.(python.Tuple)
+	msg, _ := args[0].(python.String)
 	if string(msg) != want {
 		t.Errorf("Compile(%q) error = %q, want %q", src, string(msg), want)
 	}
@@ -175,7 +175,7 @@ func TestTryStarUnwindSyntaxErrors(t *testing.T) {
 		"def f():\n    try:\n        pass\n    except* ValueError:\n        for x in [1]:\n            continue\n",
 		"def f():\n    try:\n        pass\n    except* ValueError:\n        def g():\n            return 1\n",
 	} {
-		if _, err := Compile(src, "<string>", py.ExecMode, 0, true); err != nil {
+		if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 		}
 	}
@@ -189,7 +189,7 @@ func TestTryStarCompileNested(t *testing.T) {
 		"def f():\n    try:\n        pass\n    except ValueError:\n        pass\n    try:\n        pass\n    except* TypeError:\n        pass\n",
 		"try:\n    pass\nexcept* A:\n    pass\nexcept* B as e:\n    pass\n",
 	} {
-		if _, err := Compile(src, "<string>", py.ExecMode, 0, true); err != nil {
+		if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 		}
 	}

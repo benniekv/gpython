@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/compile"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -26,12 +26,12 @@ var matchModuleCounter int
 // runMatchSource compiles and executes src in a fresh module.
 func runMatchSource(t *testing.T, src string) error {
 	t.Helper()
-	code, err := compile.Compile(src, "<match>", py.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<match>", python.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile failed: %v", err)
 	}
-	opts := py.DefaultContextOpts()
-	ctx := py.NewContext(opts)
+	opts := python.DefaultContextOpts()
+	ctx := python.NewContext(opts)
 	defer func() {
 		if err := ctx.Close(); err != nil {
 			t.Errorf("Close failed: %v", err)
@@ -39,8 +39,8 @@ func runMatchSource(t *testing.T, src string) error {
 	}()
 	matchModuleCounter++
 	name := fmt.Sprintf("match_vm_mod_%d", matchModuleCounter)
-	mod, err := ctx.Store().NewModule(ctx, &py.ModuleImpl{
-		Info: py.ModuleInfo{Name: name, FileDesc: "<match>"},
+	mod, err := ctx.Store().NewModule(ctx, &python.ModuleImpl{
+		Info: python.ModuleInfo{Name: name, FileDesc: "<match>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)

@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 func EqString(t *testing.T, name string, a, b string) {
@@ -143,26 +143,26 @@ func TestSymTable(t *testing.T) {
 		if err != nil {
 			if test.exceptionType == nil {
 				t.Errorf("%s: Got exception %v when not expecting one", test.in, err)
-			} else if exc, ok := err.(*py.Exception); !ok {
+			} else if exc, ok := err.(*python.Exception); !ok {
 				t.Errorf("%s: Got non python exception %T %v", test.in, err, err)
 			} else if exc.Type() != test.exceptionType {
 				t.Errorf("%s: want exception type %v got %v", test.in, test.exceptionType, exc.Type())
 			} else if exc.Type() != test.exceptionType {
 				t.Errorf("%s: want exception type %v got %v", test.in, test.exceptionType, exc.Type())
 			} else {
-				msg := string(exc.Args.(py.Tuple)[0].(py.String))
+				msg := string(exc.Args.(python.Tuple)[0].(python.String))
 				if msg != test.errString {
 					t.Errorf("%s: want exception text %q got %q", test.in, test.errString, msg)
 				}
 				if lineno, ok := exc.Dict.Get("lineno"); ok {
-					if lineno.(py.Int) == 0 {
+					if lineno.(python.Int) == 0 {
 						t.Errorf("%s: lineno not set in exception: %v", test.in, exc.Dict)
 					}
 				} else {
 					t.Errorf("%s: lineno not found in exception: %v", test.in, exc.Dict)
 				}
 				if filename, ok := exc.Dict.Get("filename"); ok {
-					if filename.(py.String) == py.String("") {
+					if filename.(python.String) == python.String("") {
 						t.Errorf("%s: filename not set in exception: %v", test.in, exc.Dict)
 					}
 				} else {

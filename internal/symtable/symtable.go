@@ -21,7 +21,7 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 //go:generate stringer -type=Scope,BlockType -output stringer.go
@@ -220,7 +220,7 @@ type SymTable struct {
 func NewSymTable(Ast ast.Ast, filename string) (st *SymTable, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			err = py.MakeException(r)
+			err = python.MakeException(r)
 		}
 	}()
 	st = newSymTable(ModuleBlock, "top", nil)
@@ -636,15 +636,15 @@ func stmtsContainAnnotation(stmts []ast.Stmt) bool {
 
 // Panics abount a syntax error at this line and col
 func (st *SymTable) panicSyntaxErrorLinenof(lineno, offset int, format string, a ...interface{}) {
-	err := py.ExceptionNewf(py.SyntaxError, format, a...)
-	err = py.MakeSyntaxError(err, st.Filename, lineno, offset, "")
+	err := python.ExceptionNewf(python.SyntaxError, format, a...)
+	err = python.MakeSyntaxError(err, st.Filename, lineno, offset, "")
 	panic(err)
 }
 
 // Panics abount a syntax error on this ast node
 func (st *SymTable) panicSyntaxErrorf(Ast ast.Ast, format string, a ...interface{}) {
-	err := py.ExceptionNewf(py.SyntaxError, format, a...)
-	err = py.MakeSyntaxError(err, st.Filename, Ast.GetLineno(), Ast.GetColOffset(), "")
+	err := python.ExceptionNewf(python.SyntaxError, format, a...)
+	err = python.MakeSyntaxError(err, st.Filename, Ast.GetLineno(), Ast.GetColOffset(), "")
 	panic(err)
 }
 

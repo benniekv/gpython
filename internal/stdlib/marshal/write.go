@@ -11,7 +11,7 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/python"
 )
 
 // WriteObject writes obj to w in gpython's marshal format, the inverse of
@@ -19,37 +19,37 @@ import (
 //
 // The format is the reader's 3.4-style format without FLAG_REF sharing;
 // objects are written as trees. The supported values are None, True, False,
-// Ellipsis, py.Int, py.BigInt, py.Float, py.Complex, py.String, py.Bytes,
-// py.Tuple, py.List and *py.Code. Set and FrozenSet are rejected because the
+// Ellipsis, python.Int, python.BigInt, python.Float, python.Complex, python.String, python.Bytes,
+// python.Tuple, python.List and *python.Code. Set and FrozenSet are rejected because the
 // marshal reader does not reconstruct them and their Go item maps are not
-// exported; py.Bytes is written as TYPE_STRING, which the current reader
-// decodes as py.String.
-func WriteObject(w io.Writer, obj py.Object) error {
+// exported; python.Bytes is written as TYPE_STRING, which the current reader
+// decodes as python.String.
+func WriteObject(w io.Writer, obj python.Object) error {
 	switch v := obj.(type) {
 	case nil:
 		return fmt.Errorf("marshal: cannot write nil object")
-	case py.NoneType:
+	case python.NoneType:
 		return writeByte(w, TYPE_NONE)
-	case py.Bool:
+	case python.Bool:
 		if bool(v) {
 			return writeByte(w, TYPE_TRUE)
 		}
 		return writeByte(w, TYPE_FALSE)
-	case py.EllipsisType:
+	case python.EllipsisType:
 		return writeByte(w, TYPE_ELLIPSIS)
-	case py.Int:
+	case python.Int:
 		if v < math.MinInt32 || v > math.MaxInt32 {
 			return writeLong(w, big.NewInt(int64(v)))
 		}
 		return writeSmallInt(w, int32(v))
-	case *py.BigInt:
+	case *python.BigInt:
 		return writeLong(w, (*big.Int)(v))
-	case py.Float:
+	case python.Float:
 		if err := writeByte(w, TYPE_BINARY_FLOAT); err != nil {
 			return err
 		}
 		return binary.Write(w, binary.LittleEndian, math.Float64bits(float64(v)))
-	case py.Complex:
+	case python.Complex:
 		if err := writeByte(w, TYPE_BINARY_COMPLEX); err != nil {
 			return err
 		}
@@ -57,7 +57,7 @@ func WriteObject(w io.Writer, obj py.Object) error {
 			return err
 		}
 		return binary.Write(w, binary.LittleEndian, math.Float64bits(imag(complex128(v))))
-	case py.String:
+	case python.String:
 		if err := writeByte(w, TYPE_UNICODE); err != nil {
 			return err
 		}
@@ -66,7 +66,7 @@ func WriteObject(w io.Writer, obj py.Object) error {
 		}
 		_, err := io.WriteString(w, string(v))
 		return err
-	case py.Bytes:
+	case python.Bytes:
 		if err := writeByte(w, TYPE_STRING); err != nil {
 			return err
 		}
@@ -75,7 +75,7 @@ func WriteObject(w io.Writer, obj py.Object) error {
 		}
 		_, err := w.Write([]byte(v))
 		return err
-	case py.Tuple:
+	case python.Tuple:
 		if err := writeByte(w, TYPE_TUPLE); err != nil {
 			return err
 		}
@@ -88,7 +88,7 @@ func WriteObject(w io.Writer, obj py.Object) error {
 			}
 		}
 		return nil
-	case *py.List:
+	case *python.List:
 		if err := writeByte(w, TYPE_LIST); err != nil {
 			return err
 		}
@@ -101,7 +101,7 @@ func WriteObject(w io.Writer, obj py.Object) error {
 			}
 		}
 		return nil
-	case *py.Code:
+	case *python.Code:
 		return writeCode(w, v)
 	default:
 		return fmt.Errorf("marshal: unsupported type %T", obj)
@@ -165,8 +165,8 @@ func writeLong(w io.Writer, v *big.Int) error {
 	return nil
 }
 
-// writeCode writes a *py.Code in the field order ReadObject expects.
-func writeCode(w io.Writer, c *py.Code) error {
+// writeCode writes a *python.Code in the field order ReadObject expects.
+func writeCode(w io.Writer, c *python.Code) error {
 	if err := writeByte(w, TYPE_CODE); err != nil {
 		return err
 	}
@@ -175,29 +175,29 @@ func writeCode(w io.Writer, c *py.Code) error {
 			return err
 		}
 	}
-	if err := WriteObject(w, py.String(c.Code)); err != nil {
+	if err := WriteObject(w, python.String(c.Code)); err != nil {
 		return err
 	}
 	if err := WriteObject(w, c.Consts); err != nil {
 		return err
 	}
 	for _, names := range [][]string{c.Names, c.Varnames, c.Freevars, c.Cellvars} {
-		tuple := make(py.Tuple, len(names))
+		tuple := make(python.Tuple, len(names))
 		for i, n := range names {
-			tuple[i] = py.String(n)
+			tuple[i] = python.String(n)
 		}
 		if err := WriteObject(w, tuple); err != nil {
 			return err
 		}
 	}
-	if err := WriteObject(w, py.String(c.Filename)); err != nil {
+	if err := WriteObject(w, python.String(c.Filename)); err != nil {
 		return err
 	}
-	if err := WriteObject(w, py.String(c.Name)); err != nil {
+	if err := WriteObject(w, python.String(c.Name)); err != nil {
 		return err
 	}
 	if err := writeInt32(w, c.Firstlineno); err != nil {
 		return err
 	}
-	return WriteObject(w, py.String(c.Lnotab))
+	return WriteObject(w, python.String(c.Lnotab))
 }
