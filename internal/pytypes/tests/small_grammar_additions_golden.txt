@@ -1,0 +1,39 @@
+with_multi => ['enter a', 'enter b', 'body', 'exit b', 'exit a']
+with_as_trailing => ['enter a', 'enter b', 'ab', 'exit b', 'exit a'] ('a', 'b')
+with_multiline => ['enter a', 'enter b', 'ab', 'exit b', 'exit a']
+with_single => ['enter single', 'body', 'exit single']
+with_err_colon => SyntaxError 'invalid syntax' 1 11 1 12
+with_err_as => SyntaxError 'invalid syntax' 1 15 1 16
+except_758 => 'caught'
+except_758_trailing => 'caught'
+except_star_758 => ['vk', 't']
+except_as_err => SyntaxError "multiple exception types must be parenthesized when using 'as'" 3 8 3 17
+except_star_as_err => SyntaxError "multiple exception types must be parenthesized when using 'as'" 3 9 3 18
+except_trailing_err => SyntaxError 'invalid syntax' 3 10 3 11
+list_star => [1, 2, 3, 4, 5, 6]
+list_star_if => [1, 2, 3, 4, 5, 6]
+set_star => [1, 2, 3, 4, 5, 6]
+gen_star => [1, 2, 3, 4, 5, 6]
+dict_star => {'a': 1, 'b': 2, 'c': 3}
+dict_star_if => {'a': 1, 'b': 2, 'c': 3}
+nested_star => [1, 2, 1, 2, 3, 4, 5, 6, 4, 5, 6, 4, 5, 6]
+gen_nested => [1, 2, 1, 2, 3]
+dict_override => {'a': 3, 'b': 2}
+list_empty => []
+dict_empty => {}
+dict_custom => {'a': 'A', 'b': 'B'}
+restore => ([1, 2], [1, 2], 9)
+closure => ([11, 12], [11, 12])
+walrus => [1]
+list_noniter !! TypeError Value after * must be an iterable, not int
+set_noniter !! TypeError 'int' object is not iterable
+gen_noniter !! TypeError 'int' object is not iterable
+dict_noniter !! TypeError 'int' object is not a mapping
+dict_key_err => SyntaxError 'cannot use dict unpacking in a dictionary key' 1 6 1 9
+dict_value_err => SyntaxError 'cannot use dict unpacking in a dictionary value' 1 9 1 12
+list_mixing_err => SyntaxError 'did you forget parentheses around the comprehension target?' 1 6 1 11
+dict_mixing_err => SyntaxError 'cannot use dict unpacking here' 1 6 1 8
+list_dictunpack_err => SyntaxError 'cannot use dict unpacking in list comprehension' 1 6 1 9
+gen_dictunpack_err => SyntaxError 'cannot use dict unpacking in generator expression' 1 6 1 9
+async_list_star => accepted
+async_gen_star => accepted
