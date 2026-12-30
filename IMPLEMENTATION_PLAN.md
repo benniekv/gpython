@@ -383,7 +383,7 @@ D must be done, and the language features its modules need must be present.
 | 51 | importlib submodules | 16 | Done (code dd05489, tests 7f697f6; imports half blocked, see row State) |
 | 52 | `_io` and `io` | 16 | Done (code 3f2bd20, tests 34bc3dd, 383af5d; io is Go, see row State) |
 | 53 | `_codecs`, `codecs` and `encodings` | 52 | Done (code e6de948, tests 7eed43d; see row State) |
-| 54 | `_sre` and `re` | 53 | Not started |
+| 54 | `_sre` and `re` | 53 | Done (code fba3a00, 3be428a; tests b3eaad3; re import blocked, see row State) |
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Not started |
 | 56 | abc, contextlib, enum, types, warnings | 55 | Not started |
 | 57 | typing and dataclasses | 56, 28, 30 | Not started |
@@ -4626,6 +4626,128 @@ that engine is written for this phase.
   engine because Go `regexp` is RE2 and has neither backreferences nor
   lookahead. Module: `re`.
 - Spec: inventory, "Text and Unicode".
+- State: done on 2026-12-30 (code fba3a00 and 3be428a, tests b3eaad3;
+  pre-phase HEAD 03222cb). The accelerator is the Go package `sre` in
+  `internal/stdlib/sre` (the directory is not named `_sre` because the go tool
+  skips a directory starting with `_`; the Python module is registered as
+  `_sre`). Files: `doc.go`, `module.go`, `engine.go`, `match.go`,
+  `match_repeat.go`, `search.go`, `charset.go`, `unicode.go`, `validate.go`,
+  `pattern.go`, `pattern_methods.go`, `pattern_sub.go`, `match_type.go`,
+  `match_methods.go`, `scanner.go`, `template.go`, with the existing
+  generated `constants_gen.go` and `casefix_gen.go`; every file is under 500
+  lines.
+- Engine and opcodes: every opcode in `Lib/re/_constants.py` OPCODES (ids
+  0..42) is implemented: FAILURE, SUCCESS, ANY, ANY_ALL, ASSERT, ASSERT_NOT,
+  AT, BRANCH, CATEGORY, CHARSET, BIGCHARSET, GROUPREF, GROUPREF_EXISTS, IN,
+  INFO, JUMP, LITERAL, MARK, MAX_UNTIL, MIN_UNTIL, NOT_LITERAL, NEGATE, RANGE,
+  REPEAT, REPEAT_ONE, SUBPATTERN, MIN_REPEAT_ONE, ATOMIC_GROUP,
+  POSSESSIVE_REPEAT, POSSESSIVE_REPEAT_ONE, GROUPREF_IGNORE, IN_IGNORE,
+  LITERAL_IGNORE, NOT_LITERAL_IGNORE, GROUPREF_LOC_IGNORE, IN_LOC_IGNORE,
+  LITERAL_LOC_IGNORE, NOT_LITERAL_LOC_IGNORE, GROUPREF_UNI_IGNORE,
+  IN_UNI_IGNORE, LITERAL_UNI_IGNORE, NOT_LITERAL_UNI_IGNORE and
+  RANGE_UNI_IGNORE. The match loop is a direct port of `sre_lib.h` with the
+  context stack expressed as Go recursion, explicit mark snapshots and repeat
+  contexts, backtracking, zero-width protection and the full search driver
+  including the INFO minimum-width reject. `_validate` port checks arbitrary
+  code arrays and raises `RuntimeError: invalid SRE code`.
+- Surface exposed: `_sre` constants MAGIC 20230612, CODESIZE 4, MAXREPEAT
+  4294967295, MAXGROUPS 1073741823 and copyright; functions compile, template,
+  getcodesize, ascii_iscased, unicode_iscased, ascii_tolower and
+  unicode_tolower; re.Pattern with pattern/flags/groups/groupindex,
+  prefixmatch/match, fullmatch, search, findall, finditer, sub, subn, split,
+  scanner, __copy__, __deepcopy__, __class_getitem__, equality, hash and repr;
+  re.Match with group, groups, groupdict, start, end, span, expand, regs,
+  lastindex, lastgroup, string, re, pos, endpos, __getitem__, copy hooks,
+  identity equality, always-true bool and repr (50-character match
+  truncation); _sre.SRE_Scanner with pattern, prefixmatch/match and search;
+  internal _sre.SRE_Template. finditer uses the builtin callable_iterator.
+  Argument parsing follows CPython clinic error wording for the tested cases.
+- Prerequisites pulled forward, all minimal and covered by tests:
+  - types.MappingProxyType and types.DynamicClassAttribute (owned by phase
+    56) with `pytypes.MappingProxy` and a Python DynamicClassAttribute in the
+    types shim source; re.Pattern.groupindex returns a mappingproxy, and
+    enum's `from types import MappingProxyType, DynamicClassAttribute` now
+    succeeds.
+  - bytearray builtin (Gap 4, not scheduled) in `pytypes/bytearray.go` for
+    `Lib/re/_compiler.py` and `Lib/_collections_abc.py`: construction from
+    int, bytes, bytearray, str with encoding and iterables; length, integer
+    and slice get/set, iteration, bytes(), equality, concatenation,
+    contains, find, append and the 3.15 take_bytes. The builtin is exported
+    as `builtins.bytearray`.
+  - id builtin (Gap 4, not scheduled) in `internal/stdlib/builtin/id.go`:
+    Go pointers for pointer-backed objects and a stable value registry for
+    immediate values.
+  - bytes is hashable in `pytypes.hashObject` (FNV-1a like str), needed by
+    re.Pattern.__hash__ for bytes patterns.
+  - `sys.stdlib_module_names` regenerates with `_sre` (198 names).
+- Reachable features and measured blockers: the `_sre` module imports and
+  every Pattern, Match, Scanner and Template operation works directly.
+  `import re` still fails at the carried Python layer:
+  - `import enum` and `import re` -> `TypeError: type 'dict' is not an
+    acceptable base type`: `Lib/re/__init__.py:126` imports enum and
+    `Lib/enum.py:328` defines `class EnumDict(dict)`. Owner: phase 56 (enum
+    and the types shim) and dict subclassing (Gap 2 follow-up, not scheduled
+    in the plan).
+  - `import functools` -> `NameError: name 'reversed' is not defined` at
+    `Lib/_collections_abc.py:75` (`reversed([])`). The rest of the chain also
+    needs collections, operator, itertools, reprlib, _weakref, _thread and
+    _functools (phases 55, 59, 67, 74); reversed is a Gap 4 builtin not
+    scheduled in the plan.
+  - `Lib/re/_compiler.py` imports `Lib/re/_casefix.py`, whose `_EXTRA_CASES`
+    dict has integer keys, and re's caches use tuple keys while charset
+    compression uses bytes keys; `StringDict` accepts string keys only
+    (`KeyError: 'FIXME can only have string keys!: ...'`). Owner: generalized
+    dict keys (Gap 2 follow-up, not scheduled; also the phase 53 rot13
+    blocker).
+  - memoryview is still missing (Gap 4, not scheduled), needed by
+    `Lib/re/_compiler.py:_bytes_to_codes` when compiling BIGCHARSET sets.
+  - Consequently re.match/search/fullmatch/findall/sub/split, re.escape,
+    re.PatternError texts and re.compile's cache/purge are not reachable
+    through `import re` yet; the differential probe exercises the `_sre`
+    engine with bytecode compiled by CPython 3.15.2 for 72 patterns and a
+    test-local parse_template stand-in for template sub/expand.
+- Deviations from CPython 3.15.2: the search driver skips sre.c's prefix and
+  charset fast paths (same observable results, more scanning); bytearray
+  iteration uses the generic iterator (type name `iterator`, not
+  bytearray_iterator) and memoryview is absent; types.MappingProxyType wraps
+  StringDict only, keeps the live view and returns tuples from
+  keys/values/items instead of dict views; id returns a value-registry id for
+  immediate values instead of an address; Pattern hashes are deterministic
+  FNV values rather than CPython's process-randomised SipHash; the
+  unhashable-template retry in compile_template is not implemented; Pattern
+  match reports prefixmatch in argument errors as CPython's alias does.
+  Unicode unicode_iscased, unicode_tolower and the UNI categories were
+  measured against CPython 3.15.2 for all 0x110000 code points with zero
+  differences.
+- Golden and tests: `internal/stdlib/sre/tests/sre_probe.py` (72 bytecode
+  cases) with golden `tests/sre_probe_golden.txt`, sha256
+  43b42936240fe4087b6a0899aa7fee3e9dae0de5d359c896ac429e07eb6202bf,
+  generated with `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15
+  internal/stdlib/sre/tests/sre_probe.py`, byte-identical under CPython
+  3.15.3 and `bin/gpython` with empty stderr. Go tests:
+  `sre_script_test.go` (RunScript), `sre_unit_test.go`, `sre_types_test.go`,
+  `sre_validate_test.go`, `sre_ops_test.go`,
+  `internal/stdlib/sre_prereqs_test.go`, `internal/pytypes/unicode_regex_test.go`,
+  `bytearray_test.go`, `mappingproxy_test.go`, `bytes_hash_test.go`,
+  `internal/stdlib/builtin/id_test.go`; the test commit updates
+  `internal/stdlib/lib_import_probe_test.go` (`_sre` Go-provided; locale,
+  tarfile, unittest and zipfile now block on reversed; logging and venv on
+  enum dict subclassing; enum, functools and re recorded), adds `_sre` to
+  `wantModules` in `internal/stdlib/stdlib_test.go`, and regenerates
+  `internal/parser/testdata/corpus_tokens_golden.jsonl` from CPython 3.15.2
+  (104 files, 139247 tokens). Coverage after: `internal/stdlib/sre` 88.3%
+  (new), `internal/pytypes` 84.7% (84.4%), `internal/stdlib/builtin` 68.1%,
+  `internal/stdlib` 67.4%, `internal/stdlib/sys` 29.3%,
+  `internal/stdlib/frozenimportlib` 4.0%, `internal/parser` 80.9%.
+- Gates: `go build ./...` and `go vet ./...` clean; `gofmt -l -s .` empty;
+  `staticcheck` on the touched packages reports only the baseline
+  `internal/pytypes/string.go:2407 SA4006`; `make test` keeps the baseline 47
+  top-level `--- FAIL:` names with 537 subtest FAIL lines and 535 gpytest
+  detail lines (one fewer of each than the phase 53 record, top-level set
+  identical); `make difftest` is 82 files: 75 pass on both, 0 fail on both, 1
+  disagreement (`internal/vm/tests/decorators.py`), 6 oracle failures (the
+  new probe passes on both); `make build` succeeds and `bin/gpython
+  internal/stdlib/sre/tests/sre_probe.py` matches the golden byte for byte.
 
 ### Phase 55 - itertools, functools, operator, collections, heapq, bisect
 
