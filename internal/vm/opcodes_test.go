@@ -193,6 +193,10 @@ var definedOpcodes = []opcodeName{
 	{MAKE_TYPE_ALIAS, "MAKE_TYPE_ALIAS"},
 	{SET_FUNCTION_TYPE_PARAMS, "SET_FUNCTION_TYPE_PARAMS"},
 	{UNPACKED_ALIAS, "UNPACKED_ALIAS"},
+	// Phase 31 additions (mechanical opcode-list entries for the PEP 750
+	// t-string opcodes appended above the phase 28 block).
+	{BUILD_INTERPOLATION, "BUILD_INTERPOLATION"},
+	{BUILD_TEMPLATE, "BUILD_TEMPLATE"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -282,9 +286,11 @@ func TestOpcodeHasArg(t *testing.T) {
 		MAKE_TYPE_ALIAS:          true,
 		SET_FUNCTION_TYPE_PARAMS: true,
 		UNPACKED_ALIAS:           true,
+		// Phase 31 PEP 750 opcodes with no argument.
+		BUILD_TEMPLATE: true,
 	}
-	if len(arglessNew) != 27 {
-		t.Fatalf("test table has %d argless new opcodes, want 27", len(arglessNew))
+	if len(arglessNew) != 28 {
+		t.Fatalf("test table has %d argless new opcodes, want 28", len(arglessNew))
 	}
 	for _, entry := range definedOpcodes {
 		want := entry.op >= HAVE_ARGUMENT

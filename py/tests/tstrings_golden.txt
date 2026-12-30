@@ -1,0 +1,162 @@
+repr_plain => Template(strings=('abc', 'def'), interpolations=(Interpolation(42, 'x', None, ''),))
+strings_plain => ('abc', 'def')
+values_plain => (42,)
+interps_plain => (Interpolation(42, 'x', None, ''),)
+repr_conv => Template(strings=('', ''), interpolations=(Interpolation(42, 'x', 'r', '>10'),))
+repr_nested_spec => Template(strings=('', ''), interpolations=(Interpolation(42, 'x', None, '>5'),))
+repr_debug => Template(strings=('x=', ''), interpolations=(Interpolation(42, 'x', 'r', ''),))
+repr_debug_space => Template(strings=(' x = ', ''), interpolations=(Interpolation(42, ' x ', 'r', ''),))
+repr_debug_spec => Template(strings=('x=', ''), interpolations=(Interpolation(42, 'x', None, '>10'),))
+repr_braces => Template(strings=('a{b}c',), interpolations=())
+repr_adjacent => Template(strings=('ab',), interpolations=())
+repr_adjacent_mixed => Template(strings=('a', 'bc'), interpolations=(Interpolation(42, 'x', None, ''),))
+repr_raw => Template(strings=('a\\n', ''), interpolations=(Interpolation(42, 'x', None, ''),))
+repr_escaped => Template(strings=('a\n', ''), interpolations=(Interpolation(42, 'x', None, ''),))
+repr_empty => Template(strings=('',), interpolations=())
+repr_two_interps => Template(strings=('', '', ''), interpolations=(Interpolation(42, 'x', None, ''), Interpolation(3, 'y', None, '')))
+repr_multi_spec => Template(strings=('', ''), interpolations=(Interpolation(3, 'y', None, '5.2f'),))
+repr_conv_s => Template(strings=('', ''), interpolations=(Interpolation(42, 'x', 's', ''),))
+repr_conv_a => Template(strings=('', ''), interpolations=(Interpolation(42, 'x', 'a', ''),))
+repr_lambda => Template(strings=('', ''), interpolations=(Interpolation(6, '(lambda v: v * 2)(3)', None, ''),))
+repr_slice => Template(strings=('', ''), interpolations=(Interpolation([2], 'a[1:2]', None, ''),))
+repr_tuple => Template(strings=('', ''), interpolations=(Interpolation((42, 3), 'x, y', None, ''),))
+repr_binop => Template(strings=('', ''), interpolations=(Interpolation(4, 'y + 1', None, ''),))
+repr_spec_empty => Template(strings=('', ''), interpolations=(Interpolation(42, 'x', None, ''),))
+repr_upper => Template(strings=('a', 'b'), interpolations=(Interpolation(42, 'x', None, ''),))
+repr_multiline => Template(strings=('line1\n', '\nline3'), interpolations=(Interpolation(42, 'x', None, ''),))
+repr_debug_comment => Template(strings=('x \n=', ''), interpolations=(Interpolation(42, 'x \n', 'r', ''),))
+repr_interp_source => ' x + y '
+str_plain => "Template(strings=('abc', 'def'), interpolations=(Interpolation(42, 'x', None, ''),))"
+fstring_of_template => "Template(strings=('ab', 'cd'), interpolations=(Interpolation(42, 'x', None, ''),))"
+iter_types => ['str', 'Interpolation', 'str']
+iter_strings_and_values => ['abc ', 42, 'x', None, '', ' yz']
+iter_value_only => [Interpolation(1, '1', None, '')]
+iter_exhausted => ('Interpolation', 'StopIteration', 'StopIteration')
+iter_type_meta => ('TemplateIter', 'string.templatelib')
+iter_ctor !! TypeError | cannot create 'string.templatelib.TemplateIter' instances
+tpl_empty => Template(strings=('',), interpolations=())
+tpl_single => Template(strings=('a',), interpolations=())
+tpl_two_strings => Template(strings=('ab',), interpolations=())
+tpl_interp_only => Template(strings=('', ''), interpolations=(Interpolation('Maria', 'name', None, ''),))
+tpl_interp_string => Template(strings=('', ' is my name'), interpolations=(Interpolation('Maria', 'name', None, ''),))
+tpl_string_interp => Template(strings=('Hello, ', ''), interpolations=(Interpolation('Maria', 'name', None, ''),))
+tpl_interp_string_interp => Template(strings=('Hello, ', '!'), interpolations=(Interpolation('Maria', 'name', None, ''),))
+tpl_two_interps => Template(strings=('', '', ''), interpolations=(Interpolation('Maria', 'name', None, ''), Interpolation('Python', 'language', None, '')))
+tpl_interp_strings => ('a', 'b', 'c')
+tpl_interp_values => (1, 2)
+tpl_arg_int !! TypeError | Template.__new__ *args need to be of type 'str' or 'Interpolation', got int
+tpl_arg_none !! TypeError | Template.__new__ *args need to be of type 'str' or 'Interpolation', got NoneType
+tpl_arg_bool !! TypeError | Template.__new__ *args need to be of type 'str' or 'Interpolation', got bool
+tpl_arg_str_ok !! TypeError | Template.__new__ *args need to be of type 'str' or 'Interpolation', got int
+tpl_kw !! TypeError | Template.__new__ only accepts *args arguments
+interp_repr => Interpolation('42', 'y', 'r', '>8')
+interp_attrs => ('42', 'y', 'r', '>8')
+interp_default => Interpolation(5, '', None, '')
+interp_two => Interpolation('Maria', 'name', None, '')
+interp_three => Interpolation('Maria', 'name', 'a', '')
+interp_kw => Interpolation(1, 'x', 's', '')
+interp_expr_kw => Interpolation(1, 'x', None, '')
+interp_conv_none => Interpolation(1, '', None, '')
+interp_convs => ['s', 'a', 'r', None]
+interp_missing !! TypeError | Interpolation() missing required argument 'value' (pos 1)
+interp_too_many !! TypeError | Interpolation() takes at most 4 arguments (5 given)
+interp_unknown_kw !! TypeError | Interpolation() got an unexpected keyword argument 'foo'
+interp_duplicate !! TypeError | argument for Interpolation() given by name ('value') and position (1)
+interp_expr_int !! TypeError | Interpolation() argument 'expression' must be str, not int
+interp_expr_none !! TypeError | Interpolation() argument 'expression' must be str, not None
+interp_conv_int !! TypeError | Interpolation() argument 'conversion' must be str, not int
+interp_conv_z !! ValueError | Interpolation() argument 'conversion' must be one of 's', 'a' or 'r'
+interp_conv_empty !! ValueError | Interpolation() argument 'conversion' must be one of 's', 'a' or 'r'
+interp_conv_R !! ValueError | Interpolation() argument 'conversion' must be one of 's', 'a' or 'r'
+interp_spec_none !! TypeError | Interpolation() argument 'format_spec' must be str, not None
+set_strings => 'AttributeError|readonly attribute'
+set_interpolations => 'AttributeError|readonly attribute'
+del_strings => 'AttributeError|readonly attribute'
+set_values => "AttributeError|attribute 'values' of 'string.templatelib.Template' objects is not writable"
+del_values => "AttributeError|attribute 'values' of 'string.templatelib.Template' objects is not writable"
+set_value => 'AttributeError|readonly attribute'
+set_expression => 'AttributeError|readonly attribute'
+set_conversion => 'AttributeError|readonly attribute'
+set_format_spec => 'AttributeError|readonly attribute'
+del_value => 'AttributeError|readonly attribute'
+dir_template => ['interpolations', 'strings', 'values']
+dir_interp => ['conversion', 'expression', 'format_spec', 'value']
+type_meta_t => ('string.templatelib', 'Template', 'Template', 'Template object')
+type_meta_i => ('string.templatelib', 'Interpolation', 'Interpolation', 'Interpolation object')
+match_args => ('value', 'expression', 'conversion', 'format_spec')
+generic_alias => ('string.templatelib.Template[int]', 'string.templatelib.Interpolation[int]')
+module_name => 'string'
+subclass_template => 'rejected'
+subclass_interp => 'rejected'
+subclass_iter => 'rejected'
+add_right => Template(strings=('a', 'bc'), interpolations=(Interpolation(42, 'x', 'r', '>8'),))
+add_left => Template(strings=('ca', 'b'), interpolations=(Interpolation(42, 'x', 'r', '>8'),))
+add_empty_right => Template(strings=('a',), interpolations=())
+add_empty_left => Template(strings=('a',), interpolations=())
+add_str_error !! TypeError | can only concatenate string.templatelib.Template (not "str") to string.templatelib.Template
+eq_self => True
+eq_new => False
+ne_new => True
+eq_int => False
+hash_is_int => True
+interp_eq_self => True
+interp_eq_new => False
+interp_ne_new => True
+interp_hash_is_int => True
+str_repr_same => True
+conv_none => 'Café'
+conv_s => 'Café'
+conv_r => "'Café'"
+conv_a => "'Caf\\xe9'"
+conv_kw => '1'
+conv_z !! ValueError | invalid conversion specifier: z
+conv_int !! ValueError | invalid conversion specifier: 1
+conv_missing0 !! TypeError | convert() missing 2 required positional arguments: 'obj' and 'conversion'
+conv_missing1 !! TypeError | convert() missing 1 required positional argument: 'conversion'
+conv_missing_obj !! TypeError | convert() missing 1 required positional argument: 'obj'
+conv_too_many !! TypeError | convert() takes 2 positional arguments but 3 were given
+conv_obj_kw !! TypeError | convert() got some positional-only arguments passed as keyword arguments: 'obj'
+conv_bad_kw !! TypeError | convert() got an unexpected keyword argument 'foo'
+conv_multiple !! TypeError | convert() got multiple values for argument 'conversion'
+error_00_t"abc => ('unterminated t-string literal (detected at line 1)', 1, 1, 1, 1)
+error_01_t"""abc => ('unterminated triple-quoted t-string literal (detected at line 1)', 1, 1, 1, 1)
+error_02_t"}" => ("t-string: single '}' is not allowed", 1, 3, 1, 3)
+error_03_t"{}" => ("t-string: valid expression required before '}'", 1, 4, 1, 5)
+error_04_t"{x" => ("t-string: expecting '}'", 1, 5, 1, 5)
+error_05_t"{" => ("t-string: expecting '}'", 1, 4, 1, 4)
+error_06_t"{{{" => ("t-string: expecting '}'", 1, 6, 1, 6)
+error_07_t"{x!z}" => ("t-string: invalid conversion character 'z': expected 's', 'r', or 'a'", 1, 6, 1, 7)
+error_08_t"{x!}" => ('t-string: missing conversion character', 1, 6, 1, 7)
+error_09_t"{x! r}" => ('t-string: conversion type must come right after the exclamation mark', 1, 5, 1, 8)
+error_10_t"{x!rs}" => ("t-string: invalid conversion character 'rs': expected 's', 'r', or 'a'", 1, 6, 1, 8)
+error_11_t"{x!1}" => ('t-string: invalid conversion character', 1, 6, 1, 7)
+error_12_t"{!r}" => ("t-string: valid expression required before '!'", 1, 4, 1, 5)
+error_13_t"{:}" => ("t-string: valid expression required before ':'", 1, 4, 1, 5)
+error_14_t"{=}" => ("t-string: valid expression required before '='", 1, 4, 1, 5)
+error_15_t"{x!r!s}" => ("t-string: expecting ':' or '}'", 1, 7, 1, 8)
+error_16_t"{lambda x: x}" => ('t-string: lambda expressions are not allowed without parentheses', 1, 4, 1, 13)
+error_17_t"{1 +}" => ("t-string: expecting '=', or '!', or ':', or '}'", 1, 6, 1, 7)
+error_18_t"{-=}" => ("t-string: expecting a valid expression after '{'", 1, 4, 1, 6)
+error_19_t"{x:{w}" => ("t-string: expecting '}', or format specs", 1, 9, 1, 10)
+error_20_t"{x:{{}}" => ("t-string: expecting '}', or format specs", 1, 6, 1, 6)
+error_21_t"{x:{w" => ("t-string: expecting '}'", 1, 8, 1, 8)
+error_22_t"{x'}" => ('unterminated string literal (detected at line 1)', 1, 5, 1, 5)
+error_23_t"{x:>
+}" => ('t-string: newlines are not allowed in format specifiers for single quoted t-strings', 1, 7, 1, 7)
+error_24_t"{x:
+}" => ('t-string: newlines are not allowed in format specifiers for single quoted t-strings', 1, 6, 1, 6)
+error_25_t"{x)]}" => ("t-string: unmatched ')'", 1, 5, 1, 5)
+error_26_t"{x(}" => ("closing parenthesis '}' does not match opening parenthesis '('", 1, 6, 1, 6)
+error_27_t"{x[}" => ("closing parenthesis '}' does not match opening parenthesis '['", 1, 6, 1, 6)
+error_28_t"a{ => ("'{' was never closed", 1, 4, 1, 0)
+error_29_t"{x # comment}" => ("'{' was never closed", 1, 3, 1, 0)
+error_30_t"{x:{w:{p:{q}}}}" => ('t-string: expressions nested too deeply', 1, 11, 1, 11)
+error_31_t"a" "b" => ('cannot mix t-string literals with string or bytes literals', 1, 1, 1, 9)
+error_32_t"a" f"b" => ('cannot mix t-string literals with string or bytes literals', 1, 1, 1, 10)
+error_33_f"a" t"b" => ('cannot mix t-string literals with string or bytes literals', 1, 1, 1, 10)
+error_34_t"a" b"b" => ('cannot mix t-string literals with string or bytes literals', 1, 1, 1, 10)
+error_35_t"a" t"b" "c" => ('cannot mix t-string literals with string or bytes literals', 1, 6, 1, 14)
+error_36_T"{x" => ("t-string: expecting '}'", 1, 5, 1, 5)
+error_37_T"}" => ("t-string: single '}' is not allowed", 1, 3, 1, 3)
+error_38_TR"{x" => ("t-string: expecting '}'", 1, 6, 1, 6)
+error_39_rt"{x" => ("t-string: expecting '}'", 1, 6, 1, 6)

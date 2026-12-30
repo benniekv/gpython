@@ -141,17 +141,33 @@ func TestPegFStringDebugAndSpecParity(t *testing.T) {
 	}
 }
 
-// TestPegTStringIsNotFString checks that a t-string prefix stays a single
-// STRING token and does not enter the f-string grammar (phase 31).
+// TestPegTStringIsNotFString checks that a t-string prefix enters the
+// t-string grammar and never produces f-string tokens, FSTRING_* tokens or a
+// JoinedStr node.  Until phase 31 implemented PEP 750 the scanner emitted the
+// t-string as one STRING token and the body was an *ast.Str; this test pinned
+// that documented stub and its expectation moves with the implementation.
 func TestPegTStringIsNotFString(t *testing.T) {
 	toks := pegTokenPairs(t, `t"abc"`)
-	if len(toks) == 0 || toks[0].Kind != "STRING" || toks[0].Text != `t"abc"` {
-		t.Fatalf("t-string tokens = %+v, want one STRING token", toks)
+	if len(toks) == 0 || toks[0].Kind != "TSTRING_START" || toks[0].Text != `t"` {
+		t.Fatalf("t-string tokens = %+v, want TSTRING_START", toks)
 	}
 	for _, tok := range toks {
-		if tok.Kind == "FSTRING_START" || tok.Kind == "FSTRING_END" {
-			t.Errorf("t-string produced f-string token %+v", tok)
+		if tok.Kind == "FSTRING_START" || tok.Kind == "FSTRING_END" ||
+			tok.Kind == "FSTRING_MIDDLE" || tok.Kind == "STRING" {
+			t.Errorf("t-string produced %s token %+v", tok.Kind, tok)
 		}
+	}
+	middle := false
+	for _, tok := range toks {
+		if tok.Kind == "TSTRING_MIDDLE" && tok.Text == "abc" {
+			middle = true
+		}
+		if tok.Kind == "TSTRING_END" && tok.Text != `"` {
+			t.Errorf("TSTRING_END text = %q, want quote", tok.Text)
+		}
+	}
+	if !middle {
+		t.Errorf("t-string tokens = %+v, want a TSTRING_MIDDLE 'abc'", toks)
 	}
 	mod, err := ParseString(`t"abc"`, py.EvalMode)
 	if err != nil {
@@ -161,7 +177,7 @@ func TestPegTStringIsNotFString(t *testing.T) {
 	if !ok {
 		t.Fatalf("t-string module = %T, want *ast.Expression", mod)
 	}
-	if _, ok := expr.Body.(*ast.Str); !ok {
-		t.Errorf("t-string body = %T, want *ast.Str (unsupported phase 31), not JoinedStr", expr.Body)
+	if _, ok := expr.Body.(*ast.TemplateStr); !ok {
+		t.Errorf("t-string body = %T, want *ast.TemplateStr, not JoinedStr or Str", expr.Body)
 	}
 }
