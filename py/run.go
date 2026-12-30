@@ -85,6 +85,17 @@ const CarriedLibEnv = "GPYTHON_LIB"
 // carried importlib sources.
 const EmbeddedLibPath = "/lib/python3.15"
 
+// EmbeddedLibMarker is the sys.path entry that names the internal embedded
+// standard library. When a mount is registered at EmbeddedLibPath,
+// DefaultContextOpts puts this marker first on sys.path instead of the
+// virtual mount path. The embedded file finder resolves the marker to the
+// mount at EmbeddedLibPath, and a module loaded through it keeps
+// EmbeddedLibPath as __file__ and __spec__.origin (for example
+// /lib/python3.15/colorsys.py). The literal is the three dots CPython uses
+// to mean "the rest of the path" only as a marker here; it is not an
+// environment variable entry and there is no GPYTHONPATH.
+const EmbeddedLibMarker = "..."
+
 // PythonPathEnv is the standard environment variable that adds directories
 // to sys.path, split with os.PathListSeparator (filepath.SplitList).
 const PythonPathEnv = "PYTHONPATH"
@@ -293,40 +304,42 @@ var (
 	// Calling this ensure that you future proof you code for suggested/default settings.
 	//
 	// sys.path is built in this order:
-	//  1. DefaultCoreSysPaths (".", "lib"); sys.path[0] stays "." for the
-	//     embedded/REPL default and the script driver replaces it with the
-	//     absolute script directory.
-	//  2. Non-empty PYTHONPATH entries, in the order given.
-	//  3. The carried Lib directory returned by FindCarriedLib when found
+	//  1. EmbeddedLibMarker ("...") when a filesystem mount is registered at
+	//     EmbeddedLibPath with RegisterEmbeddedPath. The internal embedded
+	//     standard library is the first entry on the path; the marker
+	//     resolves to the mount, so the embedded tree wins over a checkout's
+	//     Lib/, PYTHONPATH and a host installation.
+	//  2. DefaultCoreSysPaths (".", "lib"); sys.path stays "." at the core
+	//     entry for the embedded/REPL default and the script driver replaces
+	//     that entry with the absolute script directory.
+	//  3. Non-empty PYTHONPATH entries, in the order given. There is no
+	//     GPYTHONPATH variable.
+	//  4. The carried Lib directory returned by FindCarriedLib when found
 	//     (GPYTHON_LIB, a development checkout's Lib/, or the installed
 	//     prefix's lib/python3.15). It follows the user's PYTHONPATH so a
 	//     PYTHONPATH override can shadow a carried module, and precedes
 	//     DefaultAuxSysPaths so the carried v3.15.2 tree wins over a host
 	//     /usr/lib/python3.15.
-	//  4. The virtual embedded Lib mount EmbeddedLibPath when a filesystem
-	//     mount is registered with RegisterEmbeddedPath. It follows the
-	//     on-disk carried Lib so a development checkout still wins, and
-	//     precedes DefaultAuxSysPaths so the embedded tree wins over a host
-	//     installation.
 	//  5. DefaultAuxSysPaths.
 	//  6. The user site-packages directory when it exists, matching CPython
 	//     3.15's site.py (which adds ~/.local/lib/python3.15/site-packages).
 	//
-	// Duplicate entries are skipped. The carried Lib directory and the embedded
-	// mount are included only when present; a missing DefaultAuxSysPaths entry
-	// is harmless.
+	// Duplicate entries are skipped. The embedded marker and the carried Lib
+	// directory are included only when present; a missing DefaultAuxSysPaths
+	// entry is harmless.
 	DefaultContextOpts = func() ContextOpts {
-		opts := ContextOpts{
-			SysPaths: append([]string(nil), DefaultCoreSysPaths...),
+		var opts ContextOpts
+		if embeddedPathMounted(EmbeddedLibPath) {
+			opts.SysPaths = appendUniquePath(opts.SysPaths, EmbeddedLibMarker)
+		}
+		for _, entry := range DefaultCoreSysPaths {
+			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
 		}
 		for _, entry := range pythonPathEntries() {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
 		}
 		if libDir := FindCarriedLib(); libDir != "" {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, libDir)
-		}
-		if embeddedPathMounted(EmbeddedLibPath) {
-			opts.SysPaths = appendUniquePath(opts.SysPaths, EmbeddedLibPath)
 		}
 		for _, entry := range DefaultAuxSysPaths {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
@@ -344,19 +357,27 @@ var (
 	// made absolute, as CPython 3.15 does for `python script.py` (measured
 	// with python3.15 3.15.3: both `python sub/pp.py` and
 	// `python pp.py` put the absolute directory of the script in
-	// sys.path[0]). The remaining default entries follow, including the
-	// carried Lib and the embedded Lib mount when registered.
+	// sys.path[0]). The core "." entry is dropped as before; the embedded
+	// marker, the carried Lib and the other default entries follow, so
+	// script mode yields [scriptDir, "...", "lib", ...] when a mount is
+	// registered and [scriptDir, "lib", ...] otherwise.
 	DefaultContextOptsForScript = func(script string) ContextOpts {
 		opts := DefaultContextOpts()
 		dir, err := filepath.Abs(filepath.Dir(script))
 		if err != nil {
 			dir = filepath.Dir(script)
 		}
-		if len(opts.SysPaths) == 0 {
-			opts.SysPaths = []string{dir}
-		} else {
-			opts.SysPaths[0] = dir
+		paths := make([]string, 0, len(opts.SysPaths)+1)
+		paths = append(paths, dir)
+		dropped := false
+		for _, entry := range opts.SysPaths {
+			if !dropped && entry == "." {
+				dropped = true
+				continue
+			}
+			paths = appendUniquePath(paths, entry)
 		}
+		opts.SysPaths = paths
 		return opts
 	}
 

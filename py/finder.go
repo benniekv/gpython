@@ -367,7 +367,10 @@ func (h *fileFinderPathHook) M__repr__() (Object, error) {
 //
 // A path equal to or beneath a registered embedded mount is accepted when
 // the corresponding directory exists in the mounted fs.FS, returning an
-// FS-backed FileFinder for the same virtual path.
+// FS-backed FileFinder for the same virtual path. The marker
+// EmbeddedLibMarker ("...") is accepted as an alias for the mount at
+// EmbeddedLibPath; the finder reports the canonical mount path, so a module
+// loaded through the marker keeps /lib/python3.15/... as __file__.
 func (h *fileFinderPathHook) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 	if kwargs.Len() != 0 {
 		return nil, ExceptionNewf(TypeError, "path_hook_for_FileFinder() takes no keyword arguments")
@@ -380,9 +383,15 @@ func (h *fileFinderPathHook) M__call__(args Tuple, kwargs StringDict) (Object, e
 		return nil, ExceptionNewf(TypeError, "path must be str, not %s", args[0].Type().Name)
 	}
 	entryPath := string(pathObj)
-	if mount, rel, found := lookupEmbeddedMount(entryPath); found {
+	lookupPath := entryPath
+	if entryPath == EmbeddedLibMarker && embeddedPathMounted(EmbeddedLibPath) {
+		// The marker names the internal embedded standard library; the
+		// finder and the module origins keep the canonical mount path.
+		lookupPath = EmbeddedLibPath
+	}
+	if mount, rel, found := lookupEmbeddedMount(lookupPath); found {
 		if info, err := fs.Stat(mount.fsys, rel); err == nil && info.IsDir() {
-			return newEmbeddedFileFinder(cleanVirtualPath(entryPath), mount, rel), nil
+			return newEmbeddedFileFinder(cleanVirtualPath(lookupPath), mount, rel), nil
 		}
 		e := ExceptionNewf(ImportError, "only directories are supported")
 		e.Dict.Set("path", String(entryPath))
