@@ -77,6 +77,14 @@ type CompileOut struct {
 // carried Lib directory is added; discovery is not retried.
 const CarriedLibEnv = "GPYTHON_LIB"
 
+// EmbeddedLibPath is the virtual sys.path entry that names a filesystem
+// mount registered with RegisterEmbeddedPath for the carried Lib tree. The
+// root package's LibFS is mounted here by cmd/gpython through fs.Sub, so
+// /lib/python3.15/argparse.py maps to argparse.py inside the embedded tree.
+// It reuses the virtual prefix internal/importlib already reports for the
+// carried importlib sources.
+const EmbeddedLibPath = "/lib/python3.15"
+
 // PythonPathEnv is the standard environment variable that adds directories
 // to sys.path, split with os.PathListSeparator (filepath.SplitList).
 const PythonPathEnv = "PYTHONPATH"
@@ -295,12 +303,18 @@ var (
 	//     PYTHONPATH override can shadow a carried module, and precedes
 	//     DefaultAuxSysPaths so the carried v3.15.2 tree wins over a host
 	//     /usr/lib/python3.15.
-	//  4. DefaultAuxSysPaths.
-	//  5. The user site-packages directory when it exists, matching CPython
+	//  4. The virtual embedded Lib mount EmbeddedLibPath when a filesystem
+	//     mount is registered with RegisterEmbeddedPath. It follows the
+	//     on-disk carried Lib so a development checkout still wins, and
+	//     precedes DefaultAuxSysPaths so the embedded tree wins over a host
+	//     installation.
+	//  5. DefaultAuxSysPaths.
+	//  6. The user site-packages directory when it exists, matching CPython
 	//     3.15's site.py (which adds ~/.local/lib/python3.15/site-packages).
 	//
-	// Duplicate entries are skipped. The carried Lib directory is included
-	// only when it exists; a missing DefaultAuxSysPaths entry is harmless.
+	// Duplicate entries are skipped. The carried Lib directory and the embedded
+	// mount are included only when present; a missing DefaultAuxSysPaths entry
+	// is harmless.
 	DefaultContextOpts = func() ContextOpts {
 		opts := ContextOpts{
 			SysPaths: append([]string(nil), DefaultCoreSysPaths...),
@@ -310,6 +324,9 @@ var (
 		}
 		if libDir := FindCarriedLib(); libDir != "" {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, libDir)
+		}
+		if embeddedPathMounted(EmbeddedLibPath) {
+			opts.SysPaths = appendUniquePath(opts.SysPaths, EmbeddedLibPath)
 		}
 		for _, entry := range DefaultAuxSysPaths {
 			opts.SysPaths = appendUniquePath(opts.SysPaths, entry)
@@ -327,7 +344,8 @@ var (
 	// made absolute, as CPython 3.15 does for `python script.py` (measured
 	// with python3.15 3.15.3: both `python sub/pp.py` and
 	// `python pp.py` put the absolute directory of the script in
-	// sys.path[0]). The remaining default entries follow.
+	// sys.path[0]). The remaining default entries follow, including the
+	// carried Lib and the embedded Lib mount when registered.
 	DefaultContextOptsForScript = func(script string) ContextOpts {
 		opts := DefaultContextOpts()
 		dir, err := filepath.Abs(filepath.Dir(script))

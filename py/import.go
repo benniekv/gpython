@@ -82,6 +82,11 @@
 //     blob.
 //   - The meta path finders, path hooks, FileFinder and .pth processing
 //     live in py/finder.go, whose header lists their deviations.
+//   - A source module from a filesystem mount registered with
+//     RegisterEmbeddedPath reads its source through the FS-backed
+//     SourceFileLoader into ModuleImpl.CodeSrc and compiles with the virtual
+//     path as the code filename; disk-backed modules keep using
+//     Context.ResolveAndCompile unchanged.
 package py
 
 import (
@@ -630,8 +635,11 @@ func isSourcelessLoader(loader Object) bool {
 //
 // Source files are compiled and .pyc files unmarshalled through
 // Context.ResolveAndCompile; builtin and frozen modules use their
-// registered ModuleImpl. For a loader that is not one of gpython's Go
-// loaders, exec_module(module) is called after the module enters
+// registered ModuleImpl. A source file from an embedded fs.FS mount is read
+// from the loader into impl.CodeSrc instead, so PrepareModuleImpl compiles it
+// with the virtual path (loader.Path) as the code filename and a syntax-error
+// or traceback filename shows that path. For a loader that is not one of
+// gpython's Go loaders, exec_module(module) is called after the module enters
 // sys.modules. Deviation from CPython 3.15: create_module() is not called
 // for such a loader, so a custom module object returned by it is ignored.
 func loadUnlocked(ctx Context, spec *ModuleSpec) (*Module, error) {
@@ -660,6 +668,16 @@ func loadUnlocked(ctx Context, spec *ModuleSpec) (*Module, error) {
 		// An embedded source module compiles from its carried CodeSrc in
 		// PrepareModuleImpl below; there is no file on disk to resolve.
 		if impl.embeddedSource {
+			break
+		}
+		// A loader backed by an embedded fs.FS mount reads its source from
+		// the FS and compiles it through CodeSrc with the virtual filename.
+		if loader.fsys != nil {
+			src, readErr := loader.readSourceBytes()
+			if readErr != nil {
+				return fail(sourceReadError(loader.Path, readErr))
+			}
+			impl.CodeSrc = string(src)
 			break
 		}
 		out, compileErr := ctx.ResolveAndCompile(loader.Path, CompileOpts{})

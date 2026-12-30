@@ -33,11 +33,18 @@
 //     create_module() when a non-gpython loader is used; a loader that
 //     implements only exec_module() is called, while a custom module
 //     returned by create_module() is ignored.
+//   - A filesystem mount registered with RegisterEmbeddedPath (phase 94)
+//     is presented as an ordinary FileFinder over its virtual path, for
+//     example /lib/python3.15. The FS-backed finder recognises .py source
+//     only: the embedded carried tree has no .pyc files, and no bytecode
+//     cache is written into a read-only mount.
 package py
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -61,7 +68,9 @@ var pathHookType = NewType("function", "function object")
 //
 // It mirrors importlib._bootstrap_external.FileFinder: Path is the
 // absolute directory, and the directory listing is cached keyed on the
-// directory's mtime so invalidate_caches() can force a refill.
+// directory's mtime so invalidate_caches() can force a refill. For a mount
+// registered with RegisterEmbeddedPath, Path is the virtual directory and
+// the listing and files come from the embedded fs.FS instead of the disk.
 type FileFinder struct {
 	// Path is the absolute directory searched.
 	Path string
@@ -69,6 +78,13 @@ type FileFinder struct {
 	pathMtime int64
 	// pathCache holds the directory entry names from the last fill.
 	pathCache map[string]bool
+	// fsys is non-nil when the finder is backed by a registered embedded
+	// filesystem mount instead of the on-disk directory Path.
+	fsys fs.FS
+	// fsPath is Path's slash-separated path inside fsys ("." for the root).
+	fsPath string
+	// fsRoot is the virtual mount root that fsys is mounted at.
+	fsRoot string
 }
 
 // NewFileFinder builds a FileFinder for path (a directory that exists).
@@ -111,16 +127,24 @@ func (f *FileFinder) M__getattr__(name string) (Object, error) {
 }
 
 // fillCache reads Path's directory listing into pathCache.
+//
+// For an embedded mount the listing comes from fsys at fsPath; since the
+// mount is immutable the cache is filled once. A missing or unreadable
+// directory behaves like an empty one, as CPython's _fill_cache does for
+// FileNotFoundError and PermissionError.
 func (f *FileFinder) fillCache() {
-	entries, err := os.ReadDir(f.Path)
-	cache := make(map[string]bool, len(entries))
-	if err == nil {
+	cache := make(map[string]bool)
+	if f.fsys != nil {
+		if entries, err := fs.ReadDir(f.fsys, f.fsPath); err == nil {
+			for _, entry := range entries {
+				cache[entry.Name()] = true
+			}
+		}
+	} else if entries, err := os.ReadDir(f.Path); err == nil {
 		for _, entry := range entries {
 			cache[entry.Name()] = true
 		}
 	}
-	// A missing or unreadable directory behaves like an empty one, as
-	// CPython's _fill_cache does for FileNotFoundError and PermissionError.
 	f.pathCache = cache
 }
 
@@ -136,6 +160,9 @@ func (f *FileFinder) invalidateCaches() {
 // with a supported suffix, then a namespace package directory. A nil spec
 // means nothing matched.
 func (f *FileFinder) findSpecFor(fullname string, target Object) (*ModuleSpec, error) {
+	if f.fsys != nil {
+		return f.findSpecForFS(fullname)
+	}
 	mtime := int64(-1)
 	if info, err := os.Stat(f.Path); err == nil {
 		mtime = info.ModTime().UnixNano()
@@ -172,10 +199,59 @@ func (f *FileFinder) findSpecFor(fullname string, target Object) (*ModuleSpec, e
 	return nil, nil
 }
 
+// findSpecForFS implements FileFinder.find_spec against the finder's
+// embedded fs.FS.
+//
+// It mirrors findSpecFor's package, plain-module and namespace-directory
+// order using slash paths. Only .py source is recognised: the embedded
+// carried tree contains no .pyc files and the mount is read-only.
+func (f *FileFinder) findSpecForFS(fullname string) (*ModuleSpec, error) {
+	if f.pathCache == nil {
+		f.fillCache()
+	}
+	tail := leafName(fullname)
+	baseRel := path.Join(f.fsPath, tail)
+	baseVirtual := path.Join(f.Path, tail)
+	isNamespace := false
+	if f.pathCache[tail] {
+		if info, err := fs.Stat(f.fsys, baseRel); err == nil && info.IsDir() {
+			initRel := path.Join(baseRel, "__init__.py")
+			if fsRegularFile(f.fsys, initRel) {
+				return newFSFileModuleSpec(fullname,
+					path.Join(baseVirtual, "__init__.py"),
+					[]string{baseVirtual}, f.fsys, f.fsRoot, initRel), nil
+			}
+			isNamespace = true
+		}
+	}
+	fileRel := path.Join(f.fsPath, tail+".py")
+	if f.pathCache[tail+".py"] && fsRegularFile(f.fsys, fileRel) {
+		return newFSFileModuleSpec(fullname,
+			path.Join(f.Path, tail+".py"),
+			nil, f.fsys, f.fsRoot, fileRel), nil
+	}
+	if isNamespace {
+		spec := NewModuleSpec(fullname, nil, nil, nil, True)
+		spec.SubmoduleSearchLocations = NewListFromStrings([]string{baseVirtual})
+		return spec, nil
+	}
+	return nil, nil
+}
+
 // isRegularFile reports whether path exists and is a regular file (or a
 // symlink to one), matching os.path.isfile.
 func isRegularFile(path string) bool {
 	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+// fsRegularFile reports whether name exists in fsys and is not a directory.
+// The name must be a valid fs.FS path; an invalid path never matches.
+func fsRegularFile(fsys fs.FS, name string) bool {
+	if !fs.ValidPath(name) {
+		return false
+	}
+	info, err := fs.Stat(fsys, name)
 	return err == nil && !info.IsDir()
 }
 
@@ -197,6 +273,27 @@ func newFileModuleSpec(fullname, path string, smsl []string, suffix string) *Mod
 		isPackage = True
 	}
 	spec := NewModuleSpec(fullname, loader, String(path), nil, isPackage)
+	if smsl != nil {
+		spec.SubmoduleSearchLocations = NewListFromStrings(smsl)
+	}
+	spec.SetFileattr = true
+	return spec
+}
+
+// newFSFileModuleSpec builds the ModuleSpec for a .py source file read from
+// an embedded fs.FS. virtualPath is the virtual __file__ and origin; fsRoot
+// is the virtual mount root and fsRel the path inside fsys. smsl is the
+// virtual submodule_search_locations list for a package.
+//
+// Cached stays None, so an embedded module has no __cached__: the mount is
+// read-only and carries no .pyc files.
+func newFSFileModuleSpec(fullname, virtualPath string, smsl []string, fsys fs.FS, fsRoot, fsRel string) *ModuleSpec {
+	loader := newFSFileLoader(fullname, virtualPath, fsys, fsRoot, fsRel)
+	isPackage := Object(nil)
+	if smsl != nil {
+		isPackage = True
+	}
+	spec := NewModuleSpec(fullname, loader, String(virtualPath), nil, isPackage)
 	if smsl != nil {
 		spec.SubmoduleSearchLocations = NewListFromStrings(smsl)
 	}
@@ -267,6 +364,10 @@ func (h *fileFinderPathHook) M__repr__() (Object, error) {
 
 // M__call__ implements the path hook: a directory returns a FileFinder,
 // anything else raises ImportError('only directories are supported').
+//
+// A path equal to or beneath a registered embedded mount is accepted when
+// the corresponding directory exists in the mounted fs.FS, returning an
+// FS-backed FileFinder for the same virtual path.
 func (h *fileFinderPathHook) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 	if kwargs.Len() != 0 {
 		return nil, ExceptionNewf(TypeError, "path_hook_for_FileFinder() takes no keyword arguments")
@@ -278,14 +379,22 @@ func (h *fileFinderPathHook) M__call__(args Tuple, kwargs StringDict) (Object, e
 	if !ok {
 		return nil, ExceptionNewf(TypeError, "path must be str, not %s", args[0].Type().Name)
 	}
-	path := string(pathObj)
-	info, err := os.Stat(path)
-	if err != nil || !info.IsDir() {
+	entryPath := string(pathObj)
+	if mount, rel, found := lookupEmbeddedMount(entryPath); found {
+		if info, err := fs.Stat(mount.fsys, rel); err == nil && info.IsDir() {
+			return newEmbeddedFileFinder(cleanVirtualPath(entryPath), mount, rel), nil
+		}
 		e := ExceptionNewf(ImportError, "only directories are supported")
-		e.Dict.Set("path", String(path))
+		e.Dict.Set("path", String(entryPath))
 		return nil, e
 	}
-	return NewFileFinder(path), nil
+	info, err := os.Stat(entryPath)
+	if err != nil || !info.IsDir() {
+		e := ExceptionNewf(ImportError, "only directories are supported")
+		e.Dict.Set("path", String(entryPath))
+		return nil, e
+	}
+	return NewFileFinder(entryPath), nil
 }
 
 // builtinImporterFindSpec is BuiltinImporter.find_spec(fullname, path=None,
@@ -796,6 +905,8 @@ func init() {
 		"Return the file path for the loader."))
 	SourceFileLoaderType.Dict.Set("get_source", MustNewMethod("get_source", sourceLoaderGetSource, 0,
 		"Return the source text of the module."))
+	SourceFileLoaderType.Dict.Set("get_data", MustNewMethod("get_data", sourceLoaderGetData, 0,
+		"Return the raw bytes stored at path."))
 	SourceFileLoaderType.Dict.Set("is_package", MustNewMethod("is_package", sourceLoaderIsPackage, 0,
 		"Return True when the module is a package."))
 	SourcelessFileLoaderType.Dict.Set("get_filename", MustNewMethod("get_filename", sourcelessLoaderGetFilename, 0,

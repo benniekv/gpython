@@ -9,17 +9,31 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"runtime"
 	"runtime/pprof"
 
+	gpython "github.com/go-python/gpython"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
 	"github.com/go-python/gpython/py"
 
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
+
+// init registers the embedded carried Lib tree at the virtual sys.path entry
+// /lib/python3.15 before main or any test calls xmain and creates a context.
+// fs.Sub rejects only a path that is not fs.ValidPath; "Lib" is valid and the
+// generated embed directive guarantees Lib exists in gpython.LibFS.
+func init() {
+	lib, err := fs.Sub(gpython.LibFS, "Lib")
+	if err != nil {
+		panic(err)
+	}
+	py.RegisterEmbeddedPath(py.EmbeddedLibPath, lib)
+}
 
 var (
 	cpuprofile = flag.String("cpuprofile", "", "Write cpu profile to file")

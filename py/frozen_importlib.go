@@ -327,10 +327,25 @@ func shimExec(self Object, args Tuple, kwargs StringDict) (Object, error) {
 }
 
 // shimExecWithLoader runs the body described by spec into module.
+//
+// A SourceFileLoader backed by an embedded fs.FS mount reads its source from
+// the FS and compiles it with the virtual path as the code filename; the
+// disk-backed loader keeps using Context.ResolveAndCompile.
 func shimExecWithLoader(ctx Context, spec *ModuleSpec, module *Module) error {
 	switch loader := spec.Loader.(type) {
 	case *SourceFileLoader:
 		if impl := lookupEmbeddedSourceImpl(spec.Name); impl != nil && impl.Info.FileDesc == loader.Path {
+			return shimRunImplCode(ctx, impl, module)
+		}
+		if loader.fsys != nil {
+			src, err := loader.readSourceBytes()
+			if err != nil {
+				return sourceReadError(loader.Path, err)
+			}
+			impl := &ModuleImpl{
+				Info:    ModuleInfo{Name: spec.Name, FileDesc: loader.Path},
+				CodeSrc: string(src),
+			}
 			return shimRunImplCode(ctx, impl, module)
 		}
 		out, err := ctx.ResolveAndCompile(loader.Path, CompileOpts{})
@@ -958,4 +973,3 @@ func BuiltinModuleNames() []string {
 	sort.Strings(names)
 	return names
 }
-

@@ -215,7 +215,12 @@ _add-license: $(LICENSE_HEADER)
 	done
 
 .PHONY: generate
-generate: generate-arithmetic generate-grammar generate-stringer generate-importlib ## Run every code generator
+generate: generate-arithmetic generate-grammar generate-stringer generate-importlib generate-libembed ## Run every code generator
+
+.PHONY: generate-libembed
+generate-libembed: ## Regenerate embed.go from the carried Lib tree
+	@echo "  embed.go"
+	@cd $(ROOT) && $(GO) run ./cmd/genlibembed -o embed.go
 
 .PHONY: generate-importlib
 generate-importlib: ## Regenerate internal/importlib/sources.go from CPython 3.15's importlib package

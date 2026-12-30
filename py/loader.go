@@ -11,12 +11,26 @@
 // names, the reprs, the GetDoc(spec) hook the spec's _init_module_attrs
 // table uses for __doc__, and the handful of loader methods the finder
 // phase needs. The Go import pipeline still drives loading itself.
+//
+// A SourceFileLoader may be backed by an embedded fs.FS mount registered
+// with RegisterEmbeddedPath. Its Path remains the virtual path, and
+// get_source, get_data and the load-time source read take bytes from the FS.
+// Recorded deviations from CPython 3.15 for an embedded loader:
+//   - get_source returns None on a read failure (as the disk loader in
+//     gpython already does); CPython raises ImportError.
+//   - get_data maps a virtual path under the mount into fsys and rejects a
+//     path outside the mount with FileNotFoundError; CPython reads any host
+//     path through the loader's FileLoader.get_data.
+//   - there is no set_data or write operation because the mount is read-only.
 
 package py
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 )
 
@@ -66,8 +80,14 @@ func newImporterClass(name, reprText string) *Type {
 type SourceFileLoader struct {
 	// Name is the full dotted module name.
 	Name string
-	// Path is the source file path, also the spec origin.
+	// Path is the source file path, also the spec origin. For an embedded
+	// mount it is the virtual path (for example /lib/python3.15/x.py).
 	Path string
+	// fsys, fsRoot and fsPath are set for a loader backed by an embedded
+	// read-only filesystem mount; fsys is nil for an on-disk file.
+	fsys   fs.FS
+	fsRoot string
+	fsPath string
 }
 
 // SourceFileLoaderType is the type of a SourceFileLoader instance.
@@ -76,6 +96,19 @@ var SourceFileLoaderType = NewType("SourceFileLoader", "Loader for Python source
 // NewSourceFileLoader makes a loader for the named module at path.
 func NewSourceFileLoader(name, path string) *SourceFileLoader {
 	return &SourceFileLoader{Name: name, Path: path}
+}
+
+// newFSFileLoader makes a loader for name whose source is fsPath inside
+// fsys, mounted at virtual root fsRoot. virtualPath is the virtual __file__
+// and spec origin reported to Python.
+func newFSFileLoader(name, virtualPath string, fsys fs.FS, fsRoot, fsPath string) *SourceFileLoader {
+	return &SourceFileLoader{
+		Name:   name,
+		Path:   virtualPath,
+		fsys:   fsys,
+		fsRoot: fsRoot,
+		fsPath: fsPath,
+	}
 }
 
 // Type of this object.
@@ -95,6 +128,20 @@ func (l *SourceFileLoader) M__repr__() (Object, error) {
 // M__str__ falls back to the repr, as CPython's object.__str__ does.
 func (l *SourceFileLoader) M__str__() (Object, error) {
 	return l.M__repr__()
+}
+
+// M__eq__ compares a SourceFileLoader by identity, matching CPython's default
+// object equality. linecache._bless_my_loader compares a module's __loader__
+// with __spec__.loader, which must be equal for the module's own loader.
+func (l *SourceFileLoader) M__eq__(other Object) (Object, error) {
+	o, ok := other.(*SourceFileLoader)
+	return NewBool(ok && o == l), nil
+}
+
+// M__ne__ is the negation of M__eq__.
+func (l *SourceFileLoader) M__ne__(other Object) (Object, error) {
+	o, ok := other.(*SourceFileLoader)
+	return NewBool(!ok || o != l), nil
 }
 
 // GetDoc returns the docstring a source loader supplies for spec.
@@ -189,7 +236,8 @@ func sourceLoaderGetFilename(self Object, args Tuple) (Object, error) {
 
 // sourceLoaderGetSource implements SourceFileLoader.get_source: the file's
 // text as a str. A read failure returns None rather than CPython's
-// ImportError so the method can be used from Go without a context.
+// ImportError so the method can be used from Go without a context. For an
+// embedded mount the source bytes come from the mounted fs.FS.
 func sourceLoaderGetSource(self Object, args Tuple) (Object, error) {
 	loader, ok := self.(*SourceFileLoader)
 	if !ok {
@@ -198,11 +246,108 @@ func sourceLoaderGetSource(self Object, args Tuple) (Object, error) {
 	if len(args) != 1 {
 		return nil, ExceptionNewf(TypeError, "get_source() takes exactly 1 argument (%d given)", len(args))
 	}
-	data, err := os.ReadFile(loader.Path)
+	data, err := loader.readSourceBytes()
 	if err != nil {
 		return None, nil
 	}
 	return String(data), nil
+}
+
+// readSourceBytes returns the loader's source bytes from the embedded FS when
+// backed, or from disk otherwise.
+func (l *SourceFileLoader) readSourceBytes() ([]byte, error) {
+	if l.fsys != nil {
+		return fs.ReadFile(l.fsys, l.fsPath)
+	}
+	return os.ReadFile(l.Path)
+}
+
+// sourceReadError converts a source-read failure during import into the
+// Python exception loadUnlocked raises: FileNotFoundError for a missing file
+// and OSError for any other embedded FS read failure.
+func sourceReadError(virtualPath string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return ExceptionNewf(FileNotFoundError, "No such file or directory: '%s'", virtualPath)
+	}
+	return ExceptionNewf(OSError, "%s", err.Error())
+}
+
+// sourceLoaderGetData implements SourceFileLoader.get_data(path): the raw
+// bytes of path. For an embedded loader path is mapped from the virtual mount
+// into fsys; a path outside the mount, a directory or a missing file raises
+// FileNotFoundError/IsADirectoryError/OSError. For a disk loader path is read
+// directly with the same error mapping.
+func sourceLoaderGetData(self Object, args Tuple) (Object, error) {
+	loader, ok := self.(*SourceFileLoader)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "descriptor 'get_data' for 'SourceFileLoader' objects doesn't apply to a '%s' object", self.Type().Name)
+	}
+	if len(args) != 1 {
+		return nil, ExceptionNewf(TypeError, "get_data() takes exactly 1 argument (%d given)", len(args))
+	}
+	pathObj, ok := args[0].(String)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "get_data() argument must be str, not %s", args[0].Type().Name)
+	}
+	data, err := loader.readData(string(pathObj))
+	if err != nil {
+		return nil, err
+	}
+	return Bytes(data), nil
+}
+
+// readData returns the raw bytes at name for get_data, mapping virtual paths
+// into an embedded mount and returning the Python I/O exceptions CPython's
+// FileLoader.get_data raises.
+func (l *SourceFileLoader) readData(name string) ([]byte, error) {
+	if l.fsys == nil {
+		info, err := os.Stat(name)
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil, ExceptionNewf(FileNotFoundError, "No such file or directory: '%s'", name)
+			}
+			return nil, ExceptionNewf(OSError, "%s", err.Error())
+		}
+		if info.IsDir() {
+			return nil, ExceptionNewf(IsADirectoryError, "Is a directory: '%s'", name)
+		}
+		data, err := os.ReadFile(name)
+		if err != nil {
+			return nil, ExceptionNewf(OSError, "%s", err.Error())
+		}
+		return data, nil
+	}
+	rel, ok := relativeToVirtualRoot(l.fsRoot, name)
+	if !ok {
+		return nil, ExceptionNewf(FileNotFoundError, "No such file or directory: '%s'", name)
+	}
+	if rel == "." || !fs.ValidPath(rel) {
+		return nil, ExceptionNewf(IsADirectoryError, "Is a directory: '%s'", name)
+	}
+	info, err := fs.Stat(l.fsys, rel)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, ExceptionNewf(FileNotFoundError, "No such file or directory: '%s'", name)
+		}
+		return nil, ExceptionNewf(OSError, "%s", err.Error())
+	}
+	if info.IsDir() {
+		return nil, ExceptionNewf(IsADirectoryError, "Is a directory: '%s'", name)
+	}
+	data, err := fs.ReadFile(l.fsys, rel)
+	if err != nil {
+		return nil, ExceptionNewf(OSError, "%s", err.Error())
+	}
+	return data, nil
+}
+
+// pathBase returns the base name of l.Path with slash semantics for an
+// embedded loader and the host separator for a disk loader.
+func (l *SourceFileLoader) pathBase() string {
+	if l.fsys != nil {
+		return path.Base(l.Path)
+	}
+	return filepath.Base(l.Path)
 }
 
 // sourceLoaderIsPackage implements SourceFileLoader.is_package: True when
@@ -215,7 +360,7 @@ func sourceLoaderIsPackage(self Object, args Tuple) (Object, error) {
 	if len(args) != 1 {
 		return nil, ExceptionNewf(TypeError, "is_package() takes exactly 1 argument (%d given)", len(args))
 	}
-	return NewBool(filepath.Base(loader.Path) == "__init__.py"), nil
+	return NewBool(loader.pathBase() == "__init__.py"), nil
 }
 
 // sourcelessLoaderGetFilename implements SourcelessFileLoader.get_filename.
@@ -276,6 +421,8 @@ var _ Object = (*SourceFileLoader)(nil)
 var _ I__repr__ = (*SourceFileLoader)(nil)
 var _ I__str__ = (*SourceFileLoader)(nil)
 var _ I__getattr__ = (*SourceFileLoader)(nil)
+var _ I__eq__ = (*SourceFileLoader)(nil)
+var _ I__ne__ = (*SourceFileLoader)(nil)
 var _ Object = (*SourcelessFileLoader)(nil)
 var _ I__repr__ = (*SourcelessFileLoader)(nil)
 var _ I__str__ = (*SourcelessFileLoader)(nil)
