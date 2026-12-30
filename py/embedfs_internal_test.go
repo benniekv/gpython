@@ -260,3 +260,60 @@ func TestEmbeddedMarkerPathHook(t *testing.T) {
 		t.Errorf("pkg origin = %v, want %q", pkgSpec.Origin, EmbeddedLibPath+"/pkg/__init__.py")
 	}
 }
+
+// TestEmbeddedMarkerNotInsertedTwiceFromSource checks that from a source
+// checkout the internal standard library is on sys.path exactly once: the
+// embedded marker "..." is not repeated when PYTHONPATH also names "...",
+// and the checkout's on-disk Lib is not added a second time while the mount
+// is registered and GPYTHON_LIB is unset. GPYTHON_LIB stays authoritative.
+func TestEmbeddedMarkerNotInsertedTwiceFromSource(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/x\n"), 0o600); err != nil {
+		t.Fatalf("WriteFile(go.mod) failed: %v", err)
+	}
+	lib := filepath.Join(root, "Lib")
+	if err := os.MkdirAll(lib, 0o755); err != nil {
+		t.Fatalf("MkdirAll(Lib) failed: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(lib, "MANIFEST.md"), []byte("x\n"), 0o600); err != nil {
+		t.Fatalf("WriteFile(MANIFEST.md) failed: %v", err)
+	}
+	t.Chdir(root)
+	t.Setenv(CarriedLibEnv, "")
+	t.Setenv(PythonPathEnv, string(filepath.ListSeparator)+"..."+string(filepath.ListSeparator)+"...")
+	RegisterEmbeddedPath(EmbeddedLibPath, fstest.MapFS{})
+	t.Cleanup(func() { unregisterEmbeddedPath(EmbeddedLibPath) })
+
+	countEntry := func(paths []string, entry string) int {
+		n := 0
+		for _, p := range paths {
+			if p == entry {
+				n++
+			}
+		}
+		return n
+	}
+	if got := FindCarriedLib(); got != lib {
+		t.Fatalf("FindCarriedLib() = %q, want the checkout Lib %q", got, lib)
+	}
+	opts := DefaultContextOpts()
+	if n := countEntry(opts.SysPaths, EmbeddedLibMarker); n != 1 {
+		t.Errorf("sys.path contains the embedded marker %d times (%q), want exactly 1", n, opts.SysPaths)
+	}
+	if opts.SysPaths[0] != EmbeddedLibMarker {
+		t.Errorf("sys.path[0] = %q, want the marker %q", opts.SysPaths[0], EmbeddedLibMarker)
+	}
+	if n := countEntry(opts.SysPaths, lib); n != 0 {
+		t.Errorf("sys.path lists the on-disk checkout Lib %q while the mount serves it (%q)", lib, opts.SysPaths)
+	}
+
+	// GPYTHON_LIB is an explicit host choice: it is still added.
+	t.Setenv(CarriedLibEnv, lib)
+	withEnv := DefaultContextOpts()
+	if n := countEntry(withEnv.SysPaths, lib); n != 1 {
+		t.Errorf("GPYTHON_LIB=%q: sys.path lists it %d times (%q), want 1", lib, n, withEnv.SysPaths)
+	}
+	if n := countEntry(withEnv.SysPaths, EmbeddedLibMarker); n != 1 {
+		t.Errorf("GPYTHON_LIB: sys.path contains the marker %d times (%q), want 1", n, withEnv.SysPaths)
+	}
+}
