@@ -12,6 +12,7 @@ package py
 import (
 	"io"
 	"os"
+	"unicode/utf8"
 )
 
 var FileType = NewType("file", `represents an open file`)
@@ -50,6 +51,24 @@ const (
 type File struct {
 	*os.File
 	FileMode
+	// encoding is the text-mode encoding name reported by .encoding and used
+	// to transcode reads and writes. An empty value in text mode selects the
+	// runtime filesystem encoding, which is what the standard streams and the
+	// test harness capture files use so a later SetUTF8Mode is reflected.
+	// Binary files leave it empty and expose no encoding attribute.
+	encoding string
+	// errors is the text-mode error handler name reported by .errors. An
+	// empty value means "strict".
+	errors string
+}
+
+// NewTextFile wraps an open OS file as a Python text-mode file object with
+// the runtime filesystem encoding and the given error handler name. An empty
+// errors string means "strict". It is used for the standard streams, whose
+// .encoding must follow the UTF-8 mode chosen after package init (for example
+// by cmd/gpython's -X utf8 option).
+func NewTextFile(file *os.File, mode FileMode, errors string) *File {
+	return &File{File: file, FileMode: mode, errors: errors}
 }
 
 // Type of this object
@@ -61,26 +80,80 @@ func (o *File) Can(mode FileMode) bool {
 	return o.FileMode&mode == mode
 }
 
+// textEncoding returns the encoding name used for text reads and writes.
+func (o *File) textEncoding() string {
+	if o.encoding != "" {
+		return o.encoding
+	}
+	return FilesystemEncoding()
+}
+
+// errorHandler returns the error handler name used for text reads and writes.
+func (o *File) errorHandler() string {
+	if o.errors != "" {
+		return o.errors
+	}
+	return "strict"
+}
+
+// M__getattr__ exposes the text-layer attributes encoding, errors and
+// newlines. Binary files reject them with AttributeError, matching CPython
+// 3.15's BufferedReader/BufferedWriter. newlines is always None because the
+// carried newline translation layer is out of scope for phase 33.
+func (o *File) M__getattr__(name string) (Object, error) {
+	switch name {
+	case "encoding", "errors", "newlines":
+		if o.Can(FileBinary) {
+			return nil, ExceptionNewf(AttributeError,
+				"'file' object has no attribute '%s'", name)
+		}
+		switch name {
+		case "encoding":
+			return String(o.textEncoding()), nil
+		case "errors":
+			return String(o.errorHandler()), nil
+		}
+		return None, nil
+	}
+	return nil, ExceptionNewf(AttributeError, "'file' object has no attribute '%s'", name)
+}
+
 func (o *File) Write(value Object) (Object, error) {
-	var b []byte
+	if o.Can(FileBinary) {
+		// FIXME Bytearray
+		b, ok := value.(Bytes)
+		if !ok {
+			if _, isString := value.(String); isString {
+				return nil, ExceptionNewf(TypeError, "a bytes-like object is required, not 'str'")
+			}
+			return nil, ExceptionNewf(TypeError, "expected a string or other character buffer object")
+		}
+		n, err := o.File.Write(b)
+		if err != nil && err.(*os.PathError).Err == os.ErrClosed {
+			return nil, errClosed
+		}
+		return Int(n), err
+	}
 
-	switch v := value.(type) {
-	// FIXME Bytearray
-	case Bytes:
-		b = v
-
-	case String:
-		b = []byte(v)
-
-	default:
+	s, ok := value.(String)
+	if !ok {
+		if _, isBytes := value.(Bytes); isBytes {
+			return nil, ExceptionNewf(TypeError, "write() argument must be str, not bytes")
+		}
 		return nil, ExceptionNewf(TypeError, "expected a string or other character buffer object")
 	}
-
-	n, err := o.File.Write(b)
-	if err != nil && err.(*os.PathError).Err == os.ErrClosed {
-		return nil, errClosed
+	b, err := encodeText(s, o.textEncoding(), o.errorHandler())
+	if err != nil {
+		return nil, err
 	}
-	return Int(n), err
+	_, err = o.File.Write(b)
+	if err != nil {
+		if perr, ok := err.(*os.PathError); ok && perr.Err == os.ErrClosed {
+			return nil, errClosed
+		}
+		return nil, err
+	}
+	return Int(utf8.RuneCountInString(string(s))), nil
 }
 
 func (o *File) readResult(b []byte) (Object, error) {
@@ -92,11 +165,10 @@ func (o *File) readResult(b []byte) (Object, error) {
 		return Bytes{}, nil
 	}
 
-	if b != nil {
-		return String(b), nil
+	if len(b) == 0 {
+		return String(""), nil
 	}
-
-	return String(""), nil
+	return decodeText(b, o.textEncoding(), o.errorHandler())
 }
 
 func (o *File) Read(args Tuple, kwargs StringDict) (Object, error) {
@@ -206,7 +278,22 @@ func (o *File) M__exit__(exc_type, exc_value, traceback Object) (Object, error) 
 	return o.Close()
 }
 
+// OpenFile opens filename in the given mode with the runtime default text
+// encoding and error handler, equivalent to OpenTextFile with empty encoding
+// and errors strings.
 func OpenFile(filename, mode string, buffering int) (Object, error) {
+	return OpenTextFile(filename, mode, buffering, "", "")
+}
+
+// OpenTextFile opens filename in the given mode with the given text encoding
+// and error handler names. An empty encoding selects py.DefaultTextEncoding()
+// and an empty errors string selects "strict"; binary modes ignore both and
+// leave .encoding/.errors absent. The encoding name is validated after the
+// OS file is opened, so an unknown encoding still truncates an existing file
+// when opened with "w", matching CPython 3.15.2. Newline translation is not
+// implemented in this phase, so the newline argument is validated and ignored
+// by the caller.
+func OpenTextFile(filename, mode string, buffering int, encoding, errors string) (Object, error) {
 	fileMode, truncate, exclusive, err := FileModeFrom(mode)
 	if err != nil {
 		return nil, err
@@ -249,12 +336,32 @@ func OpenFile(filename, mode string, buffering int) (Object, error) {
 
 	if finfo, err := f.Stat(); err == nil {
 		if finfo.IsDir() {
-			f.Close()
+			// Closing a file we just opened; a close error cannot change the
+			// outcome because IsADirectoryError is returned below.
+			_ = f.Close()
 			return nil, ExceptionNewf(IsADirectoryError, "Is a directory: '%s'", filename)
 		}
 	}
 
-	return &File{f, fileMode}, nil
+	if fileMode&FileBinary != 0 {
+		encoding = ""
+		errors = ""
+	} else {
+		if encoding == "" {
+			encoding = DefaultTextEncoding()
+		}
+		if errors == "" {
+			errors = "strict"
+		}
+		if _, err := resolveEncodingName(encoding); err != nil {
+			// CPython has already opened (and truncated) the file when the
+			// codec lookup fails, so close it and report the LookupError.
+			_ = f.Close()
+			return nil, err
+		}
+	}
+
+	return &File{File: f, FileMode: fileMode, encoding: encoding, errors: errors}, nil
 }
 
 // Check interface is satisfied

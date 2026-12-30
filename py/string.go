@@ -1331,55 +1331,6 @@ func (s String) Encode(args Tuple, kwargs StringDict) (Object, error) {
 	return Bytes(out), nil
 }
 
-// resolveEncodingName maps an encoding name to one of the codecs gpython
-// implements directly: utf-8, ascii and latin-1. It accepts the same alias
-// set str.encode supports and raises LookupError("unknown encoding: <name>")
-// for anything else. FIXME phase 53 (codecs and encodings): replace this with
-// the codec registry once _codecs exists.
-func resolveEncodingName(encodingName string) (string, error) {
-	normalized := strings.ToLower(strings.ReplaceAll(encodingName, "_", "-"))
-	switch normalized {
-	case "utf-8", "utf8", "u8", "utf":
-		return "utf-8", nil
-	case "ascii", "us-ascii", "646":
-		return "ascii", nil
-	case "latin-1", "latin1", "iso-8859-1", "iso8859-1", "l1":
-		return "latin-1", nil
-	default:
-		return "", ExceptionNewf(LookupError, "unknown encoding: %s", encodingName)
-	}
-}
-
-// resolveErrorHandlerName validates an errors handler name against the
-// handlers gpython implements (strict, replace and ignore), returning the
-// lowercased name or CPython's LookupError for an unknown handler.
-func resolveErrorHandlerName(errorsHandler string) (string, error) {
-	errorsLower := strings.ToLower(errorsHandler)
-	switch errorsLower {
-	case "strict", "replace", "ignore":
-		return errorsLower, nil
-	default:
-		return "", ExceptionNewf(LookupError, "unknown error handler name '%s'", errorsHandler)
-	}
-}
-
-// escapeEncodeRune renders a code point the way CPython's codec error message
-// does: ASCII characters are literal, everything else is backslash-escaped.
-func escapeEncodeRune(r rune) string {
-	switch {
-	case r < 0x20 || r == 0x7f:
-		return fmt.Sprintf(`\x%02x`, r)
-	case r < 0x7f:
-		return string(r)
-	case r < 0x100:
-		return fmt.Sprintf(`\x%02x`, r)
-	case r < 0x10000:
-		return fmt.Sprintf(`\u%04x`, r)
-	default:
-		return fmt.Sprintf(`\U%08x`, r)
-	}
-}
-
 // Index returns the lowest index of sub in s[start:end] or raises
 // ValueError("substring not found"), matching CPython 3.15 str.index().
 func (s String) Index(args Tuple) (Object, error) {

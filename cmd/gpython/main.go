@@ -53,6 +53,14 @@ Full options:
 func main() {
 	flag.Usage = syntaxError
 	flag.Parse()
+	if err := validateUTF8Environment(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if err := applyXOptions(xOptions); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	xmain(flag.Args())
 }
 

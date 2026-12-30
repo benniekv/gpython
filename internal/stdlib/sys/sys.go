@@ -184,31 +184,6 @@ func sys_breakpointhook(self py.Object, args py.Tuple, kwargs py.StringDict) (py
 	return nil, py.ExceptionNewf(py.RuntimeError, "gpython has no pdb; set PYTHONBREAKPOINT=0 to disable breakpoint()")
 }
 
-const getdefaultencoding_doc = `getdefaultencoding() -> string
-
-Return the current default string encoding used by the Unicode 
-implementation.`
-
-func sys_getdefaultencoding(self py.Object) (py.Object, error) {
-	return nil, py.NotImplementedError
-	// return PyUnicode_FromString(PyUnicode_GetDefaultEncoding());
-}
-
-const getfilesystemencoding_doc = `getfilesystemencoding() -> string
-
-Return the encoding used to convert Unicode filenames in
-operating system filenames.`
-
-func sys_getfilesystemencoding(self py.Object) (py.Object, error) {
-	return nil, py.NotImplementedError
-	// if (Py_FileSystemDefaultEncoding) {
-	//     return PyUnicode_FromString(Py_FileSystemDefaultEncoding);
-	// }
-	// PyErr_SetString(PyExc_RuntimeError,
-	//                 "filesystem encoding is not initialized");
-	// return nil;
-}
-
 const intern_doc = `intern(string) -> string
 
 "Intern" the given string.  This enters the string in the (global)
@@ -846,6 +821,7 @@ func init() {
 		py.MustNewMethod("exit", sys_exit, 0, exit_doc),
 		py.MustNewMethod("getdefaultencoding", sys_getdefaultencoding, 0, getdefaultencoding_doc),
 		py.MustNewMethod("getfilesystemencoding", sys_getfilesystemencoding, 0, getfilesystemencoding_doc),
+		py.MustNewMethod("getfilesystemencodeerrors", sys_getfilesystemencodeerrors, 0, getfilesystemencodeerrors_doc),
 		py.MustNewMethod("get_lazy_imports", sys_get_lazy_imports, 0, get_lazy_imports_doc),
 		py.MustNewMethod("get_lazy_imports_filter", sys_get_lazy_imports_filter, 0, get_lazy_imports_filter_doc),
 		py.MustNewMethod("set_lazy_imports", sys_set_lazy_imports, 0, set_lazy_imports_doc),
@@ -868,9 +844,9 @@ func init() {
 		py.MustNewMethod("_debugmallocstats", sys_debugmallocstats, 0, debugmallocstats_doc),
 	}
 
-	stdin := &py.File{File: os.Stdin, FileMode: py.FileRead}
-	stdout := &py.File{File: os.Stdout, FileMode: py.FileWrite}
-	stderr := &py.File{File: os.Stderr, FileMode: py.FileWrite}
+	stdin := py.NewTextFile(os.Stdin, py.FileRead, "surrogateescape")
+	stdout := py.NewTextFile(os.Stdout, py.FileWrite, "surrogateescape")
+	stderr := py.NewTextFile(os.Stderr, py.FileWrite, "backslashreplace")
 
 	executable, err := os.Executable()
 	if err != nil {
@@ -884,7 +860,7 @@ func init() {
 		}
 	}
 
-	globals := py.NewStringDictFromItems(py.DictItem{Key: "path", Value: py.NewList()}, py.DictItem{Key: "argv", Value: py.NewListFromStrings(os.Args[1:])}, py.DictItem{Key: "stdin", Value: stdin}, py.DictItem{Key: "stdout", Value: stdout}, py.DictItem{Key: "stderr", Value: stderr}, py.DictItem{Key: "__stdin__", Value: stdin}, py.DictItem{Key: "__stdout__", Value: stdout}, py.DictItem{Key: "__stderr__", Value: stderr}, py.DictItem{Key: "executable", Value: py.String(executable)})
+	globals := py.NewStringDictFromItems(py.DictItem{Key: "path", Value: py.NewList()}, py.DictItem{Key: "argv", Value: py.NewListFromStrings(os.Args[1:])}, py.DictItem{Key: "flags", Value: flagsInstance}, py.DictItem{Key: "stdin", Value: stdin}, py.DictItem{Key: "stdout", Value: stdout}, py.DictItem{Key: "stderr", Value: stderr}, py.DictItem{Key: "__stdin__", Value: stdin}, py.DictItem{Key: "__stdout__", Value: stdout}, py.DictItem{Key: "__stderr__", Value: stderr}, py.DictItem{Key: "executable", Value: py.String(executable)})
 
 	//"version": py.Int(MARSHAL_VERSION),
 	//     /* stdin/stdout/stderr are now set by pythonrun.c */
