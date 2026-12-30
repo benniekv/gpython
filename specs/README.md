@@ -33,6 +33,7 @@ Read in this order. Each file assumes the ones before it.
 | 13 | `02-language-upgrade/09-hand-written-parser-plan.md` | **The parser plan**: the hand-written parser and scanner, the equivalence test, and the performance gate |
 | 8 | `03-c-modules/01-c-module-inventory.md` | The complete inventory of CPython's C-coded modules, with the Go-portability assessment |
 | 14 | `04-cpython-testing/00-overview.md` | CPython v3.15.2 test suite reverse-engineered: unittest, test.support, libregrtest, release testing, the 433-module inventory, the per-module case tables, and the Go recreation harness |
+| 15 | `05-peps/00-overview.md` | **The PEPs gpython adheres to**: the register of 156 PEPs with official status and URL from peps.python.org, the conformance rules, the per-group requirement tables, and the not-applicable list |
 
 ## The three workstreams
 

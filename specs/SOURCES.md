@@ -47,6 +47,9 @@
 | `https://peps.python.org/pep-0594/` | 2026-11-18 | The 19-module "dead batteries" removal list |
 | `https://peps.python.org/pep-0790/` | 2026-11-18 | The 3.15 release schedule |
 | `https://peps.python.org/pep-0826/` | 2026-11-18 | The 3.16 development schedule |
+| `https://peps.python.org/api/peps.json` | 2026-12-30 | The official PEP index (750 entries, sha256 `03bdca75a84dd32300394b664c8de83d445f761fe4b346112b41c60dbeac16a4`), the metadata source for `05-peps/06-register.md` |
+| `https://peps.python.org/pep-0000/`, `pep-0001/`, `pep-0008/`, `pep-0257/`, `pep-0387/`, `pep-0399/` | 2026-12-30 | The building and testing standards of `05-peps/05-building-and-testing.md` |
+| `https://peps.python.org/pep-0810/` | 2026-12-30 | Sampled rendered page, confirming the rendered metadata agrees with the JSON index |
 
 ## Web research sources (the normative specifications)
 
@@ -146,10 +149,14 @@ set as complete where it is not.
    additions were taken from the research agent's verified list**, which cited
    the What's New pages. They were not independently re-fetched.
 
-8. **The "PEPs that did NOT ship" list was not independently verified.** The
-   research agent flagged PEP 711, 712, 713, 714, 720, 721, 723, 725, 733, 780,
-   789 and 794 as rejected or withdrawn based on searching the docs. Each should
-   be checked at `peps.python.org` before being relied on.
+8. **The "PEPs that did NOT ship" list was checked against the official index
+   on 2026-12-30** (`05-peps/06-register.md`). Of the numbers the research
+   agent flagged, 712 and 713 are Rejected, 711, 720, 725, 780 and 789 are
+   Draft (so they did not ship in 3.15), but 714 is Accepted, 721 and 723 are
+   Final, 733 is Final and 794 is Accepted - all packaging or C API documents,
+   none a language feature. Only the Rejected, Withdrawn and Draft ones are
+   non-requirements; the status of every PEP is read from
+   `https://peps.python.org/api/peps.json`, never inferred.
 9. **The 3.15 Removed section is now known at the module level, but not at the
    function level.** The modules with removals in 3.15 are `ast`,
    `collections.abc`, `ctypes`, `datetime`, `glob`, `http.server`,
