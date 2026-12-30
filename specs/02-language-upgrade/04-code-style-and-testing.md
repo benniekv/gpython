@@ -34,8 +34,8 @@ The findings that matter most for a port:
 | `internal/symtable/symtable_data_test.go` | The generated symtable golden data |
 | `internal/parser/make_grammar_test.py` | The grammar golden-file generator, and its 400-case input list |
 | `internal/parser/grammar_data_test.go` | The generated grammar golden data |
-| `internal/py/tests/*.py` | The `py` package's Python-level tests |
-| `internal/py/tests/libtest.py` | The Python-level assertion helpers |
+| `internal/python/tests/*.py` | The `python` package's Python-level tests |
+| `internal/python/tests/libtest.py` | The Python-level assertion helpers |
 | `internal/stdlib/*/testdata/test.py` and `test_golden.txt` | The stdlib module test pattern |
 | `internal/stdlib/math/tests/` | The one stdlib module with a multi-file test suite |
 | `.github/workflows/ci.yml` | The CI matrix and the commands CI runs |
@@ -128,7 +128,7 @@ Measured across the 91 non-test `.go` files:
   describing an identifier.
 - A comment inside a function is lower-case and terse.
 - `TODO` and `FIXME` are written as `// TODO: ...` or `// FIXME ...`.
-  There are 155 of them. They are load-bearing: the `internal/py/tests/*.py` files use
+  There are 155 of them. They are load-bearing: the `internal/python/tests/*.py` files use
   `# FIXME` to mark assertions that gpython cannot yet satisfy.
 - **Exported functions are documented.** Of 206 exported `func`s, 189 have a
   preceding comment, which is 92%.
@@ -137,7 +137,7 @@ Example of the house style, from `internal/gpytest/runtests.go`:
 
 ```go
 // Compile the program in the file prog to code in the module that is returned
-func compileProgram(t testing.TB, prog string) (*py.Module, *py.Code) {
+func compileProgram(t testing.TB, prog string) (*python.Module, *python.Code) {
 ```
 
 Note: no trailing period, because it is a fragment describing what the
@@ -185,7 +185,7 @@ Measured across the 91 non-test `.go` files:
 failures.** The `panic` count dominates, which is a deliberate style choice:
 the interpreter is a closed system where an internal inconsistency is a bug,
 not a runtime condition. Python-level exceptions are raised through the
-`py` package's exception machinery, not through Go error returns.
+`python` package's exception machinery, not through Go error returns.
 
 **The exception to the rule is the test harness.** `internal/gpytest/runtests.go` returns
 `error` values rather than panicking, because `testing.T` needs the error
@@ -232,10 +232,10 @@ suite as it stands. Restoring it is a natural milestone for the 3.15 work.
 gpython has **five** distinct test styles. Which one to use depends on what
 is being tested.
 
-#### Style 1: Go unit tests for the `py` package
+#### Style 1: Go unit tests for the `python` package
 
-`internal/py/tests/*.py` are **Python** files run through the harness, and the Go
-side is `internal/py/py_test.go`. The convention:
+`internal/python/tests/*.py` are **Python** files run through the harness, and the Go
+side is `internal/python/py_test.go`. The convention:
 
 ```go
 func TestString(t *testing.T) {
@@ -260,7 +260,7 @@ assert str("hello") == "hello"
 
 ```go
 	if doc, ok := module.Globals["doc"]; ok {
-		if docStr, ok := doc.(py.String); ok {
+		if docStr, ok := doc.(python.String); ok {
 			if string(docStr) != "finished" {
 				t.Fatalf("Didn't finish at %q", docStr)
 			}
@@ -271,7 +271,7 @@ assert str("hello") == "hello"
 being tested, so a failure says which section broke. It must be set before
 every group of assertions.
 
-The helper module is `internal/py/tests/libtest.py`:
+The helper module is `internal/python/tests/libtest.py`:
 
 ```python
 def assertRaises(expecting, fn, *args, **kwargs):
@@ -298,7 +298,7 @@ def assertRaisesText(expecting, text, fn, *args, **kwargs):
 
 #### Style 2: Go unit tests for the runtime internals
 
-`internal/py/args_test.go`, `internal/py/py_test.go`, `internal/parser/lexer_test.go`,
+`internal/python/args_test.go`, `internal/python/py_test.go`, `internal/parser/lexer_test.go`,
 `internal/parser/stringescape_test.go`, `internal/compile/instructions_test.go`. These are
 ordinary Go tests with `testing.T`, and they use `github.com/google/go-cmp/cmp`
 for structural comparison.
@@ -403,7 +403,7 @@ Three generators, three data files:
 
 | Generator | Data file | Oracle |
 |---|---|---|
-| `internal/compile/make_compile_test.py` | `internal/compile/compile_data_test.go` | CPython's `compile()` output: the full `py.Code` struct |
+| `internal/compile/make_compile_test.py` | `internal/compile/compile_data_test.go` | CPython's `compile()` output: the full `python.Code` struct |
 | `internal/symtable/make_symtable_test.py` | `internal/symtable/symtable_data_test.go` | CPython's `symtable.symtable()` output |
 | `internal/parser/make_grammar_test.py` | `internal/parser/grammar_data_test.go` | CPython's `ast.parse()` + `ast.dump()` output |
 
@@ -432,7 +432,7 @@ The third element is the expected exception type, if any.
 The compile generator dumps the code object field by field:
 
 ```python
-            "&py.Code{",
+            "&python.Code{",
             "Argcount: %s," % x.co_argcount,
             "Kwonlyargcount: %s," % x.co_kwonlyargcount,
             "Nlocals: %s," % x.co_nlocals,
@@ -451,7 +451,7 @@ The compile generator dumps the code object field by field:
             "}",
 ```
 
-**This is the contract for the 3.15 work.** The `py.Code` struct must grow
+**This is the contract for the 3.15 work.** The `python.Code` struct must grow
 the fields that 3.15 adds: `co_posonlyargcount`, `co_qualname`, the
 `CO_*` flag bits for `CO_FUTURE_ANNOTATIONS` and friends, and the
 `co_exceptiontable` that replaces `co_lnotab` for the 3.11 exception
@@ -511,7 +511,7 @@ CPython's own `Lib/test/test_math.py`.
 
 | Location | Files | Source |
 |---|---|---|
-| `internal/py/tests/*.py` | 23 | Hand-written, one per `py` package feature |
+| `internal/python/tests/*.py` | 23 | Hand-written, one per `python` package feature |
 | `internal/stdlib/*/testdata/test.py` | 7 | Hand-written, one per tested stdlib module |
 | `internal/stdlib/math/tests/*.py` | 4 | Ported from CPython's `Lib/test/test_math.py` style |
 | `internal/compile/compile_data_test.go` | ~250 cases | **Generated by CPython 3.4** |
@@ -759,7 +759,7 @@ of the 91 files.
 **3. Confirm the exported-function documentation rate.**
 
 ```bash
-grep -c "^func [A-Z]" internal/py/*.go | awk -F: '{s+=$2} END {print s}'
+grep -c "^func [A-Z]" internal/python/*.go | awk -F: '{s+=$2} END {print s}'
 ```
 
 Compare against the 92% figure.
@@ -810,7 +810,7 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 **9. Confirm the `I__dunder__` convention.**
 
 ```bash
-grep -rhoE "I__\w+__" internal/py/ | sort -u | wc -l
+grep -rhoE "I__\w+__" internal/python/ | sort -u | wc -l
 ```
 
 Expect 87.

@@ -64,8 +64,8 @@ implements:
 func (l *yyLex) Lex(yylval *yySymType) (ret int)   // the token scanner
 func (l *yyLex) readIdentifierOrKeyword() (int, string)
 func (l *yyLex) readOperator() int
-func (l *yyLex) readNumber() (token int, value py.Object)
-func (l *yyLex) readString() (token int, value py.Object)
+func (l *yyLex) readNumber() (token int, value python.Object)
+func (l *yyLex) readString() (token int, value python.Object)
 func (l *yyLex) queueDedents()
 func (l *yyLex) refill()
 ```

@@ -26,15 +26,15 @@ Every claim was measured against the gpython checkout:
 
 | Path | Contents |
 |---|---|
-| `internal/py/` | Common runtime core (package name `py`, import path `github.com/go-python/gpython/internal/py`): the measured 47-file strongly connected component of types, values, exceptions, callables and descriptors, code and frame, protocol/arithmetic, the module and import machinery, generic/typing objects, annotations and `encoding_names.go`. It keeps `frozen_importlib.go` and `imp.go` because they use the core import internals, and `gen.go`; `embedfs.go` holds the embedded filesystem mount registry (`RegisterEmbeddedPath`, `EmbeddedLibPath`). Below the core is `internal/stdlib/unicodedata`, which it imports for the string predicate tables. |
+| `internal/python/` | Common runtime core (package name `python`, import path `github.com/go-python/gpython/internal/python`): the measured 47-file strongly connected component of types, values, exceptions, callables and descriptors, code and frame, protocol/arithmetic, the module and import machinery, generic/typing objects, annotations and `encoding_names.go`. It keeps `frozen_importlib.go` and `imp.go` because they use the core import internals, and `gen.go`; `embedfs.go` holds the embedded filesystem mount registry (`RegisterEmbeddedPath`, `EmbeddedLibPath`). Below the core is `internal/stdlib/unicodedata`, which it imports for the string predicate tables. |
 | `internal/pycodec/` | Process-wide encoding defaults (PEP 686): `UTF8Mode`, `SetUTF8Mode`, `DefaultTextEncoding`, `FilesystemEncoding`, `FilesystemEncodeErrors` (`encoding.go`). Below the core: imports no internal package. |
-| `internal/pyio/` | Python file object and text-mode transcoding (`file.go`, `file_encoding.go`); imports `internal/py` and `internal/pycodec`. Used by `internal/stdlib/builtin/open.go`, `internal/stdlib/sys`, `internal/stdlib/os` and `internal/gpytest`. |
-| `internal/pyrange/` | Python `range` object and iterator (`range.go`, `range_repr110.go`, `range_repr19.go`); imports `internal/py`. |
-| `internal/pyexec/` | Generator, coroutine, async generator and awaitable objects (`generator.go`, `coroutine.go`, `asyncgen.go`, `awaitable.go`); imports `internal/py`. |
-| `internal/pyformat/` | `format(value, format_spec)` helper (`format.go`); imports `internal/py`. |
-| `internal/pyutil/` | Value conversion helpers `GetLen`, `GetInt`, `LoadTuple`, `LoadAttr`, `LoadIntsFromList`, `Println` (`util.go`); imports `internal/py`. |
-| `internal/pyintrospect/` | The attribute listing behind `dir()` (`dir.go`); imports `internal/py`. |
-| `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The only public root package; it imports `internal/py`. |
+| `internal/pyio/` | Python file object and text-mode transcoding (`file.go`, `file_encoding.go`); imports `internal/python` and `internal/pycodec`. Used by `internal/stdlib/builtin/open.go`, `internal/stdlib/sys`, `internal/stdlib/os` and `internal/gpytest`. |
+| `internal/pyrange/` | Python `range` object and iterator (`range.go`, `range_repr110.go`, `range_repr19.go`); imports `internal/python`. |
+| `internal/pyexec/` | Generator, coroutine, async generator and awaitable objects (`generator.go`, `coroutine.go`, `asyncgen.go`, `awaitable.go`); imports `internal/python`. |
+| `internal/pyformat/` | `format(value, format_spec)` helper (`format.go`); imports `internal/python`. |
+| `internal/pyutil/` | Value conversion helpers `GetLen`, `GetInt`, `LoadTuple`, `LoadAttr`, `LoadIntsFromList`, `Println` (`util.go`); imports `internal/python`. |
+| `internal/pyintrospect/` | The attribute listing behind `dir()` (`dir.go`); imports `internal/python`. |
+| `ast/` | AST node types (`ast.go`), walker, dumper. `Python.asdl` is the source of truth. The only public root package; it imports `internal/python`. |
 | `Grammar/` | Carried CPython v3.15.2 grammars: `python.gram`, `Tokens`, `metagrammar.gram` and the provenance in `README.md`. |
 | `internal/parser/` | Hand-written scanner and token layer, the pegen-generated production parser (`parser_gen.go`), and the goyacc oracle (`grammar.y`, `y.go`, `ParseGoyacc`/`ParseStringGoyacc`). `Grammar` is the legacy 3.4 grammar file. |
 | `internal/pegen/` | Go port of pegen: grammar scanner, metagrammar parser, model, analysis, generator, Go backend (`metagrammar_gen.go` is generated). `testdata/` holds the CPython-generated goldens. |
@@ -91,55 +91,55 @@ carried `Lib/` and before `DefaultAuxSysPaths` (see
 Measured from the non-test imports:
 
 ```
-gpython (root)     -> (only embed; never imported by internal/py or internal/stdlib)
+gpython (root)     -> (only embed; never imported by internal/python or internal/stdlib)
 internal/pycodec    -> (no internal imports; below the core)
 internal/stdlib/unicodedata -> (no internal imports; below the core)
-internal/py         -> internal/stdlib/unicodedata
-internal/pyio       -> internal/py, internal/pycodec
-internal/pyrange    -> internal/py
-internal/pyexec     -> internal/py
-internal/pyformat   -> internal/py
-internal/pyutil     -> internal/py
-internal/pyintrospect -> internal/py
-internal/stdlib/templatelib -> internal/py
-ast                 -> internal/py
-internal/parser     -> ast, internal/pegenrt, internal/py
+internal/python         -> internal/stdlib/unicodedata
+internal/pyio       -> internal/python, internal/pycodec
+internal/pyrange    -> internal/python
+internal/pyexec     -> internal/python
+internal/pyformat   -> internal/python
+internal/pyutil     -> internal/python
+internal/pyintrospect -> internal/python
+internal/stdlib/templatelib -> internal/python
+ast                 -> internal/python
+internal/parser     -> ast, internal/pegenrt, internal/python
 internal/pegen      -> internal/pegenrt
 internal/pegenrt    -> (no internal imports)
-internal/symtable   -> ast, internal/py
-internal/compile    -> ast, internal/parser, internal/stdlib/marshal, internal/symtable, internal/vm, internal/py
-internal/vm         -> internal/py, internal/pyexec, internal/pyformat, internal/pyintrospect, internal/pyrange, internal/stdlib/templatelib
-internal/stdlib     -> internal/importlib, internal/stdlib/*, internal/vm, internal/py
-internal/stdlib/builtin -> internal/compile, internal/py, internal/pycodec, internal/pyexec, internal/pyio, internal/pyrange
-internal/stdlib/os  -> internal/py, internal/pyio, internal/pyutil
-internal/stdlib/sys -> internal/py, internal/pycodec, internal/pyio
-internal/importlib  -> internal/py
-internal/repl       -> internal/vm, internal/py
-internal/gpytest    -> internal/compile, internal/stdlib, internal/py, internal/pyio
-cmd/gpython         -> gpython (root), internal/repl, internal/stdlib, internal/py, internal/pycodec
+internal/symtable   -> ast, internal/python
+internal/compile    -> ast, internal/parser, internal/stdlib/marshal, internal/symtable, internal/vm, internal/python
+internal/vm         -> internal/python, internal/pyexec, internal/pyformat, internal/pyintrospect, internal/pyrange, internal/stdlib/templatelib
+internal/stdlib     -> internal/importlib, internal/stdlib/*, internal/vm, internal/python
+internal/stdlib/builtin -> internal/compile, internal/python, internal/pycodec, internal/pyexec, internal/pyio, internal/pyrange
+internal/stdlib/os  -> internal/python, internal/pyio, internal/pyutil
+internal/stdlib/sys -> internal/python, internal/pycodec, internal/pyio
+internal/importlib  -> internal/python
+internal/repl       -> internal/vm, internal/python
+internal/gpytest    -> internal/compile, internal/stdlib, internal/python, internal/pyio
+cmd/gpython         -> gpython (root), internal/repl, internal/stdlib, internal/python, internal/pycodec
 ```
 
 **The dependency direction (measured 2026-12-30).** `internal/pycodec` and
 `internal/stdlib/unicodedata` are below the core and import no internal package;
-`internal/py` is the common core and imports only `internal/stdlib/unicodedata`
+`internal/python` is the common core and imports only `internal/stdlib/unicodedata`
 (measured; it does not import `internal/pycodec`, which only `internal/pyio` imports).
 The core stays one package because its 47-file strongly connected component cannot be
 split without an import cycle: each of the 47 references another, and Go forbids cycles.
 The core holds the module/import machinery, `frozen_importlib.go`, `imp.go` and `gen.go`.
 The above-core packages (`internal/pyio`, `internal/pyrange`, `internal/pyexec`,
 `internal/pyformat`, `internal/pyutil`, `internal/pyintrospect`, `internal/stdlib/templatelib`)
-import `internal/py`. A new import that points the other way, for example
-`internal/py` importing `internal/compile`, is a design error. `internal/compile` and
+import `internal/python`. A new import that points the other way, for example
+`internal/python` importing `internal/compile`, is a design error. `internal/compile` and
 `internal/stdlib` are the two places where a cycle is most tempting. The whole `py/`
-package moved to `internal/py/` on 2026-12-30 (user decision); `ast` stays public at the
-root and imports `internal/py`.
+package moved to `internal/python/` on 2026-12-30 (user decision); `ast` stays public at the
+root and imports `internal/python`.
 
 **Where code belongs.** Code that implements a stdlib module lives under
 `internal/stdlib/` beside that module: the Unicode string tables in
 `internal/stdlib/unicodedata`, the PEP 750 objects and shim in
 `internal/stdlib/templatelib`, and the iterator objects inside
 `internal/stdlib/builtin`. Runtime and language code that is not a stdlib module lives in
-`internal/py` (the common core) or one of the split `internal/py*` packages: `pycodec`,
+`internal/python` (the common core) or one of the split `internal/py*` packages: `pycodec`,
 `pyio`, `pyrange`, `pyexec`, `pyformat`, `pyutil`, `pyintrospect`. Moving a component
 under `internal/stdlib/` must not create a cycle (`internal/stdlib/builtin` imports
 `internal/compile` and `internal/vm`, so the VM-facing `py*` packages stay outside it).
@@ -148,7 +148,7 @@ under `internal/stdlib/` must not create a cycle (`internal/stdlib/builtin` impo
 
 | Generator | `go:generate` directive | Input | Output | Tool |
 |---|---|---|---|---|
-| Arithmetic | `internal/py/py.go:9` `go run gen.go` | a table in `internal/py/gen.go` | `internal/py/arithmetic.go` | none, just `go run` |
+| Arithmetic | `internal/python/py.go:9` `go run gen.go` | a table in `internal/python/gen.go` | `internal/python/arithmetic.go` | none, just `go run` |
 | Grammar | `internal/parser/parser.go:18` | `internal/parser/grammar.y` | `internal/parser/y.go`, `internal/parser/y.output` | `goyacc` (oracle, `ParseGoyacc`) |
 | Stringer | `internal/symtable/symtable.go:27` | `internal/symtable/symtable.go` | `internal/symtable/stringer.go` | `stringer` |
 | Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
@@ -197,7 +197,7 @@ Table-driven where several cases exist.
 package. The Go test file calls `gpytest.RunTests(t, "tests")` to run them.
 
 ```
-internal/py/tests/string.py              -> run by internal/py/py_test.go
+internal/python/tests/string.py              -> run by internal/python/py_test.go
 internal/stdlib/builtin/tests/builtin.py -> run by internal/stdlib/builtin/builtin_test.go
 internal/vm/tests/*.py                   -> run by internal/vm/vm_test.go
 ```
@@ -308,7 +308,7 @@ reported one. All are fixed. The details are in
 **1. Confirm the layout table matches the tree.**
 
 ```bash
-ls internal/py/ internal/pycodec/ internal/pyio/ internal/pyrange/ internal/pyexec/ internal/pyformat/ internal/pyutil/ internal/pyintrospect/ internal/stdlib/unicodedata/ internal/stdlib/templatelib/ ast/ Grammar/ cmd/ internal/ examples/ specs/
+ls internal/python/ internal/pycodec/ internal/pyio/ internal/pyrange/ internal/pyexec/ internal/pyformat/ internal/pyutil/ internal/pyintrospect/ internal/stdlib/unicodedata/ internal/stdlib/templatelib/ ast/ Grammar/ cmd/ internal/ examples/ specs/
 ```
 
 Expect the directories listed in the table.
@@ -353,7 +353,7 @@ Table-driven where several cases exist.
 package. The Go test file calls `gpytest.RunTests(t, "tests")` to run them.
 
 ```
-internal/py/tests/string.py              -> run by internal/py/py_test.go
+internal/python/tests/string.py              -> run by internal/python/py_test.go
 internal/stdlib/builtin/tests/builtin.py -> run by internal/stdlib/builtin/builtin_test.go
 internal/vm/tests/*.py                   -> run by internal/vm/vm_test.go
 ```

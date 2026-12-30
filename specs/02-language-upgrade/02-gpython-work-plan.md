@@ -397,25 +397,25 @@ CPython bytecode.
 cases, and `internal/vm/vm.go` (currently 46 lines, dispatching into `jumptable.go`)
 needs the new stack-manipulation ops.
 
-### Layer 7 - `internal/py/`
+### Layer 7 - `internal/python/`
 
-`internal/py/` holds the runtime object model: `internal/py/object.go`, `internal/py/int.go`,
-`internal/py/str.go`, `internal/py/list.go`, `internal/py/dict.go`, `internal/py/exception.go`, `internal/pyexec/generator.go`,
-`internal/py/import.go`, `internal/py/module.go`.
+`internal/python/` holds the runtime object model: `internal/python/object.go`, `internal/python/int.go`,
+`internal/python/str.go`, `internal/python/list.go`, `internal/python/dict.go`, `internal/python/exception.go`, `internal/pyexec/generator.go`,
+`internal/python/import.go`, `internal/python/module.go`.
 
 **What has to change:**
 
 | Change | PEP | File |
 |---|---|---|
-| Exception groups | 654 | `internal/py/exception.go`, new `internal/py/exceptiongroup.go` |
-| `frozendict` | 814 | new `internal/py/frozendict.go` |
-| `sentinel` | 661 | new `internal/py/sentinel.go` |
-| `types.GenericAlias`, `types.UnionType` | 585, 604 | `internal/py/` |
-| Deferred annotations and `__annotate__` | 649 | `internal/py/object.go`, `internal/py/module.go` |
-| `locals()` defined semantics | 667 | `internal/py/frame.go` |
+| Exception groups | 654 | `internal/python/exception.go`, new `internal/python/exceptiongroup.go` |
+| `frozendict` | 814 | new `internal/python/frozendict.go` |
+| `sentinel` | 661 | new `internal/python/sentinel.go` |
+| `types.GenericAlias`, `types.UnionType` | 585, 604 | `internal/python/` |
+| Deferred annotations and `__annotate__` | 649 | `internal/python/object.go`, `internal/python/module.go` |
+| `locals()` defined semantics | 667 | `internal/python/frame.go` |
 | Coroutines | 492 | `internal/pyexec/generator.go`, new `internal/pyexec/coroutine.go` |
-| Module `__getattr__` / `__dir__` | 562 | `internal/py/module.go` |
-| `__static_attributes__`, `__firstlineno__` | 699 | `internal/py/object.go` |
+| Module `__getattr__` / `__dir__` | 562 | `internal/python/module.go` |
+| `__static_attributes__`, `__firstlineno__` | 699 | `internal/python/object.go` |
 
 **Work estimate:** 4 new files, 6 modified. The exception-group work is the
 largest: `except*` needs a new control-flow shape in the VM, not just a new
@@ -456,7 +456,7 @@ than step 9 does. Async can come last.
 
 gpython has two test styles, and a feature needs both:
 
-1. **Python source files** under `internal/py/tests/` and `internal/stdlib/*/test_*.py`, run
+1. **Python source files** under `internal/python/tests/` and `internal/stdlib/*/test_*.py`, run
    through the `internal/gpytest/` harness against golden output.
 2. **Go unit tests**, and golden files in `cmd/testparser/`,
    `internal/compile/` and `internal/symtable/`.

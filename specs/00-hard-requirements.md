@@ -58,7 +58,7 @@ capital letter and not ending with a period:
 
 ```go
 // Compile the program in the file prog to code in the module that is returned
-func compileProgram(t testing.TB, prog string) (*py.Module, *py.Code) {
+func compileProgram(t testing.TB, prog string) (*python.Module, *python.Code) {
 ```
 
 A full sentence with a period is also acceptable when the comment explains
@@ -154,7 +154,7 @@ decides what the correct behaviour is.
 
 **The exception: a test that fails for a documented reason.** If a test
 fails because of a known, recorded limitation, that is not a new failure.
-It should already be marked. The `internal/py/tests/*.py` files use `# FIXME` for
+It should already be marked. The `internal/python/tests/*.py` files use `# FIXME` for
 this, and there are 155 `TODO`/`FIXME` markers across the Go sources.
 
 ### Rule 4 - All code must be tested, unless it person documents it as untestable
@@ -197,7 +197,7 @@ to a codebase with a strict oracle.
 | Implementing PEP 634 pattern matching | One commit: the AST, grammar, compiler, VM changes, plus the new golden-file cases. The grammar and compile golden data are **regenerated from CPython 3.15** in a **separate commit**. |
 | The compile golden data changes 400 lines because `ast.dump` changed | That is a test-only commit. It must say "regenerated from CPython 3.15.2". |
 | A new stdlib module needs a test | `internal/stdlib/<mod>/testdata/test.py` and `test_golden.txt`, the golden file generated from CPython 3.15. |
-| A `internal/py/` object method needs a test | A case in `internal/py/tests/<feature>.py`. |
+| A `internal/python/` object method needs a test | A case in `internal/python/tests/<feature>.py`. |
 | gpython cannot yet parse CPython 3.15 source | Document it, and say so in the commit message. Do not weaken the test that caught it. |
 | A PEP turns out to be infeasible in the time available | Raise it with the person. Do not silently narrow the test. |
 

@@ -34,13 +34,13 @@ opcode changes), `02-language-upgrade/03-web-research-language-semantics.md`
 | 3131 | Identifiers accept Unicode XID_Start/XID_Continue, NFKC-normalised. | `01-language-gap.md` | not named | parser and symtable case |
 | 448 | `*` and `**` in calls, assignments, displays and subscripts, with the invalid orders rejected. | `01-language-gap.md` G2 | 18 (done) | compile golden + `internal/vm/tests/` |
 | 465 | `@` operator: `BINARY_MATRIX_MULTIPLY` and `__matmul__`/`__rmatmul__`/`__imatmul__`. | `01-language-gap.md` | not named | difftest case |
-| 468 | `**kwargs` preserves insertion order of the call's keywords. | `01-language-gap.md` | 2 (ordered dict) | unit test in `internal/py/` |
+| 468 | `**kwargs` preserves insertion order of the call's keywords. | `01-language-gap.md` | 2 (ordered dict) | unit test in `internal/python/` |
 | 479 | A `StopIteration` raised inside a generator becomes `RuntimeError` (3.7 default). | `01-language-gap.md` | not named | difftest case |
 | 487 | `__init_subclass__` and `__set_name__` run at class creation. | `01-language-gap.md` | not named | difftest case |
 | 492 | `async`/`await`, `async for`, `async with`, coroutine objects, the async iteration builtins. | `01-language-gap.md` | 26 | difftest case |
 | 498 | f-strings: `JoinedStr`/`FormattedValue`, conversion, format spec, the `=` debug form. | `03-web-research-language-semantics.md` | 20 (done) | difftest case |
 | 515 | Underscores in numeric literals, with the rejection rules. | `01-language-gap.md` | 19 (done) | parser token test + difftest |
-| 520 | Class attribute definition order is preserved in the class namespace. | `01-language-gap.md` | 2 (ordered dict) | unit test in `internal/py/` |
+| 520 | Class attribute definition order is preserved in the class namespace. | `01-language-gap.md` | 2 (ordered dict) | unit test in `internal/python/` |
 | 525 | Async generators: `asend`/`athrow`/`aclose`. | `01-language-gap.md` | 26 is the natural home; no phase names it | difftest case |
 | 526 | Variable annotations: `AnnAssign`, `__annotations__` on modules, classes and functions. | `01-language-gap.md` | 21 (done) | compile golden + difftest |
 | 530 | Async comprehensions. | `01-language-gap.md` | 26 is the natural home; no phase names it | difftest case |
@@ -100,7 +100,7 @@ oracle is CPython 3.15.2 (Rule 2).
 
 The group is checked by:
 
-- `make difftest`: every differential file under `internal/vm/tests/` and `internal/py/tests/`
+- `make difftest`: every differential file under `internal/vm/tests/` and `internal/python/tests/`
   gives identical stdout under `python3.15` and `bin/gpython`.
 - `go test -tags=ci ./internal/parser/ ./internal/compile/ ./internal/symtable/ ./internal/vm/`: the golden-data
   style 4 tests. Known golden drift is recorded in the phase entries (hard rule

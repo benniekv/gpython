@@ -33,7 +33,7 @@ All measurements taken on 2026-11-18 against the gpython checkout at
 | `go test -tags=ci -coverpkg=... -coverprofile` | The coverage numbers |
 | Running gpython on probe scripts | The behavioural findings |
 | Running CPython 3.14.9 on the same scripts | The reference behaviour |
-| Reading every file in `internal/py/`, `internal/stdlib/`, `internal/vm/`, `internal/compile/`, `internal/parser/`, `internal/symtable/`, `ast/`, `internal/importlib/` | The structural findings |
+| Reading every file in `internal/python/`, `internal/stdlib/`, `internal/vm/`, `internal/compile/`, `internal/parser/`, `internal/symtable/`, `ast/`, `internal/importlib/` | The structural findings |
 
 ## Spec
 
@@ -53,8 +53,8 @@ module:
 
 ```go
 func init() {
-	py.RegisterModule(&py.ModuleImpl{
-		Info: py.ModuleInfo{
+	python.RegisterModule(&python.ModuleImpl{
+		Info: python.ModuleInfo{
 			Name: "importlib",
 		},
 		CodeBuf: data,
@@ -70,10 +70,10 @@ $ grep -rn 'gpython/internal/importlib' --include=*.go .
 ```
 
 `internal/stdlib/stdlib.go` imports ten stdlib packages by blank import. `importlib`
-is not among them. So the `init()` never runs, `py.RegisterModule` is never
-called, and `py.GetModuleImpl("importlib")` returns nil.
+is not among them. So the `init()` never runs, `python.RegisterModule` is never
+called, and `python.GetModuleImpl("importlib")` returns nil.
 
-**The consequence is larger than it looks.** `internal/py/import.go` has two import
+**The consequence is larger than it looks.** `internal/python/import.go` has two import
 paths:
 
 ```go
@@ -171,7 +171,7 @@ return different orders. CPython guarantees they agree.
 
 **The fix** requires replacing the Go map with an insertion-ordered map:
 either a slice of key/value pairs plus a lookup map, or a linked hash map.
-**This is a significant change to `internal/py/dict.go`** (301 lines) and to every
+**This is a significant change to `internal/python/dict.go`** (301 lines) and to every
 caller that reaches into the map directly.
 
 **Note the dependency.** PEP 695's lazy type-alias evaluation and PEP 649's
@@ -180,7 +180,7 @@ non-deterministic dict makes those semantics unobservable.
 
 ### Gap 3 - 127 missing public methods on the core built-in types
 
-**Measured** by comparing the `Type.Dict["name"]` registrations in `internal/py/*.go`
+**Measured** by comparing the `Type.Dict["name"]` registrations in `internal/python/*.go`
 against `dir()` on CPython 3.14:
 
 | Type | gpython has | CPython has | Missing |
@@ -234,7 +234,7 @@ the first missing method.
 
 **Measured** by comparing `internal/stdlib/builtin/builtin.go`'s 44 registrations
 against `dir(__builtins__)` on CPython, excluding the types and exceptions
-defined elsewhere in `internal/py/`:
+defined elsewhere in `internal/python/`:
 
 ```
 BaseExceptionGroup, EncodingWarning, EnvironmentError, ExceptionGroup,
@@ -255,7 +255,7 @@ credits, help, license
 | `breakpoint()` | 3.7, calls `sys.breakpointhook` |
 | `help`, `copyright`, `credits`, `license` | The `site` builtins |
 
-`internal/py/exception.go` defines 60 exception types but **not** the two exception
+`internal/python/exception.go` defines 60 exception types but **not** the two exception
 group types, and `RecursionError`, `ModuleNotFoundError`,
 `PythonFinalizationError`, `EncodingWarning`, `EnvironmentError` and
 `IOError` are also absent from it.
@@ -293,18 +293,18 @@ field from PEP 696. Neither exists in gpython.
 
 | Feature | PEP | Grep result |
 |---|---|---|
-| `__annotate__` | 649 | absent from `internal/py/` and `internal/compile/` |
-| `frozendict` | 814 | absent from `internal/py/` |
-| `ExceptionGroup` / `TryStar` | 654 | absent from `internal/py/`, `ast/`, `internal/compile/` |
-| `TypeVar` / `ParamSpec` / `TypeVarTuple` | 695 | absent from `ast/`, `internal/py/`, `internal/compile/` |
+| `__annotate__` | 649 | absent from `internal/python/` and `internal/compile/` |
+| `frozendict` | 814 | absent from `internal/python/` |
+| `ExceptionGroup` / `TryStar` | 654 | absent from `internal/python/`, `ast/`, `internal/compile/` |
+| `TypeVar` / `ParamSpec` / `TypeVarTuple` | 695 | absent from `ast/`, `internal/python/`, `internal/compile/` |
 | `TypeAlias` | 695 | absent from `ast/`, `internal/compile/` |
 | `Match*` (nine nodes) | 634 | absent from `ast/`, `internal/compile/` |
-| Coroutines (`Await`, `AsyncFunctionDef`) | 492 | absent from `internal/py/`, `ast/` |
-| Module `__getattr__` | 562 | absent from `internal/py/module.go` |
+| Coroutines (`Await`, `AsyncFunctionDef`) | 492 | absent from `internal/python/`, `ast/` |
+| Module `__getattr__` | 562 | absent from `internal/python/module.go` |
 | `annotationlib` | 749 | absent from `internal/stdlib/` |
-| Lazy imports (`is_lazy`, `LazyImport`) | 810 | absent from `internal/py/`, `internal/compile/`, `ast/` |
-| t-strings (`Template`, `Interpolation`) | 750 | absent from `ast/`, `internal/py/` |
-| `__static_attributes__`, `__firstlineno__` | 699 | absent from `internal/py/`, `internal/compile/` |
+| Lazy imports (`is_lazy`, `LazyImport`) | 810 | absent from `internal/python/`, `internal/compile/`, `ast/` |
+| t-strings (`Template`, `Interpolation`) | 750 | absent from `ast/`, `internal/python/` |
+| `__static_attributes__`, `__firstlineno__` | 699 | absent from `internal/python/`, `internal/compile/` |
 
 **Two apparent positives are false positives**, and they are worth calling
 out because a grep would mislead:
@@ -313,10 +313,10 @@ out because a grep would mislead:
   internal field named `sentinel Object`. PEP 661's `sentinel` builtin type
   does not exist.
 - **`exceptiontable`** appears in `internal/compile/compile.go`, but only in the
-  generated golden-data file. `internal/py/code.go` has **`Lnotab` only**, with no
+  generated golden-data file. `internal/python/code.go` has **`Lnotab` only**, with no
   `co_exceptiontable`, so the 3.11 exception machinery is absent.
 
-**`internal/py/module.go` has no `__getattr__` support at all.** PEP 562's module
+**`internal/python/module.go` has no `__getattr__` support at all.** PEP 562's module
 `__getattr__` is how `os.path` works without eagerly importing `posixpath`,
 and it is how many stdlib modules provide lazy attributes. Every stdlib
 module port will need it.
@@ -331,12 +331,12 @@ the measured detail:
 | Opcodes | 102 | 248 |
 | Opcode names in common | 53 | 53 |
 | `internal/vm/opcodes.go` uses 3.4's exact numbering | Yes (`IMPORT_STAR` = 84, `PRINT_EXPR` = 70) | n/a |
-| `internal/py/code.go` has `co_exceptiontable` | **No**, `Lnotab` only | Yes |
-| `internal/py/code.go` has `co_posonlyargcount` | No | Yes |
-| `internal/py/code.go` has `co_qualname` | No | Yes |
-| `internal/py/code.go` has `co_exceptiontable` / `co_linetable` | No | Yes |
+| `internal/python/code.go` has `co_exceptiontable` | **No**, `Lnotab` only | Yes |
+| `internal/python/code.go` has `co_posonlyargcount` | No | Yes |
+| `internal/python/code.go` has `co_qualname` | No | Yes |
+| `internal/python/code.go` has `co_exceptiontable` / `co_linetable` | No | Yes |
 
-`internal/py/cell.go` is 45 lines and provides a `Cell` type, but there is no
+`internal/python/cell.go` is 45 lines and provides a `Cell` type, but there is no
 `MAKE_CELL`/`COPY_FREE_VARS` opcode and no cell-variable handling in the
 compiler. Cells exist as a type but not as a scoping mechanism.
 
@@ -351,7 +351,7 @@ compiler. Cells exist as a type but not as a scoping mechanism.
 | `ast` | 5,206 | 1,211 | **23%** |
 | `compile` | 13,547 | 5,520 | **40%** |
 | `parser` | 22,768 | 9,420 | **41%** |
-| `py` | 66,975 | 11,403 | **17%** |
+| `python` | 66,975 | 11,403 | **17%** |
 | `stdlib` | 28,795 | 2,575 | **8%** |
 | `symtable` | 4,066 | 1,998 | **49%** |
 | `vm` | 12,692 | 3,221 | **25%** |
@@ -364,29 +364,29 @@ compiler. Cells exist as a type but not as a scoping mechanism.
 | `internal/stdlib/marshal/marshal.go` | 3,040 | 48 | **1%** |
 | `internal/stdlib/builtin/builtin.go` | 6,992 | 640 | **9%** |
 | `internal/pyutil/util.go` | 1,596 | 34 | **2%** |
-| `internal/py/complex.go` | 1,919 | 83 | **4%** |
-| `internal/py/math.go` | 6,194 | 304 | **4%** |
-| `internal/py/bigint.go` | 3,724 | 202 | **5%** |
-| `internal/py/bytes.go` | 1,786 | 117 | **6%** |
-| `internal/py/array.go` | 4,541 | 286 | **6%** |
-| `internal/py/float.go` | 2,660 | 195 | **7%** |
-| `internal/py/ast.go` | 2,356 | 197 | **8%** |
-| `internal/py/os.go` | 2,888 | 244 | **8%** |
-| `internal/py/builtin.go` | 6,992 | 640 | **9%** |
+| `internal/python/complex.go` | 1,919 | 83 | **4%** |
+| `internal/python/math.go` | 6,194 | 304 | **4%** |
+| `internal/python/bigint.go` | 3,724 | 202 | **5%** |
+| `internal/python/bytes.go` | 1,786 | 117 | **6%** |
+| `internal/python/array.go` | 4,541 | 286 | **6%** |
+| `internal/python/float.go` | 2,660 | 195 | **7%** |
+| `internal/python/ast.go` | 2,356 | 197 | **8%** |
+| `internal/python/os.go` | 2,888 | 244 | **8%** |
+| `internal/python/builtin.go` | 6,992 | 640 | **9%** |
 
 **The problem is structural, not incidental.** The test suite exercises the
 *language* well (the parser, symtable and compile golden files are 40-49%
-covered) and the *runtime* badly (17% for `internal/py/`, 8% for `internal/stdlib/`).
+covered) and the *runtime* badly (17% for `internal/python/`, 8% for `internal/stdlib/`).
 
 **This is exactly backwards for the 3.15 work**, which is mostly runtime and
 stdlib work: the new AST nodes and opcodes will be covered by the golden
 files, but the new runtime objects - `frozendict`, `sentinel`, exception
 groups, coroutines - will not be covered by anything.
 
-**Only 27% of Go files have a sibling `_test.go`** (25 of 91). The `internal/py/`
-package is covered by `internal/py/tests/*.py` instead (22 Python files for 48 Go
+**Only 27% of Go files have a sibling `_test.go`** (25 of 91). The `internal/python/`
+package is covered by `internal/python/tests/*.py` instead (22 Python files for 48 Go
 files), so the real coverage is higher than the sibling-test ratio suggests
-for `internal/py/` and much lower for everything else.
+for `internal/python/` and much lower for everything else.
 
 ### Gap 9 - The differential test harness is switched off, and it is not what it could be
 
@@ -560,7 +560,7 @@ Expect the two lines to differ in order.
 **6. Confirm the dict is a Go map.**
 
 ```bash
-grep -n 'type StringDict' internal/py/dict.go
+grep -n 'type StringDict' internal/python/dict.go
 ```
 
 Expect `type StringDict map[string]Object`.
@@ -568,18 +568,18 @@ Expect `type StringDict map[string]Object`.
 **7. Count the missing type methods.**
 
 ```bash
-grep -oE 'StringType\.Dict\["[a-z_]+"\]' internal/py/string.go | wc -l   # 12
-grep -oE 'IntType\.Dict\["[a-z_]+"\]'    internal/py/int.go   | wc -l   # 0
-grep -oE 'ListType\.Dict\["[a-z_]+"\]'   internal/py/list.go  | wc -l   # 3
-grep -oE 'BytesType\.Dict\["[a-z_]+"\]'  internal/py/bytes.go | wc -l   # 1
+grep -oE 'StringType\.Dict\["[a-z_]+"\]' internal/python/string.go | wc -l   # 12
+grep -oE 'IntType\.Dict\["[a-z_]+"\]'    internal/python/int.go   | wc -l   # 0
+grep -oE 'ListType\.Dict\["[a-z_]+"\]'   internal/python/list.go  | wc -l   # 3
+grep -oE 'BytesType\.Dict\["[a-z_]+"\]'  internal/python/bytes.go | wc -l   # 1
 ```
 
 **8. Confirm the false positives.**
 
 ```bash
 grep -n 'sentinel' internal/stdlib/builtin/call_iterator.go      # PEP 661 is NOT implemented
-grep -n 'Lnotab' internal/py/code.go                   # no co_exceptiontable
-grep -c 'exceptiontable' internal/py/code.go          # 0
+grep -n 'Lnotab' internal/python/code.go                   # no co_exceptiontable
+grep -c 'exceptiontable' internal/python/code.go          # 0
 ```
 
 **9. Confirm the missing AST nodes.**
@@ -599,7 +599,7 @@ Expect all 22 reported.
 
 ```bash
 go test -tags=ci \
-  -coverpkg=./internal/py/...,./internal/stdlib/...,./internal/vm/...,./internal/compile/...,./internal/parser/...,./internal/symtable/...,./ast/... \
+  -coverpkg=./internal/python/...,./internal/stdlib/...,./internal/vm/...,./internal/compile/...,./internal/parser/...,./internal/symtable/...,./ast/... \
   -coverprofile=/tmp/cov.out ./...
 go tool cover -func=/tmp/cov.out | tail -1
 ```

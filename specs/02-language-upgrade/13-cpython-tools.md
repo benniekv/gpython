@@ -229,8 +229,8 @@ dispositions differ inside a selected directory.
 | `Tools/build/check_warnings.py` | Parses clang/gcc compiler output and fails on warnings outside the allowlist files. | Not applicable | - (Go uses `make vet` and `make staticcheck`) |
 | `Tools/build/compute-changes.py` | Computes which GitHub Actions workflows need to run for a changed path set; called from the reusable context workflow. | Not applicable | - |
 | `Tools/build/consts_getter.py` | Reads `_PY_NSMALLNEGINTS`/`_PY_NSMALLPOSINTS` from `Include/internal/pycore_runtime_structs.h`; helper for `generate_global_objects.py` and `deepfreeze.py`. | Not applicable | - |
-| `Tools/build/deepfreeze.py` | Deep-freezes compiled code objects into C source: recursively emits static `PyObject`/code/tuple/unicode/bytes constants with sharing cache, decoding `_freeze_module` headers through `umarshal.py`; `-o/--output` (default `deepfreeze.c`), `-v/--verbose`, `-f/--file` or `file:modname` args; emits `_Py_Deepfreeze_Init`/`Fini`. | Conceptual | `internal/py/module.go` frozen registry and `internal/importlib/gen_importlib.go` (source embedding); the C object layout is not portable |
-| `Tools/build/freeze_modules.py` | Manifest-driven frozen module tables: parses the `FROZEN` list of module/package specs from `Lib/`, resolves submodule patterns, and regenerates `Python/frozen.c` includes/tables/aliases, `Makefile.pre.in` frozen rules and the PCbuild project; calls `update_file.py`. | Conceptual | `internal/importlib/gen_importlib.go` (importlib source table) and `internal/py/module.go` (`RegisterFrozenModule`/`FrozenModules`); future manifest for `cmd/freezemodule/` |
+| `Tools/build/deepfreeze.py` | Deep-freezes compiled code objects into C source: recursively emits static `PyObject`/code/tuple/unicode/bytes constants with sharing cache, decoding `_freeze_module` headers through `umarshal.py`; `-o/--output` (default `deepfreeze.c`), `-v/--verbose`, `-f/--file` or `file:modname` args; emits `_Py_Deepfreeze_Init`/`Fini`. | Conceptual | `internal/python/module.go` frozen registry and `internal/importlib/gen_importlib.go` (source embedding); the C object layout is not portable |
+| `Tools/build/freeze_modules.py` | Manifest-driven frozen module tables: parses the `FROZEN` list of module/package specs from `Lib/`, resolves submodule patterns, and regenerates `Python/frozen.c` includes/tables/aliases, `Makefile.pre.in` frozen rules and the PCbuild project; calls `update_file.py`. | Conceptual | `internal/importlib/gen_importlib.go` (importlib source table) and `internal/python/module.go` (`RegisterFrozenModule`/`FrozenModules`); future manifest for `cmd/freezemodule/` |
 | `Tools/build/generate-build-details.py` | Generates `build-details.json` for PEP 739. | Not applicable | - |
 | `Tools/build/generate_global_objects.py` | Scans C sources for `_Py_ID()`/`_Py_DECLARE_STR()` and regenerates `Include/internal/pycore_global_strings.h` and `pycore_runtime_init_generated.h` with interned strings, identifiers, small ints and bytes singletons. | Not applicable | - (C immortal-object tables; gpython has no generated C runtime) |
 | `Tools/build/generate_levenshtein_examples.py` | Generates 10,000 unique examples for traceback Levenshtein short-circuit tests into a JSON file; argument `FILE`, `--overwrite`. | Not applicable | - (CPython test fixture data) |
@@ -419,9 +419,9 @@ the engine in one executable): **yes, and the shape is close to CPython's.**
    CPython freeze.
 2. Stage a tiny Go module in a temporary directory: the collected `.py` files
    (or, through `cmd/freezemodule`, marshalled bytecode as Go byte slices
-   registered with `py.RegisterFrozenModule`), an `embed.go` with
+   registered with `python.RegisterFrozenModule`), an `embed.go` with
    `//go:embed all:app` and an `embed.FS` variable, a `main.go` that imports
-   the gpython engine (`github.com/go-python/gpython/internal/py` plus the internal
+   the gpython engine (`github.com/go-python/gpython/internal/python` plus the internal
    packages the context needs, or a small exported `Run` helper), mounts the
    embedded FS as `sys.path` (phase 94's mount), sets `sys.frozen = True` and
    a virtual `__file__` (CPython freeze sets `__file__ = "dummy.pyd"` for
@@ -460,7 +460,7 @@ sample application in `cmd/freeze/testdata/sampleapp/`.
   `Lib/` tree. Absolute and relative imports are resolved, `-m`/positional
   modules are added by hand, `-x` excludes a module or package prefix, and
   `Lib/test` is never collected (recorded as excluded). Go-provided modules
-  registered in the running freeze tool (`py.GetModuleImpl`: builtins, frozen
+  registered in the running freeze tool (`python.GetModuleImpl`: builtins, frozen
   modules and the registered `importlib` source package) are skipped because
   the generated binary imports the same engine. Unknown application imports
   are rejected; `try:`/`except ImportError:` guarded imports and unresolved
@@ -478,15 +478,15 @@ sample application in `cmd/freeze/testdata/sampleapp/`.
   `module github.com/go-python/gpython/frozen/app` with
   `require github.com/go-python/gpython v0.0.0` and the local `replace`; no
   new exported helper package is needed. `internal/stdlib` is required to
-  wire `py.NewContext`/`py.Compile` and the Go stdlib modules.
+  wire `python.NewContext`/`python.Compile` and the Go stdlib modules.
 - **Generated files.** `embed.go` has `//go:embed all:app` (and adds
   `//go:embed all:lib` in `-minimal` mode); `main.go` mounts `app/` at `/app`
-  and the carried library at `py.EmbeddedLibPath` (`/lib/python3.15`), sets
+  and the carried library at `python.EmbeddedLibPath` (`/lib/python3.15`), sets
   `sys.path` to `["/app", "/lib/python3.15"]`, sets `sys.frozen = True`, and
   compiles and runs the entry script as `__main__` with the virtual path
   `/app/<entry>` as `__file__` (also handling `SystemExit`). The default
   build imports the root `gpython` package and mounts `fs.Sub(gpython.LibFS,
-  "Lib")`; `-minimal` imports only `py`, `internal/stdlib` and embeds the
+  "Lib")`; `-minimal` imports only `python`, `internal/stdlib` and embeds the
   collected `lib/` closure. The collected Lib closure is still staged under
   `lib/` in default mode for closure validation and inspection, but only the
   minimal build embeds it. `go build` runs once with `GOWORK=off`; a build
@@ -760,14 +760,14 @@ python3.15 Programs/_freeze_module.py importlib._bootstrap \
 
 **How gpython uses it.** This is the compiler/marshaller half of freezing
 a module into the binary. gpython already has the frozen-module registry
-(`py.RegisterFrozenModule`, `py.FrozenModules`, `py.GetModuleImpl`) and
+(`python.RegisterFrozenModule`, `python.FrozenModules`, `python.GetModuleImpl`) and
 embeds the 3.15 `importlib` sources as source (`internal/importlib`), but
 the target is to freeze selected `Lib/` modules into Go tables built at
 build time with no Python interpreter and no CPython checkout. The Go
 port compiles the module with gpython's own parser/compiler, marshals the
 code object with gpython's own marshal package (not CPython's 3.15
 marshal format), and writes a Go source file that registers the module
-via `py.RegisterFrozenModule(name, data, isPackage)`. The `name` /
+via `python.RegisterFrozenModule(name, data, isPackage)`. The `name` /
 `inpath` / `outpath` positional contract and the 2/1/0 exit codes of the
 C version are kept; the output is Go source rather than C. This tool is
 what future manifest freezing (`Tools/build/freeze_modules.py`, recorded
@@ -784,7 +784,7 @@ as conceptual) will call per module.
 | `cmd/freezemodule/testdata/` | Small Python modules for the round-trip test. |
 
 The generated Go data is loaded in a Go test through
-`py.RegisterFrozenModule` and executed to prove the frozen path works.
+`python.RegisterFrozenModule` and executed to prove the frozen path works.
 
 #### 5.2 `cmd/generate-token/` - Tools/build/generate_token.py
 
@@ -1005,7 +1005,7 @@ Inputs come from the running CPython build (`Modules/Setup*`,
 `Lib/`, `_imp`), not from files named on the command line.
 
 **How gpython uses it.** gpython lacks `sys.stdlib_module_names` today:
-`internal/py/import.go` comments at lines 46 and 836 say the import-shadowing
+`internal/python/import.go` comments at lines 46 and 836 say the import-shadowing
 variant and a code path that need it are not implemented, and
 `specs/01-module-system/03-import-bytecodes.md` records that stdlib
 shadowing detection uses it; `specs/04-cpython-testing/modules/test_sys.md`
@@ -1013,7 +1013,7 @@ has `SysModuleTest.test_module_names` expecting a `frozenset` of strings.
 The Go port replaces `ModuleChecker` with the Go source of truth: the
 carried `Lib/` tree's top-level `.py` files and `.py`-bearing packages,
 plus the Go-provided module names (`internal/stdlib/` packages,
-`internal/importlib` modules and `py` builtins), with the same `IGNORE`
+`internal/importlib` modules and `python` builtins), with the same `IGNORE`
 and test-module rules. It emits a Go table (proposed
 `internal/stdlib/sys/stdlib_module_names_gen.go`) used by the `sys`
 module. A `-check` mode fails when the table is stale. The Go port needs
@@ -1393,7 +1393,7 @@ opcode ids; casefix matches carried `Lib/re/_casefix.py`; HTML entities
 match the chosen pinned JSON snapshot; makeunicodedata is deterministic on
 an available UCD fixture (and on pinned UCD data when present) and its DAWG
 round-trip passes. `cmd/freezemodule` round-trips a test module through
-`py.RegisterFrozenModule` and executes it. The two Python benchmarks run
+`python.RegisterFrozenModule` and executes it. The two Python benchmarks run
 under `bin/gpython` to completion; if a prerequisite is missing, the
 phase entry records the exact failing benchmark and the phase that owns
 the prerequisite instead of editing the script. No CPython tool that
@@ -1454,11 +1454,11 @@ targets exist; no file under `Lib/`, `Grammar/`, `Tools/`, `Programs/` or
 
 | `cmd/` target | Files | Result |
 |---|---|---|
-| `cmd/freezemodule/` | `main.go`, `freeze.go`, `freeze_test.go`, `main_test.go`, `testdata/simple.py` | Compiles with `internal/parser`/`internal/compile`, marshals with `internal/stdlib/marshal.WriteObject`, emits a `.go` frozen table with `py.RegisterFrozenModule`; keeps `NAME IN OUT`, exit 2 usage / 1 error / 0 success, plus `-pkg`, `-is-package`, `-check`. Round-trip test registers, imports and executes `frozenprobe` (VALUE 41, TEXT `'frozen'`, RESULT 42); generated file also builds with `go build`. |
+| `cmd/freezemodule/` | `main.go`, `freeze.go`, `freeze_test.go`, `main_test.go`, `testdata/simple.py` | Compiles with `internal/parser`/`internal/compile`, marshals with `internal/stdlib/marshal.WriteObject`, emits a `.go` frozen table with `python.RegisterFrozenModule`; keeps `NAME IN OUT`, exit 2 usage / 1 error / 0 success, plus `-pkg`, `-is-package`, `-check`. Round-trip test registers, imports and executes `frozenprobe` (VALUE 41, TEXT `'frozen'`, RESULT 42); generated file also builds with `go build`. |
 | `cmd/generate-token/` | `main.go`, `tokens.go`, `emit.go`, `tokens_test.go`, `main_test.go` | Reproduces carried `Lib/token.py` byte-for-byte; emits `internal/parser/token_table_gen.go` (69 names, `ERRORTOKEN` 67, 48 spellings, `N_TOKENS` 69, `NT_OFFSET` 256). `-check` verifies both. |
 | `cmd/generate-sre-constants/` | `main.go`, `constants.go`, `emit.go`, `constants_test.go` | Parses `Lib/re/_constants.py` literals without Python; emits `internal/stdlib/sre/constants_gen.go`: `MAGIC 20230612`, 43 contiguous opcodes 0..42, 12 positions, 18 categories, 8 flags, 3 info flags, opcode target order. `-check`. |
 | `cmd/generate-re-casefix/` | `main.go`, `casefix.go`, `format.go`, `casefix_test.go`, `testdata/ucd/{UnicodeData,SpecialCasing}.txt` + `README.md` | Reproduces carried `Lib/re/_casefix.py` byte-for-byte (50 entries) from vendored Unicode 17.0.0 data; rejects >0xFFFF cases with CPython's message; emits `internal/stdlib/sre/casefix_gen.go`; `-check` both. |
-| `cmd/generate-stdlib-module-names/` | `main.go`, `scan.go`, `emit.go`, `names_test.go` | Builds 195 sorted names from `Lib/` plus `py.Inittab()` and the carried `importlib` source module; applies CPython's `IGNORE`, `ALLOW_TEST_MODULES` and dot/test/xx sanity checks; emits `internal/stdlib/sys/stdlib_module_names_gen.go` (`StdlibModuleNames`, `StdlibModuleCount`). `-check`. |
+| `cmd/generate-stdlib-module-names/` | `main.go`, `scan.go`, `emit.go`, `names_test.go` | Builds 195 sorted names from `Lib/` plus `python.Inittab()` and the carried `importlib` source module; applies CPython's `IGNORE`, `ALLOW_TEST_MODULES` and dot/test/xx sanity checks; emits `internal/stdlib/sys/stdlib_module_names_gen.go` (`StdlibModuleNames`, `StdlibModuleCount`). `-check`. |
 | `cmd/parse-html5-entities/` | `main.go`, `entities.go`, `format.go`, `entities_test.go`, `testdata/entities.json` + `README.md` | Pinned WHATWG snapshot (145897 bytes, sha256 `d741d877…`, 2231 entities); verifies the carried `Lib/html/entities.py` section byte-for-byte, supports `-create`, `-patch` on explicit request, and `-check` default (exit 0 current, 1 stale). No network. |
 | `cmd/makeunicodedata/` | `main.go`, `ucd.go`, `merge.go`, `properties.go`, `dawg.go`, `names.go`, `emit.go`, `download.go`, tests, synthetic fixture `testdata/ucd/` | Full Go port of `makeunicodedata.py` and `dawg.py`: UCD loader with 3.2.0 change records, property/decomposition/NFC splitbins tables, type/numeric/case tables and the packed name DAWG with forward/inverse lookup verification. Emits `internal/stdlib/unicodedata/{unicodedata,unicodetype,unicodename}_gen.go`; `-data DIR`, `-out DIR`, `-download` (explicit network), `-check`, `-trace`. |
 | `cmd/importbench/` | `importbench.py`, `README` (byte-identical), `README.md`, `sha_test.go` | Carried CPython benchmark; sha256 verified (`0f8472aa…`, README `06b810ec…`). Blocked under `bin/gpython` at `Lib/test/support/__init__.py:1102` (`async def`, phase 26). |
@@ -1505,8 +1505,8 @@ with `run(args, stdout, stderr) int` in every Go command.
 `make generate` aggregate to meet the Python-free requirement (the target
 itself remains). `makeunicodedata` does not run `mkstringprep.py` or rewrite
 `Lib/stringprep.py` (already recorded in Part 5.7). `marshal.WriteObject`
-writes `py.Bytes` as `TYPE_STRING`, which the existing reader decodes as
-`py.String`.
+writes `python.Bytes` as `TYPE_STRING`, which the existing reader decodes as
+`python.String`.
 
 ## Verification
 

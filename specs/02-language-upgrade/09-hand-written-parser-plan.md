@@ -78,8 +78,8 @@ internal/parser/
 ```
 
 **Why the same package and not a new one.** The new parser must produce
-the *same* `ast.Mod` values as the old one, from the *same* `py.CompileMode`.
-That means it must share the `ast` package, the `py` package, and the
+the *same* `ast.Mod` values as the old one, from the *same* `python.CompileMode`.
+That means it must share the `ast` package, the `python` package, and the
 `compile` mode constants. Sharing the package avoids a conversion layer
 that would have to be written and tested separately.
 
@@ -158,7 +158,7 @@ the structure gpython's existing lexer already uses.
 type Scanner struct {
 	r        *bufio.Reader
 	filename string
-	mode     py.CompileMode
+	mode     python.CompileMode
 	pos      ast.Pos
 	line     string
 	...
@@ -347,7 +347,7 @@ Python source files to parse:
 |---|---|---|
 | `internal/parser/tests/*.py` | - | The parser's own test files |
 | `internal/stdlib/*/tests/*.py` | - | The stdlib module tests |
-| `internal/py/tests/*.py` | - | The runtime tests |
+| `internal/python/tests/*.py` | - | The runtime tests |
 | `internal/vm/tests/*.py` | - | The VM tests |
 | `testdata/` | - | The golden data |
 | `Grammar/python.gram` | - | **Not Python source**, but a stress case |
@@ -370,10 +370,10 @@ the existing build is not disturbed.
 
 ```go
 // Parse parses Python source with the goyacc parser.
-func Parse(in io.Reader, filename string, mode py.CompileMode) (ast.Mod, error)
+func Parse(in io.Reader, filename string, mode python.CompileMode) (ast.Mod, error)
 
 // ParseHandwritten parses Python source with the hand-written parser.
-func ParseHandwritten(in io.Reader, filename string, mode py.CompileMode) (ast.Mod, error)
+func ParseHandwritten(in io.Reader, filename string, mode python.CompileMode) (ast.Mod, error)
 ```
 
 **The first target is not to replace `Parse`.** It is to have both, and
@@ -474,7 +474,7 @@ parse source -> ast.Mod
 ```
 
 for both parsers, on the same input, in the same process, with the same
-`py.CompileMode`.
+`python.CompileMode`.
 
 **The compiler and the VM are not in the benchmark.** A parser that
 produces a slightly different AST shape could make the compiler faster or

@@ -88,8 +88,8 @@ The repository uses the standard Go layout decided on 2026-12-30:
   `cmd/makeunicodedata`, `cmd/parse-html5-entities`, `cmd/generate-token`,
   `cmd/generate-sre-constants`, `cmd/generate-re-casefix`,
   `cmd/generate-stdlib-module-names` and `cmd/var-access-benchmark`.
-- `internal/` holds every implementation package: `internal/py` (the common
-  runtime core, package name `py`; split on 2026-12-30 into the `internal/py*`
+- `internal/` holds every implementation package: `internal/python` (the common
+  runtime core, package name `python`; split on 2026-12-30 into the `internal/py*`
   packages `internal/pycodec`, `internal/pyio`, `internal/pyrange`,
   `internal/pyexec`, `internal/pyformat`, `internal/pyutil` and
   `internal/pyintrospect`, with stdlib-homed code under `internal/stdlib/`),
@@ -98,9 +98,9 @@ The repository uses the standard Go layout decided on 2026-12-30:
   `internal/repl`, `internal/gpytest` and `internal/importlib`.
 - `ast/` stays at the repository root and is the only public root package
   (import path `github.com/go-python/gpython/ast`); it imports
-  `github.com/go-python/gpython/internal/py`. **Change 2026-12-30 (second
-  decision):** the whole `py/` package moved to `internal/py/` (import path
-  `github.com/go-python/gpython/internal/py`, package name still `py`) by
+  `github.com/go-python/gpython/internal/python`. **Change 2026-12-30 (second
+  decision):** the whole `py/` package moved to `internal/python/` (import path
+  `github.com/go-python/gpython/internal/python`, package name `python`) by
   the user's decision, so the runtime API is module-internal now; the
   in-tree consumers (`ast/`, `internal/*`, `cmd/*`, `examples/*`) import it
   through the internal path, and a Go module outside
@@ -133,20 +133,27 @@ The repository uses the standard Go layout decided on 2026-12-30:
 | `stdlib/` | `internal/stdlib/` |
 | `importlib/`, `pytest/`, `gpytest/` | `internal/importlib/`, `internal/gpytest/` (pytest merged into gpytest) |
 | `repl/` and `repl/cli/` | `internal/repl/` and `internal/repl/cli/` |
-| `py/` | `internal/py/` (moved 2026-12-30; package name `py`) |
+| `py/` | `internal/python/` (moved 2026-12-30; package name `python`) |
 
 The moved packages import and are imported as
 `github.com/go-python/gpython/internal/...`; `ast` keeps its root import
-path and imports `internal/py`. Earlier phase entries in this file,
+path and imports `internal/python`. **Change 2026-12-30 (third decision):**
+`internal/py` was renamed to `internal/python` and its package name `py` to
+`python`; every import and qualifier in the module, the generated-code
+templates (`cmd/freeze`, `cmd/freezemodule`), the generator scripts
+(`ast/asdl_go.py`, `internal/*/make_*_test.py`, `internal/parser/grammar.y`
+with `y.go` regenerated) and the specs follow the new name; the sibling
+packages keep their `internal/py*` names (`pycodec`, `pyio`, `pyrange`,
+`pyexec`, `pyformat`, `pyutil`, `pyintrospect`). Earlier phase entries in this file,
 including the phase 87 to 89 pegen entries, keep their historical paths as
-recorded when the phase landed. The `py/` to `internal/py/` move is purely
+recorded when the phase landed. The `py/` to `internal/python/` move is purely
 mechanical (no behaviour change); `make generate-arithmetic` still names
-`internal/py/arithmetic.go` and was found to regenerate it from the stale
-`internal/py/gen.go` without the phase 25 `instanceEq` and phase 27
+`internal/python/arithmetic.go` and was found to regenerate it from the stale
+`internal/python/gen.go` without the phase 25 `instanceEq` and phase 27
 `displayName` edits (open item, not fixed by the move).
 
-**Change 2026-12-30 (third decision, code `59b764f`): the `internal/py` split.**
-The monolithic runtime package was split into `internal/py` (the common core)
+**Change 2026-12-30 (third decision, code `59b764f`): the `internal/python` split.**
+The monolithic runtime package was split into `internal/python` (the common core)
 and the `internal/py*` packages `internal/pycodec` (encoding.go),
 `internal/pyio` (file.go, file_encoding.go), `internal/pyrange` (range.go and
 the two repr files), `internal/pyexec` (generator.go, coroutine.go split into
@@ -160,11 +167,11 @@ shim into `internal/stdlib/templatelib`, and the `callable_iterator`,
 The core keeps the measured 47-file strongly connected component, the module
 and import machinery, `frozen_importlib.go`, `imp.go` and `gen.go`.
 `internal/pycodec` and `internal/stdlib/unicodedata` are below the core and
-import no internal package; `internal/py` imports `internal/stdlib/unicodedata`
+import no internal package; `internal/python` imports `internal/stdlib/unicodedata`
 (measured, not `internal/pycodec`; only `internal/pyio` imports `pycodec`), and
-every above-core package imports `internal/py`. Code implementing a stdlib
+every above-core package imports `internal/python`. Code implementing a stdlib
 module lives under `internal/stdlib/` beside that module; runtime and language
-code lives under `internal/py` or a `internal/py*` package. The refactor commit
+code lives under `internal/python` or a `internal/py*` package. The refactor commit
 `59b764f` is a directory-level move, so the moved production files and their
 moved tests are in the same commit; existing touched tests are compile-only
 call-site updates with no assertion changes. The project guide
@@ -210,7 +217,7 @@ unsupported action; phase 28 implemented the syntax), `TestPegASTComparator`,
 the newer syntax corpus files; pins unedited per hard rule 3),
 `internal/symtable` `TestSymTable`, `internal/compile` `TestCompile` and the
 two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
-`TestVm/decorators.py`, `py` `TestImportPipelineErrorTexts`,
+`TestVm/decorators.py`, `python` `TestImportPipelineErrorTexts`,
 `internal/repl` `TestREPL`, `internal/stdlib/builtin` `TestPhase4Aiter`, and
 the `internal/gpytest` detail lines (551 failing after phase 27/28).
 
@@ -385,7 +392,7 @@ tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
 
 The plan and the settled decisions are
 `02-language-upgrade/11-go-concurrency.md` (all eleven questions answered
-2026-12-30). The rule: a `py.Context` is owned by one goroutine (option C),
+2026-12-30). The rule: a `python.Context` is owned by one goroutine (option C),
 parallelism is between contexts, only immutable objects cross, and
 non-VM work may run on goroutines (option D). No option A or B in this block.
 

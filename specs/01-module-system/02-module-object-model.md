@@ -832,9 +832,9 @@ A Go implementation of this model maps as follows:
 | CPython concept | Go equivalent |
 |---|---|
 | `PyModuleDef` | A Go struct describing the module: name, doc, methods, state size, slots |
-| `PyMethodDef` | A Go slice of `{Name, Fn, Flags, Doc}` where `Fn` is `func(self *py.Module, args []py.Object) (py.Object, error)` |
-| `Py_mod_exec` | A Go function `func(m *py.Module) error` run after the module is registered in `sys.modules` |
-| `Py_mod_create` | A Go function `func(spec *py.Spec) (*py.Module, error)` |
+| `PyMethodDef` | A Go slice of `{Name, Fn, Flags, Doc}` where `Fn` is `func(self *python.Module, args []python.Object) (python.Object, error)` |
+| `Py_mod_exec` | A Go function `func(m *python.Module) error` run after the module is registered in `sys.modules` |
+| `Py_mod_create` | A Go function `func(spec *python.Spec) (*python.Module, error)` |
 | Module state (`m_size > 0`) | A `[]byte` or a typed struct pointer stored on the Go module object |
 | `Py_mod_gil` | Not applicable - Go has goroutines, not a GIL. But the free-threading semantics (no shared mutable state without synchronisation) still apply |
 | `Py_mod_multiple_interpreters` | Relevant: gpython supports multi-context, so the module state must be per-context |

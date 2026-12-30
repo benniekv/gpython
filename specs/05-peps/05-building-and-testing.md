@@ -28,7 +28,7 @@ exactly.
 |---:|---|---|
 | 0 | Index of PEPs | The register `06-register.md` is the project's working index; every tracked PEP is read from the official index, never from memory. |
 | 1 | PEP purpose and guidelines, including the status values | The status taxonomy in `01-conformance-rules.md` Rule 3 (Final, Accepted, Superseded, Withdrawn, Rejected, Draft, Active) is PEP 1's. A status is taken from the official index, not inferred. |
-| 8 | Style Guide for Python Code | Applies to the Python source the repository carries and writes: the `internal/py/tests/*.py` fixtures, the `tests/` files next to stdlib packages and the carried CPython source (which already follows it). The Go code follows `07-repository-guide.md` and `CONTRIBUTE.md`; where the two guides differ (naming: Go camelCase, no underscores), the Go guide wins for `.go` files. |
+| 8 | Style Guide for Python Code | Applies to the Python source the repository carries and writes: the `internal/python/tests/*.py` fixtures, the `tests/` files next to stdlib packages and the carried CPython source (which already follows it). The Go code follows `07-repository-guide.md` and `CONTRIBUTE.md`; where the two guides differ (naming: Go camelCase, no underscores), the Go guide wins for `.go` files. |
 | 257 | Docstring conventions | A Python test module and a carried Python helper starts with a one-line summary; the `doc = "..."` progress marker of the test style is the repository's own convention, not a docstring. Go doc comments follow `07-repository-guide.md` ("exported identifiers carry doc comments that start with the identifier name"). |
 | 387 | Backwards Compatibility Policy | gpython's target is one release, 3.15.2, not a deprecation chain: everything 3.15 still provides must work, and everything 3.15 removed (PEP 594, 632) must be absent. When a 3.15 deprecation exists (PEP 702, 765), gpython issues the same warning and keeps the behaviour, as 3.15 does. |
 | 399 | Pure Python/C accelerator compatibility | gpython implements the pure-Python semantics of a module once. A Go accelerator (an `_io`, `_sre` style package) is an implementation detail and must not change observable behaviour, error texts or the types returned. The recreated CPython tests are the check, because they run against the pure-Python reference. |
@@ -45,7 +45,7 @@ exactly.
   weakened, skipped or rewritten automatically (`00-hard-requirements.md`).
   Existing golden drift is recorded in the phase entries of the plan.
 - **The five test styles** (`04-code-style-and-testing.md`):
-  1. Go unit tests for the `py` package (`internal/py/*_test.go`).
+  1. Go unit tests for the `python` package (`internal/python/*_test.go`).
   2. Go unit tests for the runtime internals (import, compile, VM).
   3. The stdlib module golden-file test (`tests/` next to the package plus
      `testdata/test_golden.txt`).

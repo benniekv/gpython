@@ -234,7 +234,7 @@ Phase 87 starts immediately; 88 to 92 depend on the one before.
 ### Part 5 - The performance gate
 
 `09-hand-written-parser-plan.md` Part 10 defines the gate: parse only, same
-input, same process, same `py.CompileMode`, profiled, switched only when the
+input, same process, same `python.CompileMode`, profiled, switched only when the
 new parser is faster. This plan keeps that gate and adds a second comparison
 the user asked for: **CPython's own C parser on the same corpus**, so the
 claim "faster in Go than the C parser" is measured, not assumed. The C
@@ -509,7 +509,7 @@ before the action call (no action signature change); the action parser
 records the rule-span trace too, so the phase 89 structural comparator still
 passes unchanged.  `TestPegASTComparator` over the 85 corpus files: 85
 accepted by both, 83 equal `ast.Dump` trees, 2 classified deviations
-(`internal/py/tests/fstrings.py`, `internal/py/tests/walrus.py`) because the phase 38/87 scanner
+(`internal/python/tests/fstrings.py`, `internal/python/tests/walrus.py`) because the phase 38/87 scanner
 emits an f-string as one STRING token and the action layer builds `Str` where
 goyacc builds `JoinedStr`/`FormattedValue`; 0 unexpected differences.  The
 expression name/number default actions are normalized to `ast.Name`/`ast.Num`
@@ -563,7 +563,7 @@ Harness: `internal/parser/pegen_bench_test.go` adds `BenchmarkParseGoyacc`,
 `BenchmarkParsePegen`, `BenchmarkParseBoth` (interleaved per file),
 `BenchmarkParsePerFile`, and the env-gated `TestParsePerFileTable`
 (`GPYTHON_PARSE_BENCH=1`).  It parses the same 85 files as
-`corpusFiles`, in `py.ExecMode`, plus `Grammar/python.gram` as the stress
+`corpusFiles`, in `python.ExecMode`, plus `Grammar/python.gram` as the stress
 case (which is not Python source: all three parsers reject it, CPython at
 line 3, so its time is the rejection path: goyacc 11.2 us, pegen 145.5 us,
 CPython 606.7 us).  The gate constants live in the test:
@@ -586,7 +586,7 @@ GPYTHON_PARSE_BENCH=1 go test -tags=ci -run '^TestParsePerFileTable$' -v ./inter
   aggregate ratio 9.748 (margin -874.8%), pegen wins 0, losses 85
   (100% loss fraction).  Per-file ratios range from 1.89x
   (`examples/embedding/lib/REPL-startup.py`, 4.8 us vs 9.7 us) to 14.4x
-  (`internal/py/tests/float.py`); the small files are the least bad and every file
+  (`internal/python/tests/float.py`); the small files are the least bad and every file
   is slower.
 - Allocations: the pegen parser allocates 43x the bytes and 3.1x the objects
   of goyacc over the same corpus.
@@ -674,7 +674,7 @@ NEWLINE the interactive grammar's `single_compound_stmt NEWLINE` expects after
 a DEDENT (now queued once at EOF).  With those fixes the `Lib/` import probe
 is green and `internal/repl` prompts for continuation on pegen's "expected an
 indented block" error.  The embedded standard library is the first `sys.path`
-entry, spelled with the marker `"..."` (`py.EmbeddedLibMarker`; there is no
+entry, spelled with the marker `"..."` (`python.EmbeddedLibMarker`; there is no
 GPYTHONPATH); `bin/gpython` imports `importlib` through it.
 
 **Modes and error conversion.**  `ParsePegASTMode(src, mode)` selects the
@@ -685,9 +685,9 @@ protocol and return `ast.Mod` (`*ast.Module`, `*ast.Expression`,
 `*ast.Interactive`).  `Parse` reads the source, calls `ParsePegASTMode` with
 the filename so error positions and virtual filenames are right, and converts
 a `*pegenrt.SyntaxError` to a
-`*py.Exception` of `py.SyntaxError`, `py.IndentationError` or `py.TabError`
+`*python.Exception` of `python.SyntaxError`, `python.IndentationError` or `python.TabError`
 carrying CPython 3.15.2's message and `filename`, `lineno`, `offset`, `line`,
-`end_lineno` and `end_offset` (py.MakeSyntaxError's contract kept).
+`end_lineno` and `end_offset` (python.MakeSyntaxError's contract kept).
 `ParseString` dispatches to `Parse` with the virtual filename `<string>`.
 
 **Tests and outcomes after the switch.**  New tests:

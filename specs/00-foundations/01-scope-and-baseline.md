@@ -74,34 +74,34 @@ Measured package layout:
 
 | Package | Role | Internal imports (non-test) |
 |---|---|---|
-| `internal/py/` | Common runtime core: types, values, exceptions, callables/descriptors, frames, protocol/arithmetic, modules/import machinery, typing objects, annotations | `internal/stdlib/unicodedata` (below the core) |
+| `internal/python/` | Common runtime core: types, values, exceptions, callables/descriptors, frames, protocol/arithmetic, modules/import machinery, typing objects, annotations | `internal/stdlib/unicodedata` (below the core) |
 | `internal/pycodec/` | Process-wide UTF-8 mode and encoding defaults | none (below the core) |
-| `internal/pyio/` | File object and text-mode transcoding | `internal/py`, `internal/pycodec` |
-| `internal/pyrange/` | `range` object and iterator | `internal/py` |
-| `internal/pyexec/` | Generators, coroutines, async generators and awaitables | `internal/py` |
-| `internal/pyformat/` | `format(value, format_spec)` helper | `internal/py` |
-| `internal/pyutil/` | Value conversion helpers | `internal/py` |
-| `internal/pyintrospect/` | `dir()` attribute listing | `internal/py` |
+| `internal/pyio/` | File object and text-mode transcoding | `internal/python`, `internal/pycodec` |
+| `internal/pyrange/` | `range` object and iterator | `internal/python` |
+| `internal/pyexec/` | Generators, coroutines, async generators and awaitables | `internal/python` |
+| `internal/pyformat/` | `format(value, format_spec)` helper | `internal/python` |
+| `internal/pyutil/` | Value conversion helpers | `internal/python` |
+| `internal/pyintrospect/` | `dir()` attribute listing | `internal/python` |
 | `internal/stdlib/unicodedata/` | Unicode 17.0.0 tables plus the str predicate string tables | none (below the core) |
-| `internal/stdlib/templatelib/` | PEP 750 `Template`/`Interpolation` objects and the `string.templatelib` shim | `internal/py` |
-| `ast/` | AST node types, walker, dumper | `py` |
-| `internal/parser/` | Hand-written lexer plus goyacc grammar (`grammar.y`) | `py` |
-| `internal/symtable/` | Symbol table construction and scope analysis | `ast`, `parser`, `py` |
-| `internal/vm/` | The virtual machine, opcodes, evaluator | `py`, `pyexec`, `pyformat`, `pyintrospect`, `pyrange`, `internal/stdlib/templatelib` |
-| `internal/compile/` | AST to bytecode compiler, instruction set | `ast`, `parser`, `symtable`, `py`, `vm` |
-| `internal/stdlib/` | Python standard modules; `builtin` also holds the iterator objects (`call_iterator.go`, `enumerate.go`, `filter.go`, `map.go`, `zip.go`) | `compile`, `py`, `pycodec`, `pyexec`, `pyio`, `pyrange` |
-| `internal/repl/` | Terminal REPL (`internal/repl/cli`) and web REPL (`cmd/web`) | `py`, `stdlib`, `vm` |
-| `internal/gpytest/` | Test harness running Python files against golden output (merged from the former pytest package) | `compile`, `py`, `pyio`, `stdlib` |
-| `internal/importlib/` | Import machinery | `py` |
+| `internal/stdlib/templatelib/` | PEP 750 `Template`/`Interpolation` objects and the `string.templatelib` shim | `internal/python` |
+| `ast/` | AST node types, walker, dumper | `python` |
+| `internal/parser/` | Hand-written lexer plus goyacc grammar (`grammar.y`) | `python` |
+| `internal/symtable/` | Symbol table construction and scope analysis | `ast`, `parser`, `python` |
+| `internal/vm/` | The virtual machine, opcodes, evaluator | `python`, `pyexec`, `pyformat`, `pyintrospect`, `pyrange`, `internal/stdlib/templatelib` |
+| `internal/compile/` | AST to bytecode compiler, instruction set | `ast`, `parser`, `symtable`, `python`, `vm` |
+| `internal/stdlib/` | Python standard modules; `builtin` also holds the iterator objects (`call_iterator.go`, `enumerate.go`, `filter.go`, `map.go`, `zip.go`) | `compile`, `python`, `pycodec`, `pyexec`, `pyio`, `pyrange` |
+| `internal/repl/` | Terminal REPL (`internal/repl/cli`) and web REPL (`cmd/web`) | `python`, `stdlib`, `vm` |
+| `internal/gpytest/` | Test harness running Python files against golden output (merged from the former pytest package) | `compile`, `python`, `pyio`, `stdlib` |
+| `internal/importlib/` | Import machinery | `python` |
 
 `internal/pycodec` and `internal/stdlib/unicodedata` sit below the core and
-import no internal package. `internal/py` is the common core and imports only
+import no internal package. `internal/python` is the common core and imports only
 `internal/stdlib/unicodedata`; the other `internal/py*` packages import
-`internal/py`. `ast` and `parser` both import `internal/py` (for `py.String`
+`internal/python`. `ast` and `parser` both import `internal/python` (for `python.String`
 and friends), not the reverse. The measured 47-file strongly connected core is
-why `internal/py` stays one package. Code implementing a stdlib module lives
+why `internal/python` stays one package. Code implementing a stdlib module lives
 under `internal/stdlib/` beside that module; runtime/language code lives under
-`internal/py` or a `internal/py*` package.
+`internal/python` or a `internal/py*` package.
 
 ### The gpython stdlib today
 
@@ -244,7 +244,7 @@ for f in $(find . -name "*.go" -not -name "*_test.go" -not -path "./internal/gpy
 done | sort | uniq -c | sort -rn
 ```
 
-Expect `py` to be the most-imported package (30 references) and `py` itself to
+Expect `python` to be the most-imported package (30 references) and `python` itself to
 import no internal package.
 
 **4. Confirm the C module counts.**

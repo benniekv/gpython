@@ -11,7 +11,7 @@ named artifact first and mention the alternative in one line. Do not stop at a p
 gpython is a Python 3.4 interpreter written in Go. It parses Python, compiles it to a
 bytecode-like instruction set, and runs it in a multi-context VM. Module path:
 `github.com/go-python/gpython`. Go 1.27 in `go.mod` (CI runs 1.27.x and 1.26.x). `ast/`
-is public at the root; runtime code is `internal/py` plus split `internal/py*` packages,
+is public at the root; runtime code is `internal/python` plus split `internal/py*` packages,
 stdlib-homed code under `internal/stdlib/`; other packages under `internal/`, commands
 under `cmd/`, grammars in `Grammar/`. **Layout, dependency graph, generators and style:
 `specs/02-language-upgrade/07-repository-guide.md`.**
@@ -72,7 +72,7 @@ a commit message. Both the author and the committer must be
 - The `*_data_test.go` golden files need the right CPython version. Treat them as
   read-only unless the task is about changing the expected output.
 - Keep dependency order intact: `internal/pycodec` and `internal/stdlib/unicodedata` sit
-  below `internal/py`; other `internal/py*` packages import it; reverse imports are errors.
+  below `internal/python`; other `internal/py*` packages import it; reverse imports are errors.
 - Do not touch `LICENSE`, `.goreleaser.yml`, or the CI workflow unless the task is
   about packaging or CI.
 ## Hard requirements
