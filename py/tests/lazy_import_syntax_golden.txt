@@ -1,0 +1,62 @@
+runtime_lazy_import module 4.0
+runtime_lazy_from 3.0
+runtime_lazy_as 5.0
+runtime_lazy_name 7
+lazy_import OK
+lazy_import_as OK
+lazy_import_multi OK
+lazy_import_dotted OK
+lazy_from OK
+lazy_from_as OK
+lazy_from_multi OK
+lazy_from_dot OK
+lazy_from_dot_name OK
+lazy_from_dotdot OK
+plain_import OK
+plain_from OK
+plain_from_star OK
+lazy_in_if OK
+lazy_in_for OK
+lazy_in_while OK
+lazy_in_with OK
+lazy_in_match OK
+lazy_after_future OK
+lazy_assign OK
+import_lazy OK
+lazy_attr OK
+lazy_param OK
+lazy_expr OK
+err_function ERR lazy import not allowed inside functions 2 5 2 19
+err_async_function ERR lazy import not allowed inside functions 2 5 2 19
+err_class ERR lazy import not allowed inside classes 2 5 2 19
+err_from_function ERR lazy from ... import not allowed inside functions 2 5 2 29
+err_from_class ERR lazy from ... import not allowed inside classes 2 5 2 29
+err_from_dot_function ERR lazy from ... import not allowed inside functions 2 5 2 25
+err_try_body ERR lazy import not allowed inside try/except blocks 2 5 2 19
+err_except_handler ERR lazy import not allowed inside try/except blocks 4 5 4 19
+err_finally ERR lazy import not allowed inside try/except blocks 4 5 4 19
+err_try_finally_body ERR lazy import not allowed inside try/except blocks 2 5 2 19
+err_try_else ERR lazy import not allowed inside try/except blocks 6 5 6 19
+err_try_else_function ERR lazy import not allowed inside try/except blocks 7 9 7 23
+err_try_star ERR lazy import not allowed inside try/except blocks 2 5 2 19
+err_try_star_handler ERR lazy import not allowed inside try/except blocks 4 5 4 19
+err_try_star_else ERR lazy import not allowed inside try/except blocks 6 5 6 19
+err_from_try ERR lazy from ... import not allowed inside try/except blocks 2 5 2 29
+err_class_in_try ERR lazy import not allowed inside classes 3 9 3 23
+err_def_in_try ERR lazy import not allowed inside functions 3 9 3 23
+err_try_in_function ERR lazy import not allowed inside try/except blocks 3 9 3 23
+err_class_in_function ERR lazy from ... import not allowed inside classes 3 9 3 33
+err_lazy_star ERR lazy from ... import * is not allowed 1 1 1 22
+err_lazy_star_function ERR lazy from ... import not allowed inside functions 2 5 2 26
+err_lazy_star_class ERR lazy from ... import not allowed inside classes 2 5 2 26
+err_lazy_star_try ERR lazy from ... import not allowed inside try/except blocks 2 5 2 26
+err_multiple_names ERR lazy import not allowed inside functions 2 5 2 21
+err_comment ERR lazy import not allowed inside functions 2 5 2 19
+err_semicolon ERR lazy import not allowed inside functions 2 5 2 19
+err_multiline ERR lazy from ... import not allowed inside functions 2 5 4 6
+err_backslash ERR lazy import not allowed inside functions 2 5 3 11
+err_multinames_backslash ERR lazy import not allowed inside functions 2 5 3 12
+err_lazy_star_comment ERR lazy from ... import * is not allowed 1 1 1 22
+err_from_lazy ERR use 'lazy from ... ' instead of 'from ... lazy import' 1 9 1 13
+err_from_dot_lazy ERR use 'lazy from ... ' instead of 'from ... lazy import' 1 10 1 14
+err_from_short_lazy ERR use 'lazy from ... ' instead of 'from ... lazy import' 1 8 1 12
