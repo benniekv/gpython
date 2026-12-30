@@ -1,0 +1,100 @@
+builtin_name => 'sentinel'
+qualname => 'sentinel'
+module => 'builtins'
+metatype => 'type'
+doc => 'Create a unique sentinel object with the given name.'
+isinstance_type => True
+type_is_type => True
+type_of_instance => 'sentinel'
+type_module_of_instance => 'builtins'
+isinstance_instance => True
+isinstance_object => True
+name => 'MISSING'
+module_is_name => True
+doc_instance => 'Create a unique sentinel object with the given name.'
+class_is_type => True
+repr => 'MISSING'
+str => 'MISSING'
+truthy => 'truthy'
+custom_repr => 'custom'
+custom_str => 'custom'
+custom_name => 'WITH_REPR'
+none_repr => 'NO_REPR'
+empty_repr => ''
+eq_self => True
+eq_other => False
+ne_self => False
+ne_other => True
+is_other => False
+hash_self => True
+hash_other_diff => True
+hash_method_eq => True
+eq_method_self => True
+eq_method_other_notimpl => True
+eq_method_int_notimpl => True
+ne_method_self => False
+ne_method_other_notimpl => True
+noargs !! TypeError sentinel() takes exactly 1 positional argument (0 given)
+two_positional !! TypeError sentinel() takes exactly 1 positional argument (2 given)
+three_positional !! TypeError sentinel() takes at most 2 arguments (3 given)
+name_kw !! TypeError sentinel() takes exactly 1 positional argument (0 given)
+repr_kw_only !! TypeError sentinel() takes exactly 1 positional argument (0 given)
+bad_kw !! TypeError sentinel() got an unexpected keyword argument 'foo'
+bad_name_int !! TypeError sentinel() argument 1 must be str, not int
+bad_name_none !! TypeError sentinel() argument 1 must be str, not None
+bad_name_bytes !! TypeError sentinel() argument 1 must be str, not bytes
+bad_repr_int !! TypeError sentinel() argument 'repr' must be str or None, not int
+bad_repr_bool !! TypeError sentinel() argument 'repr' must be str or None, not bool
+two_positional_kw !! TypeError sentinel() takes at most 2 arguments (3 given)
+name_and_repr_kw !! TypeError sentinel() takes at most 2 arguments (3 given)
+attr_qualname !! AttributeError 'sentinel' object has no attribute '__qualname__'
+attr_dict !! AttributeError 'sentinel' object has no attribute '__dict__'
+attr_missing !! AttributeError 'sentinel' object has no attribute 'missing'
+has_missing => False
+set_attr !! AttributeError 'sentinel' object has no attribute 'attribute' and no __dict__ for setting new attributes
+del_attr !! AttributeError 'sentinel' object has no attribute 'attribute' and no __dict__ for setting new attributes
+set_name !! AttributeError readonly attribute
+del_name !! AttributeError readonly attribute
+set_doc !! AttributeError 'sentinel' object attribute '__doc__' is read-only
+del_doc !! AttributeError 'sentinel' object attribute '__doc__' is read-only
+set_module => None
+module_changed => 'changed'
+del_module => None
+module_gone => False
+get_module_gone !! AttributeError 'sentinel' object has no attribute '__module__'
+del_module_again !! AttributeError __module__
+set_class !! TypeError __class__ assignment only supported for mutable types or ModuleType subclasses
+del_class !! TypeError can't delete __class__ attribute
+type_set_attr !! TypeError cannot set 'attribute' attribute of immutable type 'sentinel'
+dunder_setattr_name !! AttributeError readonly attribute
+dunder_setattr_foo !! AttributeError 'sentinel' object has no attribute 'foo' and no __dict__ for setting new attributes
+subclass_type !! TypeError type 'sentinel' is not an acceptable base type
+reduce => 'MISSING'
+reduce_ex => 'MISSING'
+reduce_custom => 'R'
+reduce_extra !! TypeError sentinel.__reduce__() takes no arguments (1 given)
+reduce_ex_noarg !! TypeError object.__reduce_ex__() takes exactly one argument (0 given)
+getstate => None
+copy_self => True
+deepcopy_self => True
+deepcopy_noarg !! TypeError sentinel.__deepcopy__() takes exactly one argument (0 given)
+sizeof => 40
+format_method => 'MISSING'
+format_spec !! TypeError unsupported format string passed to sentinel.__format__
+format_arg !! TypeError __format__() argument must be str, not int
+init_none => None
+or_method_bad_notimpl => True
+or_method_type => 'MISSING | int'
+ror_method => 'int | MISSING'
+union_type => 'Union'
+union_type_module => 'typing'
+union_repr => 'MISSING | int'
+union_args => (True, True)
+int_or => 'int | MISSING'
+self_or_self => True
+none_or => 'MISSING | None'
+none_or_type => True
+list_alias_or => 'MISSING | list[int]'
+union_flat => 'MISSING | int | str'
+or_int_error !! TypeError unsupported operand type(s) for |: 'sentinel' and 'int'
+int_or_error !! TypeError unsupported operand type(s) for |: 'int' and 'sentinel'
