@@ -55,11 +55,18 @@ The inputs, from the same tag, carried into the repository in phase 87:
 |---|---:|---:|---|
 | `Grammar/python.gram` | 1,653 | 76,067 | `36722c947a268326f585c12c1be2b7be62cb8034ad0ccebc85807b41795a30e6` |
 | `Grammar/Tokens` | 78 | 1,893 | `df3d2cdd8228a17594316b6feda01e3ea5c3fc2c679778cd7864398540bb3423` |
+| `Tools/peg_generator/pegen/metagrammar.gram` | 136 | 3,702 | `5c9603321dda9aea083ddb6c31ab2cfec924fd97c65aae2de18c1aa26db2a18d` |
 
-Measured properties of `Grammar/python.gram` at v3.15.2 (2026-12-30):
+Measured properties of `Grammar/python.gram` at v3.15.2 (2026-12-30, corrected
+2026-12-30 during phase 87):
 
 - **278 rules**: 69 are `invalid_*` special-error rules, 20 carry the
-  `(memo)` marker, and 668 alternatives are counted from the clean dump.
+  `(memo)` marker, and **685 alternatives** are in the grammar model. The
+  clean dump has 669 lines: the `Clean Grammar:` header plus 668 body lines
+  made of 278 rule lines and 390 continuation alternative lines. The 668
+  figure originally recorded here counted those body lines, not the model's
+  alternatives; both 685 (model alternatives) and 668 (dump body lines) are
+  asserted by the phase 87 tests.
 - **The actions are C, not Python.** The file references `_PyAST_` 170 times,
   `RAISE_` 167, `EXTRA` 172 and `CHECK_VERSION` 25. `08-hand-written-parsers.md`
   Part 5 and `09-hand-written-parser-plan.md` Part 9 say the actions are
@@ -206,12 +213,74 @@ comparison with C is reported in the phase 92 entry either way.
   their four `TestScannerTokens` failures stay diagnosed with the person as
   hard rule 3 requires.
 
+### Part 7 - Phase 87 measured results and recorded deviations
+
+Landed (2026-12-30, uncommitted working tree): `parser/pegen/` with
+`scan.go`, `meta.go`, `grammar.go` and `analysis.go`, the CLI
+`parser/pegen/cmd/pegen` (`make pegen` builds `bin/pegen`), the carried
+`parser/pegen/Grammar/{python.gram,Tokens,metagrammar.gram}` with
+`Grammar/README.md`, and the CPython-generated goldens in
+`parser/pegen/testdata/` (`clean_grammar.txt`, `clean_metagrammar.txt`,
+`full_grammar.txt` and `README.md`).
+
+Measured evidence (all compared against CPython v3.15.2 pegen with the host's
+python3.15, 2026-12-30):
+
+- Token streams: the Go scanner matches pegen's `Tokenizer` token for token on
+  both carried grammars: 14,131 tokens for `python.gram` and 979 for
+  `metagrammar.gram`, including every type, literal, line and 0-based
+  column; the type counts are pinned in `scan_test.go`.
+- Clean grammar: `bin/pegen dump Grammar/python.gram Grammar/Tokens` is byte
+  identical to the oracle's 669-line clean dump, and the metagrammar clean
+  dump is byte identical to its 43-line oracle.
+- Full model: `Grammar.StringFull()` with pegen's `SIMPLE_STR = False` is
+  byte identical to the oracle's 896-line full dump, so the opaque action
+  bodies, binding names and type annotations compare equal.
+- Counts: 278 rules, 69 `invalid_*`, 20 `(memo)`, 685 model alternatives;
+  668 clean-dump body lines. The trailer (584 bytes) and subheader (403
+  bytes) meta values match CPython `ast.literal_eval` (sha256 pinned).
+- Analysis: the 278 first sets of `python.gram` match CPython's
+  `FirstSetCalculator` exactly; `ComputeLeftRecursives` marks the same 11
+  left-recursive rules and 10 leaders; validation and reference checking pass
+  on both carried grammars with the carried Tokens file.
+
+Deviations from pegen recorded in the Go code:
+
+- `scan.go`: f-string and t-string prefixes scan as one `TokenString`
+  instead of split FSTRING_*/TSTRING_* tokens; malformed numeric literals are
+  scanned permissively instead of raising CPython's TokenError. The carried
+  grammars contain no f/t strings and every valid number scans identically.
+- `meta.go`: the hand-written metagrammar parser does not memoize rule
+  results (the parse tree is identical); phase 88 replaces it with the
+  pegen-generated parser. `decodeStringLiteral` supports the escapes the
+  carried metas need and errors on `\N{...}` and f/t meta values.
+- `grammar.go`: every node carries a `Loc Position` (1-based line and column)
+  that pegen's model does not have, so a grammar error can report line and
+  column.
+- `analysis.go`: pegen's quirks are preserved where they affect results
+  (`NullableVisitor`'s non-dispatching `visit_LookAhead`, `Gather` visiting
+  only its node, the top-level-only SubRule/RaiseRule visits). One deliberate
+  difference: `first_sets.py` has no `visit_Forced` and would raise TypeError
+  on a forced item in initial position, so Go treats `&&atom` like a
+  positive lookahead. SCC ordering is sorted for determinism. Only the
+  left-recursion flags and first sets are ported; the `.pea` lowering
+  (artificial `_loop`/`_gather` rules, group/loop/lookahead/cut lowering,
+  memoization wiring, code emission) is deferred to phase 88.
+
+What phase 88 still owes: `parser_generator.py`'s `.pea` pass and rule
+lowering in `parser/pegen/generate.go`, the Go backend in
+`parser/pegen/gogen.go`, the PEG runtime in `parser/pegenrt/`, the CLI `c`
+and `python` generator backends (today they return a clear phase 88 error),
+`make generate-pegen-parser`, and replacing `meta.go` with the
+self-hosted generated parser.
+
 ### Verification
 
 - Phase 87: `go test -tags=ci ./parser/pegen/` including a test that parses
   the carried `python.gram` and compares the clean-grammar dump with a golden
   copy generated from CPython's pegen (`parser/pegen/testdata/clean_grammar.txt`,
-  generated 2026-12-30, alongside the command that produced it).
+  generated 2026-12-30, alongside the command that produced it), the
+  metagrammar clean dump and the full model golden.
 - Phase 88: `make generate-pegen-parser` reproduces the committed generated
   file byte for byte; `go test ./parser/pegenrt/`.
 - Phase 89 to 91: the comparators of phases 43 to 45 and the difftest.
