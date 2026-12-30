@@ -381,7 +381,7 @@ D must be done, and the language features its modules need must be present.
 | # | Phase | Depends on | State |
 |---|---|---|---|
 | 51 | importlib submodules | 16 | Done (code dd05489, tests 7f697f6; imports half blocked, see row State) |
-| 52 | `_io` and `io` | 16 | Not started |
+| 52 | `_io` and `io` | 16 | Done (code 3f2bd20, tests 34bc3dd, 383af5d; io is Go, see row State) |
 | 53 | `_codecs`, `codecs` and `encodings` | 52 | Not started |
 | 54 | `_sre` and `re` | 53 | Not started |
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Not started |
@@ -4382,6 +4382,119 @@ that engine is written for this phase.
   `py/os.go` file calls move onto it.
 - Spec: inventory, Category 1 (`_io`); `01-language-gap.md` PEP 686 (the
   encoding default of `open()`).
+- State: done on 2026-12-30 (code 3f2bd20, tests 34bc3dd and 383af5d;
+  pre-phase HEAD f80b4cd). The accelerator is the Go package `stdio` in
+  `internal/stdlib/stdio` (the directory is not named `_io` because the go
+  tool skips a directory whose name starts with `_`, so `./...` would omit
+  it from `make test`). Files: `types.go`, `stream.go`, `stream_attrs.go`,
+  `methods.go`, `dispatch.go`, `bytesio.go`, `stringio.go`, `fileio.go`,
+  `buffered.go`, `textio.go`, `encoding.go`, `errors.go`, `open.go`,
+  `legacy.go`, `newline_decoder.go`, `module.go`, `doc.go`. One Go type,
+  `Stream`, with a `kind` and `typ` field, represents every stream and
+  reports the CPython class through `Type()`; a single representation keeps
+  the `internal/pyio` compatibility facade's `*pyio.File` assertions
+  compiling and returning the same object as the _io stack. Types and
+  classes: `_IOBase`, `_RawIOBase`, `_BufferedIOBase`, `_TextIOBase`,
+  `io.IOBase`/`RawIOBase`/`BufferedIOBase`/`TextIOBase`, `FileIO`,
+  `BytesIO`, `StringIO`, `BufferedReader`, `BufferedWriter`,
+  `BufferedRandom`, `BufferedRWPair`, `TextIOWrapper`,
+  `IncrementalNewlineDecoder`, `Reader`/`Writer` placeholders, and the
+  two-base `UnsupportedOperation(OSError, ValueError)`. Methods cover
+  close/flush/fileno/isatty/readable/writable/seekable/readline/readlines/
+  writelines/seek/tell/truncate on IOBase, read/readall/readinto/write on
+  RawIOBase, read/read1/readinto/readinto1/write/detach on BufferedIOBase,
+  read/write/detach on TextIOBase, getvalue/getbuffer, peek, and the
+  `IncrementalNewlineDecoder` decode/getstate/setstate/reset surface.
+  `io` exports CPython 3.15's `__all__`, SEEK_SET/CUR/END,
+  DEFAULT_BUFFER_SIZE 131072, and the virtual ABC registrations `io.py`
+  performs (FileIO under RawIOBase; BytesIO and the buffered classes under
+  BufferedIOBase; StringIO and TextIOWrapper under TextIOBase). pytypes
+  gained `RegisterVirtualSubclass` and `IsSubtype` consults the transitive
+  virtual relation; the `abc` shim's `register` records it. That is the
+  minimal abc piece the _io ABCs need; the full abc module stays phase 56.
+- `io` source: registered as a Go module, not the carried `Lib/io.py`.
+  Measured: the carried `Lib/io.py` starts `import _io`, `import abc`,
+  `from _collections_abc import _check_methods` and subclasses
+  `_io._IOBase` with `metaclass=abc.ABCMeta`. The abc shim exists
+  (`abc.ABCMeta` is `<class 'type'>`, `abc.abstractmethod` is a method), but
+  `import _collections_abc` stops with `TypeError: 'bytes' object is not
+  iterable` at `Lib/_collections_abc.py:68` (`iter(b'')`; also needs
+  `bytearray()`, `reversed()`, mappingproxy/frame-locals and coroutine
+  types). Owning phases: 52/54/55/56/57/59/63. `Lib/io.py` and the whole
+  `Lib/` tree are untouched; the Go module shadows `Lib/io.py` like the
+  other Go-homed stdlib modules. The differential probe exercises the same
+  public surface and `abc` register.
+- Moved onto the stack: `internal/stdlib/builtin/open.go`'s `builtin_open`
+  now delegates to `stdio.Open`; `internal/stdlib/os/os.go`'s `os.fdopen`
+  uses `stdio.OpenFD`; `internal/pyio/file.go` is a facade over
+  `stdio.Stream` (`type File = stdio.Stream`, re-exported FileMode
+  constants, `NewTextFile`/`OpenTextFile`/`OpenFile`/`FileModeFrom`), with
+  `NewTextFile` keeping the historic "file" type for the standard streams.
+  Existing `open_test.go`, `pyio` tests and `os` tests pass unchanged.
+  `sys.stdlib_module_names` was regenerated to 196 names (adds `_io`).
+- Blockers and carried-Lib probe: `bin/gpython` now imports `_io` and `io`;
+  `fileinput`, `runpy` and `shlex` import from the carried `Lib/` tree and
+  join the probe's supported list; `_io`/`io` join the Go-provided list.
+  The probe's remaining 59 measured failures are 51 missing accelerators
+  (unchanged list, now with the next missing module e.g. gzip -> `_struct`,
+  _android_support -> `_thread`, codecs/locale/plistlib -> `_codecs`
+  SystemError) plus 8 non-missing-module blockers:
+  `_apple_support`, `bz2`, `lzma` fail with
+  `TypeError: type 'TextIOWrapper' is not an acceptable base type` or
+  `type 'BufferedIOBase' is not an acceptable base type` because Python
+  cannot subclass a Go stdlib type (phases 63/68, plus a later
+  object-model phase for subclassable Go bases);
+  `tarfile`, `unittest`, `zipfile` fail with
+  `TypeError: 'bytes' object is not iterable` at `_collections_abc.py:68`
+  (phases 52/54/55/56/57/59/63); `logging`, `venv` fail with
+  `ImportError: cannot import name 'MappingProxyType' from 'types'`
+  (phase 56). These expectations replace the old `_io` rows in
+  `internal/stdlib/lib_import_probe_test.go`.
+- Golden and tests: `internal/stdlib/stdio/tests/io_stack.py` with golden
+  `tests/io_stack_golden.txt`, sha256
+  c51c51da396c582b7754f14c66211928f8d7c5ad723dba37186684c45bcc79a0,
+  generated with `/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15
+  internal/stdlib/stdio/tests/io_stack.py`, byte-identical under CPython
+  3.15.3 and `bin/gpython`. The new `.py` is in the scanner corpus, so
+  `internal/parser/testdata/corpus_tokens_golden.jsonl` was regenerated
+  from CPython 3.15.2 (102 corpus files). Go tests:
+  `internal/stdlib/stdio/io_test.go` (RunScript golden),
+  `internal/stdlib/stdio/stdio_internal_test.go` (mode parsers, encoding
+  helpers, every stream class, open errors, legacy facade, method edges,
+  newline decoder, module registration) and
+  `internal/pytypes/virtual_subclass_test.go`; that commit also updates
+  `stdlib_test.go`'s registration list and the carried-Lib probe table.
+  Coverage after: `internal/stdlib/stdio` 81.9% (new package),
+  `internal/pyio` 94.8% (baseline 78.6%), `internal/pytypes` 83.9%
+  (baseline 83.8%), `internal/stdlib` 66.0% (unchanged), builtin 67.3%
+  (baseline 68.2%, shrunken by removing open.go's covered body), os 72.9%,
+  sys 28.1%.
+- Gates: `go build ./...` and `go vet ./...` clean; `gofmt -l -s .` empty;
+  `staticcheck` on the touched packages reports only the baseline
+  `internal/pytypes/string.go:2483 SA4006`; `make test` keeps the baseline
+  47 `--- FAIL:` names, 542 subtest FAIL lines and 540 gpytest detail
+  lines; `make difftest` is 80 files: 73 pass on both, 0 fail on both,
+  1 disagreement (`internal/vm/tests/decorators.py`), 6 oracle failures
+  (baseline 79/72; the new probe passes on both); `make build` succeeds and
+  `bin/gpython internal/stdlib/stdio/tests/io_stack.py` matches the golden
+  byte for byte.
+- Recorded deviations from CPython 3.15: `io` is a Go module, not carried
+  source, because of the `_collections_abc.py:68` blocker above; open()
+  and FileIO reject a non-None `opener` with `NotImplementedError("opener
+  not implemented yet")` (preserving the phase 33 builtin contract);
+  TextIOWrapper decodes the remaining buffer on first read and keeps the
+  decoded runes (visible results, newlines, tell cookies and .newlines
+  match the measured oracle, including CPython 3.15's tell() resetting the
+  seen newline flags); TextIOWrapper seek supports start-relative positions
+  only; `readinto`/`readinto1`/`getbuffer` raise `UnsupportedOperation`
+  because gpython has no bytearray/memoryview buffer protocol; binary
+  buffering=1 skips CPython's RuntimeWarning (no warnings module yet);
+  `isatty()` returns False for regular files and standard streams;
+  Python subclassing of the _io classes raises `TypeError: type '...' is
+  not an acceptable base type`; `Reader`/`Writer` are placeholder Go types
+  without subclass hooks; `surrogateescape`/`namereplace` are accepted by
+  the error-handler resolver but raise LookupError on the first error
+  (phase 53).
 
 ### Phase 53 - _codecs, codecs and encodings
 

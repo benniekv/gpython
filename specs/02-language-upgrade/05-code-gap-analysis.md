@@ -510,6 +510,13 @@ lacks). Behind it sit itertools, functools and operator (phase 55), `_io` and
 pathlib (phases 52 and 63), re (phase 54), `types.MappingProxyType` (phase 56),
 typing (phase 57) and textwrap (phase 59).
 
+Phase 52 landed the Go `_io` accelerator in `internal/stdlib/stdio` and a Go
+`io` module (code 3f2bd20). The carried `Lib/io.py` itself still cannot run
+because `import _collections_abc` stops at `Lib/_collections_abc.py:68` with
+`TypeError: 'bytes' object is not iterable`; the four importlib submodule
+imports keep that same stop. The phase 52 State block records the measured
+state and the carried-Lib probe rows that moved.
+
 ### The complete gap table
 
 | # | Gap | Severity | Size | Blocks |

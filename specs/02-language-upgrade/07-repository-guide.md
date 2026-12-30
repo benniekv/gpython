@@ -30,7 +30,8 @@ Every claim was measured against the gpython checkout:
 | `internal/python/` | Interpreter startup layer (package name `python`, import path `github.com/go-python/gpython/internal/python`): `run.go`'s sys.path discovery and runner half (`CarriedLibEnv`, `EmbeddedLibPath`, `EmbeddedLibMarker`, `PythonPathEnv`, `DefaultCoreSysPaths`, `DefaultAuxSysPaths`, `FindCarriedLib`, `UserSitePackages`, `ContextOpts`, `DefaultContextOpts`, `DefaultContextOptsForScript`, the `NewContext`/`Compile`/`InputHook` variables, `RunFile`/`RunSrc`/`RunCode`) and `embedfs.go` (the embedded filesystem mount registry: `RegisterEmbeddedPath`, `EmbeddedLibPath`, `EmbeddedPathMounted`, `LookupEmbeddedMount`, `CleanVirtualPath`, `RelativeToVirtualRoot`). Imports `internal/pytypes`. The Go import pipeline moved to `internal/importbootstrap` and the bootstrap shims to `internal/stdlib/imp` and `internal/stdlib/frozenimportlib` on 2026-12-30 (fourth decision). |
 | `internal/importbootstrap/` | The Go import pipeline, the counterpart of CPython 3.15's frozen `_bootstrap`/`_bootstrap_external` and the `Python/import.c`/`objects/lazyimportobject.c` algorithm: `bootstrap.go` (documented facade: `Import`, `ImportFrom`, `ImportModuleLevelObject`, `XImportModuleLevelObject`, `BuiltinImport`, `ImportNameLazy`, `LazyImportFrom`, `ResolveLazyImport`, `SetLazyAttributes`, `FindAndLoadLazySubmodule`, `InvalidateCaches`, `AddSiteDir`, `NewModule`, `NewModuleWithSpec`, `NewModuleSpec`, the loader/finder/spec types), `import.go`, `importfrom.go`, `findload.go`, `finder.go`, `pathfinder.go`, `site.go`, `loader.go`, `spec.go`, `lazy_import.go`, `lazystate.go`, `module_init.go`, `hooks.go` (installs `pytypes.LazyResolve` in `init`). Imports `internal/pytypes` for the object model and `internal/python` for the startup symbols (`Compile` and the embedded-mount lookups). |
 | `internal/pycodec/` | Process-wide encoding defaults (PEP 686): `UTF8Mode`, `SetUTF8Mode`, `DefaultTextEncoding`, `FilesystemEncoding`, `FilesystemEncodeErrors` (`encoding.go`). Below the core: imports no internal package. |
-| `internal/pyio/` | Python file object and text-mode transcoding (`file.go`, `file_encoding.go`); imports `internal/pytypes` and `internal/pycodec`. Used by `internal/stdlib/builtin/open.go`, `internal/stdlib/sys`, `internal/stdlib/os` and `internal/gpytest`. |
+| `internal/pyio/` | Compatibility facade over the `_io` stack (`file.go` aliases `File = stdio.Stream` and re-exports the historic constructors; `file_encoding.go` keeps the phase 33 text transcoding helpers); imports `internal/pytypes` and `internal/stdlib/stdio`. Used by `internal/stdlib/sys` and `internal/gpytest` for the standard streams. |
+| `internal/stdlib/stdio/` | The Go `_io` accelerator and `io` module (phase 52), package `stdio` (`types.go`, `stream.go`, `stream_attrs.go`, `methods.go`, `dispatch.go`, `bytesio.go`, `stringio.go`, `fileio.go`, `buffered.go`, `textio.go`, `encoding.go`, `errors.go`, `open.go`, `legacy.go`, `newline_decoder.go`, `module.go`, `doc.go`); imports `internal/pycodec` and `internal/pytypes`. Used by `internal/stdlib/builtin/open.go`, `internal/stdlib/os` and `internal/pyio`. |
 | `internal/pyrange/` | Python `range` object and iterator (`range.go`, `range_repr110.go`, `range_repr19.go`); imports `internal/pytypes`. |
 | `internal/pyexec/` | Generator, coroutine, async generator and awaitable objects (`generator.go`, `coroutine.go`, `asyncgen.go`, `awaitable.go`); imports `internal/pytypes`. |
 | `internal/pyformat/` | `format(value, format_spec)` helper (`format.go`); imports `internal/pytypes`. |
@@ -44,7 +45,7 @@ Every claim was measured against the gpython checkout:
 | `internal/symtable/` | Symbol table construction and scope analysis. |
 | `internal/compile/` | AST to bytecode compiler, instruction set (`instructions.go`). |
 | `internal/vm/` | The virtual machine, opcodes, evaluator. `tests/` and `benchmarks/` live here. |
-| `internal/stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`, `templatelib` (PEP 750 `Template`, `Interpolation`, `TemplateIter` and the `string.templatelib` shim); generated data packages `sre` (phase 54 `_sre` constants/casefix) and `unicodedata` (phase 59 Unicode 17.0.0 tables; the str predicate tables moved to `internal/pytypes` in the fifth decision, so `internal/stdlib/unicodedata` is a leaf with no consumer until phase 59's `unicodedata` module). `builtin` also holds the `callable_iterator`, `enumerate`, `filter`, `map` and `zip` objects (`call_iterator.go`, `enumerate.go`, `filter.go`, `map.go`, `zip.go`). The Go bootstrap shims are `internal/stdlib/imp/` (`_imp`: `imp.go`, `frozen.go`, `dynamic.go`, `siphash.go`) and `internal/stdlib/frozenimportlib/` (`_frozen_importlib`, `_frozen_importlib_external` and the minimal `abc`, `types`, `typing` shims: `frozenimportlib.go`, `frozenexternal.go`, `shimsupport.go`); this is the gpython compatibility shim package named for the frozen bootstrap, not literally CPython's frozen set (`abc` is frozen in CPython 3.15, `types` and `typing` are source modules). Each shim package registers its own modules in `init`; `internal/stdlib/stdlib.go` blank-imports both. |
+| `internal/stdlib/` | Python modules: `builtin`, `math`, `sys`, `time`, `os`, `string`, `array`, `binascii`, `glob`, `marshal`, `tempfile`, `templatelib` (PEP 750 `Template`, `Interpolation`, `TemplateIter` and the `string.templatelib` shim), and the Go `_io` accelerator plus `io` module in `stdio/` (phase 52); generated data packages `sre` (phase 54 `_sre` constants/casefix) and `unicodedata` (phase 59 Unicode 17.0.0 tables; the str predicate tables moved to `internal/pytypes` in the fifth decision, so `internal/stdlib/unicodedata` is a leaf with no consumer until phase 59's `unicodedata` module). `builtin` also holds the `callable_iterator`, `enumerate`, `filter`, `map` and `zip` objects (`call_iterator.go`, `enumerate.go`, `filter.go`, `map.go`, `zip.go`). The Go bootstrap shims are `internal/stdlib/imp/` (`_imp`: `imp.go`, `frozen.go`, `dynamic.go`, `siphash.go`) and `internal/stdlib/frozenimportlib/` (`_frozen_importlib`, `_frozen_importlib_external` and the minimal `abc`, `types`, `typing` shims: `frozenimportlib.go`, `frozenexternal.go`, `shimsupport.go`); this is the gpython compatibility shim package named for the frozen bootstrap, not literally CPython's frozen set (`abc` is frozen in CPython 3.15, `types` and `typing` are source modules). Each shim package registers its own modules in `init`; `internal/stdlib/stdlib.go` blank-imports both. |
 | `internal/repl/` | Interactive mode: `internal/repl/cli` for the terminal REPL. |
 | `internal/gpytest/` | The one Go test harness: the recreated CPython test-suite cases (`gen/` generators, `testdata/`) plus the `RunTests`/`RunScript` harness in `runtests.go` that runs Python test files against golden output (merged from the former pytest package). |
 | `internal/importlib/` | Import machinery as carried CPython 3.15 source (`sources.go` is generated). |
@@ -101,7 +102,8 @@ internal/python         -> internal/pytypes
 internal/importbootstrap -> internal/python, internal/pytypes
 internal/stdlib/imp -> internal/importbootstrap, internal/pytypes
 internal/stdlib/frozenimportlib -> internal/importbootstrap, internal/pytypes
-internal/pyio       -> internal/pytypes, internal/pycodec
+internal/stdlib/stdio -> internal/pycodec, internal/pytypes
+internal/pyio       -> internal/pytypes, internal/stdlib/stdio
 internal/pyrange    -> internal/pytypes
 internal/pyexec     -> internal/pytypes
 internal/pyformat   -> internal/pytypes
@@ -116,8 +118,8 @@ internal/symtable   -> ast, internal/pytypes
 internal/compile    -> ast, internal/parser, internal/python, internal/pytypes, internal/stdlib/marshal, internal/symtable, internal/vm
 internal/vm         -> internal/importbootstrap, internal/pyexec, internal/pyformat, internal/pyintrospect, internal/pyrange, internal/python, internal/pytypes, internal/stdlib/templatelib
 internal/stdlib     -> internal/importbootstrap, internal/importlib, internal/stdlib/*, internal/stdlib/imp (blank), internal/stdlib/frozenimportlib (blank), internal/vm, internal/python, internal/pytypes
-internal/stdlib/builtin -> internal/compile, internal/pycodec, internal/pyexec, internal/pyio, internal/pyrange, internal/python, internal/pytypes
-internal/stdlib/os  -> internal/pyio, internal/pytypes, internal/pyutil
+internal/stdlib/builtin -> internal/compile, internal/pyexec, internal/pyrange, internal/python, internal/pytypes, internal/stdlib/stdio
+internal/stdlib/os  -> internal/pytypes, internal/pyutil, internal/stdlib/stdio
 internal/stdlib/sys -> internal/pycodec, internal/pyio, internal/pytypes
 internal/importlib  -> internal/pytypes
 internal/repl       -> internal/vm, internal/python, internal/pytypes
@@ -144,7 +146,9 @@ pipeline lives in `internal/importbootstrap` and the
 `_imp`/`_frozen_importlib` shims in `internal/stdlib`. The above-core
 packages (`internal/pyio`, `internal/pyrange`, `internal/pyexec`,
 `internal/pyformat`, `internal/pyutil`, `internal/pyintrospect`,
-`internal/stdlib/templatelib`) import `internal/pytypes`; the startup layer
+`internal/stdlib/templatelib`, `internal/stdlib/stdio`) import
+`internal/pytypes` (and `internal/stdlib/stdio` also imports
+`internal/pycodec`); the startup layer
 `internal/python` imports `internal/pytypes`; a new import that points the
 other way, for example `internal/pytypes` importing any module package or
 `internal/python` importing `internal/compile` or
@@ -159,7 +163,10 @@ decision); `ast` stays public at the root and imports `internal/pytypes`.
 `internal/stdlib/templatelib`, the iterator objects inside
 `internal/stdlib/builtin`, and the Go bootstrap shims for the Python-level
 modules `_imp` and `_frozen_importlib` in `internal/stdlib/imp` and
-`internal/stdlib/frozenimportlib`. The Go import pipeline is its own package,
+`internal/stdlib/frozenimportlib`, and the `_io` accelerator with the `io`
+module in `internal/stdlib/stdio` (whose package name `stdio` is the Go
+spelling of the `_io` extension module; `internal/pyio` is only the legacy
+facade). The Go import pipeline is its own package,
 `internal/importbootstrap`, and imports `internal/pytypes` plus
 `internal/python` for startup symbols. Runtime and language code that is not
 a stdlib module lives in `internal/pytypes` (the object model), in

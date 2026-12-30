@@ -142,7 +142,7 @@ platform, every build.
 | `_codecs` | `_codecsmodule.c` | The codec registry: `register`, `lookup`, `encode`, `decode`, `charmap_*`, `utf_8_encode`, and the `IncrementalEncoder`/`IncrementalDecoder` base classes |
 | `_collections` | `_collectionsmodule.c` | `_collections_abc` C accelerators: `dictview`, `dict_keys`, `dict_items`, `dict_values`, `mappingproxy`, `deque` |
 | `errno` | `errnomodule.c` | The `errno` constants (`EPERM`, `ENOENT`, …) |
-| `_io` | `_io/_iomodule.c` `_io/iobase.c` `_io/fileio.c` `_io/bytesio.c` `_io/bufferedio.c` `_io/textio.c` `_io/stringio.c` | The C implementation of the whole `io` stack: `FileIO`, `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`, `TextIOWrapper`, `BytesIO`, `StringIO` |
+| `_io` | `_io/_iomodule.c` `_io/iobase.c` `_io/fileio.c` `_io/bytesio.c` `_io/bufferedio.c` `_io/textio.c` `_io/stringio.c` | The C implementation of the whole `io` stack: `FileIO`, `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`, `TextIOWrapper`, `BytesIO`, `StringIO`. Implemented in Go by `internal/stdlib/stdio` (package `stdio`) in phase 52, together with the `io` module registered in Go because the carried `Lib/io.py` is blocked at `Lib/_collections_abc.py:68` (`bytes` is not iterable) |
 | `itertools` | `itertoolsmodule.c` | `count`, `cycle`, `repeat`, `accumulate`, `chain`, `compress`, `dropwhile`, `filterfalse`, `groupby`, `islice`, `pairwise`, `permutations`, `product`, `starmap`, `takewhile`, `tee`, `zip_longest`, `batched` |
 | `_sre` | `_sre/sre.c` | The C regular-expression engine: `compile`, `search`, `match`, `fullmatch`, `findall`, `finditer`, `sub`, `subn`, `split`, `escape`, `purge`, and the `Pattern`/`Match` types |
 | `_sysconfig` | `_sysconfig.c` | `get_config_vars`, `get_config_h_filename`, `get_paths`, `get_platform`, `get_python_version` |
@@ -502,7 +502,7 @@ interleaved and the C half is usually the *accelerator*, not the implementation.
 | `pickle` | `_pickle` | The `Pickler`/`Unpickler` compatibility wrappers, `PickleBuffer` |
 | `queue` | `_queue` | The `Queue`/`PriorityQueue`/`LifoQueue` classes |
 | `os` | `posix` | `path` (`os.path` → `posixpath`), `environ` handling |
-| `io` | `_io` | The `IOBase`, `TextIOBase` ABCs, `open()` |
+| `io` | `_io` | The `IOBase`, `TextIOBase` ABCs, `open()`. Registered in Go in phase 52 with the same public surface plus the virtual ABC registrations |
 | `codecs` | `_codecs` | The `Codec` class, the stream reader/writer classes |
 | `re` | `_sre` | `re.Pattern`, `re.Match`, the `PatternError`/`error` types |
 | `shutil` | `_sha2` / `_zlib` / `_bz2` / `_lzma` | The archive formats |
