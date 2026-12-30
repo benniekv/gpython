@@ -237,6 +237,23 @@ generate-grammar: $(GOYACC) ## Regenerate parser/y.go from parser/grammar.y
 	@gofmt -w -s $(ROOT)/parser/y.go
 	@$(MAKE) --no-print-directory _add-license FILES=parser/y.go
 
+# The Go pegen generator rewrites parser/pegen/metagrammar_gen.go from
+# Grammar/metagrammar.gram and parser/parser_gen.go from Grammar/python.gram
+# with Grammar/Tokens, the same two commands as the go:generate entries in
+# parser/pegen/meta.go and parser/parser.go.  It is deliberately not part of
+# `make generate`: parser/parser_gen.go is not used by the build until phase
+# 89 and does not compile until the action layer of phase 90 and the phase 89
+# scanner adapter exist, so running this target leaves an untracked file that
+# breaks the build until the parser is switched over.  Use
+# `go generate -run pegen ./parser/pegen/` to regenerate only the committed
+# metagrammar_gen.go.
+.PHONY: generate-pegen-parser
+generate-pegen-parser: ## Regenerate the pegen-generated parsers with the Go pegen
+	@echo "  parser/pegen/metagrammar_gen.go"
+	@cd $(ROOT)/parser/pegen && $(GO) run ./cmd/pegen generate -pkg pegen -memo-all -o metagrammar_gen.go Grammar/metagrammar.gram
+	@echo "  parser/parser_gen.go"
+	@cd $(ROOT)/parser && $(GO) run ./pegen/cmd/pegen generate -pkg parser -o parser_gen.go pegen/Grammar/python.gram pegen/Grammar/Tokens
+
 .PHONY: generate-stringer
 generate-stringer: $(STRINGER) ## Regenerate the stringer files
 	@echo "  symtable/stringer.go"

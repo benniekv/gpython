@@ -66,6 +66,24 @@ func ParseTokens(data []byte) (*TokenDefinitions, error) {
 	return t, nil
 }
 
+// NewTokenDefinitions returns token definitions for the given token names
+// with no operator literals.  It is the reference set for a grammar that is
+// generated without a Tokens file (the metagrammar), where the standard
+// Python token names are the tokens a grammar may reference.
+func NewTokenDefinitions(names []string) *TokenDefinitions {
+	t := &TokenDefinitions{
+		All:      append([]string{}, names...),
+		Exact:    make(map[string]int),
+		NonExact: make(map[string]bool),
+		byName:   make(map[string]bool),
+	}
+	for _, name := range names {
+		t.NonExact[name] = true
+		t.byName[name] = true
+	}
+	return t
+}
+
 // HasName reports whether name is defined as a token in the Tokens file.
 func (t *TokenDefinitions) HasName(name string) bool {
 	if t == nil {
