@@ -349,7 +349,7 @@ print("static_bodyonly", BodyOnly.__static_attributes__)
 print("static_child", Parent.__static_attributes__, Child.__static_attributes__)
 print("static_outer", Outer.__static_attributes__, Outer.Inner.__static_attributes__)
 
-D = type('D', (), {'__module__': 'demo'})
+D = type('D', (), {})
 print("type_absent", hasattr(D, '__static_attributes__'), hasattr(D, '__firstlineno__'))
 E = type('E', (), {'__module__': 'demo', '__firstlineno__': 5, '__static_attributes__': ('x',)})
 print("type_present", E.__firstlineno__, E.__static_attributes__)
