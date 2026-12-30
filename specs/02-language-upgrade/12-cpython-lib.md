@@ -368,9 +368,9 @@ the script-mode rule (`sys.path[0]` is the script directory) and the existing
 
 ### Part 6 - The proposed migration phase (the next phase after the Go pegen phases 87-92)
 
-This is the proposed phase definition; the parent renumbers it in
-`IMPLEMENTATION_PLAN.md` (this file does not edit the plan and does not pick a
-phase number).
+This is the proposed phase definition; it is recorded in
+`IMPLEMENTATION_PLAN.md` as phase 93 (Part K), ahead of the concurrency
+phases.
 
 **What the agent doing the migration must know (changed after this carry
 was first drafted, 2026-12-30).**

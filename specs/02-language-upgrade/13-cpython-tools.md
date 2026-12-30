@@ -1167,12 +1167,10 @@ sub-tables.
 | `Programs/test_frozenmain.h` | Generated C byte array for the CPython frozen-main test. |
 | `Programs/test_frozenmain.py` | CPython embedding-test script using `_testinternalcapi`. |
 
-### Part 7 - Proposed phase (position only, no phase number)
+### Part 7 - Proposed phase (recorded as phase 95)
 
-One phase is proposed. **It takes the next position after the last phase
-currently recorded in `IMPLEMENTATION_PLAN.md` (phase 99 at the time of
-this spec). This file does not pick a phase number; the parent adds the
-row and the phase entry to `IMPLEMENTATION_PLAN.md`.**
+One phase is proposed. **It is recorded in `IMPLEMENTATION_PLAN.md` as phase 95
+(Part K).**
 
 **Goal.** Port the 9 usable CPython tools into `cmd/<name>/` as listed in
 Part 4, without changing `Lib/`: 7 Go commands (`cmd/freezemodule`,

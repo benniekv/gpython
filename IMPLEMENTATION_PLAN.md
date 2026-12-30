@@ -6,7 +6,7 @@ spec tree under `specs/`; the reading order and the measured baseline are in
 `specs/README.md`. Where this file and a spec disagree, the spec wins and this
 file is corrected.
 
-The plan has 87 phases, numbered 0 to 86. Each phase is one small, coherent
+The plan's phases are numbered 0 to 102. Each phase is one small, coherent
 change with an exit gate, so a phase can land in one sitting. The state of
 every phase is recorded in the phase table. The table is kept current as
 phases land.
@@ -279,6 +279,22 @@ D must be done, and the language features its modules need must be present.
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Done |
 | 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Not started |
 
+### Part K - The carried Lib tree and the CPython tools
+
+The specs are `02-language-upgrade/12-cpython-lib.md` (the carry and its
+migration), `02-language-upgrade/14-lib-embed.md` (shipping `Lib/` inside the
+binary) and `02-language-upgrade/13-cpython-tools.md` (CPython's `Tools/` and
+`Programs/` carried into `cmd/`). The rule: `Lib/` holds only Python stdlib
+modules not implemented in Go; Go libraries live in `internal/`; the CPython
+tools gpython uses live in `cmd/<name>/` (reachable as `Tools/<name>` and
+`Programs/<name>` through the two symlinks).
+
+| # | Phase | Depends on | State |
+|---|---|---|---|
+| 93 | Migrate the carried `Lib/` C-extension imports onto the Go packages and settle the `sys.path` rule | 92, 16 | Not started |
+| 94 | Embed the carried `Lib/` tree in the gpython binary (`go:embed`, `embed.FS`) and mount it on `sys.path` | 93 | Not started |
+| 95 | Carry the usable CPython `Tools/` and `Programs/` into `cmd/` | 92 | Not started |
+
 ### Part J - Go concurrency (no GIL)
 
 The plan and the settled decisions are
@@ -289,13 +305,13 @@ non-VM work may run on goroutines (option D). No option A or B in this block.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 93 | Shared registry immutable (prepare-once `ModuleImpl.Code`) and per-context import lock | 0 | Not started |
-| 94 | Context-ownership contract and its tests | 93 | Not started |
-| 95 | Blocking I/O audit (file, `os`, `time`) | 94 | Not started |
-| 96 | `_thread` and `threading` on goroutines | 93, 94 | Not started |
-| 97 | Parallel compilation and parallel import | 93, 88 | Not started |
-| 98 | Parallel test execution in `gpytest` | 94 | Not started |
-| 99 | `_gochan` and `_gosync`: Go concurrency modules | 93, 94 | Not started |
+| 96 | Shared registry immutable (prepare-once `ModuleImpl.Code`) and per-context import lock | 0 | Not started |
+| 97 | Context-ownership contract and its tests | 96 | Not started |
+| 98 | Blocking I/O audit (file, `os`, `time`) | 97 | Not started |
+| 99 | `_thread` and `threading` on goroutines | 96, 97 | Not started |
+| 100 | Parallel compilation and parallel import | 96, 88 | Not started |
+| 101 | Parallel test execution in `gpytest` | 97 | Not started |
+| 102 | `_gochan` and `_gosync`: Go concurrency modules | 96, 97 | Not started |
 
 ## Part A - Foundations and measured baseline
 
@@ -2150,6 +2166,96 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   (kept as the oracle until then).
 - Spec: `10-go-pegen-plan.md` Part 5; `09-hand-written-parser-plan.md` Part 10.
 
+## Part K - The carried Lib tree and the CPython tools
+
+### Phase 93 - Lib migration: C-extension imports onto the Go packages
+
+- Goal: every carried `Lib/` module that imports a C extension resolves that
+  dependency to a Go package in this project, to a carried pure-Python
+  fallback, or to a recorded unsupported disposition; no carried `Lib/` `.py`
+  file (other than the carried `Lib/test/` suite, which is the oracle and is
+  not migrated) imports a C extension that can only be satisfied by a CPython
+  shared object; gpython finds `Lib/` at runtime by a decided, tested
+  `sys.path` rule.
+- Touches: `Lib/` (only files with a recorded deviation, each entered in
+  `Lib/MANIFEST.md` and the spec), `internal/stdlib/...` and `py/` (the Go
+  packages that replace C extensions), `py/run.go` and
+  `internal/stdlib/stdlib.go` (the `sys.path` rule), the spec, tests.
+- Exit: the Part 3 inventory of `12-cpython-lib.md` has a disposition for
+  every extension module reachable from carried `Lib/`; `TestLibTreeExclusions`
+  passes; a probe with `sys.path` at the carried `Lib/` imports each carried
+  module claimed supported without a C-extension load; the `sys.path` rule is
+  implemented and tested for the development and installed layouts; no
+  carried `.py` differs from the v3.15.2 archive except recorded deviations.
+- Verify: the Verification section of `12-cpython-lib.md`.
+- Spec: `02-language-upgrade/12-cpython-lib.md` Parts 3, 5 and 6; the
+  `sys.path` rule is settled together with phase 94 (`14-lib-embed.md` Part 4).
+- Must know: `Lib/test/` is carried (CPython v3.15.2 test suite, 1,819 files)
+  and is not migrated; `Lib/MANIFEST.md` records the Go-provided modules;
+  the Go test harness is `internal/gpytest` (no `pytest` package); the
+  layout is `cmd/` + `internal/` + `Grammar/` + `Lib/` with `py`/`ast` public
+  at the root; the parser is the Go pegen-generated parser.
+
+### Phase 94 - Embed the carried Lib tree in the gpython binary
+
+- Goal: `cmd/gpython` ships the carried `Lib/` tree through `go:embed` and an
+  `embed.FS` variable in a root package (generated pattern list excluding
+  `Lib/test` and `Lib/MANIFEST.md`, or `all:Lib` as recorded), mounted as a
+  virtual `sys.path` entry `/lib/python3.15` with correct `__file__`,
+  `__spec__.origin`, `__loader__`, `get_source`, package `__path__` and no
+  `__cached__`; an on-disk `Lib/` wins in development when present.
+- Touches: root `embed.go` (and its pattern generator and test), `py/finder.go`,
+  `py/loader.go`, `py/import.go`, `py/module.go`, `py/spec.go`,
+  `py/frozen_importlib.go`, `py/run.go`, `internal/stdlib/stdlib.go`,
+  `cmd/gpython`, `Makefile`/`go:generate`, tests.
+- Exit: the root embed package compiles and its tree-integrity test proves the
+  embedded set matches the carried `Lib/` selection; `go list -deps ./py` and
+  `go list -deps ./internal/stdlib` do not pull in the embed package;
+  `bin/gpython` built from a directory with no `Lib/` on `sys.path` imports
+  pure-Python modules from the embedded FS with the virtual origin, loader,
+  `get_source`, `linecache`, package `__path__`, no `__cached__`; a dev
+  context with on-disk `Lib/` earlier on `sys.path` loads the disk file;
+  `TestLibTreeExclusions` and `py/meta_path_test.go`'s `sys.path_hooks`
+  expectation stay green; `make check` is green; no Python at build or test
+  time.
+- Verify: the Benchmark/Verification section of `14-lib-embed.md` (pattern
+  counts, binary size and cold build time before/after: baseline 9,513,745
+  bytes / 4.847 s, `all:Lib` 61,830,503 bytes / 4.873 s, non-test pattern
+  list 25,113,815 bytes / 5.016 s, measured 2026-12-30).
+- Spec: `02-language-upgrade/14-lib-embed.md` Parts 1 to 6.
+- State: not started. `go:embed` cannot exclude a subdirectory, so the
+  recommended directive is the generated 180-pattern list (145 `.py` files and
+  35 directories, 789 files / 15,515,939 bytes); `all:` is required because
+  272 files in `Lib/` start with `_` or `.`.
+
+### Phase 95 - Carry the usable CPython Tools and Programs into cmd
+
+- Goal: port the 9 usable CPython tools into `cmd/<name>/` without changing
+  `Lib/`: 7 Go commands (`freezemodule`, `generate-token`,
+  `generate-sre-constants`, `generate-re-casefix`,
+  `generate-stdlib-module-names`, `parse-html5-entities`, `makeunicodedata`)
+  and 2 carried Python benchmarks (`importbench`, `var-access-benchmark`),
+  each to the CPython contract recorded in `13-cpython-tools.md` Part 5.
+- Touches: the nine `cmd/<name>/` directories; the generated Go files those
+  tools own (paths fixed with the owners of phases 54, 59 and 70);
+  `Makefile` only if a `generate-*` or `-check` target is added.
+- Exit: all 9 targets exist with the files named in Part 5; the 7 Go commands
+  build, are gofmt-clean and tested; the 2 Python copies are byte-identical to
+  the recorded sha256 with provenance READMEs; each generator has a passing
+  `-check` run against the carried tree; `cmd/freezemodule` round-trips a
+  module through `py.RegisterFrozenModule` and executes it; the two Python
+  benchmarks run under `bin/gpython` to completion or record the missing
+  prerequisite and owning phase; `make check` is green; no source under `Lib/`
+  differs from the archive; no CPython tool needing a built CPython binary is
+  invoked.
+- Verify: the Benchmark/Verification section of `13-cpython-tools.md`
+  (regenerate twice, byte-identical; `-check` exit codes 0 current, 1 stale).
+- Spec: `02-language-upgrade/13-cpython-tools.md` Parts 4 to 7.
+- State: not started. `Tools/peg_generator` is closed (phases 87-92) and is
+  not re-proposed; `Tools/i18n` is not needed for multilingual support
+  (`Lib/gettext.py`, `Lib/locale.py` and the phase 62 `_locale` accelerator
+  are; recorded 2026-12-30).
+
 ## Part J - Go concurrency (no GIL)
 
 The plan, the measurements and the settled answers to the eleven questions are
@@ -2162,7 +2268,7 @@ option A (process-wide lock) and no option B (per-object locks) in this block.
 The race gate lands in phase 85 (`make test-race` in `make check`, criterion
 "no `DATA RACE` report" with the known failures recorded).
 
-### Phase 93 - Shared registry immutable and per-context import lock
+### Phase 96 - Shared registry immutable and per-context import lock
 
 - Goal: fix the measured `NewContext` race and make the shared registry
   immutable. `PrepareModuleImpl` compiles once per `ModuleImpl` behind a
@@ -2176,7 +2282,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   (numbers recorded).
 - Spec: `11-go-concurrency.md` Parts 1, 3 and 8.
 
-### Phase 94 - Context-ownership contract and tests
+### Phase 97 - Context-ownership contract and tests
 
 - Goal: document and test the single-owner contract (option C): `py/run.go`
   doc comments, the concurrent probes of Part 6.2 in the suite, the
@@ -2187,7 +2293,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   recorded.
 - Spec: `11-go-concurrency.md` Parts 3, 6 and 8.
 
-### Phase 95 - Blocking I/O audit
+### Phase 98 - Blocking I/O audit
 
 - Goal: every blocking stdlib call yields the goroutine without a lock:
   `py/file.go`, `stdlib/os`, `stdlib/time` (`time.sleep` to `time.Sleep`),
@@ -2197,7 +2303,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   probe does not serialise and beats the sequential wall time.
 - Spec: `11-go-concurrency.md` Part 4.
 
-### Phase 96 - `_thread` and `threading` on goroutines
+### Phase 99 - `_thread` and `threading` on goroutines
 
 - Goal: implement `_thread` and CPython 3.15's `threading` on goroutines; each
   Python thread is a new context (option C). `_thread.get_ident()` returns an
@@ -2207,13 +2313,13 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   (settled answer 6); `threading.Lock` is built on `_gosync.Lock` (settled
   answer 11).
 - Touches: `stdlib/thread` (new), `stdlib/threading.py`, `stdlib/sys/sys.go`,
-  the `py` identity hooks, `_gosync` when phase 99 has not landed.
+  the `py` identity hooks, `_gosync` when phase 102 has not landed.
 - Exit: the Part 6.2 differential probes match `python3.15` or are recorded
   deviations; CPython's `test_threading` cases that fit option C pass;
   `_thread` and `threading` run clean under `-race`.
 - Spec: `11-go-concurrency.md` Parts 6 and 8; plan phase 67.
 
-### Phase 97 - Parallel compilation and parallel import
+### Phase 100 - Parallel compilation and parallel import
 
 - Goal: compile independent modules on goroutines and use the once-per-impl
   prepare on the import path.
@@ -2222,7 +2328,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   clean; compile and import ratios at 1..N goroutines recorded.
 - Spec: `11-go-concurrency.md` Parts 3, 4 and 8.
 
-### Phase 98 - Parallel test execution in `gpytest`
+### Phase 101 - Parallel test execution in `gpytest`
 
 - Goal: run `gpytest` cases in parallel contexts under `-race` with identical
   outcomes.
@@ -2230,7 +2336,7 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
 - Exit: identical outcomes; wall time at 1..N workers recorded.
 - Spec: `11-go-concurrency.md` Part 8.
 
-### Phase 99 - `_gochan` and `_gosync`: the Go concurrency modules
+### Phase 102 - `_gochan` and `_gosync`: the Go concurrency modules
 
 - Goal: the Part 7 surface as two builtin modules registered the approved
   standard way (`stdlib/<name>/`, `init()` and `py.RegisterModule`, blank
