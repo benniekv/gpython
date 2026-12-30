@@ -1,0 +1,116 @@
+module_annotations => {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}
+module_annotate_name => '__annotate__'
+module_annotate_qualname => '__annotate__'
+module_annotate_1 => {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}
+module_annotate_2 => {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}
+module_annotate_0 => {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}
+module_annotate_neg => {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}
+module_annotate_3 !! NotImplementedError
+module_annotate_4 !! NotImplementedError
+module_annotate_5 !! NotImplementedError
+module_annotate_str !! TypeError
+module_annotate_true => {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}
+module_annotate_kw !! TypeError
+module_fn_annotations => {'x': <class 'int'>, 'return': <class 'int'>}
+lazy_before => []
+lazy_ann => {'x': <class 'int'>, 'return': <class 'int'>}
+lazy_after => ['x', 'r']
+lazy_ann_again => {'x': <class 'int'>, 'return': <class 'int'>}
+lazy_after_again => ['x', 'r']
+f_type_repr => "<class 'function'>"
+f_annotate_name => '__annotate__'
+f_annotate_qualname => 'f.__annotate__'
+f_fmt1 => {'x': <class 'int'>, 'y': 'str', 'return': <class 'bool'>}
+f_fmt2 => {'x': <class 'int'>, 'y': 'str', 'return': <class 'bool'>}
+f_fmt3 !! NotImplementedError
+f_fmt4 !! NotImplementedError
+f_fmt5 !! NotImplementedError
+f_fmt0 => {'x': <class 'int'>, 'y': 'str', 'return': <class 'bool'>}
+f_fmtneg => {'x': <class 'int'>, 'y': 'str', 'return': <class 'bool'>}
+f_fmttrue => {'x': <class 'int'>, 'y': 'str', 'return': <class 'bool'>}
+f_fmtstr !! TypeError
+f_fmtnone !! TypeError
+f_kw !! TypeError
+f_annotations => {'x': <class 'int'>, 'y': 'str', 'return': <class 'bool'>}
+f_annotations_identity => True
+f_dict_empty => True
+ret_only_annotations => {'return': <class 'int'>}
+ret_only_qualname => 'ret_only.__annotate__'
+no_ann_annotate => 'None'
+no_ann_annotations => {}
+lambda_annotate => 'None'
+lambda_annotations => {}
+ellipsis_fmt1 => {'x': Ellipsis, 'return': Ellipsis}
+ellipsis_fmt2 => {'x': Ellipsis, 'return': Ellipsis}
+ellipsis_annotations => {'x': Ellipsis, 'return': Ellipsis}
+seen_global_before !! NameError
+seen_global_after => {'x': <class 'float'>}
+inner_annotations => {'x': <class 'int'>}
+inner_qualname => 'outer.<locals>.inner.__annotate__'
+cf_ann1 => {'x': <class 'int'>}
+cf_calls1 => [1]
+cf_ann2 => {'x': <class 'int'>}
+cf_calls2 => [1]
+cf_replace => {'new': 1}
+cf_none_keeps_cache => {'new': 1}
+cf_delete_annotate !! TypeError | __annotate__ cannot be deleted
+cf_after_del => {}
+cf_set_annotations => {'q': 2}
+cf_set_bad !! TypeError | __annotations__ must be set to a dict object
+cf_set_none => None
+cf_after_set_none => {}
+cf_set_ann_int !! TypeError | __annotate__ must be callable or None
+cf_set_ann_true !! TypeError | __annotate__ must be callable or None
+cf_set_ann_class => None
+cf_set_ann_none => None
+cf_ann_after_none => {}
+cf_bad_return !! TypeError | __annotate__() must return a dict, not int
+cf_del_annotate_again !! TypeError | __annotate__ cannot be deleted
+C_annotations => {'a': <class 'int'>, 'b': <class 'str'>}
+C_annotate_1 => {'a': <class 'int'>, 'b': <class 'str'>}
+C_annotate_2 => {'a': <class 'int'>, 'b': <class 'str'>}
+C_annotate_qualname => 'C.__annotate__'
+C_annotations_identity => True
+C2_class_shadow => {'a': <class 'int'>}
+Empty_annotate => 'None'
+Empty_annotations => {}
+Empty_annotations_identity => True
+Empty_set_5 => (None, 5)
+Empty_annotate_none => 'None'
+CDel_del_missing !! AttributeError | __annotations__
+CDel_set_annotate_none => None
+CDel_annotate_none => 'None'
+CDel_delete_annotate !! TypeError | cannot delete __annotate__ attribute
+CReplace_annotations => {'a': <class 'int'>}
+CReplace_annotations2 => {'b': <class 'str'>}
+CReplace_none_keeps_cache => {'b': <class 'str'>}
+CReplace_set_annotations => {'c': <class 'float'>}
+CReplace_annotate_after_set => 'None'
+CReplace_delete_annotations => None
+CReplace_annotations_after_del => {}
+CBad_bad_return !! TypeError | __annotate__() must return a dict, not int
+CBad_set_bad !! TypeError | __annotate__ must be callable or None
+CBad_fmt_str => 5
+K_method_annotations => {'x': <class 'int'>, 'return': <class 'int'>}
+K_method_qualname => 'K.method.__annotate__'
+K_class_annotate => 'None'
+K2_later_namespace => {'a': <class 'int'>, 'b': <class 'str'>}
+inner_class_annotations => {'a': <class 'int'>}
+inner_class_qualname => 'outer_class.<locals>.Inner.__annotate__'
+Cond_annotations => {'z': <class 'float'>}
+Cond_annotate1 => {'z': <class 'float'>}
+Cond2_annotations => {'x': <class 'int'>, 'z': <class 'float'>}
+gf_annotations => ({'x': T, 'return': T}, (T,))
+gf_annotate2 => {'x': T, 'return': T}
+gf_annotate_qualname => '__annotate__'
+GC_annotations => ({'x': T}, (T,))
+GC_method_annotations => {'y': T, 'return': T}
+GC_annotate2 => {'x': T}
+module_set_annotate_none => (None, {'mod_a': <class 'int'>, 'mod_b': <class 'str'>}, None)
+module_set_annotate_bad !! TypeError | __annotate__ must be callable or None
+module_delete_annotate !! TypeError | cannot delete __annotate__ attribute
+module_set_annotations => (None, 5)
+module_delete_annotations => None
+module_annotations_recreated => {}
+module_delete_annotations_again => None
+module_recreated2 => {}
