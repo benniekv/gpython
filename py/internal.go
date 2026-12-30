@@ -185,12 +185,62 @@ func Call(fn Object, args Tuple, kwargs StringDict) (Object, error) {
 
 // GetItem
 func GetItem(self Object, key Object) (Object, error) {
+	// Subscripting a class object looks up __class_getitem__ (or, for type
+	// itself, constructs a GenericAlias directly), matching CPython 3.15's
+	// PyObject_GetItem. This must come before the interface check because a
+	// *Type never has an instance __getitem__ of its own. A Python instance is
+	// also a *Type in gpython, with ObjectType set to its class rather than
+	// TypeType, so only class objects take this path; instances fall through
+	// to their class's Python __getitem__.
+	if ty, ok := self.(*Type); ok && ty.ObjectType == TypeType {
+		return typeGetItem(ty, key)
+	}
 	if I, ok := self.(I__getitem__); ok {
 		return I.M__getitem__(key)
 	} else if res, ok, err := TypeCall1(self, "__getitem__", key); ok {
 		return res, err
 	}
 	return nil, ExceptionNewf(TypeError, "'%s' object is not subscriptable", self.Type().Name)
+}
+
+// typeGetItem implements C[x] for a class object x. CPython 3.15 special-cases
+// type[int] (type has no __class_getitem__ attribute itself), then looks up
+// __class_getitem__ on the class and calls it with x as the class argument. A
+// builtin type's __class_getitem__ is a METH_CLASS Method, a Python class's is
+// implicitly a classmethod (CPython type_new wraps it), and a @classmethod
+// wrapper is unwrapped here.
+func typeGetItem(ty *Type, key Object) (Object, error) {
+	if ty == TypeType {
+		return NewGenericAlias(ty, key), nil
+	}
+	attr := ty.NativeGetAttrOrNil("__class_getitem__")
+	if attr == nil {
+		// Heap classes report their plain tp_name in this error even when
+		// __module__ is set ("type 'C' is not subscriptable"), while static
+		// types use the module-qualified name ("types.GenericAlias").
+		name := ty.displayName()
+		if ty.Flags&TPFLAGS_HEAPTYPE != 0 {
+			name = ty.Name
+		}
+		return nil, ExceptionNewf(TypeError, "type '%s' is not subscriptable", name)
+	}
+	switch m := attr.(type) {
+	case *Method:
+		return m.Call(ty, Tuple{key})
+	case *ClassMethod:
+		return Call(m.Callable, Tuple{ty, key}, NewStringDict())
+	case *StaticMethod:
+		return Call(m.Callable, Tuple{key}, NewStringDict())
+	case *Function:
+		return Call(m, Tuple{ty, key}, NewStringDict())
+	}
+	// Fall back to normal attribute resolution (for a descriptor such as a
+	// property or a Go object implementing __get__) and call the result.
+	fn, err := GetAttrString(ty, "__class_getitem__")
+	if err != nil {
+		return nil, err
+	}
+	return Call(fn, Tuple{key}, NewStringDict())
 }
 
 // SetItem
@@ -223,6 +273,32 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		return I.M__getattribute__(key)
 	} else if res, ok, err = TypeCall1(self, "__getattribute__", Object(String(key))); ok {
 		return res, err
+	}
+
+	// type.__or__ and type.__ror__ are the slot wrappers of the type class
+	// itself, not methods bound to type: type.__or__(int, str) takes the
+	// operand type as its first argument. Go method reflection below would
+	// bind M__or__ to TypeType and reject the two arguments, so build the
+	// unbound descriptor here. Other type objects (list.__or__(int)) keep the
+	// bound form CPython's method-wrapper provides.
+	if self == Object(TypeType) && (key == "__or__" || key == "__ror__") {
+		operatorName := key
+		return MustNewMethod(operatorName, func(_ Object, args Tuple) (Object, error) {
+			if len(args) != 2 {
+				got := len(args) - 1
+				if got < 0 {
+					got = 0
+				}
+				return nil, ExceptionNewf(TypeError, "expected 1 argument, got %d", got)
+			}
+			if _, ok := args[0].(*Type); !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '%s' requires a 'type' object but received a '%s'", operatorName, args[0].Type().displayName())
+			}
+			if operatorName == "__or__" {
+				return unionTypeOr(args[0], args[1])
+			}
+			return unionTypeRor(args[0], args[1])
+		}, 0, "Return self|value."), nil
 	}
 
 	// Look up any __special__ methods as M__special__ and return a bound method
@@ -272,6 +348,19 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 						ctx = m.Context
 					}
 					return ReifyLazyImport(ctx, lz, key, dict)
+				}
+			}
+			// A classmethod or METH_CLASS builtin method read from a class
+			// object binds to that class. Without this list.__class_getitem__
+			// came back unbound and could not see the class it belongs to.
+			if ty, isType := self.(*Type); isType && ty.ObjectType == TypeType {
+				switch m := res.(type) {
+				case *Method:
+					if m.Flags&METH_CLASS != 0 {
+						return NewBoundMethod(ty, m), nil
+					}
+				case *ClassMethod:
+					return m.M__get__(nil, ty)
 				}
 			}
 			return res, err

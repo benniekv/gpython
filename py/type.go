@@ -82,7 +82,13 @@ type InitFunc func(self Object, args Tuple, kwargs StringDict) error
 type Type struct {
 	ObjectType *Type  // Type of this object -- FIXME this is redundant in Base?
 	Name       string // For printing, in format "<module>.<name>"
-	Doc        string // Documentation string
+	// Module is the type's __module__ when it is not set through
+	// Type.Dict["__module__"] (which heap classes and _frozen_importlib
+	// types use). Empty means the type reports "builtins"; types.GenericAlias
+	// sets "types" and types.UnionType sets "typing", matching CPython 3.15's
+	// tp_name prefixes.
+	Module string
+	Doc    string // Documentation string
 	//	Methods    StringDict // *PyMethodDef
 	//	Members    StringDict // *PyMemberDef
 	//	Getset     *PyGetSetDef
@@ -289,6 +295,15 @@ func NewTypeX(Name string, Doc string, New NewFunc, Init InitFunc) *Type {
 		Dict:       NewStringDict(),
 	}
 	TypeDelayReady(t)
+	return t
+}
+
+// newTypeInModule makes a Go type whose __module__ attribute is module. It
+// exists so package-level type variables can set Module before TypeMakeReady
+// runs, unlike setting the field in an init function that may come after it.
+func newTypeInModule(name, module, doc string) *Type {
+	t := NewType(name, doc)
+	t.Module = module
 	return t
 }
 
@@ -1792,8 +1807,19 @@ func (ty *Type) M__repr__() (Object, error) {
 		// FIXME not a good way to tell objects from classes!
 		return String(fmt.Sprintf("<%s object at %p>", ty.Type().Name, ty)), nil
 	}
-	return String(fmt.Sprintf("<class '%s'>", ty.Name)), nil
+	name := ty.displayName()
+	return String(fmt.Sprintf("<class '%s'>", name)), nil
+}
 
+// displayName returns the name CPython's type repr and TypeError messages use:
+// the module-qualified tp_name when Module is set to a non-builtins module,
+// otherwise the plain Name. Builtin type names (and _frozen_importlib types
+// whose Name already carries the dotted path) stay unchanged.
+func (ty *Type) displayName() string {
+	if ty.Module != "" && ty.Module != "builtins" {
+		return ty.Module + "." + ty.Name
+	}
+	return ty.Name
 }
 
 // Make sure it satisfies the interface
@@ -1881,6 +1907,43 @@ func init() {
 			return String(t.Name), nil
 		},
 		Fset: typeAttrSetter("__qualname__", true),
+	})
+	// __module__ is a property on type, like __name__: builtin types report
+	// "builtins", types.GenericAlias "types" and types.UnionType "typing"
+	// through Type.Module, and a heap class's __module__ lives in its own
+	// dictionary (read before this property). Without it
+	// `type(list[int]).__module__` raised AttributeError. Measured with
+	// python3.15 3.15.2 and 3.15.3:
+	//   list.__module__ == 'builtins'
+	//   type(list[int]).__module__ == 'types'
+	//   type(int | str).__module__ == 'typing'
+	TypeType.Dict.Set("__module__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__module__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			if t.Module != "" {
+				return String(t.Module), nil
+			}
+			return String("builtins"), nil
+		},
+		Fset: func(self, value Object) error {
+			t, ok := self.(*Type)
+			if !ok || t.Flags&TPFLAGS_HEAPTYPE == 0 {
+				return typeAttrError("__module__", self)
+			}
+			if t.Dict.data == nil {
+				return ExceptionNewf(SystemError, "nil Dict in %s", t.Type().Name)
+			}
+			// Heap classes keep __module__ in their dictionary; mirror a
+			// string into Module so __module__ reads and typing repr agree.
+			if text, isString := value.(String); isString {
+				t.Module = string(text)
+			}
+			t.Dict.Set("__module__", value)
+			return nil
+		},
 	})
 	TypeType.Dict.Set("__doc__", &Property{
 		Fget: func(self Object) (Object, error) {

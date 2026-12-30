@@ -51,13 +51,13 @@ func init() {
 		py.MustNewMethod("getattr", builtin_getattr, 0, getattr_doc),
 		py.MustNewMethod("globals", py.InternalMethodGlobals, 0, globals_doc),
 		py.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
-		// py.MustNewMethod("hash", builtin_hash, 0, hash_doc),
+		py.MustNewMethod("hash", builtin_hash, 0, hash_doc),
 		py.MustNewMethod("help", builtin_help, 0, help_doc),
 		py.MustNewMethod("hex", builtin_hex, 0, hex_doc),
 		// py.MustNewMethod("id", builtin_id, 0, id_doc),
 		py.MustNewMethod("input", builtin_input, 0, input_doc),
 		py.MustNewMethod("isinstance", builtin_isinstance, 0, isinstance_doc),
-		// py.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
+		py.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
 		py.MustNewMethod("iter", builtin_iter, 0, iter_doc),
 		py.MustNewMethod("len", builtin_len, 0, len_doc),
 		py.MustNewMethod("license", builtin_license, 0, license_doc),
@@ -924,11 +924,45 @@ check against. This is equivalent to isinstance(x, A) or isinstance(x, B)
 or ... etc.
 `
 
+const issubclass_doc = `issubclass(C, B) -> bool
+
+Return whether class C is a subclass (i.e., a derived class) of class B.
+
+When using a tuple as the second argument issubclass(X, (A, B, ...)) is
+a shortcut for issubclass(X, A) or issubclass(X, B) or ... etc.
+`
+
+const hash_doc = `Return the hash value for the given object.
+
+Two objects that compare equal must also have the same hash value, but the
+reverse is not necessarily true.
+`
+
+// isinstance implements the isinstance() builtin. It accepts a type, a tuple
+// of types, or a PEP 604 types.UnionType, and raises CPython 3.15's
+// parameterized-generic TypeError for a types.GenericAlias. Error texts were
+// measured on 3.15.2 and 3.15.3.
 func isinstance(obj py.Object, classOrTuple py.Object) (py.Bool, error) {
 	switch class_tuple := classOrTuple.(type) {
 	case py.Tuple:
 		for idx := range class_tuple {
-			res, _ := isinstance(obj, class_tuple[idx])
+			res, err := isinstance(obj, class_tuple[idx])
+			if err != nil {
+				return false, err
+			}
+			if res {
+				return res, nil
+			}
+		}
+		return false, nil
+	case *py.GenericAlias:
+		return false, py.ExceptionNewf(py.TypeError, "isinstance() argument 2 cannot be a parameterized generic")
+	case *py.UnionType:
+		for _, member := range class_tuple.Args {
+			res, err := isinstance(obj, member)
+			if err != nil {
+				return false, err
+			}
 			if res {
 				return res, nil
 			}
@@ -944,7 +978,7 @@ func isinstance(obj py.Object, classOrTuple py.Object) (py.Bool, error) {
 		// Ask the value itself instead.
 		class, ok := classOrTuple.(*py.Type)
 		if !ok {
-			return false, py.ExceptionNewf(py.TypeError, "isinstance() arg 2 must be a type or tuple of types")
+			return false, py.ExceptionNewf(py.TypeError, "isinstance() arg 2 must be a type, a tuple of types, or a union")
 		}
 		if obj.Type().IsSubtype(class) {
 			return true, nil
@@ -962,6 +996,69 @@ func builtin_isinstance(self py.Object, args py.Tuple) (py.Object, error) {
 	}
 
 	return isinstance(obj, classOrTuple)
+}
+
+// issubclass implements the issubclass() builtin, added with phase 27 so the
+// PEP 604 union probes work. It accepts a type, a tuple of classes or a
+// types.UnionType and reports CPython 3.15's error texts for non-classes and
+// subscripted generics.
+func issubclass(sub, classOrTuple py.Object) (py.Bool, error) {
+	subType, ok := sub.(*py.Type)
+	if !ok {
+		return false, py.ExceptionNewf(py.TypeError, "issubclass() arg 1 must be a class")
+	}
+	switch class := classOrTuple.(type) {
+	case *py.Type:
+		return py.NewBool(subType.IsSubtype(class)), nil
+	case py.Tuple:
+		for _, item := range class {
+			res, err := issubclass(sub, item)
+			if err != nil {
+				return false, err
+			}
+			if res {
+				return true, nil
+			}
+		}
+		return false, nil
+	case *py.GenericAlias:
+		return false, py.ExceptionNewf(py.TypeError, "issubclass() argument 2 cannot be a parameterized generic")
+	case *py.UnionType:
+		for _, member := range class.Args {
+			res, err := issubclass(sub, member)
+			if err != nil {
+				return false, err
+			}
+			if res {
+				return true, nil
+			}
+		}
+		return false, nil
+	default:
+		return false, py.ExceptionNewf(py.TypeError, "issubclass() arg 2 must be a class, a tuple of classes, or a union")
+	}
+}
+
+func builtin_issubclass(self py.Object, args py.Tuple) (py.Object, error) {
+	var sub py.Object
+	var classOrTuple py.Object
+	err := py.UnpackTuple(args, py.StringDict{}, "issubclass", 2, 2, &sub, &classOrTuple)
+	if err != nil {
+		return nil, err
+	}
+	return issubclass(sub, classOrTuple)
+}
+
+// builtin_hash implements hash(object) through py.Hash. gpython's hash values
+// are stable in-process and satisfy equal-objects-hash-equal, but are not
+// CPython's randomised string hashes; see py.Hash.
+func builtin_hash(self py.Object, args py.Tuple) (py.Object, error) {
+	var obj py.Object
+	err := py.UnpackTuple(args, py.StringDict{}, "hash", 1, 1, &obj)
+	if err != nil {
+		return nil, err
+	}
+	return py.Hash(obj)
 }
 
 const iter_doc = `iter(iterable) -> iterator

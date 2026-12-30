@@ -37,7 +37,8 @@
 //     no-op register method; CPython's abc is a full source module. This is
 //     enough for importlib.abc's class statements and abstractmethod markers.
 //   - types is a minimal builtin shim exposing ModuleType, FunctionType,
-//     CodeType, MethodType and NoneType.
+//     CodeType, MethodType, NoneType, GenericAlias (phase 27) and UnionType
+//     (phase 27, CPython 3.15's typing.Union type object).
 //   - The shim modules are added to sys.builtin_module_names by
 //     BuiltinModuleNames; CPython's frozen modules are not in that tuple.
 //   - importlib.abc.InspectLoader.source_to_code calls
@@ -955,6 +956,8 @@ func registerImportlibShims() {
 			DictItem{Key: "CodeType", Value: CodeType},
 			DictItem{Key: "MethodType", Value: MethodType},
 			DictItem{Key: "NoneType", Value: None.Type()},
+			DictItem{Key: "GenericAlias", Value: GenericAliasType},
+			DictItem{Key: "UnionType", Value: UnionTypeType},
 		),
 	})
 }

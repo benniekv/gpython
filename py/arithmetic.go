@@ -644,7 +644,7 @@ func Or(a, b Object) (Object, error) {
 			}
 		}
 	}
-	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for |: '%s' and '%s'", a.Type().Name, b.Type().Name)
+	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for |: '%s' and '%s'", a.Type().displayName(), b.Type().displayName())
 }
 
 // Inplace or
