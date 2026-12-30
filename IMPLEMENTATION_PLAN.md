@@ -234,7 +234,7 @@ D must be done, and the language features its modules need must be present.
 |---|---|---|---|
 | 87 | Go pegen grammar front end (tokenizer, metagrammar parser, model, validator, first sets) | 0 | Done |
 | 88 | pegen parser generator, Go backend and PEG runtime | 87 | Done |
-| 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Not started |
+| 89 | Structural parser over `python.gram` (`--skip-actions`), compared with goyacc | 88, 38, 43 | Done |
 | 90 | AST actions: the C actions of `python.gram` ported to Go builders | 89, 42 | Not started |
 | 91 | Error messages from `python.gram` (`invalid_*`, expected tokens, soft keywords) | 90, 47 | Not started |
 | 92 | Performance gate (vs goyacc and vs CPython's C parser) and the switch | 89-91, 49 | Not started |
@@ -1769,6 +1769,84 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   on accept/reject (valid inputs), on the token span consumed and on the
   start and end positions of every rule.
 - Spec: `10-go-pegen-plan.md` Part 4.
+- State: done on 2026-12-30 (code 8ddf3b2, tests a7438a0). Production code:
+  `parser/parser_gen.go` (generated from `pegen/Grammar/python.gram` and
+  `pegen/Grammar/Tokens` with `-skip-actions`, 593,246 bytes, gofmt-clean,
+  committed and built beside the goyacc parser), `parser/pegen_adapter.go`
+  (the `scanSource` host hook mapping scanner tokens to `pegenrt.Token`,
+  `pegenTokenKind`, and the structural entry point `ParsePeg` beside `Parse`),
+  `parser/parser.go` (`-skip-actions` added to the `go:generate` entry),
+  `Makefile` (`generate-pegen-parser` uses `-skip-actions` and its comment is
+  current), `parser/scanner.go` (`TokenPos` plus the scanner fixes the corpus
+  needed: multiline triple-quoted strings keep their newline and terminate,
+  trailing comments and trailing whitespace end a logical line, backslash
+  line continuation, PEP 515 underscores after a base prefix and in `0_0`),
+  `parser/pegen/generate.go` (hard keyword collection),
+  `parser/pegen/gogen.go` (`invalid_*` rules guarded by
+  `p.InvalidRules()`, `pegenHardKeywords` emitted and installed via
+  `p.SetHardKeywords`, and `p.NoteRule` rule-span recording in
+  `--skip-actions` mode), and `parser/pegenrt/runtime.go` (`InvalidRules`/
+  `SetInvalidRules`, `SetHardKeywords`, `RuleSpan`, `Trace`, `NoteRule`, and
+  `Clone` copying the new fields).  Test files:
+  `parser/pegen_adapter_test.go`, `parser/pegen_compare_test.go`,
+  `parser/scanner_phase89_test.go`, `parser/pegenrt/phase89_test.go` and
+  `parser/pegen/phase89_gogen_test.go`.  No existing test file was modified;
+  `parser/pegen/metagrammar_gen.go` is unchanged (the metagrammar has no
+  hard keywords, no `invalid_*` rules and is not generated with
+  `-skip-actions`).
+- Measured evidence: `TestPegStructuralComparator` parsed 85 corpus files
+  (`py/tests`, `vm/tests`, `stdlib` tests and testdata, `testdata`,
+  `examples`): 85/85 accepted by both parsers, 0 rejected, 0 disagreements;
+  85 consumed token spans compared (first and last source token positions,
+  ENDMARKER/newline/indent/dedent framing skipped); 1,465,541 rule spans
+  checked, 1,465,541 with valid start/end positions and, where the boundary
+  token is a source token, a matching goyacc token boundary position;
+  55,590 goyacc AST start positions checked against the pegen token
+  positions, 141 inside f-string STRING tokens (first
+  `py/tests/fstrings.py:14:10` `*ast.FormattedValue`) because the phase 38
+  scanner emits an f-string as one STRING token (a recorded phase 87
+  deviation); this does not affect the rule spans or accept/reject.
+  `go generate -run pegen ./parser/ ./parser/pegen/` reproduces
+  `parser/parser_gen.go` byte for byte and leaves `metagrammar_gen.go`
+  unchanged; `TestParserGeneratorIsReproducible` confirms it in-process.
+  `go build ./...`, `go vet ./...` and staticcheck on the changed packages
+  pass; `gofmt -l -s .` is at its baseline (`parser/tokcmp/corpus.go`,
+  `py/frozen_importlib.go`).  `go test -tags=ci ./parser/pegenrt/
+  ./parser/pegen/` passes; the new parser tests pass and are race-clean
+  (`go test -tags=ci -race -run '...' ./parser/` and
+  `go test -tags=ci -race ./parser/pegenrt/`).  `make test` is at its
+  baseline (555 gpytest detail lines; `compile` TestCompile, `parser`
+  TestGrammar plus the four diagnosed TestScannerTokens failures, `py`
+  TestImportPipelineErrorTexts, `vm` decorators; `parser/pegen/cmd/pegen`
+  passes).  `make difftest` is at the baseline: 62 files, 55 pass on both,
+  0 fail on both, 1 disagree, 6 oracle failures.
+- Deviations and naming choices: the generated identifiers do not collide
+  with the existing package (`PegParser`, its `Parse` method,
+  `ParseParallel`, `ParseResult`, `pegenParseSource`, `pegenSoftKeywords`,
+  `pegenHardKeywords`, `pegenPipelineThreshold`); `Parser`, `Token`, `Parse`
+  and `ParseString` are untouched, and the structural entry point is
+  `ParsePeg`.  goyacc exposes no per-rule spans or node end positions, so
+  the rule-position comparison checks every pegen rule span against the
+  token stream and its boundary tokens against the goyacc token positions,
+  and checks the goyacc AST starts against the pegen token positions; the
+  consumed token span skips synthetic framing tokens whose EOF positions
+  differ (DEDENT/ENDMARKER).  The generator now disables `invalid_*` rules in
+  the first pass (as CPython does) and rejects hard keywords from `NAME`;
+  without those fixes the structural parser accepted invalid inputs through
+  invalid rules and matched keywords as names.  The scanner fixes above were
+  required for the corpus to tokenize; the four existing TestScannerTokens
+  failures remain unchanged and diagnosed with the person.
+- What phase 90 starts from: regenerate `parser/parser_gen.go` without
+  `-skip-actions` and provide `action<Rule><Alt>` functions in
+  `parser/actions_gen.go`; the generator's `SkipActions` switch already
+  removes the action calls and the trace instrumentation, and the action
+  call signature is `(p *pegenrt.Parser, bindings...)` as recorded in phase
+  88.  Phase 90 should add `EXTRA`-style start/end token capture to the
+  action calls (the phase 89 rule-span hooks show where rules start and end
+  but are emitted only in `--skip-actions` mode), port the C actions to
+  `ast` builders, and use `SetInvalidRules(true)` for the second error
+  pass.  The f-string single-STRING scanner token remains a phase 87/38
+  deviation to revisit for the f-string actions.
 
 ### Phase 90 - AST actions
 

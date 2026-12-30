@@ -124,7 +124,7 @@ does (`parser/parser.go` has the `goyacc` entry today):
 
 | Package | Directive (go:generate) | Output |
 |---|---|---|
-| `parser` | `go run ./pegen/cmd/pegen generate -pkg parser -o parser_gen.go pegen/Grammar/python.gram pegen/Grammar/Tokens` | `parser/parser_gen.go` |
+| `parser` | `go run ./pegen/cmd/pegen generate -pkg parser -skip-actions -o parser_gen.go pegen/Grammar/python.gram pegen/Grammar/Tokens` | `parser/parser_gen.go` |
 | `parser/pegen` | `go run ./cmd/pegen generate -pkg pegen -memo-all -o metagrammar_gen.go Grammar/metagrammar.gram` | `parser/pegen/metagrammar_gen.go` |
 
 The CLI contract the entries fix: `pegen generate [-pkg name] [-o file]
@@ -136,14 +136,14 @@ backend, which memoizes every rule; without it the metagrammar parse of
 python.gram took 11 s against 0.26 s for the hand-written parser, and with it
 20 ms). `-concurrency` is the flag of Part 8. `go generate -run pegen
 ./parser/pegen/` reproduces the committed `metagrammar_gen.go` byte for byte.
-The `parser/parser.go` entry runs and writes `parser/parser_gen.go` (699 KB,
-gofmt-clean), but that file is not committed in phase 88: it needs the
-`scanSource` adapter of phase 89 and the action functions of phase 90 before
-it compiles, so phase 89 brings it into the build. `make
+The `parser/parser.go` entry runs with `-skip-actions` (the structural
+parser) and writes the committed `parser/parser_gen.go` (593,246 bytes,
+gofmt-clean); phase 89 added the `scanSource` adapter that made that output
+compile, and phase 90 regenerates it with the action layer. `make
 generate-pegen-parser` runs the same two commands and is not part of `make
-generate` for the same reason (a bare `go generate ./parser/` also runs the
-pre-existing `make_grammar_test.py` entry, which needs python3.4 and is out of
-this work). Generated files are never hand-edited.
+generate` until the phase 92 switch (a bare `go generate ./parser/` also runs
+the pre-existing `make_grammar_test.py` entry, which needs python3.4 and is
+out of this work). Generated files are never hand-edited.
 
 ### Part 2 - The grammar-source question
 
@@ -464,6 +464,18 @@ Deviations and corrections recorded in phase 88:
   `make generate-grammar` or `go.mod`; `parser/grammar.y` remains the build
   path until phase 92.
 
+Phase 89 measured facts (recorded in the phase 89 entry of
+`IMPLEMENTATION_PLAN.md`; see there for the file list and counts):
+`parser/parser_gen.go` is generated with `-skip-actions` (593,246 bytes) and
+compiled beside the goyacc parser; the adapter maps the hand-written scanner
+tokens to `pegenrt.Token`, the generated code filters hard keywords from NAME
+(`pegenHardKeywords`) and gates `invalid_*` rules behind
+`Parser.InvalidRules()`, and in `--skip-actions` mode every matched rule
+records its token span through `pegenrt.Parser.NoteRule`.  Over the 85-file
+corpus both parsers agree on accept/reject, consumed token span and 1,465,541
+rule start/end positions; 141 goyacc AST start positions lie inside f-string
+STRING tokens because the phase 38 scanner emits an f-string as one STRING
+token (a recorded phase 87 deviation), which does not affect the rule spans.
 
 ### Verification
 
