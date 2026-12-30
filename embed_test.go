@@ -2,66 +2,48 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Tests for the root gpython embed package: the generated pattern list is in
-// sync with Lib/ top-level entries, LibFS carries the expected files and byte
-// total, underscore and package files are present, and Lib/test and
-// MANIFEST.md are absent.
-
+// Tests for the root gpython embed package: embed.go carries the single
+// //go:embed all:Lib directive, LibFS holds the whole carried tree (including
+// Lib/test, Lib/MANIFEST.md and dot and underscore files), and the embedded
+// file count and byte total equal the tree on disk.
 package gpython_test
 
 import (
 	"io/fs"
 	"os"
-	"reflect"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/go-python/gpython"
 )
 
-// TestEmbedPatternsMatchLibTree checks that embed.go's //go:embed directive
-// list is exactly the top-level entries of Lib/ minus test and MANIFEST.md.
-func TestEmbedPatternsMatchLibTree(t *testing.T) {
+// TestEmbedDirectiveIsSingleAllLib checks that embed.go has exactly one
+// //go:embed line and that it is "//go:embed all:Lib", immediately above the
+// LibFS declaration.
+func TestEmbedDirectiveIsSingleAllLib(t *testing.T) {
 	src, err := os.ReadFile("embed.go")
 	if err != nil {
 		t.Fatalf("ReadFile(embed.go) failed: %v", err)
 	}
-	var gotPatterns []string
+	var patterns []string
 	for _, line := range strings.Split(string(src), "\n") {
-		if !strings.HasPrefix(line, "//go:embed ") {
-			continue
+		if strings.HasPrefix(line, "//go:embed ") {
+			patterns = append(patterns, strings.TrimPrefix(line, "//go:embed "))
 		}
-		pattern := strings.TrimPrefix(line, "//go:embed ")
-		if !strings.HasPrefix(pattern, "all:Lib/") {
-			t.Fatalf("pattern %q is not of the form all:Lib/<entry>", pattern)
-		}
-		gotPatterns = append(gotPatterns, strings.TrimPrefix(pattern, "all:Lib/"))
 	}
-
-	entries, err := os.ReadDir("Lib")
-	if err != nil {
-		t.Fatalf("ReadDir(Lib) failed: %v", err)
+	if len(patterns) != 1 || patterns[0] != "all:Lib" {
+		t.Fatalf("embed.go patterns = %q, want the single pattern all:Lib", patterns)
 	}
-	var wantPatterns []string
-	for _, entry := range entries {
-		name := entry.Name()
-		if name == "test" || name == "MANIFEST.md" {
-			continue
-		}
-		wantPatterns = append(wantPatterns, name)
-	}
-	if len(wantPatterns) != 180 {
-		t.Fatalf("Lib/ has %d embeddable top-level entries, want 180", len(wantPatterns))
-	}
-	if !reflect.DeepEqual(gotPatterns, wantPatterns) {
-		t.Fatalf("embed.go patterns are out of sync with Lib/:\ngot  %v\nwant %v", gotPatterns, wantPatterns)
+	if !strings.Contains(string(src), "//\n//go:embed all:Lib\nvar LibFS embed.FS\n") {
+		t.Error("embed.go does not place the directive directly above var LibFS embed.FS")
 	}
 }
 
-// TestLibFSContainsCarriedSelection checks the embedded file count and total
-// byte size, that underscore and package files are embedded, and that the
-// test suite and manifest are excluded.
-func TestLibFSContainsCarriedSelection(t *testing.T) {
+// TestLibFSContainsWholeCarriedTree checks that the all:Lib directive embeds
+// the dot and underscore files, Lib/test and Lib/MANIFEST.md, and that the
+// embedded file count and byte total equal the Lib/ tree on disk.
+func TestLibFSContainsWholeCarriedTree(t *testing.T) {
 	pyio, err := gpython.LibFS.ReadFile("Lib/_pyio.py")
 	if err != nil {
 		t.Fatalf("LibFS.ReadFile(Lib/_pyio.py) failed: %v", err)
@@ -69,44 +51,53 @@ func TestLibFSContainsCarriedSelection(t *testing.T) {
 	if len(pyio) != 96790 {
 		t.Errorf("Lib/_pyio.py size = %d, want 96790", len(pyio))
 	}
-	if _, err := gpython.LibFS.ReadFile("Lib/encodings/__init__.py"); err != nil {
-		t.Errorf("LibFS.ReadFile(Lib/encodings/__init__.py) failed: %v", err)
-	}
-	for _, absent := range []string{
-		"Lib/test",
+	for _, present := range []string{
+		"Lib/encodings/__init__.py",
+		"Lib/__future__.py",
 		"Lib/test/test_math.py",
+		"Lib/test/.ruff.toml",
 		"Lib/MANIFEST.md",
 	} {
-		if _, err := gpython.LibFS.Open(absent); err == nil {
-			t.Errorf("LibFS contains %s, want it excluded", absent)
-		} else if !strings.Contains(err.Error(), fs.ErrNotExist.Error()) {
-			t.Errorf("LibFS.Open(%s) error = %v, want ErrNotExist", absent, err)
+		if _, err := gpython.LibFS.Open(present); err != nil {
+			t.Errorf("LibFS.Open(%s) failed: %v (all:Lib must include it)", present, err)
 		}
 	}
 
-	files, totalBytes := 0, int64(0)
-	walkErr := fs.WalkDir(gpython.LibFS, "Lib", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
+	embeddedFiles, embeddedBytes := 0, int64(0)
+	if err := fs.WalkDir(gpython.LibFS, "Lib", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
 			return err
-		}
-		if d.IsDir() {
-			return nil
 		}
 		info, err := d.Info()
 		if err != nil {
 			return err
 		}
-		files++
-		totalBytes += info.Size()
+		embeddedFiles++
+		embeddedBytes += info.Size()
 		return nil
-	})
-	if walkErr != nil {
-		t.Fatalf("WalkDir(LibFS) failed: %v", walkErr)
+	}); err != nil {
+		t.Fatalf("WalkDir(LibFS) failed: %v", err)
 	}
-	if files != 789 {
-		t.Errorf("embedded files = %d, want 789", files)
+
+	diskFiles, diskBytes := 0, int64(0)
+	if err := filepath.WalkDir("Lib", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		diskFiles++
+		diskBytes += info.Size()
+		return nil
+	}); err != nil {
+		t.Fatalf("WalkDir(Lib) failed: %v", err)
 	}
-	if totalBytes != 15515939 {
-		t.Errorf("embedded bytes = %d, want 15515939", totalBytes)
+	if embeddedFiles != diskFiles {
+		t.Errorf("embedded files = %d, Lib/ on disk has %d", embeddedFiles, diskFiles)
+	}
+	if embeddedBytes != diskBytes {
+		t.Errorf("embedded bytes = %d, Lib/ on disk has %d", embeddedBytes, diskBytes)
 	}
 }

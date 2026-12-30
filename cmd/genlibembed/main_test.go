@@ -2,10 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Tests for the genlibembed generator: entry selection excludes Lib/test and
-// MANIFEST.md in sorted order, rendering is deterministic and gofmt-clean, and
-// the committed embed.go matches a fresh generation from Lib/.
-
+// Tests for the genlibembed generator: rendering is deterministic and
+// gofmt-clean with one all:Lib directive, a missing or non-directory Lib path
+// is reported, and the committed embed.go matches a fresh generation.
 package main
 
 import (
@@ -16,52 +15,34 @@ import (
 	"testing"
 )
 
-// TestEmbeddedEntriesSelection checks that test and MANIFEST.md are skipped
-// and the remaining top-level entries come back sorted.
-func TestEmbeddedEntriesSelection(t *testing.T) {
+// TestCheckLibDir checks that a missing path and a file path are reported and
+// that a directory is accepted.
+func TestCheckLibDir(t *testing.T) {
 	dir := t.TempDir()
-	for _, name := range []string{"test", "MANIFEST.md", "z_last.py", "_pyio.py", "pkg"} {
-		if err := os.MkdirAll(filepath.Join(dir, name), 0o755); err != nil {
-			t.Fatalf("MkdirAll(%s) failed: %v", name, err)
-		}
+	if err := checkLibDir(dir); err != nil {
+		t.Errorf("checkLibDir(dir) = %v, want nil", err)
 	}
-	got, err := embeddedEntries(dir)
-	if err != nil {
-		t.Fatalf("embeddedEntries failed: %v", err)
+	if err := checkLibDir(filepath.Join(dir, "missing")); err == nil {
+		t.Error("checkLibDir(missing) = nil, want an error")
 	}
-	want := []string{"_pyio.py", "pkg", "z_last.py"}
-	if len(got) != len(want) {
-		t.Fatalf("embeddedEntries = %q, want %q", got, want)
+	file := filepath.Join(dir, "Lib")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatalf("WriteFile failed: %v", err)
 	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("embeddedEntries = %q, want %q", got, want)
-		}
+	if err := checkLibDir(file); err == nil {
+		t.Error("checkLibDir(file) = nil, want a not-a-directory error")
 	}
 }
 
-// TestEmbeddedEntriesRejectsUnsupportedName checks that a name go:embed would
-// reject is reported instead of producing a broken directive.
-func TestEmbeddedEntriesRejectsUnsupportedName(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "bad name.py"), 0o755); err != nil {
-		t.Fatalf("MkdirAll failed: %v", err)
-	}
-	if _, err := embeddedEntries(dir); err == nil {
-		t.Fatal("embeddedEntries accepted a name with a space")
-	}
-}
-
-// TestRenderEmbedFileDeterministicAndFormatted checks that rendering the same
-// entries twice returns identical gofmt-clean output with the expected
-// directive lines and single LibFS declaration.
-func TestRenderEmbedFileDeterministicAndFormatted(t *testing.T) {
-	entries := []string{"_pyio.py", "argparse.py", "encodings"}
-	first, err := renderEmbedFile(entries)
+// TestRenderEmbedFileSingleDirective checks that the rendered embed.go has
+// exactly one //go:embed line, the all:Lib pattern directly above the LibFS
+// declaration, and is deterministic.
+func TestRenderEmbedFileSingleDirective(t *testing.T) {
+	first, err := renderEmbedFile()
 	if err != nil {
 		t.Fatalf("renderEmbedFile failed: %v", err)
 	}
-	second, err := renderEmbedFile(entries)
+	second, err := renderEmbedFile()
 	if err != nil {
 		t.Fatalf("renderEmbedFile second call failed: %v", err)
 	}
@@ -69,15 +50,19 @@ func TestRenderEmbedFileDeterministicAndFormatted(t *testing.T) {
 		t.Fatal("renderEmbedFile is not deterministic")
 	}
 	text := string(first)
-	for _, want := range []string{
+	want := "//\n//go:embed " + embedPattern + "\nvar LibFS embed.FS\n"
+	if !strings.Contains(text, want) {
+		t.Errorf("rendered embed.go does not contain %q:\n%s", want, text)
+	}
+	if n := strings.Count(text, "\n//go:embed "); n != 1 {
+		t.Errorf("rendered embed.go has %d //go:embed directive lines, want 1:\n%s", n, text)
+	}
+	for _, wantLine := range []string{
 		"package gpython\n",
-		"//go:embed all:Lib/_pyio.py\n",
-		"//go:embed all:Lib/argparse.py\n",
-		"//go:embed all:Lib/encodings\n",
-		"var LibFS embed.FS\n",
+		"import \"embed\"\n",
 	} {
-		if !strings.Contains(text, want) {
-			t.Errorf("rendered embed.go does not contain %q", want)
+		if !strings.Contains(text, wantLine) {
+			t.Errorf("rendered embed.go does not contain %q", wantLine)
 		}
 	}
 }
@@ -85,12 +70,10 @@ func TestRenderEmbedFileDeterministicAndFormatted(t *testing.T) {
 // TestCommittedEmbedMatchesGenerator checks that embed.go is the exact
 // deterministic output of the generator for the current Lib/ tree.
 func TestCommittedEmbedMatchesGenerator(t *testing.T) {
-	libDir := filepath.Join("..", "..", "Lib")
-	entries, err := embeddedEntries(libDir)
-	if err != nil {
-		t.Fatalf("embeddedEntries(%q) failed: %v", libDir, err)
+	if err := checkLibDir(filepath.Join("..", "..", "Lib")); err != nil {
+		t.Fatalf("checkLibDir(Lib) failed: %v", err)
 	}
-	got, err := renderEmbedFile(entries)
+	got, err := renderEmbedFile()
 	if err != nil {
 		t.Fatalf("renderEmbedFile failed: %v", err)
 	}
