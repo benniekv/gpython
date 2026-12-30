@@ -41,9 +41,9 @@ GOYACC   := $(TOOLS)/goyacc
 LICENSE_HEADER := $(BIN)/.license-header.txt
 
 # The packages that build a binary.
-MAIN_PKG    := .
-TESTPARSER  := ./parser/testparser
-PEGEN       := ./parser/pegen/cmd/pegen
+MAIN_PKG    := ./cmd/gpython
+TESTPARSER  := ./cmd/testparser
+PEGEN       := ./cmd/pegen
 
 # The Go packages that make up the module.
 GOPKGS := ./...
@@ -123,7 +123,7 @@ test-386: ## Run the test suite for 32-bit x86
 
 .PHONY: test-ci
 test-ci: ## Run the test suite the way CI does, with coverage
-	$(GO) run ./ci/run-tests.go $(TAGS) -race $(COVERPKG)
+	$(GO) run ./cmd/ci $(TAGS) -race $(COVERPKG)
 
 .PHONY: cover
 cover: ## Run the tests and report coverage
@@ -218,10 +218,10 @@ _add-license: $(LICENSE_HEADER)
 generate: generate-arithmetic generate-grammar generate-stringer generate-importlib ## Run every code generator
 
 .PHONY: generate-importlib
-generate-importlib: ## Regenerate importlib/sources.go from CPython 3.15's importlib package
-	@echo "  importlib/sources.go"
-	@cd $(ROOT)/importlib && $(GO) run gen_importlib.go -python $(PYTHON) -o sources.go
-	@gofmt -w -s $(ROOT)/importlib/sources.go
+generate-importlib: ## Regenerate internal/importlib/sources.go from CPython 3.15's importlib package
+	@echo "  internal/importlib/sources.go"
+	@cd $(ROOT)/internal/importlib && $(GO) run gen_importlib.go -python $(PYTHON) -o sources.go
+	@gofmt -w -s $(ROOT)/internal/importlib/sources.go
 
 .PHONY: generate-arithmetic
 generate-arithmetic: ## Regenerate py/arithmetic.go
@@ -231,38 +231,38 @@ generate-arithmetic: ## Regenerate py/arithmetic.go
 	@$(MAKE) --no-print-directory _add-license FILES=py/arithmetic.go
 
 .PHONY: generate-grammar
-generate-grammar: $(GOYACC) ## Regenerate parser/y.go from parser/grammar.y
-	@echo "  parser/y.go"
-	@cd $(ROOT)/parser && $(abspath $(GOYACC)) -v y.output grammar.y
-	@gofmt -w -s $(ROOT)/parser/y.go
-	@$(MAKE) --no-print-directory _add-license FILES=parser/y.go
+generate-grammar: $(GOYACC) ## Regenerate internal/parser/y.go from internal/parser/grammar.y
+	@echo "  internal/parser/y.go"
+	@cd $(ROOT)/internal/parser && $(abspath $(GOYACC)) -v y.output grammar.y
+	@gofmt -w -s $(ROOT)/internal/parser/y.go
+	@$(MAKE) --no-print-directory _add-license FILES=internal/parser/y.go
 
-# The Go pegen generator rewrites parser/pegen/metagrammar_gen.go from
-# Grammar/metagrammar.gram and parser/parser_gen.go from Grammar/python.gram
-# with Grammar/Tokens, the same two commands as the go:generate entries in
-# parser/pegen/meta.go and parser/parser.go.  parser/parser_gen.go is
-# generated with -skip-actions: it is the structural parser phase 89 brought
-# into package parser beside the goyacc build path, and phase 90 regenerates
-# it with the action layer.  It is deliberately not part of `make generate`
-# until the phase 92 switch, so a normal regenerate does not touch the
-# competitor parser.
+# The Go pegen generator rewrites internal/pegen/metagrammar_gen.go from
+# Grammar/metagrammar.gram and internal/parser/parser_gen.go from
+# Grammar/python.gram with Grammar/Tokens, the same two commands as the
+# go:generate entries in internal/pegen/meta.go and internal/parser/parser.go.
+# internal/parser/parser_gen.go is generated with -skip-actions: it is the
+# structural parser phase 89 brought into package parser beside the goyacc
+# build path, and phase 90 regenerates it with the action layer.  It is
+# deliberately not part of `make generate` until the phase 92 switch, so a
+# normal regenerate does not touch the competitor parser.
 .PHONY: generate-pegen-parser
 generate-pegen-parser: ## Regenerate the pegen-generated parsers with the Go pegen
-	@echo "  parser/pegen/metagrammar_gen.go"
-	@cd $(ROOT)/parser/pegen && $(GO) run ./cmd/pegen generate -pkg pegen -memo-all -o metagrammar_gen.go Grammar/metagrammar.gram
-	@echo "  parser/parser_gen.go"
-	@cd $(ROOT)/parser && $(GO) run ./pegen/cmd/pegen generate -pkg parser -skip-actions -o parser_gen.go pegen/Grammar/python.gram pegen/Grammar/Tokens
+	@echo "  internal/pegen/metagrammar_gen.go"
+	@cd $(ROOT)/internal/pegen && $(GO) run ../../cmd/pegen generate -pkg pegen -memo-all -o metagrammar_gen.go ../../Grammar/metagrammar.gram
+	@echo "  internal/parser/parser_gen.go"
+	@cd $(ROOT)/internal/parser && $(GO) run ../../cmd/pegen generate -pkg parser -skip-actions -o parser_gen.go ../../Grammar/python.gram ../../Grammar/Tokens
 
 .PHONY: generate-stringer
 generate-stringer: $(STRINGER) ## Regenerate the stringer files
-	@echo "  symtable/stringer.go"
-	@cd $(ROOT)/symtable && $(abspath $(STRINGER)) -type=Scope,BlockType -output stringer.go
-	@gofmt -w -s $(ROOT)/symtable/stringer.go
-	@$(MAKE) --no-print-directory _add-license FILES=symtable/stringer.go
-	@echo "  vm/stringer.go"
-	@cd $(ROOT)/vm && $(abspath $(STRINGER)) -type=vmStatus,OpCode -output stringer.go
-	@gofmt -w -s $(ROOT)/vm/stringer.go
-	@$(MAKE) --no-print-directory _add-license FILES=vm/stringer.go
+	@echo "  internal/symtable/stringer.go"
+	@cd $(ROOT)/internal/symtable && $(abspath $(STRINGER)) -type=Scope,BlockType -output stringer.go
+	@gofmt -w -s $(ROOT)/internal/symtable/stringer.go
+	@$(MAKE) --no-print-directory _add-license FILES=internal/symtable/stringer.go
+	@echo "  internal/vm/stringer.go"
+	@cd $(ROOT)/internal/vm && $(abspath $(STRINGER)) -type=vmStatus,OpCode -output stringer.go
+	@gofmt -w -s $(ROOT)/internal/vm/stringer.go
+	@$(MAKE) --no-print-directory _add-license FILES=internal/vm/stringer.go
 
 # The ASDL generator turns ast/Python.asdl into ast/Python-ast.go.
 # The name follows the ASDL module name, so it is not a fixed path.
@@ -277,12 +277,12 @@ generate-asdl: ## Regenerate the AST from ast/Python.asdl
 # they must never be run against gpython's own output.
 .PHONY: generate-testdata
 generate-testdata: ## Regenerate the golden test data (needs CPython 3.15)
-	@echo "  compile/compile_data_test.go"
-	@cd compile && $(PYTHON) make_compile_test.py
-	@echo "  symtable/symtable_data_test.go"
-	@cd symtable && $(PYTHON) make_symtable_test.py
-	@echo "  parser/grammar_data_test.go"
-	@cd parser && $(PYTHON) make_grammar_test.py
+	@echo "  internal/compile/compile_data_test.go"
+	@cd internal/compile && $(PYTHON) make_compile_test.py
+	@echo "  internal/symtable/symtable_data_test.go"
+	@cd internal/symtable && $(PYTHON) make_symtable_test.py
+	@echo "  internal/parser/grammar_data_test.go"
+	@cd internal/parser && $(PYTHON) make_grammar_test.py
 
 .PHONY: generate-check
 generate-check: ## Regenerate everything and show what changed
@@ -300,7 +300,7 @@ run: $(BIN)/gpython ## Build and run gpython
 
 .PHONY: version
 version: ## Print the version
-	@$(GO) run $(MAIN_PKG) --version 2>/dev/null || cat version.go
+	@$(GO) run $(MAIN_PKG) --version 2>/dev/null || cat $(ROOT)/cmd/gpython/version.go
 
 .PHONY: tree
 tree: ## Show the package layout

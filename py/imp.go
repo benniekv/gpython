@@ -25,7 +25,7 @@
 //     checks. _override_frozen_modules_for_tests records the value but has no
 //     effect because the frozen table is fixed at build time.
 //   - get_frozen_object unmarshals through the Context's PrepareModuleImpl
-//     (stdlib/marshal) rather than CPython's marshal reader.
+//     (internal/stdlib/marshal) rather than CPython's marshal reader.
 package py
 
 import (

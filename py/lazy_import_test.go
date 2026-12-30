@@ -18,8 +18,8 @@ import (
 	"strings"
 	"testing"
 
+	_ "github.com/go-python/gpython/internal/stdlib"
 	"github.com/go-python/gpython/py"
-	_ "github.com/go-python/gpython/stdlib"
 )
 
 // lazyTestErrParts returns the exception type name and str() text of err.

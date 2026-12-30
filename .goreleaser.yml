@@ -2,6 +2,7 @@
 # Build customization
 builds:
   - binary: gpython
+    main: ./cmd/gpython
     goos:
       - windows
       - darwin

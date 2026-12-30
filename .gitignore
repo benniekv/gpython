@@ -18,5 +18,5 @@ cover.out
 /dist
 
 # tests
-stdlib/builtin/testfile
+internal/stdlib/builtin/testfile
 examples/embedding/embedding

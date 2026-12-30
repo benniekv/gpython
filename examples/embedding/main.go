@@ -10,12 +10,12 @@ import (
 
 	// This initializes gpython for runtime execution and is essential.
 	// It defines forward-declared symbols and registers native built-in modules, such as sys and time.
-	_ "github.com/go-python/gpython/stdlib"
+	_ "github.com/go-python/gpython/internal/stdlib"
 
 	// Commonly consumed gpython
+	"github.com/go-python/gpython/internal/repl"
+	"github.com/go-python/gpython/internal/repl/cli"
 	"github.com/go-python/gpython/py"
-	"github.com/go-python/gpython/repl"
-	"github.com/go-python/gpython/repl/cli"
 )
 
 func main() {

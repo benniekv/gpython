@@ -288,7 +288,7 @@ type FunctionDef struct {
 // keyword is a *Keyword with an empty Arg in Keywords.
 //
 // The 3.4 AST had separate Starargs and Kwargs fields; removing them makes
-// the grammar golden data in parser/grammar_data_test.go (generated from
+// the grammar golden data in internal/parser/grammar_data_test.go (generated from
 // CPython 3.4) disagree on its ClassDef cases. That data is oracle output and
 // is left failing for a test-only regeneration from CPython 3.15.
 type ClassDef struct {
@@ -529,7 +529,7 @@ type Compare struct {
 // built.
 //
 // The 3.4 AST had separate Starargs and Kwargs fields. The grammar golden
-// data in parser/grammar_data_test.go records CPython 3.4's ast.dump, which
+// data in internal/parser/grammar_data_test.go records CPython 3.4's ast.dump, which
 // includes those fields and rejects `a(*b,c)`; those golden cases now fail
 // and are left failing because the oracle data is not regenerated from
 // gpython (it needs a test-only regeneration from CPython 3.15).
@@ -738,7 +738,7 @@ type ExceptHandler struct {
 // keyword-only parameter with no default, as CPython 3.15 does.
 //
 // Posonlyargs is omitted from Dump when it is empty so that the CPython 3.4
-// grammar golden data (parser/grammar_data_test.go), whose arguments nodes
+// grammar golden data (internal/parser/grammar_data_test.go), whose arguments nodes
 // have no such field, keeps its existing output. CPython 3.15's own
 // ast.dump(..., show_empty=False) also omits an empty posonlyargs.
 type Arguments struct {

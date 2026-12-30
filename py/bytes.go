@@ -152,7 +152,7 @@ func (a Bytes) M__str__() (Object, error) {
 }
 
 func (a Bytes) M__repr__() (Object, error) {
-	// FIXME combine this with parser/stringescape.go into file in py?
+	// FIXME combine this with internal/parser/stringescape.go into file in py?
 	var out bytes.Buffer
 	quote := '\''
 	if bytes.IndexByte(a, byte('\'')) >= 0 && !(bytes.IndexByte(a, byte('"')) >= 0) {

@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
+	_ "github.com/go-python/gpython/internal/stdlib"
 	"github.com/go-python/gpython/py"
-	_ "github.com/go-python/gpython/stdlib"
 )
 
 // metaTestPyList converts a Python list of strings to Go strings.

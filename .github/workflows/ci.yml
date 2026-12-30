@@ -81,17 +81,17 @@ jobs:
       if: matrix.platform == 'ubuntu-latest'
       run: |
         GOARCH=386   go test $TAGS ./...
-        GOARCH=amd64 go run ./ci/run-tests.go $TAGS -race $COVERAGE
+        GOARCH=amd64 go run ./cmd/ci $TAGS -race $COVERAGE
         ## FIXME(sbinet): bring back python3.4 or upgrade gpython to python3.x
         ## python3 py3test.py
     - name: Test Windows
       if: matrix.platform == 'windows-latest'
       run: |
-        go run ./ci/run-tests.go $TAGS -race
+        go run ./cmd/ci $TAGS -race
     - name: Test Darwin
       if: matrix.platform == 'macos-latest'
       run: |
-        go run ./ci/run-tests.go $TAGS -race
+        go run ./cmd/ci $TAGS -race
     - name: static-check
       uses: dominikh/staticcheck-action@v1
       with:

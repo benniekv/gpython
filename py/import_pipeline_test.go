@@ -20,8 +20,8 @@ import (
 	"strings"
 	"testing"
 
+	_ "github.com/go-python/gpython/internal/stdlib"
 	"github.com/go-python/gpython/py"
-	_ "github.com/go-python/gpython/stdlib"
 )
 
 // newImportTestContext creates a context whose sys.path contains dirs.

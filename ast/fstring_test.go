@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/parser"
+	"github.com/go-python/gpython/internal/parser"
 	"github.com/go-python/gpython/py"
 )
 

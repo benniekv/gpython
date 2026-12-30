@@ -137,7 +137,7 @@ func RegisterFrozenModule(name string, code []byte, isPackage bool) {
 
 // RegisterSourceModule registers a module whose body is Python source carried
 // inside the binary (CPython 3.15's importlib package, carried as source by
-// the generator in importlib/).
+// the generator in internal/importlib/).
 //
 // The module is deliberately not a builtin: it is excluded from the inittab
 // and reported as not built-in by _imp.is_builtin, matching CPython where

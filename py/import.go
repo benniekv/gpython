@@ -53,7 +53,7 @@
 //   - fromlist is converted eagerly by BuiltinImport, so a non-iterable
 //     fromlist raises TypeError even for a non-package module, where
 //     CPython 3.15's C builtin only iterates it for a package. This keeps
-//     the existing stdlib/builtin test contract.
+//     the existing internal/stdlib/builtin test contract.
 //   - _imp is provided by py/imp.go, including _set_lazy_attributes, but the
 //     loader still calls py.SetLazyAttributes directly at the end of
 //     findAndLoadUnlocked, which has the same discard-from-sys.lazy_modules
@@ -75,7 +75,7 @@
 //     can import libtest without putting its directory on sys.path.
 //     CPython searches only sys.path. The script driver puts the script
 //     directory in sys.path[0], so command-line parity holds.
-//   - importlib is carried as CPython 3.15 source (importlib/sources.go) and
+//   - importlib is carried as CPython 3.15 source (internal/importlib/sources.go) and
 //     loaded through an embedded-source ModuleImpl whose virtual __file__ is
 //     /lib/python3.15/importlib/__init__.py, so its spec has a SourceFileLoader
 //     and a real __file__; the shipped package no longer uses the frozen 3.4
@@ -675,7 +675,7 @@ func loadUnlocked(ctx Context, spec *ModuleSpec) (*Module, error) {
 		impl.Code = out.Code
 	}
 	// Compiling CodeSrc / unmarshalling CodeBuf happens in the context
-	// (stdlib owns the parser/marshal packages); gpython's test contexts
+	// (internal/stdlib owns the parser/marshal packages); gpython's test contexts
 	// have no preparer and either have Code ready or no body.
 	if preparer, ok := ctx.(interface {
 		PrepareModuleImpl(*ModuleImpl) error
