@@ -58,7 +58,7 @@ opcode changes), `02-language-upgrade/03-web-research-language-semantics.md`
 | 654 | Exception groups, `BaseExceptionGroup`, `except*`, the group match rules. | `03-web-research-language-semantics.md` | 24 | difftest case |
 | 657 | Fine-grained error locations: column offsets and the caret in tracebacks. | `01-language-gap.md` | not named | difftest case |
 | 661 | `sentinel` builtin type. | `01-language-gap.md` Gap 6 | 35 | unit test + difftest |
-| 667 | Defined `locals()` semantics: the frame mapping is live, `exec`/`eval` see it. | `03-web-research-language-semantics.md` | 36 | difftest case |
+| 667 | Defined `locals()` semantics: optimized scopes return independent snapshots, `frame.f_locals` is a live write-through proxy, `exec`/`eval` see it. | `03-web-research-language-semantics.md` | 36 | difftest case |
 | 678 | Exception `__notes__` and `add_note()`. | `01-language-gap.md` | not named | difftest case |
 | 686 | UTF-8 mode is the default on every platform (locale and `open()` defaults). | `03-web-research-language-semantics.md` | 33 | difftest case |
 | 695 | Type parameters on functions, classes and `type` aliases; annotation scopes. | `03-web-research-language-semantics.md` | 28 | compile golden + difftest |

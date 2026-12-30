@@ -304,7 +304,7 @@ field from PEP 696. Neither exists in gpython.
 | `annotationlib` | 749 | absent from `internal/stdlib/` |
 | Lazy imports (`is_lazy`, `LazyImport`) | 810 | absent from `internal/python/`, `internal/compile/`, `ast/` |
 | t-strings (`Template`, `Interpolation`) | 750 | absent from `ast/`, `internal/python/` |
-| `__static_attributes__`, `__firstlineno__` | 699 | absent from `internal/python/`, `internal/compile/` |
+| `__static_attributes__`, `__firstlineno__` | (no PEP) | implemented in `internal/compile/compile.go`, `internal/pytypes/frame.go` (phase 36) |
 
 **Two apparent positives are false positives**, and they are worth calling
 out because a grep would mislead:

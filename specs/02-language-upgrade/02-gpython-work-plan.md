@@ -415,7 +415,7 @@ needs the new stack-manipulation ops.
 | `locals()` defined semantics | 667 | `internal/pytypes/frame.go` |
 | Coroutines | 492 | `internal/pyexec/generator.go`, new `internal/pyexec/coroutine.go` |
 | Module `__getattr__` / `__dir__` | 562 | `internal/pytypes/module.go` |
-| `__static_attributes__`, `__firstlineno__` | 699 | `internal/pytypes/object.go` |
+| `__static_attributes__`, `__firstlineno__` | (no PEP) | `internal/compile/compile.go`, `internal/pytypes/frame.go` |
 
 **Work estimate:** 4 new files, 6 modified. The exception-group work is the
 largest: `except*` needs a new control-flow shape in the VM, not just a new

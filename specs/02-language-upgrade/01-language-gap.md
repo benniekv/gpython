@@ -195,7 +195,7 @@ Every feature added between 3.5 and 3.15, with the PEP and the version.
 | 667 | Defined `locals()` semantics for assignment back | Runtime |
 | 703 | Optional free-threaded build | Build/runtime; **gpython is already goroutine-based** |
 | 744 | Experimental JIT | Compiler; optional |
-| 699 | `type.__static_attributes__`, `type.__firstlineno__` | Compiler |
+| (no PEP) | Python 3.13 class attributes `__static_attributes__`, `__firstlineno__` (PEP 699 is C-API only) | Compiler |
 | 642 | PyREPL becomes the default REPL | Runtime |
 
 #### 3.14

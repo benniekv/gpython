@@ -359,7 +359,7 @@ D must be done, and the language features its modules need must be present.
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Done (code 3180032, b5a1651, 55a781f, af4c725; tests 51cf9c6, 07145ef) |
 | 34 | frozendict (PEP 814) | 2 | Done (code 4e37140, 1033c83; tests 01909d4) |
 | 35 | sentinel (PEP 661) | 0 | Done (code 7323971; tests 506f828) |
-| 36 | Frame and class introspection (PEP 667, 699) | 17 | Not started |
+| 36 | Frame and class introspection (PEP 667; Python 3.13 class attributes) | 17 | Done (code 0155938; tests ad74d95, 725e1c1) |
 | 37 | Small grammar additions | 17 | In progress (PEP 614 in phase 16, PEP 696 in phase 28) |
 
 ### Part E - Hand-written parser (the 13 steps, folded in)
@@ -3806,13 +3806,110 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
   code with the new exported identifiers `pytypes.SentinelType`,
   `pytypes.Sentinel`, `pytypes.SentinelNew` and `pytypes.CallWithGlobals`.
 
-### Phase 36 - Frame and class introspection (PEP 667, 699)
+### Phase 36 - Frame and class introspection (PEP 667; Python 3.13 class attributes)
 
 - Goal: the defined `locals()` semantics of PEP 667 and the
   `__static_attributes__` and `__firstlineno__` class attributes.
-- Touches: `py/frame.go`, `py/object.go`, `compile`.
-- Exit: the PEP 667 and 699 probes match CPython 3.15.2.
+- Touches: `internal/pytypes/frame.go`, new `internal/pytypes/framelocals.go`,
+  `internal/pytypes/framelocals_methods.go`,
+  `internal/pytypes/framelocals_ops.go`, `internal/pytypes/type.go`,
+  `internal/compile/compile.go`, `internal/compile/instructions.go`,
+  `internal/vm/eval.go`, `internal/vm/builtin.go`.
+- Exit: the PEP 667 and class attribute probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` Layer 7.
+- State: done on 2026-12-30 (code 0155938; tests ad74d95, 725e1c1).
+  - Implementation: PEP 667 `locals()` and `vars()` return a fresh
+    independent snapshot in optimized scopes (`Frame.BuiltinLocals` /
+    `Frame.LocalsSnapshot`) and the live namespace dict in module/class
+    scopes; implicit `eval`/`exec` use the same mapping. `Frame.f_locals`
+    returns the live namespace for non-optimized frames and a new
+    write-through `FrameLocalsProxy` per access for optimized frames. The
+    proxy reads/writes fast locals, cells and free variables live, keeps
+    shared extra keys on the frame, implements getitem/setitem/delitem,
+    len/iter/contains, repr/str with a recursion guard, frame-identity
+    equality, the `|`, `|=` and reflected `|` operators and the named mapping methods keys,
+    values, items, get, setdefault, pop, update, copy. `keys`/`values`/
+    `items` return lists as CPython 3.15 does; `clear`/`popitem` are absent;
+    deleting a local symbol raises ValueError. `exec`/`eval` with an
+    explicit proxy locals mapping runs against a snapshot and writes every
+    entry back through the proxy. The compiler emits `__firstlineno__`
+    (int, first decorator line when decorated, else class line) before the
+    class body and sorted `__static_attributes__` (tuple of attributes
+    assigned through a bare Name `self` in the class body and nested
+    functions, nearest enclosing class only) after the body and after
+    `__annotate_func__`; `co_firstlineno` now records the real first line and
+    `Instructions.LnotabFrom` builds line tables relative to it. Setting a
+    heap class's `__module__` removes `__firstlineno__`, matching
+    CPython's `type_set_module`.
+  - Spec-number check: measured CPython 3.15.2 and 3.15.3 identical. PEP 699
+    is C-API only ("Remove private dict version field added in PEP 509",
+    `specs/05-peps/06-register.md` line 136 is right); `__static_attributes__`
+    and `__firstlineno__` are Python 3.13 class attributes with no PEP.
+    Corrected the labels/references in `IMPLEMENTATION_PLAN.md`,
+    `01-language-gap.md`, `02-gpython-work-plan.md` and
+    `05-code-gap-analysis.md`. Measured `__firstlineno__` is the first
+    decorator line for decorated classes, not the `class` keyword line.
+  - Tests added: `internal/pytypes/framelocals_test.go` (frame views,
+    snapshot ordering/independence, proxy mapping, extra keys, errors,
+    repr/equality/unions), `internal/pytypes/framelocals_methods_test.go`
+    (named methods and argument errors), `internal/compile/
+    class_introspection_test.go` (firstlineno, decorator lines, static
+    attributes scope/order, LnotabFrom),
+    `internal/vm/introspection_pep667_test.go` (runtime integration),
+    `internal/pytypes/introspection_pep667_test.go` plus
+    `internal/pytypes/tests/introspection_pep667.py` and its CPython
+    3.15.2 golden (byte-identical under 3.15.3 and bin/gpython);
+    `TestPy` and `make difftest` run the new script.
+  - Gates (2026-12-30): `go build ./...`, `go vet ./...` clean;
+    `gofmt -l -s .` lists only baseline `cmd/tokcmp/corpus.go`; staticcheck
+    on `internal/pytypes`, `internal/compile`, `internal/vm` reports only
+    baseline `internal/pytypes/string.go:2483` SA4006;
+    `go generate -run pegen ./internal/parser/ ./internal/pegen/` left
+    `parser_gen.go` and `metagrammar_gen.go` byte-identical. `make test`: 48
+    top-level `--- FAIL:` lines (same names), 546 subtest FAIL lines, 540
+    `gpytest.go:189:` lines (unchanged from baseline). `make difftest`: 76
+    test files, 69 pass on both, 0 fail on both, 1 disagreement
+    (`internal/vm/tests/decorators.py`), 6 oracle failures (was 75/68/0/1/6).
+    Comparator corpus with the new test file: `TestPegASTComparator`
+    files=99 compared=90 equal=90 classifiedDeviations=0 unexpected=9
+    rejectedBoth=0 (was 98/90/90/0/8); `TestPegStructuralComparator`
+    files=99 acceptedBoth=90 rejectedBoth=0 disagreements=10 tokenSpans=90
+    ruleSpans=1645935 rulePositionsOK=1645935 astStarts=62045
+    astStartsMissing=0 (was 98 acceptedBoth=90 disagreements=9);
+    `TestParseBenchCorpusMatchesComparator` corpus 99 vs pin 85 (was 98).
+    Coverage: `internal/pytypes` 83.3% -> 83.8%; `internal/compile`
+    92.8% -> 92.9%; `internal/vm` 85.1% -> 85.3%; `ast` 73.4% and
+    `internal/python` 78.3% unchanged. New frame/framelocals functions are at
+    or near 100% (localSymbol 93.8%, localEntries 92.9%, findExtra 88.9%,
+    proxySetdefaultMethod 95.8%, updateFromProxy 88.9%, M__repr__ 95.2%).
+    Existing `TestCompile` was already failing at baseline; its "code
+    differs" lines rise from 32 to 39 because class code now stores the two
+    class attributes and real first-line data. `TestNoInternalImports`
+    passes.
+  - Recorded deviations: `sys._getframe` remains a NotImplementedError stub
+    in `internal/stdlib/sys/sys.go`, so Python probes reach the proxy via
+    `traceback.tb_frame.f_locals` and Go tests cover the frame API directly.
+    gpython's `type` lacks `__dict__` (pre-existing phase 65 gap), so the
+    golden uses `getattr`/`hasattr`/`delattr`; `__slots__` classes are still
+    rejected by TypeNew ("Can't do __slots__ yet"), so the CPython
+    `__static_attributes__` value for a `__slots__` class was measured
+    (("s1",)) but cannot be exercised. `FrameLocalsProxy` extra keys accept
+    the hashable types `pytypes.Hash` supports; because gpython's builtin
+    dict is string-keyed, `locals()`/`copy()` snapshots and the exec/eval
+    bridge omit non-string extra keys. `exec("del x", None, fl)` leaves the
+    local unchanged in gpython (CPython raises NameError) because the
+    snapshot bridge does not propagate deletions. `bool(proxy)` through the
+    builtin bool() still hits the pre-existing gpython "cannot create 'bool'
+    instances" gap, while `if proxy` truthiness matches CPython via
+    `__len__`. `__firstlineno__` follows the measured first-decorator line,
+    and `type('D', (), {})` still leaves `__module__` unset in gpython (the
+    old debug Printf that polluted stdout was removed as a smoke fix).
+  - Found for a later phase: implement `sys._getframe` and `type.__dict__`
+    (phase 65/type introspection), fix builtin `bool()` on arbitrary objects,
+    and support `__slots__` class creation; these pre-existing gaps block
+    broader class introspection probes. The legacy `Frame.FastToLocals`
+    retaining reverse insertion order remains only for IMPORT_STAR; phase 36
+    locals() uses CPython's ascending varnames/cells/freevars order.
 
 ### Phase 37 - Small grammar additions
 
