@@ -11,6 +11,7 @@ import (
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -23,12 +24,12 @@ func runPhase4Source(t *testing.T, source string) {
 			t.Errorf("Close failed: %v", err)
 		}
 	}()
-	code, err := compile.Compile(source, "<phase4_test>", python.ExecMode, 0, true)
+	code, err := compile.Compile(source, "<phase4_test>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info: python.ModuleInfo{FileDesc: "<phase4_test>"},
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{FileDesc: "<phase4_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -107,16 +108,16 @@ else:
 	if !ok {
 		t.Fatal("sys.breakpointhook is missing")
 	}
-	res, err := python.Call(hook, nil, python.StringDict{})
+	res, err := pytypes.Call(hook, nil, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("sys.breakpointhook() with PYTHONBREAKPOINT=0 failed: %v", err)
 	}
-	if res != python.None {
+	if res != pytypes.None {
 		t.Errorf("sys.breakpointhook() returned %#v, want None", res)
 	}
 
 	t.Setenv("PYTHONBREAKPOINT", "")
-	_, err = python.Call(hook, nil, python.StringDict{})
+	_, err = pytypes.Call(hook, nil, pytypes.StringDict{})
 	if err == nil {
 		t.Fatal("sys.breakpointhook() without PYTHONBREAKPOINT=0 did not fail")
 	}

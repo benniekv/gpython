@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestLazyImportSyntaxRuntimeDeferred checks that a module-scope
@@ -45,15 +46,15 @@ func TestLazyImportSyntaxRuntimeDeferred(t *testing.T) {
 	// Loading the name resolves the proxy and replaces the global binding.
 	ctx2 := newImportTestContext(t, dir)
 	mod2 := lazyTestRunScript(t, ctx2, "lazy import lmod\nvalue = lmod.VALUE\n")
-	if value, ok := mod2.Globals.Get("value"); !ok || value != python.Object(python.Int(42)) {
+	if value, ok := mod2.Globals.Get("value"); !ok || value != pytypes.Object(pytypes.Int(42)) {
 		t.Errorf("lmod.VALUE = %v (ok=%v), want 42", value, ok)
 	}
 	resolved, ok := mod2.Globals.Get("lmod")
 	if !ok {
 		t.Fatal("lmod binding disappeared after resolution")
 	}
-	if _, isModule := resolved.(*python.Module); !isModule {
-		t.Errorf("resolved lmod binding is %T, want *python.Module", resolved)
+	if _, isModule := resolved.(*pytypes.Module); !isModule {
+		t.Errorf("resolved lmod binding is %T, want *pytypes.Module", resolved)
 	}
 	if _, loaded := sysModulesDict(t, ctx2).Get("lmod"); !loaded {
 		t.Error("resolved lazy import is absent from sys.modules")
@@ -72,7 +73,7 @@ func TestLazyImportSyntaxRuntimeFromAndAlias(t *testing.T) {
 
 	ctx := newImportTestContext(t, dir)
 	mod := lazyTestRunScript(t, ctx, "lazy from lmod import VALUE\n")
-	if value, ok := mod.Globals.Get("VALUE"); !ok || value != python.Object(python.Int(42)) {
+	if value, ok := mod.Globals.Get("VALUE"); !ok || value != pytypes.Object(pytypes.Int(42)) {
 		t.Errorf("lazy from import VALUE = %v (ok=%v), want 42", value, ok)
 	}
 	if _, loaded := sysModulesDict(t, ctx).Get("lmod"); !loaded {
@@ -81,7 +82,7 @@ func TestLazyImportSyntaxRuntimeFromAndAlias(t *testing.T) {
 
 	ctx2 := newImportTestContext(t, dir)
 	mod2 := lazyTestRunScript(t, ctx2, "lazy import lmod as lm\nvalue = lm.VALUE\n")
-	if value, ok := mod2.Globals.Get("value"); !ok || value != python.Object(python.Int(42)) {
+	if value, ok := mod2.Globals.Get("value"); !ok || value != pytypes.Object(pytypes.Int(42)) {
 		t.Errorf("lazy aliased import VALUE = %v (ok=%v), want 42", value, ok)
 	}
 
@@ -91,8 +92,8 @@ func TestLazyImportSyntaxRuntimeFromAndAlias(t *testing.T) {
 	if !ok {
 		t.Fatal("plain import did not bind lmod")
 	}
-	if _, isModule := bound.(*python.Module); !isModule {
-		t.Errorf("plain import binding is %T, want *python.Module (eager)", bound)
+	if _, isModule := bound.(*pytypes.Module); !isModule {
+		t.Errorf("plain import binding is %T, want *pytypes.Module (eager)", bound)
 	}
 	if ctx3.Store().IsLazyModule("lmod") {
 		t.Error("plain import registered lmod as a lazy module")
@@ -103,7 +104,7 @@ func TestLazyImportSyntaxRuntimeFromAndAlias(t *testing.T) {
 // rejects an illegal placement with CPython's message rather than creating a
 // proxy that fails at run time.
 func TestLazyImportSyntaxCompileRejects(t *testing.T) {
-	_, err := python.Compile("def f():\n    lazy import lmod\n", "<lazy_runtime>", python.ExecMode, 0, true)
+	_, err := python.Compile("def f():\n    lazy import lmod\n", "<lazy_runtime>", pytypes.ExecMode, 0, true)
 	if err == nil {
 		t.Fatal("python.Compile accepted a lazy import inside a function")
 	}

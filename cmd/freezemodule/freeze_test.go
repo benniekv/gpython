@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
 )
 
@@ -42,9 +42,9 @@ func TestCompileAndMarshalRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadObject failed: %v", err)
 	}
-	code, ok := obj.(*python.Code)
+	code, ok := obj.(*pytypes.Code)
 	if !ok {
-		t.Fatalf("ReadObject returned %T, want *python.Code", obj)
+		t.Fatalf("ReadObject returned %T, want *pytypes.Code", obj)
 	}
 	if code.Filename != "<frozen m>" {
 		t.Errorf("Filename = %q, want <frozen m>", code.Filename)
@@ -92,7 +92,7 @@ func TestRenderGoDeterministicFormat(t *testing.T) {
 		`const FrozenModuleName = "pkg.sub"`,
 		`const FrozenModuleSymbol = "_Py_M__pkg_sub"`,
 		"const FrozenModuleIsPackage = true",
-		"python.RegisterFrozenModule",
+		"pytypes.RegisterFrozenModule",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("rendered source missing %q", want)

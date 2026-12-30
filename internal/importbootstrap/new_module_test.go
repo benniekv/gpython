@@ -7,7 +7,7 @@ package importbootstrap_test
 
 import (
 	"github.com/go-python/gpython/internal/importbootstrap"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"testing"
 )
 
@@ -17,9 +17,9 @@ import (
 func TestNewModuleBuiltinAndBuiltins(t *testing.T) {
 	ctx := newSpecTestContext()
 
-	builtinsModule, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info:    python.ModuleInfo{Name: "builtins"},
-		Globals: python.NewStringDictFromMap(map[string]python.Object{"builtin_marker": python.Int(1)}),
+	builtinsModule, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info:    pytypes.ModuleInfo{Name: "builtins"},
+		Globals: pytypes.NewStringDictFromMap(map[string]pytypes.Object{"builtin_marker": pytypes.Int(1)}),
 	})
 	if err != nil {
 		t.Fatalf("NewModule(builtins) failed: %v", err)
@@ -29,11 +29,11 @@ func TestNewModuleBuiltinAndBuiltins(t *testing.T) {
 	}
 
 	const name = "__phase10_newmodule_builtin__"
-	impl := &python.ModuleImpl{
-		Info:    python.ModuleInfo{Name: name, Doc: "new module doc"},
-		Globals: python.NewStringDictFromMap(map[string]python.Object{"value": python.Int(7)}),
+	impl := &pytypes.ModuleImpl{
+		Info:    pytypes.ModuleInfo{Name: name, Doc: "new module doc"},
+		Globals: pytypes.NewStringDictFromMap(map[string]pytypes.Object{"value": pytypes.Int(7)}),
 	}
-	python.RegisterModule(impl)
+	pytypes.RegisterModule(impl)
 	m, err := importbootstrap.NewModule(ctx.Store(), ctx, impl)
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -41,16 +41,16 @@ func TestNewModuleBuiltinAndBuiltins(t *testing.T) {
 	if m.Context != ctx {
 		t.Error("Module.Context is not the creating context")
 	}
-	if v, _ := moduleGlobal(m, "__name__"); v != python.Object(python.String(name)) {
+	if v, _ := moduleGlobal(m, "__name__"); v != pytypes.Object(pytypes.String(name)) {
 		t.Errorf("__name__ = %v, want %s", v, name)
 	}
-	if v, _ := moduleGlobal(m, "__package__"); v != python.Object(python.String("")) {
+	if v, _ := moduleGlobal(m, "__package__"); v != pytypes.Object(pytypes.String("")) {
 		t.Errorf("__package__ = %v, want empty string", v)
 	}
 	if v, _ := moduleGlobal(m, "__loader__"); v != importbootstrap.BuiltinImporter {
 		t.Errorf("__loader__ = %v, want BuiltinImporter", v)
 	}
-	if v, _ := moduleGlobal(m, "__doc__"); v != python.Object(python.String("new module doc")) {
+	if v, _ := moduleGlobal(m, "__doc__"); v != pytypes.Object(pytypes.String("new module doc")) {
 		t.Errorf("__doc__ = %v, want new module doc", v)
 	}
 	if v, ok := moduleGlobal(m, "__builtins__"); !ok || v != builtinsModule.Globals {
@@ -73,7 +73,7 @@ func TestNewModuleBuiltinAndBuiltins(t *testing.T) {
 	if !ok {
 		t.Fatalf("__spec__ = %T, want *ModuleSpec", specVal)
 	}
-	if spec.Name != name || spec.Origin != python.Object(python.String("built-in")) || spec.Loader != importbootstrap.BuiltinImporter {
+	if spec.Name != name || spec.Origin != pytypes.Object(pytypes.String("built-in")) || spec.Loader != importbootstrap.BuiltinImporter {
 		t.Errorf("builtin spec = name %q origin %v loader %v", spec.Name, spec.Origin, spec.Loader)
 	}
 	if spec.SetFileattr || spec.Parent() != "" {
@@ -88,17 +88,17 @@ func TestNewModuleBuiltinAndBuiltins(t *testing.T) {
 func TestNewModuleFileModules(t *testing.T) {
 	ctx := newSpecTestContext()
 
-	modImpl := &python.ModuleImpl{
-		Info: python.ModuleInfo{Name: "__phase10_file__", FileDesc: "/tmp/phase10probe/modx.py"},
+	modImpl := &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{Name: "__phase10_file__", FileDesc: "/tmp/phase10probe/modx.py"},
 	}
 	m, err := importbootstrap.NewModule(ctx.Store(), ctx, modImpl)
 	if err != nil {
 		t.Fatalf("NewModule(file) failed: %v", err)
 	}
-	if v, _ := moduleGlobal(m, "__file__"); v != python.Object(python.String("/tmp/phase10probe/modx.py")) {
+	if v, _ := moduleGlobal(m, "__file__"); v != pytypes.Object(pytypes.String("/tmp/phase10probe/modx.py")) {
 		t.Errorf("__file__ = %v, want the origin path", v)
 	}
-	if v, _ := moduleGlobal(m, "__package__"); v != python.Object(python.String("")) {
+	if v, _ := moduleGlobal(m, "__package__"); v != pytypes.Object(pytypes.String("")) {
 		t.Errorf("__package__ = %v, want empty string", v)
 	}
 	if _, ok := moduleGlobal(m, "__path__"); ok {
@@ -120,7 +120,7 @@ func TestNewModuleFileModules(t *testing.T) {
 	}
 	specVal, _ := moduleGlobal(m, "__spec__")
 	spec := specVal.(*importbootstrap.ModuleSpec)
-	if spec.Origin != python.Object(python.String("/tmp/phase10probe/modx.py")) {
+	if spec.Origin != pytypes.Object(pytypes.String("/tmp/phase10probe/modx.py")) {
 		t.Errorf("spec origin = %v, want the file path", spec.Origin)
 	}
 	if !spec.SetFileattr {
@@ -133,8 +133,8 @@ func TestNewModuleFileModules(t *testing.T) {
 		t.Errorf("file module spec parent = %q, want empty", spec.Parent())
 	}
 
-	pkgImpl := &python.ModuleImpl{
-		Info: python.ModuleInfo{Name: "__phase10_pkg__", FileDesc: "/tmp/phase10probe/pkg/__init__.py"},
+	pkgImpl := &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{Name: "__phase10_pkg__", FileDesc: "/tmp/phase10probe/pkg/__init__.py"},
 	}
 	pkg, err := importbootstrap.NewModule(ctx.Store(), ctx, pkgImpl)
 	if err != nil {
@@ -144,14 +144,14 @@ func TestNewModuleFileModules(t *testing.T) {
 	if !ok {
 		t.Fatal("package has no __path__")
 	}
-	pathList, ok := pathVal.(*python.List)
-	if !ok || len(pathList.Items) != 1 || pathList.Items[0] != python.Object(python.String("/tmp/phase10probe/pkg")) {
+	pathList, ok := pathVal.(*pytypes.List)
+	if !ok || len(pathList.Items) != 1 || pathList.Items[0] != pytypes.Object(pytypes.String("/tmp/phase10probe/pkg")) {
 		t.Errorf("package __path__ = %v, want [/tmp/phase10probe/pkg]", pathVal)
 	}
-	if v, _ := moduleGlobal(pkg, "__package__"); v != python.Object(python.String("__phase10_pkg__")) {
+	if v, _ := moduleGlobal(pkg, "__package__"); v != pytypes.Object(pytypes.String("__phase10_pkg__")) {
 		t.Errorf("package __package__ = %v, want __phase10_pkg__", v)
 	}
-	if v, _ := moduleGlobal(pkg, "__file__"); v != python.Object(python.String("/tmp/phase10probe/pkg/__init__.py")) {
+	if v, _ := moduleGlobal(pkg, "__file__"); v != pytypes.Object(pytypes.String("/tmp/phase10probe/pkg/__init__.py")) {
 		t.Errorf("package __file__ = %v", v)
 	}
 }
@@ -160,9 +160,9 @@ func TestNewModuleFileModules(t *testing.T) {
 // importbootstrap.FrozenImporter, origin "frozen", and __path__ only when IsPackage.
 func TestNewModuleFrozen(t *testing.T) {
 	const frozenName = "__phase10_newmodule_frozen__"
-	python.RegisterFrozenModule(frozenName, []byte{9, 8, 7}, true)
+	pytypes.RegisterFrozenModule(frozenName, []byte{9, 8, 7}, true)
 	ctx := newSpecTestContext()
-	m, err := importbootstrap.NewModule(ctx.Store(), ctx, python.GetModuleImpl(frozenName))
+	m, err := importbootstrap.NewModule(ctx.Store(), ctx, pytypes.GetModuleImpl(frozenName))
 	if err != nil {
 		t.Fatalf("NewModule(frozen) failed: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestNewModuleFrozen(t *testing.T) {
 	}
 	specVal, _ := moduleGlobal(m, "__spec__")
 	spec := specVal.(*importbootstrap.ModuleSpec)
-	if spec.Origin != python.Object(python.String("frozen")) {
+	if spec.Origin != pytypes.Object(pytypes.String("frozen")) {
 		t.Errorf("frozen spec origin = %v, want frozen", spec.Origin)
 	}
 	if spec.Loader != importbootstrap.FrozenImporter {
@@ -180,7 +180,7 @@ func TestNewModuleFrozen(t *testing.T) {
 	if spec.Parent() != frozenName {
 		t.Errorf("frozen package parent = %q, want %q", spec.Parent(), frozenName)
 	}
-	if v, _ := moduleGlobal(m, "__package__"); v != python.Object(python.String(frozenName)) {
+	if v, _ := moduleGlobal(m, "__package__"); v != pytypes.Object(pytypes.String(frozenName)) {
 		t.Errorf("frozen package __package__ = %v, want %s", v, frozenName)
 	}
 	if _, ok := moduleGlobal(m, "__path__"); !ok {
@@ -194,29 +194,29 @@ func TestNewModuleFrozen(t *testing.T) {
 	}
 
 	const frozenModule = "__phase10_newmodule_frozen_module__"
-	python.RegisterFrozenModule(frozenModule, []byte{6}, false)
-	m2, err := importbootstrap.NewModule(ctx.Store(), ctx, python.GetModuleImpl(frozenModule))
+	pytypes.RegisterFrozenModule(frozenModule, []byte{6}, false)
+	m2, err := importbootstrap.NewModule(ctx.Store(), ctx, pytypes.GetModuleImpl(frozenModule))
 	if err != nil {
 		t.Fatalf("NewModule(frozen module) failed: %v", err)
 	}
 	if _, ok := moduleGlobal(m2, "__path__"); ok {
 		t.Error("frozen non-package has __path__")
 	}
-	if v, _ := moduleGlobal(m2, "__package__"); v != python.Object(python.String("")) {
+	if v, _ := moduleGlobal(m2, "__package__"); v != pytypes.Object(pytypes.String("")) {
 		t.Errorf("frozen non-package __package__ = %v, want empty", v)
 	}
 }
 
 // TestPerContextModuleIsolation checks gpython's core promise: two contexts
-// in one process get distinct python.Module objects with distinct state, and each
+// in one process get distinct pytypes.Module objects with distinct state, and each
 // module has its own importbootstrap.ModuleSpec.
 func TestPerContextModuleIsolation(t *testing.T) {
 	const name = "__phase10_isolated__"
-	impl := &python.ModuleImpl{
-		Info:    python.ModuleInfo{Name: name, Doc: "isolated"},
-		Globals: python.NewStringDictFromMap(map[string]python.Object{"counter": python.Int(0)}),
+	impl := &pytypes.ModuleImpl{
+		Info:    pytypes.ModuleInfo{Name: name, Doc: "isolated"},
+		Globals: pytypes.NewStringDictFromMap(map[string]pytypes.Object{"counter": pytypes.Int(0)}),
 	}
-	python.RegisterModule(impl)
+	pytypes.RegisterModule(impl)
 
 	ctx1 := newSpecTestContext()
 	ctx2 := newSpecTestContext()
@@ -240,12 +240,12 @@ func TestPerContextModuleIsolation(t *testing.T) {
 		t.Error("Module.ModuleImpl does not point at the implementation")
 	}
 
-	m1.Globals.Set("counter", python.Int(1))
-	m1.Globals.Set("only_in_one", python.True)
-	if v, _ := moduleGlobal(m1, "counter"); v != python.Object(python.Int(1)) {
+	m1.Globals.Set("counter", pytypes.Int(1))
+	m1.Globals.Set("only_in_one", pytypes.True)
+	if v, _ := moduleGlobal(m1, "counter"); v != pytypes.Object(pytypes.Int(1)) {
 		t.Errorf("m1 counter = %v, want 1", v)
 	}
-	if v, _ := moduleGlobal(m2, "counter"); v != python.Object(python.Int(0)) {
+	if v, _ := moduleGlobal(m2, "counter"); v != pytypes.Object(pytypes.Int(0)) {
 		t.Errorf("m2 counter = %v, want 0 (state leaked across contexts)", v)
 	}
 	if _, ok := moduleGlobal(m2, "only_in_one"); ok {

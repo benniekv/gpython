@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/pycodec"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // sysTestResetMode restores the cached UTF-8 mode after the test.
@@ -28,31 +28,31 @@ func TestSysEncodingQueries(t *testing.T) {
 
 	pycodec.SetUTF8Mode(true)
 	got, err := sys_getdefaultencoding(nil)
-	if err != nil || got != python.Object(python.String("utf-8")) {
+	if err != nil || got != pytypes.Object(pytypes.String("utf-8")) {
 		t.Errorf("getdefaultencoding(utf8 on) = %#v, %v; want utf-8", got, err)
 	}
 	got, err = sys_getfilesystemencoding(nil)
-	if err != nil || got != python.Object(python.String("utf-8")) {
+	if err != nil || got != pytypes.Object(pytypes.String("utf-8")) {
 		t.Errorf("getfilesystemencoding(utf8 on) = %#v, %v; want utf-8", got, err)
 	}
 
 	pycodec.SetUTF8Mode(false)
 	got, err = sys_getdefaultencoding(nil)
-	if err != nil || got != python.Object(python.String("utf-8")) {
+	if err != nil || got != pytypes.Object(pytypes.String("utf-8")) {
 		t.Errorf("getdefaultencoding(utf8 off) = %#v, %v; want utf-8", got, err)
 	}
 	got, err = sys_getfilesystemencoding(nil)
-	if err != nil || got != python.Object(python.String("ascii")) {
+	if err != nil || got != pytypes.Object(pytypes.String("ascii")) {
 		t.Errorf("getfilesystemencoding(LC_ALL=C utf8 off) = %#v, %v; want ascii", got, err)
 	}
 	got, err = sys_getfilesystemencodeerrors(nil)
-	if err != nil || got != python.Object(python.String("surrogateescape")) {
+	if err != nil || got != pytypes.Object(pytypes.String("surrogateescape")) {
 		t.Errorf("getfilesystemencodeerrors() = %#v, %v; want surrogateescape", got, err)
 	}
 
 	t.Setenv("LC_ALL", "")
 	got, err = sys_getfilesystemencoding(nil)
-	if err != nil || got != python.Object(python.String("utf-8")) {
+	if err != nil || got != pytypes.Object(pytypes.String("utf-8")) {
 		t.Errorf("getfilesystemencoding(LC_ALL unset utf8 off) = %#v, %v; want utf-8", got, err)
 	}
 }
@@ -70,35 +70,35 @@ func TestFlagsAttributes(t *testing.T) {
 		t.Errorf("FlagsType name/module = %q/%q, want flags/sys", FlagsType.Name, FlagsType.Module)
 	}
 
-	want := map[string]python.Object{
-		"debug":                  python.Int(0),
-		"inspect":                python.Int(0),
-		"interactive":            python.Int(0),
-		"optimize":               python.Int(0),
-		"dont_write_bytecode":    python.Int(0),
-		"no_user_site":           python.Int(0),
-		"no_site":                python.Int(0),
-		"ignore_environment":     python.Int(0),
-		"verbose":                python.Int(0),
-		"bytes_warning":          python.Int(0),
-		"quiet":                  python.Int(0),
-		"hash_randomization":     python.Int(1),
-		"isolated":               python.Int(0),
-		"dev_mode":               python.False,
-		"utf8_mode":              python.Int(1),
-		"warn_default_encoding":  python.Int(0),
-		"safe_path":              python.False,
-		"int_max_str_digits":     python.Int(4300),
-		"context_aware_warnings": python.Int(0),
-		"gil":                    python.Int(1),
-		"lazy_imports":           python.Int(-1),
-		"thread_inherit_context": python.Int(0),
-		"n_fields":               python.Int(22),
-		"n_sequence_fields":      python.Int(18),
-		"n_unnamed_fields":       python.Int(0),
+	want := map[string]pytypes.Object{
+		"debug":                  pytypes.Int(0),
+		"inspect":                pytypes.Int(0),
+		"interactive":            pytypes.Int(0),
+		"optimize":               pytypes.Int(0),
+		"dont_write_bytecode":    pytypes.Int(0),
+		"no_user_site":           pytypes.Int(0),
+		"no_site":                pytypes.Int(0),
+		"ignore_environment":     pytypes.Int(0),
+		"verbose":                pytypes.Int(0),
+		"bytes_warning":          pytypes.Int(0),
+		"quiet":                  pytypes.Int(0),
+		"hash_randomization":     pytypes.Int(1),
+		"isolated":               pytypes.Int(0),
+		"dev_mode":               pytypes.False,
+		"utf8_mode":              pytypes.Int(1),
+		"warn_default_encoding":  pytypes.Int(0),
+		"safe_path":              pytypes.False,
+		"int_max_str_digits":     pytypes.Int(4300),
+		"context_aware_warnings": pytypes.Int(0),
+		"gil":                    pytypes.Int(1),
+		"lazy_imports":           pytypes.Int(-1),
+		"thread_inherit_context": pytypes.Int(0),
+		"n_fields":               pytypes.Int(22),
+		"n_sequence_fields":      pytypes.Int(18),
+		"n_unnamed_fields":       pytypes.Int(0),
 	}
 	for name, wantVal := range want {
-		got, err := python.GetAttrString(flags, name)
+		got, err := pytypes.GetAttrString(flags, name)
 		if err != nil {
 			t.Errorf("sys.flags.%s failed: %v", name, err)
 			continue
@@ -109,12 +109,12 @@ func TestFlagsAttributes(t *testing.T) {
 	}
 
 	pycodec.SetUTF8Mode(false)
-	got, err := python.GetAttrString(flags, "utf8_mode")
-	if err != nil || got != python.Object(python.Int(0)) {
+	got, err := pytypes.GetAttrString(flags, "utf8_mode")
+	if err != nil || got != pytypes.Object(pytypes.Int(0)) {
 		t.Errorf("sys.flags.utf8_mode with UTF-8 mode off = %#v, %v; want 0", got, err)
 	}
 
-	rep, err := python.ReprAsString(flags)
+	rep, err := pytypes.ReprAsString(flags)
 	if err != nil {
 		t.Fatalf("ReprAsString(flags) failed: %v", err)
 	}
@@ -123,15 +123,15 @@ func TestFlagsAttributes(t *testing.T) {
 		t.Errorf("repr(sys.flags) = %q, want %q", rep, wantRepr)
 	}
 
-	if _, err := python.GetAttrString(flags, "nope"); err == nil {
+	if _, err := pytypes.GetAttrString(flags, "nope"); err == nil {
 		t.Fatal("sys.flags.nope succeeded, want AttributeError")
-	} else if !python.IsException(python.AttributeError, err) {
+	} else if !pytypes.IsException(pytypes.AttributeError, err) {
 		t.Errorf("sys.flags.nope error = %v, want AttributeError", err)
-	} else if exc, ok := err.(*python.Exception); !ok {
-		t.Errorf("sys.flags.nope error is %T, want *python.Exception", err)
-	} else if msg, strErr := python.Str(exc); strErr != nil {
+	} else if exc, ok := err.(*pytypes.Exception); !ok {
+		t.Errorf("sys.flags.nope error is %T, want *pytypes.Exception", err)
+	} else if msg, strErr := pytypes.Str(exc); strErr != nil {
 		t.Errorf("Str(sys.flags.nope) failed: %v", strErr)
-	} else if msg != python.Object(python.String("'sys.flags' object has no attribute 'nope'")) {
+	} else if msg != pytypes.Object(pytypes.String("'sys.flags' object has no attribute 'nope'")) {
 		t.Errorf("sys.flags.nope message = %#v, want 'sys.flags' object has no attribute 'nope'", msg)
 	}
 }
@@ -143,11 +143,11 @@ func TestSysModuleGlobals(t *testing.T) {
 	sysTestResetMode(t)
 	t.Setenv("LC_ALL", "C")
 	pycodec.SetUTF8Mode(true)
-	impl := python.GetModuleImpl("sys")
+	impl := pytypes.GetModuleImpl("sys")
 	if impl == nil {
 		t.Fatal("sys module is not registered")
 	}
-	store := python.NewModuleStore()
+	store := pytypes.NewModuleStore()
 	module, err := importbootstrap.NewModule(store, nil, impl)
 	if err != nil {
 		t.Fatalf("NewModule(sys) failed: %v", err)
@@ -178,19 +178,19 @@ func TestSysModuleGlobals(t *testing.T) {
 			t.Errorf("sys.%s is not installed", tc.name)
 			continue
 		}
-		enc, err := python.GetAttrString(obj, "encoding")
-		if err != nil || enc != python.Object(python.String("utf-8")) {
+		enc, err := pytypes.GetAttrString(obj, "encoding")
+		if err != nil || enc != pytypes.Object(pytypes.String("utf-8")) {
 			t.Errorf("sys.%s.encoding = %#v, %v; want utf-8", tc.name, enc, err)
 		}
-		errs, err := python.GetAttrString(obj, "errors")
-		if err != nil || errs != python.Object(python.String(tc.errors)) {
+		errs, err := pytypes.GetAttrString(obj, "errors")
+		if err != nil || errs != pytypes.Object(pytypes.String(tc.errors)) {
 			t.Errorf("sys.%s.errors = %#v, %v; want %s", tc.name, errs, err, tc.errors)
 		}
 	}
 	pycodec.SetUTF8Mode(false)
 	obj, _ := module.Globals.Get("stdout")
-	enc, err := python.GetAttrString(obj, "encoding")
-	if err != nil || enc != python.Object(python.String("ascii")) {
+	enc, err := pytypes.GetAttrString(obj, "encoding")
+	if err != nil || enc != pytypes.Object(pytypes.String("ascii")) {
 		t.Errorf("sys.stdout.encoding with UTF-8 mode off = %#v, %v; want ascii", enc, err)
 	}
 }

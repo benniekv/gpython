@@ -14,13 +14,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parseTryStar parses src and returns its first statement as *ast.TryStar.
 func parseTryStar(t *testing.T, src string) *ast.TryStar {
 	t.Helper()
-	mod, err := parser.ParseString(src, python.ExecMode)
+	mod, err := parser.ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}

@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // findTypedChild finds the first child of st with the given type and name.
@@ -342,7 +342,7 @@ func TestTypeParamsAliasClosure(t *testing.T) {
 // for src, or "" when NewSymTable succeeds.
 func typeParamSymTableError(t *testing.T, src string) string {
 	t.Helper()
-	parsed, err := parser.ParseString(src, python.ExecMode)
+	parsed, err := parser.ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -350,15 +350,15 @@ func typeParamSymTableError(t *testing.T, src string) string {
 	if err == nil {
 		return ""
 	}
-	exc, ok := err.(*python.Exception)
-	if !ok || exc.Type() != python.SyntaxError {
+	exc, ok := err.(*pytypes.Exception)
+	if !ok || exc.Type() != pytypes.SyntaxError {
 		t.Fatalf("NewSymTable(%q) error = %#v, want SyntaxError", src, err)
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("NewSymTable(%q) SyntaxError has no message: %#v", src, exc)
 	}
-	msg, _ := args[0].(python.String)
+	msg, _ := args[0].(pytypes.String)
 	return string(msg)
 }
 
@@ -390,14 +390,14 @@ func TestTypeParamsSymTableErrors(t *testing.T) {
 		}
 	}
 	// The duplicate message includes the second parameter's position.
-	parsed, _ := parser.ParseString("type X[T, T] = int\n", python.ExecMode)
+	parsed, _ := parser.ParseString("type X[T, T] = int\n", pytypes.ExecMode)
 	_, err := NewSymTable(parsed, "<string>")
-	exc, ok := err.(*python.Exception)
+	exc, ok := err.(*pytypes.Exception)
 	if !ok {
-		t.Fatalf("error = %#v, want *python.Exception", err)
+		t.Fatalf("error = %#v, want *pytypes.Exception", err)
 	}
-	off, _ := python.GetAttrString(exc, "offset")
-	if off != python.Int(11) {
+	off, _ := pytypes.GetAttrString(exc, "offset")
+	if off != pytypes.Int(11) {
 		t.Errorf("duplicate offset = %v, want 11", off)
 	}
 	if !strings.Contains(exc.Error(), "duplicate type parameter") {

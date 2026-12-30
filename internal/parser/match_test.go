@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestParseMatchForms parses every match statement and pattern rule form and
@@ -64,7 +64,7 @@ func TestParseMatchForms(t *testing.T) {
 		{"multiple_cases", "match x:\n    case 1:\n        pass\n    case _:\n        pass\n", 2},
 	}
 	for _, tc := range tests {
-		mod, err := ParseString(tc.src, python.ExecMode)
+		mod, err := ParseString(tc.src, pytypes.ExecMode)
 		if err != nil {
 			t.Errorf("%s: ParseString(%q) failed: %v", tc.name, tc.src, err)
 			continue
@@ -88,7 +88,7 @@ func TestParseMatchForms(t *testing.T) {
 	}
 
 	// Check a few concrete shapes the table cannot cover.
-	mod, err := ParseString("match x:\n    case a.b.c:\n        pass\n", python.ExecMode)
+	mod, err := ParseString("match x:\n    case a.b.c:\n        pass\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("value pattern parse failed: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestParseMatchForms(t *testing.T) {
 		t.Errorf("nested value attribute = %#v, want Attribute(..., 'b')", attr.Value)
 	}
 
-	mod, err = ParseString("match x:\n    case \"s\" \"t\":\n        pass\n", python.ExecMode)
+	mod, err = ParseString("match x:\n    case \"s\" \"t\":\n        pass\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("string pattern parse failed: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestParseMatchForms(t *testing.T) {
 		t.Errorf("concatenated string pattern = %#v, want Str('st')", ms.Value)
 	}
 
-	mod, err = ParseString("match x:\n    case {\"a\": 1, 2: y}:\n        pass\n", python.ExecMode)
+	mod, err = ParseString("match x:\n    case {\"a\": 1, 2: y}:\n        pass\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("mapping item parse failed: %v", err)
 	}
@@ -119,14 +119,14 @@ func TestParseMatchForms(t *testing.T) {
 	if len(mp.Keys) != 2 || len(mp.Patterns) != 2 {
 		t.Fatalf("mapping keys/patterns = %d/%d, want 2/2", len(mp.Keys), len(mp.Patterns))
 	}
-	if n, ok := mp.Keys[1].(*ast.Num); !ok || n.N != python.Int(2) {
+	if n, ok := mp.Keys[1].(*ast.Num); !ok || n.N != pytypes.Int(2) {
 		t.Errorf("mapping key[1] = %#v, want Num(2)", mp.Keys[1])
 	}
 	if _, ok := mp.Patterns[1].(*ast.MatchAs); !ok {
 		t.Errorf("mapping pattern[1] = %T, want *ast.MatchAs", mp.Patterns[1])
 	}
 
-	mod, err = ParseString("match x:\n    case C(1, a=2):\n        pass\n", python.ExecMode)
+	mod, err = ParseString("match x:\n    case C(1, a=2):\n        pass\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("class pattern parse failed: %v", err)
 	}
@@ -147,7 +147,7 @@ func TestParseMatchSoftKeywords(t *testing.T) {
 		"match = {'match': 'case'}\n",
 	}
 	for _, src := range sources {
-		mod, err := ParseString(src, python.ExecMode)
+		mod, err := ParseString(src, pytypes.ExecMode)
 		if err != nil {
 			t.Errorf("ParseString(%q) failed: %v", src, err)
 			continue

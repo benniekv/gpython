@@ -17,7 +17,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // fpepToken is one expected token of the pegen stream.
@@ -174,7 +174,7 @@ func TestPegFStringPEP701TokenStream(t *testing.T) {
 // fpepParseBody parses src in eval mode and returns the expression body.
 func fpepParseBody(t *testing.T, src string) ast.Expr {
 	t.Helper()
-	mod, err := ParseString(src, python.EvalMode)
+	mod, err := ParseString(src, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q): %v", src, err)
 	}
@@ -404,7 +404,7 @@ func TestPegFStringPEP701ExpressionForms(t *testing.T) {
 		"f\"\"\"\\N\n{x}\"\"\"",
 	}
 	for _, src := range valid {
-		if _, err := ParseString(src, python.EvalMode); err != nil {
+		if _, err := ParseString(src, pytypes.EvalMode); err != nil {
 			t.Errorf("ParseString(%q) failed: %v", src, err)
 		}
 	}
@@ -446,10 +446,10 @@ func TestPegFStringPEP701NestingDepth(t *testing.T) {
 		}
 	}
 	// CPython 3.15.2 accepts 149 nested f-string starts and rejects the 150th.
-	if _, err := ParseString(nest(149), python.EvalMode); err != nil {
+	if _, err := ParseString(nest(149), pytypes.EvalMode); err != nil {
 		t.Errorf("nest 149 failed: %v", err)
 	}
-	_, _, _, err := ParsePegASTMode([]byte(nest(150)), python.EvalMode)
+	_, _, _, err := ParsePegASTMode([]byte(nest(150)), pytypes.EvalMode)
 	if err == nil {
 		t.Fatal("nest 150 succeeded, want SyntaxError")
 	}
@@ -521,7 +521,7 @@ type fpepError struct {
 // fpepCheckError parses src and compares the SyntaxError text and range.
 func fpepCheckError(t *testing.T, src string, want fpepError) {
 	t.Helper()
-	_, _, _, err := ParsePegASTMode([]byte(src), python.EvalMode)
+	_, _, _, err := ParsePegASTMode([]byte(src), pytypes.EvalMode)
 	if err == nil {
 		t.Errorf("ParsePegASTMode(%q) succeeded, want SyntaxError %q", src, want.msg)
 		return

@@ -14,14 +14,14 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parseFString parses src in eval mode and returns its expression, which an
 // f-string literal makes a *ast.JoinedStr.
 func parseFString(t *testing.T, src string) *ast.JoinedStr {
 	t.Helper()
-	mod, err := parser.ParseString(src, python.EvalMode)
+	mod, err := parser.ParseString(src, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}

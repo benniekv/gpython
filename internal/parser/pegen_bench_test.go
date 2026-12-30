@@ -7,7 +7,7 @@ package parser
 // This file is the phase 92 performance gate harness.  It parses the same
 // repository corpus the phase 89/90 comparators use with both parsers (the
 // goyacc parser and the pegen-generated action parser) in the same process,
-// with the same python.CompileMode, plus Grammar/python.gram as the stress case.
+// with the same pytypes.CompileMode, plus Grammar/python.gram as the stress case.
 // It provides the three benchmarks the spec names, a per-file timing table
 // and the gate check whose constants are the pass condition of
 // 09-hand-written-parser-plan.md Part 10.
@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parseBenchFile is one input of the parser benchmark.
@@ -39,7 +39,7 @@ type parseBenchFile struct {
 func parseBenchCorpus(tb testing.TB) []parseBenchFile {
 	tb.Helper()
 	roots := []string{
-		filepath.Join("..", "..", "internal", "python", "tests"),
+		filepath.Join("..", "..", "internal", "pytypes", "tests"),
 		filepath.Join("..", "..", "internal", "vm", "tests"),
 		filepath.Join("..", "..", "internal", "stdlib"),
 		filepath.Join("..", "..", "testdata"),
@@ -87,12 +87,12 @@ func parseBenchCorpus(tb testing.TB) []parseBenchFile {
 	return files
 }
 
-// parseBenchGoyacc parses src with the goyacc parser in python.ExecMode, the
+// parseBenchGoyacc parses src with the goyacc parser in pytypes.ExecMode, the
 // compressor mode the equivalence tests use, and fails tb on a parse error
 // for a corpus file.
 func parseBenchGoyacc(tb testing.TB, f parseBenchFile) {
 	tb.Helper()
-	if _, err := ParseGoyacc(bytes.NewReader(f.src), f.rel, python.ExecMode); err != nil {
+	if _, err := ParseGoyacc(bytes.NewReader(f.src), f.rel, pytypes.ExecMode); err != nil {
 		tb.Fatalf("goyacc parse %s: %v", f.rel, err)
 	}
 }
@@ -257,7 +257,7 @@ func parsePerFileStressTimings(tb testing.TB, f parseBenchFile) (goyacc, pegen t
 	const reps = 200
 	t0 := time.Now()
 	for i := 0; i < reps; i++ {
-		_, _ = ParseGoyacc(bytes.NewReader(f.src), f.rel, python.ExecMode)
+		_, _ = ParseGoyacc(bytes.NewReader(f.src), f.rel, pytypes.ExecMode)
 	}
 	goyacc = time.Since(t0) / reps
 	t0 = time.Now()

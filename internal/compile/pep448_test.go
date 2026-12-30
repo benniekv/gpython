@@ -14,12 +14,12 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
 // pep448Has reports whether code contains op with the given argument.
-func pep448Has(t *testing.T, code *python.Code, wantOp vm.OpCode, wantArg uint32, checkArg bool) bool {
+func pep448Has(t *testing.T, code *pytypes.Code, wantOp vm.OpCode, wantArg uint32, checkArg bool) bool {
 	t.Helper()
 	for _, instr := range decodeCode(t, []byte(code.Code)) {
 		if instr.op != wantOp {
@@ -33,7 +33,7 @@ func pep448Has(t *testing.T, code *python.Code, wantOp vm.OpCode, wantArg uint32
 }
 
 // pep448Count counts instructions with opcode op in code.
-func pep448Count(t *testing.T, code *python.Code, wantOp vm.OpCode) int {
+func pep448Count(t *testing.T, code *pytypes.Code, wantOp vm.OpCode) int {
 	t.Helper()
 	n := 0
 	for _, instr := range decodeCode(t, []byte(code.Code)) {
@@ -45,7 +45,7 @@ func pep448Count(t *testing.T, code *python.Code, wantOp vm.OpCode) int {
 }
 
 // pep448ArgFor returns the argument of the first opcode op in code.
-func pep448ArgFor(t *testing.T, code *python.Code, wantOp vm.OpCode) (uint32, bool) {
+func pep448ArgFor(t *testing.T, code *pytypes.Code, wantOp vm.OpCode) (uint32, bool) {
 	t.Helper()
 	for _, instr := range decodeCode(t, []byte(code.Code)) {
 		if instr.op == wantOp {
@@ -219,12 +219,12 @@ func TestPep448AssignmentAndSubscriptEmission(t *testing.T) {
 // TestPep448DuplicateKeywordCompileError checks the existing compile-time
 // duplicate keyword error is still raised for repeated named keywords.
 func TestPep448DuplicateKeywordCompileError(t *testing.T) {
-	_, err := Compile("f(a=1, a=2)", "<string>", python.EvalMode, 0, true)
+	_, err := Compile("f(a=1, a=2)", "<string>", pytypes.EvalMode, 0, true)
 	if err == nil {
 		t.Fatal("f(a=1, a=2) compiled, want SyntaxError")
 	}
-	exc, ok := err.(*python.Exception)
-	if !ok || exc.Type() != python.SyntaxError {
+	exc, ok := err.(*pytypes.Exception)
+	if !ok || exc.Type() != pytypes.SyntaxError {
 		t.Fatalf("error = %T %v, want SyntaxError", err, err)
 	}
 }

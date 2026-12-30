@@ -13,13 +13,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // scanKinds returns the token kinds and values for src.
 func scanKinds(t *testing.T, src string) ([]Token, []string) {
 	t.Helper()
-	s := NewScanner(strings.NewReader(src), "<test>", python.ExecMode)
+	s := NewScanner(strings.NewReader(src), "<test>", pytypes.ExecMode)
 	var kinds []Token
 	var values []string
 	for {
@@ -40,7 +40,7 @@ func scanKinds(t *testing.T, src string) ([]Token, []string) {
 // value, and lets scanning continue on the following line.
 func TestScannerMultilineTripleQuotedString(t *testing.T) {
 	src := "x = '''a\nb'''\ny = 2\n"
-	s := NewScanner(strings.NewReader(src), "<test>", python.ExecMode)
+	s := NewScanner(strings.NewReader(src), "<test>", pytypes.ExecMode)
 	tok, err := s.Scan()
 	if err != nil || tok != tokName {
 		t.Fatalf("first token = %v, %v; want name", tok, err)
@@ -52,7 +52,7 @@ func TestScannerMultilineTripleQuotedString(t *testing.T) {
 	if err != nil || tok != tokString {
 		t.Fatalf("string token = %v, %v; want string", tok, err)
 	}
-	if got := s.Value(); got != python.String("a\nb") {
+	if got := s.Value(); got != pytypes.String("a\nb") {
 		t.Errorf("string value = %q, want %q", got, "a\nb")
 	}
 	if got := s.Text(); got != `'''a`+"\nb'''" {
@@ -101,16 +101,16 @@ func TestScannerLineContinuation(t *testing.T) {
 func TestScannerBasePrefixUnderscores(t *testing.T) {
 	cases := []struct {
 		src  string
-		want python.Object
+		want pytypes.Object
 	}{
-		{"0x_FF", python.Int(255)},
-		{"0x_f_f", python.Int(255)},
-		{"0o_7", python.Int(7)},
-		{"0b_10", python.Int(2)},
-		{"0_0", python.Int(0)},
+		{"0x_FF", pytypes.Int(255)},
+		{"0x_f_f", pytypes.Int(255)},
+		{"0o_7", pytypes.Int(7)},
+		{"0b_10", pytypes.Int(2)},
+		{"0_0", pytypes.Int(0)},
 	}
 	for _, tc := range cases {
-		s := NewScanner(strings.NewReader(tc.src), "<test>", python.ExecMode)
+		s := NewScanner(strings.NewReader(tc.src), "<test>", pytypes.ExecMode)
 		tok, err := s.Scan()
 		if err != nil || tok != tokNumber {
 			t.Fatalf("Scan(%q) = %v, %v; want number", tc.src, tok, err)

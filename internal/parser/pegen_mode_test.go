@@ -6,7 +6,7 @@ package parser
 
 // Tests that the production Parse/ParseString dispatch and the pegen
 // entry ParsePegASTMode support all three compile modes and convert parser
-// errors to the python.SyntaxError family with the CPython 3.15.2 attributes.
+// errors to the pytypes.SyntaxError family with the CPython 3.15.2 attributes.
 
 import (
 	"bytes"
@@ -14,12 +14,12 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestPegASTModeEval checks that eval mode uses the eval start rule.
 func TestPegASTModeEval(t *testing.T) {
-	mod, _, ok, err := ParsePegASTMode([]byte("x + 1"), python.EvalMode)
+	mod, _, ok, err := ParsePegASTMode([]byte("x + 1"), pytypes.EvalMode)
 	if err != nil || !ok {
 		t.Fatalf("ParsePegASTMode(eval): ok=%v err=%v", ok, err)
 	}
@@ -39,7 +39,7 @@ func TestPegASTModeEval(t *testing.T) {
 // TestPegASTModeSingle checks that single mode uses the interactive start
 // rule and returns an *ast.Interactive module.
 func TestPegASTModeSingle(t *testing.T) {
-	mod, _, ok, err := ParsePegASTMode([]byte("x = 1\n"), python.SingleMode)
+	mod, _, ok, err := ParsePegASTMode([]byte("x = 1\n"), pytypes.SingleMode)
 	if err != nil || !ok {
 		t.Fatalf("ParsePegASTMode(single): ok=%v err=%v", ok, err)
 	}
@@ -64,7 +64,7 @@ func TestPegASTModeSingleCompound(t *testing.T) {
 		"for i in range(3):\n    x = i\n\n",
 		"if x: pass\n",
 	} {
-		mod, _, ok, err := ParsePegASTMode([]byte(src), python.SingleMode)
+		mod, _, ok, err := ParsePegASTMode([]byte(src), pytypes.SingleMode)
 		if err != nil || !ok {
 			t.Errorf("ParsePegASTMode(single, %q): ok=%v err=%v", src, ok, err)
 			continue
@@ -79,7 +79,7 @@ func TestPegASTModeSingleCompound(t *testing.T) {
 // TestPegASTModeErrorPositions checks that eval and single mode errors carry
 // the parser's line and column through the two-pass error protocol.
 func TestPegASTModeErrorPositions(t *testing.T) {
-	_, _, ok, err := ParsePegASTMode([]byte("x +"), python.EvalMode)
+	_, _, ok, err := ParsePegASTMode([]byte("x +"), pytypes.EvalMode)
 	if ok || err == nil {
 		t.Fatalf("eval invalid: ok=%v err=%v", ok, err)
 	}
@@ -91,7 +91,7 @@ func TestPegASTModeErrorPositions(t *testing.T) {
 		t.Errorf("eval invalid position = %d:%d, want 1:4", se.Line, se.Col)
 	}
 
-	_, _, ok, err = ParsePegASTMode([]byte("x =\n"), python.SingleMode)
+	_, _, ok, err = ParsePegASTMode([]byte("x =\n"), pytypes.SingleMode)
 	if ok || err == nil {
 		t.Fatalf("single invalid: ok=%v err=%v", ok, err)
 	}
@@ -107,21 +107,21 @@ func TestPegASTModeErrorPositions(t *testing.T) {
 // TestParseDispatchModes checks that Parse dispatches to the pegen parser for
 // exec, eval and single and returns the matching ast.Mod type.
 func TestParseDispatchModes(t *testing.T) {
-	mod, err := Parse(bytes.NewBufferString("x = 1\n"), "exec.py", python.ExecMode)
+	mod, err := Parse(bytes.NewBufferString("x = 1\n"), "exec.py", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("Parse(exec): %v", err)
 	}
 	if _, ok := mod.(*ast.Module); !ok {
 		t.Errorf("exec mode returned %T, want *ast.Module", mod)
 	}
-	mod, err = Parse(bytes.NewBufferString("x + 1"), "eval.py", python.EvalMode)
+	mod, err = Parse(bytes.NewBufferString("x + 1"), "eval.py", pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("Parse(eval): %v", err)
 	}
 	if _, ok := mod.(*ast.Expression); !ok {
 		t.Errorf("eval mode returned %T, want *ast.Expression", mod)
 	}
-	mod, err = Parse(bytes.NewBufferString("x = 1\n"), "single.py", python.SingleMode)
+	mod, err = Parse(bytes.NewBufferString("x = 1\n"), "single.py", pytypes.SingleMode)
 	if err != nil {
 		t.Fatalf("Parse(single): %v", err)
 	}
@@ -130,34 +130,34 @@ func TestParseDispatchModes(t *testing.T) {
 	}
 }
 
-// TestParseErrorConversion checks the python.SyntaxError conversion contract:
+// TestParseErrorConversion checks the pytypes.SyntaxError conversion contract:
 // message in Args, filename, lineno, offset, end_lineno and end_offset in the
 // exception dictionary.
 func TestParseErrorConversion(t *testing.T) {
-	_, err := Parse(bytes.NewBufferString("x =\n"), "virtual.py", python.ExecMode)
+	_, err := Parse(bytes.NewBufferString("x =\n"), "virtual.py", pytypes.ExecMode)
 	if err == nil {
 		t.Fatal("Parse accepted invalid source")
 	}
-	exc, ok := err.(*python.Exception)
+	exc, ok := err.(*pytypes.Exception)
 	if !ok {
-		t.Fatalf("error is %T, want *python.Exception", err)
+		t.Fatalf("error is %T, want *pytypes.Exception", err)
 	}
-	if exc.Type() != python.SyntaxError {
+	if exc.Type() != pytypes.SyntaxError {
 		t.Errorf("exception type = %v, want SyntaxError", exc.Type())
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) != 1 {
 		t.Fatalf("exception args = %#v, want one message", exc.Args)
 	}
-	if _, ok := args[0].(python.String); !ok {
-		t.Errorf("exception message is %T, want python.String", args[0])
+	if _, ok := args[0].(pytypes.String); !ok {
+		t.Errorf("exception message is %T, want pytypes.String", args[0])
 	}
-	checks := map[string]python.Object{
-		"filename":   python.String("virtual.py"),
-		"lineno":     python.Int(1),
-		"offset":     python.Int(4),
-		"end_lineno": python.Int(1),
-		"end_offset": python.Int(5),
+	checks := map[string]pytypes.Object{
+		"filename":   pytypes.String("virtual.py"),
+		"lineno":     pytypes.Int(1),
+		"offset":     pytypes.Int(4),
+		"end_lineno": pytypes.Int(1),
+		"end_offset": pytypes.Int(5),
 	}
 	for key, want := range checks {
 		got, ok := exc.Dict.Get(key)
@@ -165,23 +165,23 @@ func TestParseErrorConversion(t *testing.T) {
 			t.Errorf("SyntaxError.%s = %#v (ok=%v), want %#v", key, got, ok, want)
 		}
 	}
-	if line, ok := exc.Dict.Get("line"); !ok || line != python.String("x =\n") {
+	if line, ok := exc.Dict.Get("line"); !ok || line != pytypes.String("x =\n") {
 		t.Errorf("SyntaxError.line = %#v (ok=%v), want %q", line, ok, "x =\n")
 	}
 }
 
 // TestParseIndentationErrorType checks that an indentation error from the
-// parser becomes python.IndentationError.
+// parser becomes pytypes.IndentationError.
 func TestParseIndentationErrorType(t *testing.T) {
-	_, err := Parse(bytes.NewBufferString("if x:\n"), "indent.py", python.ExecMode)
+	_, err := Parse(bytes.NewBufferString("if x:\n"), "indent.py", pytypes.ExecMode)
 	if err == nil {
 		t.Fatal("Parse accepted invalid indentation")
 	}
-	exc, ok := err.(*python.Exception)
+	exc, ok := err.(*pytypes.Exception)
 	if !ok {
-		t.Fatalf("error is %T, want *python.Exception", err)
+		t.Fatalf("error is %T, want *pytypes.Exception", err)
 	}
-	if exc.Type() != python.IndentationError {
+	if exc.Type() != pytypes.IndentationError {
 		t.Errorf("exception type = %v, want IndentationError", exc.Type())
 	}
 }

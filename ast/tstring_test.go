@@ -14,14 +14,14 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parseTemplateStr parses src in eval mode and returns its expression, which a
 // t-string literal makes a *ast.TemplateStr.
 func parseTemplateStr(t *testing.T, src string) *ast.TemplateStr {
 	t.Helper()
-	mod, err := parser.ParseString(src, python.EvalMode)
+	mod, err := parser.ParseString(src, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}

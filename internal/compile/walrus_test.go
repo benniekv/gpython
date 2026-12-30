@@ -23,7 +23,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -31,28 +31,28 @@ import (
 // message is want.
 func walrusCompileError(t *testing.T, src, want string) {
 	t.Helper()
-	_, err := Compile(src, "<string>", python.ExecMode, 0, true)
+	_, err := Compile(src, "<string>", pytypes.ExecMode, 0, true)
 	if err == nil {
 		t.Errorf("Compile(%q) succeeded, want SyntaxError %q", src, want)
 		return
 	}
-	exc, ok := err.(*python.Exception)
+	exc, ok := err.(*pytypes.Exception)
 	if !ok {
-		t.Errorf("Compile(%q) error is %T, want *python.Exception SyntaxError", src, err)
+		t.Errorf("Compile(%q) error is %T, want *pytypes.Exception SyntaxError", src, err)
 		return
 	}
-	if exc.Type() != python.SyntaxError {
+	if exc.Type() != pytypes.SyntaxError {
 		t.Errorf("Compile(%q) error type = %v, want SyntaxError", src, exc.Type())
 		return
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		t.Errorf("Compile(%q) exception args = %#v, want a message", src, exc.Args)
 		return
 	}
-	msg, ok := args[0].(python.String)
+	msg, ok := args[0].(pytypes.String)
 	if !ok {
-		t.Errorf("Compile(%q) message is %T, want python.String", src, args[0])
+		t.Errorf("Compile(%q) message is %T, want pytypes.String", src, args[0])
 		return
 	}
 	if string(msg) != want {
@@ -105,7 +105,7 @@ func TestWalrusCompileEmission(t *testing.T) {
 
 	one := uint32(0)
 	for i, c := range code.Consts {
-		if n, ok := c.(python.Int); ok && n == 1 {
+		if n, ok := c.(pytypes.Int); ok && n == 1 {
 			one = uint32(i)
 			break
 		}
@@ -257,7 +257,7 @@ func TestWalrusCompileValidComprehension(t *testing.T) {
 		"def f(a):\n    return [y := x for x in a]\n",
 	}
 	for _, src := range sources {
-		if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
+		if _, err := Compile(src, "<string>", pytypes.ExecMode, 0, true); err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 		}
 	}

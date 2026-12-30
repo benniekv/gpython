@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // newActionParser returns a runtime parser over a few tokens with an
@@ -43,7 +43,7 @@ func TestActionExprFromToken(t *testing.T) {
 
 	num := actExpr(pegenrt.Token{Kind: "NUMBER", Text: "0x10", Line: 1, Col: 1})
 	nn, ok := num.(*ast.Num)
-	if !ok || nn.N != python.Int(16) {
+	if !ok || nn.N != pytypes.Int(16) {
 		t.Errorf("NUMBER token expression = %#v", num)
 	}
 
@@ -119,8 +119,8 @@ func TestActionArguments(t *testing.T) {
 	mkArg := func(name string, line int, col int) *ast.Arg {
 		return actionParam0(p, pegenrt.Token{Kind: "NAME", Text: name, Line: line, Col: col}, nil).(*ast.Arg)
 	}
-	one := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1, ColOffset: 1}}, N: python.Int(1)}
-	two := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1, ColOffset: 1}}, N: python.Int(2)}
+	one := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1, ColOffset: 1}}, N: pytypes.Int(1)}
+	two := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1, ColOffset: 1}}, N: pytypes.Int(2)}
 	notok := pegenrt.Token{}
 
 	// def f(a, /, b, c=1, *args, d=2, **kw)
@@ -141,7 +141,7 @@ func TestActionArguments(t *testing.T) {
 	if len(args.Args) != 2 || args.Args[0].Arg != "b" || args.Args[1].Arg != "c" {
 		t.Errorf("Args = %#v", args.Args)
 	}
-	if len(args.Defaults) != 1 || args.Defaults[0].(*ast.Num).N != python.Int(1) {
+	if len(args.Defaults) != 1 || args.Defaults[0].(*ast.Num).N != pytypes.Int(1) {
 		t.Errorf("Defaults = %#v", args.Defaults)
 	}
 	if args.Vararg == nil || args.Vararg.Arg != "args" {
@@ -150,7 +150,7 @@ func TestActionArguments(t *testing.T) {
 	if len(args.Kwonlyargs) != 1 || args.Kwonlyargs[0].Arg != "d" {
 		t.Errorf("Kwonlyargs = %#v", args.Kwonlyargs)
 	}
-	if len(args.KwDefaults) != 1 || args.KwDefaults[0].(*ast.Num).N != python.Int(2) {
+	if len(args.KwDefaults) != 1 || args.KwDefaults[0].(*ast.Num).N != pytypes.Int(2) {
 		t.Errorf("KwDefaults = %#v", args.KwDefaults)
 	}
 	if args.Kwarg == nil || args.Kwarg.Arg != "kw" {
@@ -198,8 +198,8 @@ func TestActionStringConcatenation(t *testing.T) {
 		t.Fatalf("adjacent strings error: %v", p.Err())
 	}
 
-	bs1 := &ast.Bytes{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, S: python.Bytes("a")}
-	bs2 := &ast.Bytes{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, S: python.Bytes("b")}
+	bs1 := &ast.Bytes{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, S: pytypes.Bytes("a")}
+	bs2 := &ast.Bytes{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, S: pytypes.Bytes("b")}
 	joined = actionStrings1(p, []any{bs1, bs2})
 	if bb, ok := joined.(*ast.Bytes); !ok || string(bb.S) != "ab" {
 		t.Errorf("adjacent bytes = %#v", joined)

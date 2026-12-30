@@ -7,7 +7,7 @@ package builtin_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestExceptionNamesRegistered checks that every exception name added for
@@ -16,33 +16,33 @@ import (
 // is not edited. EnvironmentError and IOError must be OSError itself, matching
 // CPython 3.15.
 func TestExceptionNamesRegistered(t *testing.T) {
-	impl := python.GetModuleImpl("builtins")
+	impl := pytypes.GetModuleImpl("builtins")
 	if impl == nil {
 		t.Fatal("builtins module is not registered")
 	}
 	for _, tc := range []struct {
 		name string
-		want *python.Type
+		want *pytypes.Type
 	}{
-		{"BaseExceptionGroup", python.BaseExceptionGroup},
-		{"ExceptionGroup", python.ExceptionGroup},
-		{"RecursionError", python.RecursionError},
-		{"ModuleNotFoundError", python.ModuleNotFoundError},
-		{"StopIteration", python.StopIteration},
-		{"StopAsyncIteration", python.StopAsyncIteration},
-		{"PythonFinalizationError", python.PythonFinalizationError},
-		{"EncodingWarning", python.EncodingWarning},
-		{"EnvironmentError", python.OSError},
-		{"IOError", python.OSError},
+		{"BaseExceptionGroup", pytypes.BaseExceptionGroup},
+		{"ExceptionGroup", pytypes.ExceptionGroup},
+		{"RecursionError", pytypes.RecursionError},
+		{"ModuleNotFoundError", pytypes.ModuleNotFoundError},
+		{"StopIteration", pytypes.StopIteration},
+		{"StopAsyncIteration", pytypes.StopAsyncIteration},
+		{"PythonFinalizationError", pytypes.PythonFinalizationError},
+		{"EncodingWarning", pytypes.EncodingWarning},
+		{"EnvironmentError", pytypes.OSError},
+		{"IOError", pytypes.OSError},
 	} {
 		got, ok := impl.Globals.Get(tc.name)
 		if !ok {
 			t.Errorf("builtins.%s is not registered", tc.name)
 			continue
 		}
-		typ, ok := got.(*python.Type)
+		typ, ok := got.(*pytypes.Type)
 		if !ok {
-			t.Errorf("builtins.%s is %T, want *python.Type", tc.name, got)
+			t.Errorf("builtins.%s is %T, want *pytypes.Type", tc.name, got)
 			continue
 		}
 		if typ != tc.want {

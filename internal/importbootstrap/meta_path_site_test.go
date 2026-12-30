@@ -9,6 +9,7 @@ package importbootstrap_test
 import (
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -81,7 +82,7 @@ func TestPthProcessing(t *testing.T) {
 		t.Errorf("sys.pth_order = %q, want [a b]", gotOrder)
 	}
 	for _, name := range []string{"pth_a_mod", "pth_b_mod", "rel_mod"} {
-		if _, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+		if _, err := importbootstrap.ImportModuleLevelObject(ctx, name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 			t.Errorf("import %s from a .pth path failed: %v", name, err)
 		}
 	}
@@ -176,11 +177,11 @@ func TestScriptSysPath(t *testing.T) {
 // whose loader provides create_module/exec_module.
 func TestSourcelessLoaderAndCustomLoader(t *testing.T) {
 	loader := importbootstrap.NewSourcelessFileLoader("smod", "/tmp/smod.pyc")
-	typeName, err := python.GetAttrString(loader.Type(), "__name__")
-	if err != nil || typeName != python.Object(python.String("SourcelessFileLoader")) {
+	typeName, err := pytypes.GetAttrString(loader.Type(), "__name__")
+	if err != nil || typeName != pytypes.Object(pytypes.String("SourcelessFileLoader")) {
 		t.Errorf("type name = %v, %v", typeName, err)
 	}
-	repr, err := python.ReprAsString(loader)
+	repr, err := pytypes.ReprAsString(loader)
 	if err != nil || len(repr) == 0 {
 		t.Fatalf("ReprAsString(sourceless loader) failed: %q, %v", repr, err)
 	}
@@ -188,52 +189,52 @@ func TestSourcelessLoaderAndCustomLoader(t *testing.T) {
 	if len(repr) < len(wantPrefix) || repr[:len(wantPrefix)] != wantPrefix {
 		t.Errorf("sourceless loader repr = %q", repr)
 	}
-	if doc, err := loader.GetDoc(nil); err != nil || doc != python.Object(python.None) {
+	if doc, err := loader.GetDoc(nil); err != nil || doc != pytypes.Object(pytypes.None) {
 		t.Errorf("SourcelessFileLoader.GetDoc = %v, %v", doc, err)
 	}
-	nameObj, err := python.GetAttrString(loader, "name")
-	if err != nil || nameObj != python.Object(python.String("smod")) {
+	nameObj, err := pytypes.GetAttrString(loader, "name")
+	if err != nil || nameObj != pytypes.Object(pytypes.String("smod")) {
 		t.Errorf("sourceless loader name = %v, %v", nameObj, err)
 	}
-	pathObj, err := python.GetAttrString(loader, "path")
-	if err != nil || pathObj != python.Object(python.String("/tmp/smod.pyc")) {
+	pathObj, err := pytypes.GetAttrString(loader, "path")
+	if err != nil || pathObj != pytypes.Object(pytypes.String("/tmp/smod.pyc")) {
 		t.Errorf("sourceless loader path = %v, %v", pathObj, err)
 	}
-	fnAttr, err := python.GetAttrString(loader, "get_filename")
+	fnAttr, err := pytypes.GetAttrString(loader, "get_filename")
 	if err != nil {
 		t.Fatalf("get_filename lookup failed: %v", err)
 	}
-	fn, err := python.Call(fnAttr, python.Tuple{}, python.StringDict{})
-	if err != nil || fn != python.Object(python.String("/tmp/smod.pyc")) {
+	fn, err := pytypes.Call(fnAttr, pytypes.Tuple{}, pytypes.StringDict{})
+	if err != nil || fn != pytypes.Object(pytypes.String("/tmp/smod.pyc")) {
 		t.Errorf("sourceless get_filename = %v, %v", fn, err)
 	}
-	ipAttr, err := python.GetAttrString(loader, "is_package")
+	ipAttr, err := pytypes.GetAttrString(loader, "is_package")
 	if err != nil {
 		t.Fatalf("is_package lookup failed: %v", err)
 	}
-	ip, err := python.Call(ipAttr, python.Tuple{python.String("smod")}, python.StringDict{})
-	if err != nil || ip != python.Object(python.False) {
+	ip, err := pytypes.Call(ipAttr, pytypes.Tuple{pytypes.String("smod")}, pytypes.StringDict{})
+	if err != nil || ip != pytypes.Object(pytypes.False) {
 		t.Errorf("sourceless is_package = %v, %v", ip, err)
 	}
 
 	// SourceFileLoader.is_package is True for __init__.py and get_source
 	// returns None for a path that cannot be read.
 	pkgLoader := importbootstrap.NewSourceFileLoader("pkg", filepath.Join("/tmp", "__init__.py"))
-	ipAttr, err = python.GetAttrString(pkgLoader, "is_package")
+	ipAttr, err = pytypes.GetAttrString(pkgLoader, "is_package")
 	if err != nil {
 		t.Fatalf("source is_package lookup failed: %v", err)
 	}
-	ip, err = python.Call(ipAttr, python.Tuple{python.String("pkg")}, python.StringDict{})
-	if err != nil || ip != python.Object(python.True) {
+	ip, err = pytypes.Call(ipAttr, pytypes.Tuple{pytypes.String("pkg")}, pytypes.StringDict{})
+	if err != nil || ip != pytypes.Object(pytypes.True) {
 		t.Errorf("source is_package(__init__.py) = %v, %v; want True", ip, err)
 	}
 	missingLoader := importbootstrap.NewSourceFileLoader("missing", filepath.Join(t.TempDir(), "missing.py"))
-	srcAttr, err := python.GetAttrString(missingLoader, "get_source")
+	srcAttr, err := pytypes.GetAttrString(missingLoader, "get_source")
 	if err != nil {
 		t.Fatalf("source get_source lookup failed: %v", err)
 	}
-	src, err := python.Call(srcAttr, python.Tuple{python.String("missing")}, python.StringDict{})
-	if err != nil || src != python.Object(python.None) {
+	src, err := pytypes.Call(srcAttr, pytypes.Tuple{pytypes.String("missing")}, pytypes.StringDict{})
+	if err != nil || src != pytypes.Object(pytypes.None) {
 		t.Errorf("get_source on missing file = %v, %v; want None", src, err)
 	}
 
@@ -270,7 +271,7 @@ assert custom_loaded.marker == 99
 	if err != nil {
 		t.Fatalf("GetModule(custom_loaded) failed: %v", err)
 	}
-	if v, _ := loaded.Globals.Get("marker"); v != python.Object(python.Int(99)) {
+	if v, _ := loaded.Globals.Get("marker"); v != pytypes.Object(pytypes.Int(99)) {
 		t.Errorf("custom_loaded.marker = %v, want 99", v)
 	}
 	_ = mod
@@ -289,7 +290,7 @@ func TestInvalidateCaches(t *testing.T) {
 		t.Fatalf("Chtimes failed: %v", err)
 	}
 	ctx := newImportTestContext(t, dir)
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "one_mod", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "one_mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import one_mod failed: %v", err)
 	}
 
@@ -299,8 +300,8 @@ func TestInvalidateCaches(t *testing.T) {
 	if err := os.Chtimes(dir, pinned, pinned); err != nil {
 		t.Fatalf("Chtimes after write failed: %v", err)
 	}
-	_, err := importbootstrap.ImportModuleLevelObject(ctx, "two_mod", python.NewStringDict(), python.NewStringDict(), nil, 0)
-	if !python.IsException(python.ModuleNotFoundError, err) {
+	_, err := importbootstrap.ImportModuleLevelObject(ctx, "two_mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
+	if !pytypes.IsException(pytypes.ModuleNotFoundError, err) {
 		t.Fatalf("import of unseen two_mod gave %v, want ModuleNotFoundError from the stale cache", err)
 	}
 
@@ -317,30 +318,30 @@ sys.meta_path.insert(0, Inv())
 `)
 	sysGlobals := metaTestSysGlobals(t, ctx)
 	cacheObj, _ := sysGlobals.Get("path_importer_cache")
-	cache, ok := cacheObj.(python.StringDict)
+	cache, ok := cacheObj.(pytypes.StringDict)
 	if !ok {
 		t.Fatalf("sys.path_importer_cache is %T, want dict", cacheObj)
 	}
 	if _, ok := cache.Get(dir); !ok {
 		t.Fatalf("expected a cached finder for %q before invalidate_caches", dir)
 	}
-	cache.Set("relative_invalidate_probe", python.None)
+	cache.Set("relative_invalidate_probe", pytypes.None)
 	absNoneKey := filepath.Join(dir, "absent_abs_entry")
-	cache.Set(absNoneKey, python.None)
+	cache.Set(absNoneKey, pytypes.None)
 
-	importlibObj, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	importlibObj, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import importlib failed: %v", err)
 	}
-	invalidate, err := python.GetAttrString(importlibObj, "invalidate_caches")
+	invalidate, err := pytypes.GetAttrString(importlibObj, "invalidate_caches")
 	if err != nil {
 		t.Fatalf("importlib has no invalidate_caches: %v", err)
 	}
-	if _, err := python.Call(invalidate, python.Tuple{}, python.StringDict{}); err != nil {
+	if _, err := pytypes.Call(invalidate, pytypes.Tuple{}, pytypes.StringDict{}); err != nil {
 		t.Fatalf("invalidate_caches() failed: %v", err)
 	}
 
-	if v, ok := sysGlobals.Get("inv_called"); !ok || v != python.Object(python.Int(1)) {
+	if v, ok := sysGlobals.Get("inv_called"); !ok || v != pytypes.Object(pytypes.Int(1)) {
 		t.Errorf("meta path finder invalidate_caches count = %v, %v; want 1", v, ok)
 	}
 	if _, ok := cache.Get("relative_invalidate_probe"); ok {
@@ -352,7 +353,7 @@ sys.meta_path.insert(0, Inv())
 	if _, ok := cache.Get(dir); !ok {
 		t.Error("absolute path_importer_cache finder was dropped")
 	}
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "two_mod", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "two_mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import two_mod after invalidate_caches failed: %v", err)
 	}
 }

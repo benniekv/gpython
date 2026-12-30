@@ -21,7 +21,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // pos is a 1-based line and column pair used by the comparator.
@@ -50,12 +50,12 @@ type compareSummary struct {
 }
 
 // corpusFiles returns the repository's Python corpus, the same directories
-// the parser phases use: internal/python/tests, internal/vm/tests, internal/stdlib tests and testdata,
+// the parser phases use: internal/pytypes/tests, internal/vm/tests, internal/stdlib tests and testdata,
 // testdata and examples.
 func corpusFiles(t *testing.T) []string {
 	t.Helper()
 	roots := []string{
-		filepath.Join("..", "..", "internal", "python", "tests"),
+		filepath.Join("..", "..", "internal", "pytypes", "tests"),
 		filepath.Join("..", "..", "internal", "vm", "tests"),
 		filepath.Join("..", "..", "internal", "stdlib"),
 		filepath.Join("..", "..", "testdata"),
@@ -126,7 +126,7 @@ func spanPositions(toks []pegenrt.Token, sp pegenrt.RuleSpan) (start, end pos, o
 
 // lexGoyaccTokens returns the goyacc lexer's token stream for src.
 func lexGoyaccTokens(src string) ([]LexToken, error) {
-	lts, err := LexString(src, python.ExecMode)
+	lts, err := LexString(src, pytypes.ExecMode)
 	if err != nil {
 		return lts, err
 	}
@@ -185,7 +185,7 @@ func isSyntheticKind(kind string) bool {
 // compareOne compares both parsers on src and updates sum.
 func compareOne(name string, src []byte, sum *compareSummary) {
 	sum.files++
-	_, gerr := ParseStringGoyacc(string(src), python.ExecMode)
+	_, gerr := ParseStringGoyacc(string(src), pytypes.ExecMode)
 	gok := gerr == nil
 	ok, p, perr := ParsePeg(src)
 	pok := ok && perr == nil
@@ -338,7 +338,7 @@ func compareOne(name string, src []byte, sum *compareSummary) {
 	// of the pegen scanner, so the two parsers agree on where the source
 	// tokens are.  goyacc's AST carries no end positions; the rule end
 	// positions are checked against the token stream above.
-	mod, err := ParseStringGoyacc(string(src), python.ExecMode)
+	mod, err := ParseStringGoyacc(string(src), pytypes.ExecMode)
 	if err != nil {
 		sum.disagreements++
 		if sum.firstDisagreement == "" {

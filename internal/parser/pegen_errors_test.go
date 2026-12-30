@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // pegErrFields returns the compared fields of p's SyntaxError after Finalize,
@@ -35,7 +35,7 @@ func pegErrFields(p *pegenrt.Parser, src string) (typ pegenrt.ErrType, msg strin
 // TestActGetExprName checks the expression-kind names CPython puts in error
 // messages.
 func TestActGetExprName(t *testing.T) {
-	nameConst := func(v python.Object) *ast.NameConstant {
+	nameConst := func(v pytypes.Object) *ast.NameConstant {
 		return &ast.NameConstant{Value: v}
 	}
 	cases := []struct {
@@ -65,9 +65,9 @@ func TestActGetExprName(t *testing.T) {
 		{&ast.Set{}, "set display"},
 		{&ast.JoinedStr{}, "f-string expression"},
 		{&ast.FormattedValue{}, "f-string expression"},
-		{nameConst(python.None), "None"},
-		{nameConst(python.True), "True"},
-		{nameConst(python.False), "False"},
+		{nameConst(pytypes.None), "None"},
+		{nameConst(pytypes.True), "True"},
+		{nameConst(pytypes.False), "False"},
 		{&ast.Ellipsis{}, "ellipsis"},
 		{&ast.Num{}, "literal"},
 		{&ast.Str{}, "literal"},
@@ -86,7 +86,7 @@ func TestActGetExprName(t *testing.T) {
 // TestActInvalidTarget checks _PyPegen_get_invalid_target for the container
 // and Starred/Compare cases of each target kind.
 func TestActInvalidTarget(t *testing.T) {
-	num := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, N: python.Int(1)}
+	num := &ast.Num{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, N: pytypes.Int(1)}
 	name := &ast.Name{ExprBase: ast.ExprBase{Pos: ast.Pos{Lineno: 1}}, Id: "x"}
 	list := &ast.List{Elts: []ast.Expr{name, num}}
 	got := actInvalidTarget(list, actStarTargets)

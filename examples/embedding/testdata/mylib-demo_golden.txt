@@ -15,5 +15,5 @@ Spring Break itinerary:
 
 I bet Monaco will be the best!
 
-<<< host python.Context of python.Module instance closing >>>
+<<< host pytypes.Context of pytypes.Module instance closing >>>
 +++

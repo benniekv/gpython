@@ -69,6 +69,7 @@ import (
 
 	gpython "github.com/go-python/gpython"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -115,13 +116,13 @@ func run() {
 	if err != nil {
 		fatal(err)
 	}
-	sysMod.Globals.Set("frozen", python.True)
+	sysMod.Globals.Set("frozen", pytypes.True)
 
 	src, err := fs.ReadFile(appFS, entryEmbed)
 	if err != nil {
 		fatal(err)
 	}
-	code, err := python.Compile(string(src), entryFile, python.ExecMode, 0, true)
+	code, err := python.Compile(string(src), entryFile, pytypes.ExecMode, 0, true)
 	if err != nil {
 		fatal(err)
 	}
@@ -129,29 +130,29 @@ func run() {
 		if status, ok := exitStatus(err); ok {
 			os.Exit(status)
 		}
-		python.TracebackDump(err)
+		pytypes.TracebackDump(err)
 		os.Exit(1)
 	}
 }
 
 // exitStatus reports whether err is SystemExit and the process exit status.
 func exitStatus(err error) (int, bool) {
-	if !python.IsException(python.SystemExit, err) {
+	if !pytypes.IsException(pytypes.SystemExit, err) {
 		return 0, false
 	}
-	info, ok := err.(python.ExceptionInfo)
+	info, ok := err.(pytypes.ExceptionInfo)
 	if !ok {
 		return 0, true
 	}
-	exc, ok := info.Value.(*python.Exception)
+	exc, ok := info.Value.(*pytypes.Exception)
 	if !ok {
 		return 0, true
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		return 0, true
 	}
-	if code, ok := args[0].(python.Int); ok {
+	if code, ok := args[0].(pytypes.Int); ok {
 		n, convErr := code.GoInt()
 		if convErr != nil {
 			fmt.Fprintln(os.Stderr, convErr)
@@ -160,7 +161,7 @@ func exitStatus(err error) (int, bool) {
 		return n, true
 	}
 	if len(args) == 1 {
-		if msg, strErr := python.ReprAsString(args[0]); strErr == nil {
+		if msg, strErr := pytypes.ReprAsString(args[0]); strErr == nil {
 			fmt.Fprintln(os.Stderr, msg)
 		}
 	}
@@ -169,7 +170,7 @@ func exitStatus(err error) (int, bool) {
 
 // fatal reports a startup failure and exits with status 1.
 func fatal(err error) {
-	python.TracebackDump(err)
+	pytypes.TracebackDump(err)
 	os.Exit(1)
 }
 `
@@ -186,6 +187,7 @@ import (
 	"os"
 
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -232,13 +234,13 @@ func run() {
 	if err != nil {
 		fatal(err)
 	}
-	sysMod.Globals.Set("frozen", python.True)
+	sysMod.Globals.Set("frozen", pytypes.True)
 
 	src, err := fs.ReadFile(appFS, entryEmbed)
 	if err != nil {
 		fatal(err)
 	}
-	code, err := python.Compile(string(src), entryFile, python.ExecMode, 0, true)
+	code, err := python.Compile(string(src), entryFile, pytypes.ExecMode, 0, true)
 	if err != nil {
 		fatal(err)
 	}
@@ -246,29 +248,29 @@ func run() {
 		if status, ok := exitStatus(err); ok {
 			os.Exit(status)
 		}
-		python.TracebackDump(err)
+		pytypes.TracebackDump(err)
 		os.Exit(1)
 	}
 }
 
 // exitStatus reports whether err is SystemExit and the process exit status.
 func exitStatus(err error) (int, bool) {
-	if !python.IsException(python.SystemExit, err) {
+	if !pytypes.IsException(pytypes.SystemExit, err) {
 		return 0, false
 	}
-	info, ok := err.(python.ExceptionInfo)
+	info, ok := err.(pytypes.ExceptionInfo)
 	if !ok {
 		return 0, true
 	}
-	exc, ok := info.Value.(*python.Exception)
+	exc, ok := info.Value.(*pytypes.Exception)
 	if !ok {
 		return 0, true
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		return 0, true
 	}
-	if code, ok := args[0].(python.Int); ok {
+	if code, ok := args[0].(pytypes.Int); ok {
 		n, convErr := code.GoInt()
 		if convErr != nil {
 			fmt.Fprintln(os.Stderr, convErr)
@@ -277,7 +279,7 @@ func exitStatus(err error) (int, bool) {
 		return n, true
 	}
 	if len(args) == 1 {
-		if msg, strErr := python.ReprAsString(args[0]); strErr == nil {
+		if msg, strErr := pytypes.ReprAsString(args[0]); strErr == nil {
 			fmt.Fprintln(os.Stderr, msg)
 		}
 	}
@@ -286,7 +288,7 @@ func exitStatus(err error) (int, bool) {
 
 // fatal reports a startup failure and exits with status 1.
 func fatal(err error) {
-	python.TracebackDump(err)
+	pytypes.TracebackDump(err)
 	os.Exit(1)
 }
 `

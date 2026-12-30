@@ -18,14 +18,14 @@ package parser
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestFStringLexPieces checks that the lexer expands an f-string into the
 // FSTRING_START / FSTRING_MIDDLE / expression / FSTRING_CONVERSION /
 // FSTRING_END token sequence.
 func TestFStringLexPieces(t *testing.T) {
-	toks, err := LexString(`f"a{x!r:>10}b"`, python.EvalMode)
+	toks, err := LexString(`f"a{x!r:>10}b"`, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("LexString failed: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestFStringLexPieces(t *testing.T) {
 		name := tokenToString[tok.token]
 		if tok.value != nil {
 			switch v := tok.value.(type) {
-			case python.String:
+			case pytypes.String:
 				name += "(" + string(v) + ")"
 			}
 		}
@@ -116,7 +116,7 @@ func TestFStringGrammarAccepts(t *testing.T) {
 {x}"""`,
 	}
 	for _, src := range valid {
-		if _, err := ParseString(src, python.EvalMode); err != nil {
+		if _, err := ParseString(src, pytypes.EvalMode); err != nil {
 			t.Errorf("ParseString(%q) failed: %v", src, err)
 		}
 	}
@@ -125,15 +125,15 @@ func TestFStringGrammarAccepts(t *testing.T) {
 // fstringSyntaxText returns the SyntaxError message of err, or "" when err is
 // not a SyntaxError.
 func fstringSyntaxText(err error) string {
-	exc, ok := err.(*python.Exception)
-	if !ok || exc.Type() != python.SyntaxError {
+	exc, ok := err.(*pytypes.Exception)
+	if !ok || exc.Type() != pytypes.SyntaxError {
 		return ""
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		return ""
 	}
-	msg, _ := args[0].(python.String)
+	msg, _ := args[0].(pytypes.String)
 	return string(msg)
 }
 
@@ -164,7 +164,7 @@ func TestFStringGrammarRejects(t *testing.T) {
 		{`f"{lambda x: x}"`, `f-string: lambda expressions are not allowed without parentheses`},
 	}
 	for _, test := range tests {
-		_, err := ParseString(test.src, python.EvalMode)
+		_, err := ParseString(test.src, pytypes.EvalMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded, want SyntaxError", test.src)
 			continue
@@ -180,7 +180,7 @@ func TestFStringGrammarRejects(t *testing.T) {
 // gpython's goyacc/lexer diagnostic ("unexpected EOF while parsing" or "invalid
 // syntax"), not CPython's per-f-string PEG wording.
 func TestFStringParseErrorIsSyntaxError(t *testing.T) {
-	_, err := ParseString(`f"{1 +}"`, python.EvalMode)
+	_, err := ParseString(`f"{1 +}"`, pytypes.EvalMode)
 	if err == nil {
 		t.Fatal(`f"{1 +}" parsed, want SyntaxError`)
 	}

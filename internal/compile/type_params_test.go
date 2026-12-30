@@ -14,7 +14,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -23,23 +23,23 @@ import (
 // error type.
 func typeParamCompileError(t *testing.T, src string) (string, int, int) {
 	t.Helper()
-	_, err := Compile(src, "<string>", python.ExecMode, 0, true)
+	_, err := Compile(src, "<string>", pytypes.ExecMode, 0, true)
 	if err == nil {
 		t.Fatalf("Compile(%q) succeeded, want SyntaxError", src)
 	}
-	exc, ok := err.(*python.Exception)
-	if !ok || exc.Type() != python.SyntaxError {
+	exc, ok := err.(*pytypes.Exception)
+	if !ok || exc.Type() != pytypes.SyntaxError {
 		t.Fatalf("Compile(%q) error = %#v, want SyntaxError", src, err)
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("SyntaxError has no args: %#v", exc)
 	}
-	msg, _ := args[0].(python.String)
-	lineObj, _ := python.GetAttrString(exc, "lineno")
-	offObj, _ := python.GetAttrString(exc, "offset")
-	line, _ := lineObj.(python.Int)
-	off, _ := offObj.(python.Int)
+	msg, _ := args[0].(pytypes.String)
+	lineObj, _ := pytypes.GetAttrString(exc, "lineno")
+	offObj, _ := pytypes.GetAttrString(exc, "offset")
+	line, _ := lineObj.(pytypes.Int)
+	off, _ := offObj.(pytypes.Int)
 	return string(msg), int(line), int(off)
 }
 
@@ -120,8 +120,8 @@ func TestGenericFunctionCompileShape(t *testing.T) {
 		t.Errorf("wrapper SET_FUNCTION_TYPE_PARAMS count = %d, want 1", got)
 	}
 	for _, instr := range winsts {
-		if instr.op == vm.BUILD_TYPE_PARAM && instr.arg != uint32(python.TypeParamKindTypeVar) {
-			t.Errorf("BUILD_TYPE_PARAM kind = %d, want TypeVar %d", instr.arg, python.TypeParamKindTypeVar)
+		if instr.op == vm.BUILD_TYPE_PARAM && instr.arg != uint32(pytypes.TypeParamKindTypeVar) {
+			t.Errorf("BUILD_TYPE_PARAM kind = %d, want TypeVar %d", instr.arg, pytypes.TypeParamKindTypeVar)
 		}
 	}
 	if got := annotationCountOp(winsts, vm.MAKE_FUNCTION); got != 1 {
@@ -306,7 +306,7 @@ func TestTypeParamDefaultOrderCompileError(t *testing.T) {
 		"type X[T=int, *Ts = *tuple[int, ...], **P = ...] = int",
 		"type X[**P, *Ts] = int",
 	} {
-		if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
+		if _, err := Compile(src, "<string>", pytypes.ExecMode, 0, true); err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 		}
 	}
@@ -329,9 +329,9 @@ func TestTypeParamsVariadicDefaultsCompile(t *testing.T) {
 		}
 	}
 	want := []uint32{
-		uint32(python.TypeParamKindTypeVar),
-		uint32(python.TypeParamKindTypeVarTuple),
-		uint32(python.TypeParamKindParamSpec),
+		uint32(pytypes.TypeParamKindTypeVar),
+		uint32(pytypes.TypeParamKindTypeVarTuple),
+		uint32(pytypes.TypeParamKindParamSpec),
 	}
 	if len(kinds) != len(want) {
 		t.Fatalf("BUILD_TYPE_PARAM kinds = %v, want %v", kinds, want)
@@ -353,10 +353,10 @@ func TestTypeParamsVariadicDefaultsCompile(t *testing.T) {
 	// The T bound and default thunks are both named T (two distinct code
 	// objects); the bound evaluates int and the default str.
 	tCount := 0
-	var visit func(*python.Code)
-	visit = func(c *python.Code) {
+	var visit func(*pytypes.Code)
+	visit = func(c *pytypes.Code) {
 		for _, obj := range c.Consts {
-			if child, ok := obj.(*python.Code); ok {
+			if child, ok := obj.(*pytypes.Code); ok {
 				if child.Name == "T" {
 					tCount++
 				}

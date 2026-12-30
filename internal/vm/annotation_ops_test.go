@@ -13,7 +13,7 @@ package vm
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // pep649TestVm returns a Vm whose frame has an empty stack and no locals.
@@ -23,7 +23,7 @@ func pep649TestVm() *Vm {
 
 // pep649SetAttrStack pushes value then fn (fn on TOS) and calls
 // do_SET_FUNCTION_ATTRIBUTE with flag.
-func pep649SetAttrStack(t *testing.T, fn, value python.Object, flag int32) (*Vm, error) {
+func pep649SetAttrStack(t *testing.T, fn, value pytypes.Object, flag int32) (*Vm, error) {
 	t.Helper()
 	vm := pep649TestVm()
 	vm.PUSH(value)
@@ -39,15 +39,15 @@ func TestSetFunctionAttributeOpcodeUnderflow(t *testing.T) {
 		t.Error("SET_FUNCTION_ATTRIBUTE with an empty stack did not return SystemError")
 	}
 	vm := pep649TestVm()
-	vm.PUSH(python.NewStringDict())
+	vm.PUSH(pytypes.NewStringDict())
 	if _, ok := systemErrorText(do_SET_FUNCTION_ATTRIBUTE(vm, 16)); !ok {
 		t.Error("SET_FUNCTION_ATTRIBUTE with one stack item did not return SystemError")
 	}
 	vm = pep649TestVm()
-	vm.PUSH(python.None)
-	vm.PUSH(python.Int(1))
+	vm.PUSH(pytypes.None)
+	vm.PUSH(pytypes.Int(1))
 	err := do_SET_FUNCTION_ATTRIBUTE(vm, 16)
-	if !python.IsException(python.TypeError, err) {
+	if !pytypes.IsException(pytypes.TypeError, err) {
 		t.Errorf("non-function TOS error = %v, want TypeError", err)
 	}
 }
@@ -55,8 +55,8 @@ func TestSetFunctionAttributeOpcodeUnderflow(t *testing.T) {
 // TestSetFunctionAttributeOpcodeFlags checks each flag sets the matching
 // function field and leaves the function on the stack.
 func TestSetFunctionAttributeOpcodeFlags(t *testing.T) {
-	fn := &python.Function{}
-	defaults := python.Tuple{python.Int(1)}
+	fn := &pytypes.Function{}
+	defaults := pytypes.Tuple{pytypes.Int(1)}
 	vm, err := pep649SetAttrStack(t, fn, defaults, 1)
 	if err != nil {
 		t.Fatalf("flag 1 failed: %v", err)
@@ -64,33 +64,33 @@ func TestSetFunctionAttributeOpcodeFlags(t *testing.T) {
 	if len(vm.frame.Stack) != 1 || vm.frame.Stack[0] != fn {
 		t.Errorf("stack after flag 1 = %#v, want [fn]", vm.frame.Stack)
 	}
-	if len(fn.Defaults) != 1 || fn.Defaults[0] != python.Int(1) {
+	if len(fn.Defaults) != 1 || fn.Defaults[0] != pytypes.Int(1) {
 		t.Errorf("Defaults = %#v, want (1,)", fn.Defaults)
 	}
 
-	kw := python.NewStringDictFromItems(python.DictItem{Key: "y", Value: python.Int(2)})
-	fn = &python.Function{}
+	kw := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "y", Value: pytypes.Int(2)})
+	fn = &pytypes.Function{}
 	if _, err := pep649SetAttrStack(t, fn, kw, 2); err != nil {
 		t.Fatalf("flag 2 failed: %v", err)
 	}
-	if v, ok := fn.KwDefaults.Get("y"); !ok || v != python.Int(2) {
+	if v, ok := fn.KwDefaults.Get("y"); !ok || v != pytypes.Int(2) {
 		t.Errorf("KwDefaults = %#v, want {y: 2}", fn.KwDefaults)
 	}
 
-	anns := python.NewStringDictFromItems(python.DictItem{Key: "x", Value: python.IntType})
-	fn = &python.Function{}
+	anns := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "x", Value: pytypes.IntType})
+	fn = &pytypes.Function{}
 	if _, err := pep649SetAttrStack(t, fn, anns, 4); err != nil {
 		t.Fatalf("flag 4 failed: %v", err)
 	}
-	if v, ok := fn.Annotations.Get("x"); !ok || v != python.IntType {
+	if v, ok := fn.Annotations.Get("x"); !ok || v != pytypes.IntType {
 		t.Errorf("Annotations = %#v, want {x: int}", fn.Annotations)
 	}
 	if fn.Annotate != nil {
 		t.Errorf("flag 4 left Annotate set to %#v", fn.Annotate)
 	}
 
-	closure := python.Tuple{&python.Cell{}}
-	fn = &python.Function{}
+	closure := pytypes.Tuple{&pytypes.Cell{}}
+	fn = &pytypes.Function{}
 	if _, err := pep649SetAttrStack(t, fn, closure, 8); err != nil {
 		t.Fatalf("flag 8 failed: %v", err)
 	}
@@ -98,8 +98,8 @@ func TestSetFunctionAttributeOpcodeFlags(t *testing.T) {
 		t.Errorf("Closure = %v, want a one-cell tuple", fn.Closure)
 	}
 
-	callable := &python.Function{}
-	fn = &python.Function{Annotations: python.NewStringDict()}
+	callable := &pytypes.Function{}
+	fn = &pytypes.Function{Annotations: pytypes.NewStringDict()}
 	vm, err = pep649SetAttrStack(t, fn, callable, 16)
 	if err != nil {
 		t.Fatalf("flag 16 failed: %v", err)
@@ -115,9 +115,9 @@ func TestSetFunctionAttributeOpcodeFlags(t *testing.T) {
 	}
 
 	// Flag 16 with None clears Annotate while keeping the cache.
-	cache := python.NewStringDictFromItems(python.DictItem{Key: "k", Value: python.IntType})
-	fn = &python.Function{Annotate: callable, Annotations: cache}
-	if _, err := pep649SetAttrStack(t, fn, python.None, 16); err != nil {
+	cache := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "k", Value: pytypes.IntType})
+	fn = &pytypes.Function{Annotate: callable, Annotations: cache}
+	if _, err := pep649SetAttrStack(t, fn, pytypes.None, 16); err != nil {
 		t.Fatalf("flag 16 None failed: %v", err)
 	}
 	if fn.Annotate != nil {
@@ -134,29 +134,29 @@ func TestSetFunctionAttributeOpcodeErrors(t *testing.T) {
 	tests := []struct {
 		name  string
 		flag  int32
-		value python.Object
-		want  *python.Type
+		value pytypes.Object
+		want  *pytypes.Type
 	}{
-		{"defaults non-tuple", 1, python.Int(1), python.TypeError},
-		{"kwdefaults non-dict", 2, python.Int(1), python.TypeError},
-		{"annotations non-dict", 4, python.Int(1), python.TypeError},
-		{"closure non-tuple", 8, python.Int(1), python.TypeError},
-		{"annotate non-callable", 16, python.Int(1), python.TypeError},
+		{"defaults non-tuple", 1, pytypes.Int(1), pytypes.TypeError},
+		{"kwdefaults non-dict", 2, pytypes.Int(1), pytypes.TypeError},
+		{"annotations non-dict", 4, pytypes.Int(1), pytypes.TypeError},
+		{"closure non-tuple", 8, pytypes.Int(1), pytypes.TypeError},
+		{"annotate non-callable", 16, pytypes.Int(1), pytypes.TypeError},
 	}
 	for _, tc := range tests {
-		_, err := pep649SetAttrStack(t, &python.Function{}, tc.value, tc.flag)
-		if !python.IsException(tc.want, err) {
+		_, err := pep649SetAttrStack(t, &pytypes.Function{}, tc.value, tc.flag)
+		if !pytypes.IsException(tc.want, err) {
 			t.Errorf("%s: error = %v, want %v", tc.name, err, tc.want)
 		}
 	}
-	if _, err := pep649SetAttrStack(t, &python.Function{}, python.None, 99); !python.IsException(python.SystemError, err) {
+	if _, err := pep649SetAttrStack(t, &pytypes.Function{}, pytypes.None, 99); !pytypes.IsException(pytypes.SystemError, err) {
 		t.Errorf("unknown flag error = %v, want SystemError", err)
 	}
 	// A failed flag leaves the stack untouched for the caller's exception
 	// unwinding to see (the handler never pops before validating).
 	vm := pep649TestVm()
-	vm.PUSH(python.None)
-	vm.PUSH(&python.Function{})
+	vm.PUSH(pytypes.None)
+	vm.PUSH(&pytypes.Function{})
 	if err := do_SET_FUNCTION_ATTRIBUTE(vm, 99); err == nil {
 		t.Fatal("unknown flag succeeded")
 	}

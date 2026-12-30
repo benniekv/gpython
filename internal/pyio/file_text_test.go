@@ -6,20 +6,20 @@ package pyio
 
 import (
 	"github.com/go-python/gpython/internal/pycodec"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
 // fileTestGetAttr returns the named attribute of obj as a String.
-func fileTestGetAttr(t *testing.T, obj python.Object, name string) string {
+func fileTestGetAttr(t *testing.T, obj pytypes.Object, name string) string {
 	t.Helper()
-	got, err := python.GetAttrString(obj, name)
+	got, err := pytypes.GetAttrString(obj, name)
 	if err != nil {
 		t.Fatalf("GetAttrString(%q) failed: %v", name, err)
 	}
-	s, ok := got.(python.String)
+	s, ok := got.(pytypes.String)
 	if !ok {
 		t.Fatalf("GetAttrString(%q) = %T, want String", name, got)
 	}
@@ -48,16 +48,16 @@ func TestNewTextFileAttributes(t *testing.T) {
 	if got := fileTestGetAttr(t, tf, "errors"); got != "surrogateescape" {
 		t.Errorf("errors = %q, want surrogateescape", got)
 	}
-	if got, err := python.GetAttrString(tf, "newlines"); err != nil {
+	if got, err := pytypes.GetAttrString(tf, "newlines"); err != nil {
 		t.Fatalf("GetAttrString(newlines) failed: %v", err)
-	} else if got != python.None {
+	} else if got != pytypes.None {
 		t.Errorf("newlines = %#v, want None", got)
 	}
 	pycodec.SetUTF8Mode(false)
 	if got := fileTestGetAttr(t, tf, "encoding"); got != "ascii" {
 		t.Errorf("encoding with UTF-8 mode off under LC_ALL=C = %q, want ascii", got)
 	}
-	if _, err := python.GetAttrString(tf, "nope"); err == nil {
+	if _, err := pytypes.GetAttrString(tf, "nope"); err == nil {
 		t.Fatal("GetAttrString(nope) succeeded, want AttributeError")
 	} else if got := exceptionText(t, err); got != "'file' object has no attribute 'nope'" {
 		t.Errorf("unknown attribute error = %q", got)
@@ -84,9 +84,9 @@ func TestOpenTextFileTranscode(t *testing.T) {
 		t.Fatalf("OpenTextFile(w) failed: %v", err)
 	}
 	f := obj.(*File)
-	if n, err := f.Write(python.String("caf\u00e9 \u20ac")); err != nil {
+	if n, err := f.Write(pytypes.String("caf\u00e9 \u20ac")); err != nil {
 		t.Fatalf("Write failed: %v", err)
-	} else if n != python.Int(6) {
+	} else if n != pytypes.Int(6) {
 		t.Errorf("Write returned %v, want 6 characters", n)
 	}
 	if fileTestGetAttr(t, f, "encoding") != "utf-8" || fileTestGetAttr(t, f, "errors") != "strict" {
@@ -107,19 +107,19 @@ func TestOpenTextFileTranscode(t *testing.T) {
 		t.Fatalf("OpenTextFile(r) failed: %v", err)
 	}
 	rf := robj.(*File)
-	got, err := rf.Read(python.Tuple{python.None}, python.StringDict{})
+	got, err := rf.Read(pytypes.Tuple{pytypes.None}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("Read failed: %v", err)
 	}
-	if got != python.Object(python.String("caf\u00e9 \u20ac")) {
+	if got != pytypes.Object(pytypes.String("caf\u00e9 \u20ac")) {
 		t.Errorf("Read = %#v, want caf\u00e9 \u20ac", got)
 	}
 	// ReadLine decodes too.
-	line, err := rf.ReadLine(python.Tuple{python.None}, python.StringDict{})
+	line, err := rf.ReadLine(pytypes.Tuple{pytypes.None}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("ReadLine after EOF failed: %v", err)
 	}
-	if line != python.Object(python.String("")) {
+	if line != pytypes.Object(pytypes.String("")) {
 		t.Errorf("ReadLine at EOF = %#v, want empty string", line)
 	}
 	if _, err := rf.Close(); err != nil {
@@ -131,7 +131,7 @@ func TestOpenTextFileTranscode(t *testing.T) {
 		t.Fatalf("OpenTextFile(latin-1) failed: %v", err)
 	}
 	lf := lobj.(*File)
-	if _, err := lf.Write(python.String("caf\u00e9")); err != nil {
+	if _, err := lf.Write(pytypes.String("caf\u00e9")); err != nil {
 		t.Fatalf("latin-1 Write failed: %v", err)
 	}
 	if _, err := lf.Close(); err != nil {
@@ -176,12 +176,12 @@ func TestFileWriteTypesAndClosed(t *testing.T) {
 		t.Fatalf("OpenTextFile text failed: %v", err)
 	}
 	tf := tobj.(*File)
-	if _, err := tf.Write(python.Bytes("abc")); err == nil {
+	if _, err := tf.Write(pytypes.Bytes("abc")); err == nil {
 		t.Fatal("text Write(Bytes) succeeded, want TypeError")
 	} else if got := exceptionText(t, err); got != "write() argument must be str, not bytes" {
 		t.Errorf("text Write(Bytes) error = %q", got)
 	}
-	if _, err := tf.Write(python.Int(42)); err == nil {
+	if _, err := tf.Write(pytypes.Int(42)); err == nil {
 		t.Fatal("text Write(int) succeeded, want TypeError")
 	} else if got := exceptionText(t, err); got != "expected a string or other character buffer object" {
 		t.Errorf("text Write(int) error = %q", got)
@@ -189,7 +189,7 @@ func TestFileWriteTypesAndClosed(t *testing.T) {
 	if _, err := tf.Close(); err != nil {
 		t.Fatalf("Close failed: %v", err)
 	}
-	if _, err := tf.Write(python.String("")); err == nil {
+	if _, err := tf.Write(pytypes.String("")); err == nil {
 		t.Fatal("text Write on closed file succeeded, want ValueError")
 	} else if got := exceptionText(t, err); got != "I/O operation on closed file." {
 		t.Errorf("closed text Write error = %q", got)
@@ -200,28 +200,28 @@ func TestFileWriteTypesAndClosed(t *testing.T) {
 		t.Fatalf("OpenTextFile binary failed: %v", err)
 	}
 	bf := bobj.(*File)
-	if _, err := bf.Write(python.String("abc")); err == nil {
+	if _, err := bf.Write(pytypes.String("abc")); err == nil {
 		t.Fatal("binary Write(String) succeeded, want TypeError")
 	} else if got := exceptionText(t, err); got != "a bytes-like object is required, not 'str'" {
 		t.Errorf("binary Write(String) error = %q", got)
 	}
-	if _, err := bf.Write(python.Int(42)); err == nil {
+	if _, err := bf.Write(pytypes.Int(42)); err == nil {
 		t.Fatal("binary Write(int) succeeded, want TypeError")
 	} else if got := exceptionText(t, err); got != "expected a string or other character buffer object" {
 		t.Errorf("binary Write(int) error = %q", got)
 	}
 	for _, attr := range []string{"encoding", "errors", "newlines"} {
-		if _, err := python.GetAttrString(bf, attr); err == nil {
+		if _, err := pytypes.GetAttrString(bf, attr); err == nil {
 			t.Errorf("binary .%s succeeded, want AttributeError", attr)
 		}
 	}
-	if _, err := bf.Write(python.Bytes("abc")); err != nil {
+	if _, err := bf.Write(pytypes.Bytes("abc")); err != nil {
 		t.Fatalf("binary Write(Bytes) failed: %v", err)
 	}
 	if _, err := bf.Close(); err != nil {
 		t.Fatalf("binary Close failed: %v", err)
 	}
-	if _, err := bf.Write(python.Bytes("x")); err == nil {
+	if _, err := bf.Write(pytypes.Bytes("x")); err == nil {
 		t.Fatal("binary Write on closed file succeeded, want ValueError")
 	} else if got := exceptionText(t, err); got != "I/O operation on closed file." {
 		t.Errorf("closed binary Write error = %q", got)
@@ -244,7 +244,7 @@ func TestFileReadInvalidUTF8AndHandlers(t *testing.T) {
 		t.Fatalf("OpenTextFile failed: %v", err)
 	}
 	f := obj.(*File)
-	if _, err := f.Read(python.Tuple{python.None}, python.StringDict{}); err == nil {
+	if _, err := f.Read(pytypes.Tuple{pytypes.None}, pytypes.StringDict{}); err == nil {
 		t.Fatal("Read on invalid UTF-8 succeeded, want UnicodeDecodeError")
 	} else if got := exceptionText(t, err); got != "'utf-8' codec can't decode byte 0xe9 in position 3: unexpected end of data" {
 		t.Errorf("decode error = %q", got)
@@ -267,11 +267,11 @@ func TestFileReadInvalidUTF8AndHandlers(t *testing.T) {
 			t.Fatalf("OpenTextFile(%q, %q) failed: %v", tc.encoding, tc.errors, err)
 		}
 		f := obj.(*File)
-		got, err := f.Read(python.Tuple{python.None}, python.StringDict{})
+		got, err := f.Read(pytypes.Tuple{pytypes.None}, pytypes.StringDict{})
 		if err != nil {
 			t.Fatalf("Read(%q, %q) failed: %v", tc.encoding, tc.errors, err)
 		}
-		if got != python.Object(python.String(tc.want)) {
+		if got != pytypes.Object(pytypes.String(tc.want)) {
 			t.Errorf("Read(%q, %q) = %#v, want %q", tc.encoding, tc.errors, got, tc.want)
 		}
 		if _, err := f.Close(); err != nil {
@@ -297,7 +297,7 @@ func TestOpenFileWrapper(t *testing.T) {
 	if got := fileTestGetAttr(t, f, "errors"); got != "strict" {
 		t.Errorf("OpenFile errors = %q, want strict", got)
 	}
-	if _, err := f.Write(python.String("ok")); err != nil {
+	if _, err := f.Write(pytypes.String("ok")); err != nil {
 		t.Fatalf("Write failed: %v", err)
 	}
 	if _, err := f.Close(); err != nil {
@@ -318,19 +318,19 @@ func TestOpenTextFileBinaryReadResult(t *testing.T) {
 		t.Fatalf("OpenTextFile(rb) failed: %v", err)
 	}
 	f := obj.(*File)
-	got, err := f.Read(python.Tuple{python.None}, python.StringDict{})
+	got, err := f.Read(pytypes.Tuple{pytypes.None}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("Read failed: %v", err)
 	}
-	if b, ok := got.(python.Bytes); !ok || string(b) != "\xc3\xa9" {
+	if b, ok := got.(pytypes.Bytes); !ok || string(b) != "\xc3\xa9" {
 		t.Errorf("Read(binary) = %#v, want bytes c3 a9", got)
 	}
 	// read(0) returns empty Bytes in binary mode.
-	empty, err := f.Read(python.Tuple{python.Int(0)}, python.StringDict{})
+	empty, err := f.Read(pytypes.Tuple{pytypes.Int(0)}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("Read(0) failed: %v", err)
 	}
-	if b, ok := empty.(python.Bytes); !ok || len(b) != 0 {
+	if b, ok := empty.(pytypes.Bytes); !ok || len(b) != 0 {
 		t.Errorf("Read(0) = %#v, want empty Bytes", empty)
 	}
 	if _, err := f.Close(); err != nil {
@@ -345,11 +345,11 @@ func TestOpenTextFileBinaryReadResult(t *testing.T) {
 		t.Fatalf("OpenTextFile(r) failed: %v", err)
 	}
 	tf := tobj.(*File)
-	emptyText, err := tf.Read(python.Tuple{python.Int(0)}, python.StringDict{})
+	emptyText, err := tf.Read(pytypes.Tuple{pytypes.Int(0)}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("text Read(0) failed: %v", err)
 	}
-	if s, ok := emptyText.(python.String); !ok || s != "" {
+	if s, ok := emptyText.(pytypes.String); !ok || s != "" {
 		t.Errorf("text Read(0) = %#v, want empty String", emptyText)
 	}
 	if _, err := tf.Close(); err != nil {

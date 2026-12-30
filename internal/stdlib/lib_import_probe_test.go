@@ -19,6 +19,7 @@ import (
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -172,7 +173,7 @@ var libProbeMissingModules = []libProbeMissing{
 // newLibProbeContext creates a fresh context whose sys.path is exactly the
 // carried Lib directory, independent of any discovered checkout root or
 // PYTHONPATH in the test environment.
-func newLibProbeContext(t *testing.T, libRoot string) python.Context {
+func newLibProbeContext(t *testing.T, libRoot string) pytypes.Context {
 	t.Helper()
 	opts := python.ContextOpts{SysPaths: []string{libRoot}}
 	ctx := python.NewContext(opts)
@@ -190,20 +191,20 @@ func libProbeExceptionText(t *testing.T, err error) string {
 	if err == nil {
 		return ""
 	}
-	var exc *python.Exception
+	var exc *pytypes.Exception
 	switch e := err.(type) {
-	case *python.Exception:
+	case *pytypes.Exception:
 		exc = e
-	case python.ExceptionInfo:
+	case pytypes.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*python.Exception)
+		exc, ok = e.Value.(*pytypes.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *python.Exception", e.Value)
+			t.Fatalf("error value is %T, want *pytypes.Exception", e.Value)
 		}
 	default:
 		return err.Error()
 	}
-	text, strErr := python.StrAsString(exc)
+	text, strErr := pytypes.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString(exception) failed: %v", strErr)
 	}
@@ -212,12 +213,12 @@ func libProbeExceptionText(t *testing.T, err error) string {
 
 // libProbeModuleAttr returns a module attribute as a string, or "" when the
 // attribute is absent or None.
-func libProbeModuleAttr(obj python.Object, name string) string {
-	attr, err := python.GetAttrString(obj, name)
-	if err != nil || attr == nil || attr == python.Object(python.None) {
+func libProbeModuleAttr(obj pytypes.Object, name string) string {
+	attr, err := pytypes.GetAttrString(obj, name)
+	if err != nil || attr == nil || attr == pytypes.Object(pytypes.None) {
 		return ""
 	}
-	if s, ok := attr.(python.String); ok {
+	if s, ok := attr.(pytypes.String); ok {
 		return string(s)
 	}
 	return ""
@@ -240,7 +241,7 @@ func TestLibImportProbeSupported(t *testing.T) {
 	for _, name := range libProbeSupported {
 		t.Run(name, func(t *testing.T) {
 			ctx := newLibProbeContext(t, libRoot)
-			obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+			obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 			if err != nil {
 				t.Fatalf("import %s failed: %v", name, err)
 			}
@@ -248,16 +249,16 @@ func TestLibImportProbeSupported(t *testing.T) {
 			if file == "" || !strings.HasPrefix(file, prefix) || !strings.HasSuffix(file, ".py") {
 				t.Errorf("%s __file__ = %q, want a .py path under %s", name, file, libRoot)
 			}
-			specObj, err := python.GetAttrString(obj, "__spec__")
-			if err != nil || specObj == nil || specObj == python.Object(python.None) {
+			specObj, err := pytypes.GetAttrString(obj, "__spec__")
+			if err != nil || specObj == nil || specObj == pytypes.Object(pytypes.None) {
 				t.Fatalf("%s has no __spec__: %v", name, err)
 			}
 			origin := libProbeModuleAttr(specObj, "origin")
 			if origin == "" || !strings.HasPrefix(origin, prefix) || !strings.HasSuffix(origin, ".py") {
 				t.Errorf("%s __spec__.origin = %q, want a .py path under %s", name, origin, libRoot)
 			}
-			loaderObj, err := python.GetAttrString(obj, "__loader__")
-			if err != nil || loaderObj == nil || loaderObj == python.Object(python.None) {
+			loaderObj, err := pytypes.GetAttrString(obj, "__loader__")
+			if err != nil || loaderObj == nil || loaderObj == pytypes.Object(pytypes.None) {
 				t.Fatalf("%s has no __loader__: %v", name, err)
 			}
 			if loaderObj.Type().Name != "SourceFileLoader" {
@@ -278,23 +279,23 @@ func TestLibImportProbeGoProvided(t *testing.T) {
 	for _, name := range libProbeGoProvided {
 		t.Run(name, func(t *testing.T) {
 			ctx := newLibProbeContext(t, libRoot)
-			obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+			obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 			if err != nil {
 				t.Fatalf("import %s failed: %v", name, err)
 			}
-			specObj, err := python.GetAttrString(obj, "__spec__")
-			if err != nil || specObj == nil || specObj == python.Object(python.None) {
+			specObj, err := pytypes.GetAttrString(obj, "__spec__")
+			if err != nil || specObj == nil || specObj == pytypes.Object(pytypes.None) {
 				t.Fatalf("%s has no __spec__: %v", name, err)
 			}
 			if origin := libProbeModuleAttr(specObj, "origin"); origin != "built-in" {
 				t.Errorf("%s __spec__.origin = %q, want built-in", name, origin)
 			}
-			loaderObj, err := python.GetAttrString(obj, "__loader__")
-			if err != nil || loaderObj == nil || loaderObj == python.Object(python.None) {
+			loaderObj, err := pytypes.GetAttrString(obj, "__loader__")
+			if err != nil || loaderObj == nil || loaderObj == pytypes.Object(pytypes.None) {
 				t.Fatalf("%s has no __loader__: %v", name, err)
 			}
-			loaderName, nameErr := python.GetAttrString(loaderObj, "__name__")
-			if nameErr != nil || loaderName != python.Object(python.String("BuiltinImporter")) {
+			loaderName, nameErr := pytypes.GetAttrString(loaderObj, "__name__")
+			if nameErr != nil || loaderName != pytypes.Object(pytypes.String("BuiltinImporter")) {
 				t.Errorf("%s __loader__ name = %v, %v; want BuiltinImporter", name, loaderName, nameErr)
 			}
 		})
@@ -316,7 +317,7 @@ func TestLibImportProbeMissingAccelerators(t *testing.T) {
 				t.Fatalf("no owning phase recorded for missing module %q", tc.missing)
 			}
 			ctx := newLibProbeContext(t, libRoot)
-			_, err := importbootstrap.ImportModuleLevelObject(ctx, tc.name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+			_, err := importbootstrap.ImportModuleLevelObject(ctx, tc.name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 			if err == nil {
 				t.Fatalf("import %s succeeded, expected failure for missing %s (%s); remove it from libProbeMissingModules", tc.name, tc.missing, phase)
 			}

@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 var debugLevel = flag.Int("debugLevel", 0, "Debug level 0-4")
@@ -21,12 +21,12 @@ var debugLevel = flag.Int("debugLevel", 0, "Debug level 0-4")
 func TestGrammar(t *testing.T) {
 	SetDebug(*debugLevel)
 	for _, test := range grammarTestData {
-		Ast, err := ParseStringGoyacc(test.in, python.CompileMode(test.mode))
+		Ast, err := ParseStringGoyacc(test.in, pytypes.CompileMode(test.mode))
 		if err != nil {
 			if test.exceptionType == nil {
 				t.Errorf("%s: Got exception %v when not expecting one", test.in, err)
 				return
-			} else if exc, ok := err.(*python.Exception); !ok {
+			} else if exc, ok := err.(*pytypes.Exception); !ok {
 				t.Errorf("%s: Got non python exception %T %v", test.in, err, err)
 				return
 			} else if exc.Type() != test.exceptionType {
@@ -36,7 +36,7 @@ func TestGrammar(t *testing.T) {
 				t.Errorf("%s: want exception type %v got %v", test.in, test.exceptionType, exc.Type())
 				return
 			} else {
-				msg := string(exc.Args.(python.Tuple)[0].(python.String))
+				msg := string(exc.Args.(pytypes.Tuple)[0].(pytypes.String))
 				if msg != test.errString {
 					t.Errorf("%s: want exception text %q got %q", test.in, test.errString, msg)
 				}

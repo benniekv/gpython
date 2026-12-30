@@ -7,7 +7,7 @@ package importbootstrap_test
 
 import (
 	"github.com/go-python/gpython/internal/importbootstrap"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"testing"
 )
 
@@ -15,33 +15,33 @@ import (
 // _init_module_attrs table: the always-set attributes, the "only when None"
 // attributes with and without override, __path__ for a package and absent for
 // a non-package, __file__ and __cached__ gated on _set_fileattr and a
-// non-python.None value, and __doc__ from the loader.
+// non-pytypes.None value, and __doc__ from the loader.
 func TestInitModuleAttrsBranches(t *testing.T) {
-	newModule := func() *python.Module {
-		return &python.Module{
-			ModuleImpl: &python.ModuleImpl{Info: python.ModuleInfo{Name: "probe"}},
-			Globals:    python.NewStringDict(),
+	newModule := func() *pytypes.Module {
+		return &pytypes.Module{
+			ModuleImpl: &pytypes.ModuleImpl{Info: pytypes.ModuleInfo{Name: "probe"}},
+			Globals:    pytypes.NewStringDict(),
 		}
 	}
-	loader := &specTestLoader{doc: python.String("loader doc")}
-	builtins := &python.Module{
-		ModuleImpl: &python.ModuleImpl{Info: python.ModuleInfo{Name: "builtins"}},
-		Globals:    python.NewStringDictFromMap(map[string]python.Object{"marker": python.Int(9)}),
+	loader := &specTestLoader{doc: pytypes.String("loader doc")}
+	builtins := &pytypes.Module{
+		ModuleImpl: &pytypes.ModuleImpl{Info: pytypes.ModuleInfo{Name: "builtins"}},
+		Globals:    pytypes.NewStringDictFromMap(map[string]pytypes.Object{"marker": pytypes.Int(9)}),
 	}
 
 	t.Run("fresh non-package", func(t *testing.T) {
 		m := newModule()
-		spec := importbootstrap.NewModuleSpec("a.b", loader, python.String("origin.py"), nil, nil)
+		spec := importbootstrap.NewModuleSpec("a.b", loader, pytypes.String("origin.py"), nil, nil)
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
-		if v, ok := moduleGlobal(m, "__name__"); !ok || v != python.Object(python.String("a.b")) {
+		if v, ok := moduleGlobal(m, "__name__"); !ok || v != pytypes.Object(pytypes.String("a.b")) {
 			t.Errorf("__name__ = %v, %v; want a.b", v, ok)
 		}
 		if v, ok := moduleGlobal(m, "__loader__"); !ok || v != loader {
 			t.Errorf("__loader__ = %v, %v; want loader", v, ok)
 		}
-		if v, ok := moduleGlobal(m, "__package__"); !ok || v != python.Object(python.String("a")) {
+		if v, ok := moduleGlobal(m, "__package__"); !ok || v != pytypes.Object(pytypes.String("a")) {
 			t.Errorf("__package__ = %v, %v; want a", v, ok)
 		}
 		if v, ok := moduleGlobal(m, "__spec__"); !ok || v != spec {
@@ -60,28 +60,28 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 		if !ok {
 			t.Fatal("__builtins__ not set")
 		}
-		bd, ok := b.(python.StringDict)
+		bd, ok := b.(pytypes.StringDict)
 		if !ok {
 			t.Fatalf("__builtins__ type = %T, want StringDict", b)
 		}
-		if v, _ := bd.Get("marker"); v != python.Object(python.Int(9)) {
+		if v, _ := bd.Get("marker"); v != pytypes.Object(pytypes.Int(9)) {
 			t.Errorf("__builtins__['marker'] = %v, want 9", v)
 		}
-		if v, ok := moduleGlobal(m, "__doc__"); !ok || v != python.Object(python.String("loader doc")) {
+		if v, ok := moduleGlobal(m, "__doc__"); !ok || v != pytypes.Object(pytypes.String("loader doc")) {
 			t.Errorf("__doc__ = %v, %v; want loader doc", v, ok)
 		}
 	})
 
 	t.Run("always attributes overwrite", func(t *testing.T) {
 		m := newModule()
-		m.Globals.Set("__name__", python.String("old name"))
-		m.Globals.Set("__loader__", python.String("old loader"))
-		m.Globals.Set("__spec__", python.String("old spec"))
+		m.Globals.Set("__name__", pytypes.String("old name"))
+		m.Globals.Set("__loader__", pytypes.String("old loader"))
+		m.Globals.Set("__spec__", pytypes.String("old spec"))
 		spec := importbootstrap.NewModuleSpec("new", loader, nil, nil, nil)
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
-		if v, _ := moduleGlobal(m, "__name__"); v != python.Object(python.String("new")) {
+		if v, _ := moduleGlobal(m, "__name__"); v != pytypes.Object(pytypes.String("new")) {
 			t.Errorf("__name__ = %v, want new", v)
 		}
 		if v, _ := moduleGlobal(m, "__loader__"); v != loader {
@@ -94,41 +94,41 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 
 	t.Run("only-when-None attributes keep existing values", func(t *testing.T) {
 		m := newModule()
-		m.Globals.Set("__package__", python.String("kept.pkg"))
-		m.Globals.Set("__builtins__", python.String("kept builtins"))
-		m.Globals.Set("__doc__", python.String("kept doc"))
+		m.Globals.Set("__package__", pytypes.String("kept.pkg"))
+		m.Globals.Set("__builtins__", pytypes.String("kept builtins"))
+		m.Globals.Set("__doc__", pytypes.String("kept doc"))
 		spec := importbootstrap.NewModuleSpec("pkg.mod", loader, nil, nil, nil)
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
-		if v, _ := moduleGlobal(m, "__package__"); v != python.Object(python.String("kept.pkg")) {
+		if v, _ := moduleGlobal(m, "__package__"); v != pytypes.Object(pytypes.String("kept.pkg")) {
 			t.Errorf("__package__ = %v, want kept.pkg", v)
 		}
-		if v, _ := moduleGlobal(m, "__builtins__"); v != python.Object(python.String("kept builtins")) {
+		if v, _ := moduleGlobal(m, "__builtins__"); v != pytypes.Object(pytypes.String("kept builtins")) {
 			t.Errorf("__builtins__ = %v, want kept builtins", v)
 		}
-		if v, _ := moduleGlobal(m, "__doc__"); v != python.Object(python.String("kept doc")) {
+		if v, _ := moduleGlobal(m, "__doc__"); v != pytypes.Object(pytypes.String("kept doc")) {
 			t.Errorf("__doc__ = %v, want kept doc", v)
 		}
 
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, true); err != nil {
 			t.Fatalf("InitModuleAttrs(override) failed: %v", err)
 		}
-		if v, _ := moduleGlobal(m, "__package__"); v != python.Object(python.String("pkg")) {
+		if v, _ := moduleGlobal(m, "__package__"); v != pytypes.Object(pytypes.String("pkg")) {
 			t.Errorf("override __package__ = %v, want pkg", v)
 		}
 		if v, _ := moduleGlobal(m, "__builtins__"); v != builtins.Globals {
 			t.Errorf("override __builtins__ = %v, want builtins dict", v)
 		}
-		if v, _ := moduleGlobal(m, "__doc__"); v != python.Object(python.String("loader doc")) {
+		if v, _ := moduleGlobal(m, "__doc__"); v != pytypes.Object(pytypes.String("loader doc")) {
 			t.Errorf("override __doc__ = %v, want loader doc", v)
 		}
 	})
 
 	t.Run("package has __path__", func(t *testing.T) {
 		m := newModule()
-		spec := importbootstrap.NewModuleSpec("pkg", loader, python.String("/p/pkg/__init__.py"), nil, python.True)
-		locs := python.NewListFromStrings([]string{"/p/pkg"})
+		spec := importbootstrap.NewModuleSpec("pkg", loader, pytypes.String("/p/pkg/__init__.py"), nil, pytypes.True)
+		locs := pytypes.NewListFromStrings([]string{"/p/pkg"})
 		spec.SubmoduleSearchLocations = locs
 		spec.SetFileattr = true
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
@@ -137,16 +137,16 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 		if v, ok := moduleGlobal(m, "__path__"); !ok || v != locs {
 			t.Errorf("__path__ = %v, %v; want %v", v, ok, locs)
 		}
-		if v, _ := moduleGlobal(m, "__package__"); v != python.Object(python.String("pkg")) {
+		if v, _ := moduleGlobal(m, "__package__"); v != pytypes.Object(pytypes.String("pkg")) {
 			t.Errorf("package __package__ = %v, want pkg", v)
 		}
-		if v, ok := moduleGlobal(m, "__file__"); !ok || v != python.Object(python.String("/p/pkg/__init__.py")) {
+		if v, ok := moduleGlobal(m, "__file__"); !ok || v != pytypes.Object(pytypes.String("/p/pkg/__init__.py")) {
 			t.Errorf("__file__ = %v, %v; want origin", v, ok)
 		}
 	})
 
 	t.Run("__file__ needs fileattr and origin", func(t *testing.T) {
-		// _set_fileattr true, origin python.None -> absent.
+		// _set_fileattr true, origin pytypes.None -> absent.
 		m := newModule()
 		spec := importbootstrap.NewModuleSpec("m", loader, nil, nil, nil)
 		spec.SetFileattr = true
@@ -158,7 +158,7 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 		}
 		// _set_fileattr false, origin present -> absent.
 		m = newModule()
-		spec = importbootstrap.NewModuleSpec("m", loader, python.String("/x.py"), nil, nil)
+		spec = importbootstrap.NewModuleSpec("m", loader, pytypes.String("/x.py"), nil, nil)
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
@@ -167,40 +167,40 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 		}
 		// both present -> set.
 		m = newModule()
-		spec = importbootstrap.NewModuleSpec("m", loader, python.String("/x.py"), nil, nil)
+		spec = importbootstrap.NewModuleSpec("m", loader, pytypes.String("/x.py"), nil, nil)
 		spec.SetFileattr = true
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
-		if v, ok := moduleGlobal(m, "__file__"); !ok || v != python.Object(python.String("/x.py")) {
+		if v, ok := moduleGlobal(m, "__file__"); !ok || v != pytypes.Object(pytypes.String("/x.py")) {
 			t.Errorf("__file__ = %v, %v; want /x.py", v, ok)
 		}
 	})
 
 	t.Run("__cached__ needs fileattr and cached", func(t *testing.T) {
 		m := newModule()
-		spec := importbootstrap.NewModuleSpec("m", loader, python.String("/x.py"), nil, nil)
+		spec := importbootstrap.NewModuleSpec("m", loader, pytypes.String("/x.py"), nil, nil)
 		spec.SetFileattr = true
-		spec.Cached = python.String("/x.pyc")
+		spec.Cached = pytypes.String("/x.pyc")
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
-		if v, ok := moduleGlobal(m, "__cached__"); !ok || v != python.Object(python.String("/x.pyc")) {
+		if v, ok := moduleGlobal(m, "__cached__"); !ok || v != pytypes.Object(pytypes.String("/x.pyc")) {
 			t.Errorf("__cached__ = %v, %v; want /x.pyc", v, ok)
 		}
 		// no fileattr -> absent even with cached.
 		m = newModule()
-		spec = importbootstrap.NewModuleSpec("m", loader, python.String("/x.py"), nil, nil)
-		spec.Cached = python.String("/x.pyc")
+		spec = importbootstrap.NewModuleSpec("m", loader, pytypes.String("/x.py"), nil, nil)
+		spec.Cached = pytypes.String("/x.pyc")
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
 		if _, ok := moduleGlobal(m, "__cached__"); ok {
 			t.Error("__cached__ set with _set_fileattr false")
 		}
-		// fileattr with cached python.None -> absent.
+		// fileattr with cached pytypes.None -> absent.
 		m = newModule()
-		spec = importbootstrap.NewModuleSpec("m", loader, python.String("/x.py"), nil, nil)
+		spec = importbootstrap.NewModuleSpec("m", loader, pytypes.String("/x.py"), nil, nil)
 		spec.SetFileattr = true
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
@@ -212,7 +212,7 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 
 	t.Run("builtins module skips itself", func(t *testing.T) {
 		m := newModule()
-		spec := importbootstrap.NewModuleSpec("builtins", loader, python.String("built-in"), nil, nil)
+		spec := importbootstrap.NewModuleSpec("builtins", loader, pytypes.String("built-in"), nil, nil)
 		if err := importbootstrap.InitModuleAttrs(spec, m, m, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
 		}
@@ -223,7 +223,7 @@ func TestInitModuleAttrsBranches(t *testing.T) {
 
 	t.Run("doc None when loader supplies None", func(t *testing.T) {
 		m := newModule()
-		noneLoader := &specTestLoader{doc: python.None}
+		noneLoader := &specTestLoader{doc: pytypes.None}
 		spec := importbootstrap.NewModuleSpec("m", noneLoader, nil, nil, nil)
 		if err := importbootstrap.InitModuleAttrs(spec, m, builtins, false); err != nil {
 			t.Fatalf("initModuleAttrs failed: %v", err)
@@ -241,19 +241,19 @@ func TestInittabAndFrozenTable(t *testing.T) {
 	const builtinName = "__phase10_it_builtin__"
 	const frozenName = "__phase10_it_frozen__"
 
-	builtinImpl := &python.ModuleImpl{
-		Info:    python.ModuleInfo{Name: builtinName, Doc: "it doc"},
-		Globals: python.NewStringDictFromMap(map[string]python.Object{"answer": python.Int(42)}),
+	builtinImpl := &pytypes.ModuleImpl{
+		Info:    pytypes.ModuleInfo{Name: builtinName, Doc: "it doc"},
+		Globals: pytypes.NewStringDictFromMap(map[string]pytypes.Object{"answer": pytypes.Int(42)}),
 	}
-	python.RegisterModule(builtinImpl)
+	pytypes.RegisterModule(builtinImpl)
 	code := []byte{1, 2, 3, 4}
-	python.RegisterFrozenModule(frozenName, code, true)
+	pytypes.RegisterFrozenModule(frozenName, code, true)
 
-	if impl := python.GetModuleImpl(frozenName); impl == nil {
+	if impl := pytypes.GetModuleImpl(frozenName); impl == nil {
 		t.Error("RegisterFrozenModule did not register a ModuleImpl")
 	}
 
-	entries := python.Inittab()
+	entries := pytypes.Inittab()
 	seenBuiltin := false
 	for i, entry := range entries {
 		if i > 0 && entries[i-1].Name > entry.Name {
@@ -280,13 +280,13 @@ func TestInittabAndFrozenTable(t *testing.T) {
 		if m1 == m2 {
 			t.Error("two Init calls returned the same Module")
 		}
-		if v, _ := moduleGlobal(m1, "__name__"); v != python.Object(python.String(builtinName)) {
+		if v, _ := moduleGlobal(m1, "__name__"); v != pytypes.Object(pytypes.String(builtinName)) {
 			t.Errorf("Init module __name__ = %v, want %s", v, builtinName)
 		}
-		if v, _ := moduleGlobal(m1, "__doc__"); v != python.Object(python.String("it doc")) {
+		if v, _ := moduleGlobal(m1, "__doc__"); v != pytypes.Object(pytypes.String("it doc")) {
 			t.Errorf("Init module __doc__ = %v, want it doc", v)
 		}
-		if v, _ := moduleGlobal(m1, "answer"); v != python.Object(python.Int(42)) {
+		if v, _ := moduleGlobal(m1, "answer"); v != pytypes.Object(pytypes.Int(42)) {
 			t.Errorf("Init module global answer = %v, want 42", v)
 		}
 		spec1, _ := moduleGlobal(m1, "__spec__")
@@ -298,7 +298,7 @@ func TestInittabAndFrozenTable(t *testing.T) {
 		if !ok {
 			t.Fatalf("__spec__ = %T, want *ModuleSpec", spec1)
 		}
-		if spec.Origin != python.Object(python.String("built-in")) {
+		if spec.Origin != pytypes.Object(pytypes.String("built-in")) {
 			t.Errorf("builtin spec origin = %v, want built-in", spec.Origin)
 		}
 		if spec.Loader != importbootstrap.BuiltinImporter {
@@ -309,7 +309,7 @@ func TestInittabAndFrozenTable(t *testing.T) {
 		t.Errorf("Inittab did not contain %q", builtinName)
 	}
 
-	frozenEntries := python.FrozenModules()
+	frozenEntries := pytypes.FrozenModules()
 	seenFrozen := false
 	for _, entry := range frozenEntries {
 		if entry.Name != frozenName {
@@ -333,7 +333,7 @@ func TestInittabAndFrozenTable(t *testing.T) {
 	if !seenFrozen {
 		t.Errorf("FrozenModules did not contain %q", frozenName)
 	}
-	for _, entry := range python.FrozenModules() {
+	for _, entry := range pytypes.FrozenModules() {
 		if entry.Name == frozenName && entry.Code[0] != code[0] {
 			t.Error("mutating a returned frozen entry changed the table")
 		}

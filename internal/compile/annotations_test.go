@@ -25,7 +25,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -62,9 +62,9 @@ func annotationHasName(names []string, want string) bool {
 
 // annotationHasStringConst reports whether code's constants contain the
 // string want.
-func annotationHasStringConst(code *python.Code, want string) bool {
+func annotationHasStringConst(code *pytypes.Code, want string) bool {
 	for _, c := range code.Consts {
-		if s, ok := c.(python.String); ok && string(s) == want {
+		if s, ok := c.(pytypes.String); ok && string(s) == want {
 			return true
 		}
 	}
@@ -72,9 +72,9 @@ func annotationHasStringConst(code *python.Code, want string) bool {
 }
 
 // annotationHasIntConst reports whether code's constants contain the int want.
-func annotationHasIntConst(code *python.Code, want int64) bool {
+func annotationHasIntConst(code *pytypes.Code, want int64) bool {
 	for _, c := range code.Consts {
-		if n, ok := c.(python.Int); ok && int64(n) == want {
+		if n, ok := c.(pytypes.Int); ok && int64(n) == want {
 			return true
 		}
 	}
@@ -342,13 +342,13 @@ func TestFunctionAnnotationsCompile(t *testing.T) {
 	wantNames := []string{"a", "b", "args", "c", "kw", "return"}
 	foundTuple := false
 	for _, c := range module.Consts {
-		tuple, ok := c.(python.Tuple)
+		tuple, ok := c.(pytypes.Tuple)
 		if !ok || len(tuple) != len(wantNames) {
 			continue
 		}
 		matches := true
 		for i, want := range wantNames {
-			s, ok := tuple[i].(python.String)
+			s, ok := tuple[i].(pytypes.String)
 			if !ok || string(s) != want {
 				matches = false
 				break
@@ -385,18 +385,18 @@ func TestAnnotationsCompileSyntaxErrors(t *testing.T) {
 		{"def f(a, /, a): pass\n", "duplicate argument 'a' in function definition"},
 	}
 	for _, test := range tests {
-		_, err := Compile(test.src, "<string>", python.ExecMode, 0, true)
+		_, err := Compile(test.src, "<string>", pytypes.ExecMode, 0, true)
 		if err == nil {
 			t.Errorf("Compile(%q) succeeded, want SyntaxError", test.src)
 			continue
 		}
-		exc, ok := err.(*python.Exception)
-		if !ok || exc.Type() != python.SyntaxError {
+		exc, ok := err.(*pytypes.Exception)
+		if !ok || exc.Type() != pytypes.SyntaxError {
 			t.Errorf("Compile(%q) error = %T %v, want SyntaxError", test.src, err, err)
 			continue
 		}
-		args := exc.Args.(python.Tuple)
-		msg := string(args[0].(python.String))
+		args := exc.Args.(pytypes.Tuple)
+		msg := string(args[0].(pytypes.String))
 		if msg != test.msg {
 			t.Errorf("Compile(%q) error = %q, want %q", test.src, msg, test.msg)
 		}

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -55,7 +56,7 @@ func TestResolveAndCompileDefaultPathsVsSysPaths(t *testing.T) {
 	})
 
 	// defaultPaths (".") resolves a script in the current directory.
-	out, err := ctx.ResolveAndCompile("probe_script.py", python.CompileOpts{CurDir: work})
+	out, err := ctx.ResolveAndCompile("probe_script.py", pytypes.CompileOpts{CurDir: work})
 	if err != nil {
 		t.Fatalf("ResolveAndCompile relative script failed: %v", err)
 	}
@@ -68,12 +69,12 @@ func TestResolveAndCompileDefaultPathsVsSysPaths(t *testing.T) {
 	}
 
 	// UseSysPaths=false does not search the carried Lib for a script path.
-	if _, err := ctx.ResolveAndCompile("bisect.py", python.CompileOpts{CurDir: work}); !python.IsException(python.FileNotFoundError, err) {
+	if _, err := ctx.ResolveAndCompile("bisect.py", pytypes.CompileOpts{CurDir: work}); !pytypes.IsException(pytypes.FileNotFoundError, err) {
 		t.Errorf("ResolveAndCompile(bisect.py, UseSysPaths=false) = %v, want FileNotFoundError", err)
 	}
 
 	// UseSysPaths=true searches sys.path, which holds the carried Lib.
-	out, err = ctx.ResolveAndCompile("bisect.py", python.CompileOpts{UseSysPaths: true, CurDir: work})
+	out, err = ctx.ResolveAndCompile("bisect.py", pytypes.CompileOpts{UseSysPaths: true, CurDir: work})
 	if err != nil {
 		t.Fatalf("ResolveAndCompile(bisect.py, UseSysPaths=true) failed: %v", err)
 	}

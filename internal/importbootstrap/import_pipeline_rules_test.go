@@ -9,6 +9,7 @@ package importbootstrap_test
 import (
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"strings"
 	"testing"
 )
@@ -30,19 +31,19 @@ initializing_during_body = self_spec._initializing
 	writeImportTestFile(t, dir, "circ_b.py", "import sys\nsaw_a = 'circ_a' in sys.modules\n")
 	ctx := newImportTestContext(t, dir)
 
-	mod1, err := importbootstrap.ImportModuleLevelObject(ctx, "seen", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod1, err := importbootstrap.ImportModuleLevelObject(ctx, "seen", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import seen failed: %v", err)
 	}
-	seen := mod1.(*python.Module)
+	seen := mod1.(*pytypes.Module)
 	mods := sysModulesDict(t, ctx)
-	if entry, ok := mods.Get("seen"); !ok || entry != python.Object(seen) {
+	if entry, ok := mods.Get("seen"); !ok || entry != pytypes.Object(seen) {
 		t.Errorf("sys.modules['seen'] = %v, %v; want the module", entry, ok)
 	}
-	if v, _ := seen.Globals.Get("saw_self"); v != python.Object(python.True) {
+	if v, _ := seen.Globals.Get("saw_self"); v != pytypes.Object(pytypes.True) {
 		t.Errorf("module body did not see itself in sys.modules: %v", v)
 	}
-	if v, _ := seen.Globals.Get("initializing_during_body"); v != python.Object(python.True) {
+	if v, _ := seen.Globals.Get("initializing_during_body"); v != pytypes.Object(pytypes.True) {
 		t.Errorf("_initializing was not True during module body: %v", v)
 	}
 	specObj, _ := seen.Globals.Get("__spec__")
@@ -52,7 +53,7 @@ initializing_during_body = self_spec._initializing
 	}
 
 	// A second import returns the cached module object, not a fresh one.
-	mod2, err := importbootstrap.ImportModuleLevelObject(ctx, "seen", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod2, err := importbootstrap.ImportModuleLevelObject(ctx, "seen", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("second import seen failed: %v", err)
 	}
@@ -61,7 +62,7 @@ initializing_during_body = self_spec._initializing
 	}
 
 	// Failed import leaves no sys.modules entry and can be retried.
-	_, err = importbootstrap.ImportModuleLevelObject(ctx, "failmod", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	_, err = importbootstrap.ImportModuleLevelObject(ctx, "failmod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	typeName, text, _, _ := importTestErrorParts(t, err)
 	if typeName != "ValueError" || text != "boom" {
 		t.Errorf("failed import gave %s %q, want ValueError boom", typeName, text)
@@ -73,23 +74,23 @@ initializing_during_body = self_spec._initializing
 		t.Error("failed module remained in the context module store")
 	}
 	writeImportTestFile(t, dir, "failmod.py", "fixed = True\n")
-	mod3, err := importbootstrap.ImportModuleLevelObject(ctx, "failmod", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	mod3, err := importbootstrap.ImportModuleLevelObject(ctx, "failmod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("retry of failmod after fixing it failed: %v", err)
 	}
-	if v, _ := mod3.(*python.Module).Globals.Get("fixed"); v != python.Object(python.True) {
+	if v, _ := mod3.(*pytypes.Module).Globals.Get("fixed"); v != pytypes.Object(pytypes.True) {
 		t.Errorf("retried module fixed = %v, want True", v)
 	}
 
 	// Circular imports see the partially initialized other module.
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "circ_a", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "circ_a", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("circular import failed: %v", err)
 	}
 	circBObj, ok := mods.Get("circ_b")
 	if !ok {
 		t.Fatal("circ_b is not in sys.modules")
 	}
-	if v, _ := circBObj.(*python.Module).Globals.Get("saw_a"); v != python.Object(python.True) {
+	if v, _ := circBObj.(*pytypes.Module).Globals.Get("saw_a"); v != pytypes.Object(pytypes.True) {
 		t.Errorf("circ_b did not see circ_a in sys.modules: %v", v)
 	}
 }
@@ -108,31 +109,31 @@ func TestPackageCalculation(t *testing.T) {
 	ctx := newImportTestContext(t, dir)
 
 	// A script run as __main__ has __package__ None and __spec__ None.
-	scriptMod, err := python.RunFile(ctx, script, python.CompileOpts{}, nil)
+	scriptMod, err := python.RunFile(ctx, script, pytypes.CompileOpts{}, nil)
 	if err != nil {
 		t.Fatalf("RunFile(script) failed: %v", err)
 	}
-	if v, _ := scriptMod.Globals.Get("__package__"); v != python.Object(python.None) {
+	if v, _ := scriptMod.Globals.Get("__package__"); v != pytypes.Object(pytypes.None) {
 		t.Errorf("script __package__ = %v, want None", v)
 	}
-	if v, _ := scriptMod.Globals.Get("__spec__"); v != python.Object(python.None) {
+	if v, _ := scriptMod.Globals.Get("__spec__"); v != pytypes.Object(pytypes.None) {
 		t.Errorf("script __spec__ = %v, want None", v)
 	}
-	if v, _ := scriptMod.Globals.Get("__name__"); v != python.Object(python.String("__main__")) {
+	if v, _ := scriptMod.Globals.Get("__name__"); v != pytypes.Object(pytypes.String("__main__")) {
 		t.Errorf("script __name__ = %v, want __main__", v)
 	}
 
-	expectPackage := func(t *testing.T, name, want string) *python.Module {
+	expectPackage := func(t *testing.T, name, want string) *pytypes.Module {
 		t.Helper()
-		obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, python.NewStringDict(), python.NewStringDict(), nil, 0)
+		obj, err := importbootstrap.ImportModuleLevelObject(ctx, name, pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 		if err != nil {
 			t.Fatalf("import %s failed: %v", name, err)
 		}
-		m, ok := obj.(*python.Module)
+		m, ok := obj.(*pytypes.Module)
 		if !ok {
 			t.Fatalf("import %s returned %T", name, obj)
 		}
-		if v, _ := m.Globals.Get("__package__"); v != python.Object(python.String(want)) {
+		if v, _ := m.Globals.Get("__package__"); v != pytypes.Object(pytypes.String(want)) {
 			t.Errorf("%s __package__ = %v, want %q", name, v, want)
 		}
 		return m
@@ -144,77 +145,77 @@ func TestPackageCalculation(t *testing.T) {
 
 	// __package__ takes precedence over __spec__.parent.
 	otherSpec := importbootstrap.NewModuleSpec("other.mod", nil, nil, nil, nil)
-	globals := python.NewStringDictFromItems(
-		python.DictItem{Key: "__package__", Value: python.String("pkg")},
-		python.DictItem{Key: "__spec__", Value: otherSpec},
-		python.DictItem{Key: "__name__", Value: python.String("pkg.mod")},
+	globals := pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "__package__", Value: pytypes.String("pkg")},
+		pytypes.DictItem{Key: "__spec__", Value: otherSpec},
+		pytypes.DictItem{Key: "__name__", Value: pytypes.String("pkg.mod")},
 	)
-	obj, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 1)
+	obj, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, pytypes.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import using __package__ failed: %v", err)
 	}
-	if v, _ := obj.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("pkg.mod")) {
+	if v, _ := obj.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("pkg.mod")) {
 		t.Errorf("resolved module = %v, want pkg.mod", v)
 	}
 
 	// Level 2 walks up one package from a subpackage's __package__.
 	writeImportTestFile(t, dir, "pkg/sub/__init__.py", "s = 1\n")
-	globals = python.NewStringDictFromItems(
-		python.DictItem{Key: "__package__", Value: python.String("pkg.sub")},
-		python.DictItem{Key: "__name__", Value: python.String("pkg.sub.mod")},
+	globals = pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "__package__", Value: pytypes.String("pkg.sub")},
+		pytypes.DictItem{Key: "__name__", Value: pytypes.String("pkg.sub.mod")},
 	)
-	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 2)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, pytypes.NewStringDict(), nil, 2)
 	if err != nil {
 		t.Fatalf("level 2 relative import failed: %v", err)
 	}
-	if v, _ := obj.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("pkg.mod")) {
+	if v, _ := obj.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("pkg.mod")) {
 		t.Errorf("level 2 resolved module = %v, want pkg.mod", v)
 	}
 
 	// Without __package__, __spec__.parent is used.
-	globals = python.NewStringDictFromItems(
-		python.DictItem{Key: "__package__", Value: python.None},
-		python.DictItem{Key: "__spec__", Value: otherSpec},
-		python.DictItem{Key: "__name__", Value: python.String("anything")},
+	globals = pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "__package__", Value: pytypes.None},
+		pytypes.DictItem{Key: "__spec__", Value: otherSpec},
+		pytypes.DictItem{Key: "__name__", Value: pytypes.String("anything")},
 	)
 	// otherSpec.parent is "other", but we do not have other/mod.py; use a
 	// spec whose parent is pkg instead.
 	pkgSpec := importbootstrap.NewModuleSpec("pkg.placeholder", nil, nil, nil, nil)
 	globals.Set("__spec__", pkgSpec)
-	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, python.NewStringDict(), nil, 1)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "mod", globals, pytypes.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import using __spec__.parent failed: %v", err)
 	}
-	if v, _ := obj.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("pkg.mod")) {
+	if v, _ := obj.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("pkg.mod")) {
 		t.Errorf("resolved module = %v, want pkg.mod", v)
 	}
 
 	// Without __package__ or __spec__, __name__ minus the last component.
-	globals = python.NewStringDictFromItems(
-		python.DictItem{Key: "__package__", Value: python.None},
-		python.DictItem{Key: "__spec__", Value: python.None},
-		python.DictItem{Key: "__name__", Value: python.String("a.b")},
+	globals = pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "__package__", Value: pytypes.None},
+		pytypes.DictItem{Key: "__spec__", Value: pytypes.None},
+		pytypes.DictItem{Key: "__name__", Value: pytypes.String("a.b")},
 	)
-	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "x", globals, pytypes.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import from __name__ fallback failed: %v", err)
 	}
-	if v, _ := obj.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("a.x")) {
+	if v, _ := obj.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("a.x")) {
 		t.Errorf("resolved module = %v, want a.x", v)
 	}
 
 	// With a __path__ key the fallback keeps the whole __name__.
-	globals = python.NewStringDictFromItems(
-		python.DictItem{Key: "__package__", Value: python.None},
-		python.DictItem{Key: "__spec__", Value: python.None},
-		python.DictItem{Key: "__name__", Value: python.String("a")},
-		python.DictItem{Key: "__path__", Value: python.NewList()},
+	globals = pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "__package__", Value: pytypes.None},
+		pytypes.DictItem{Key: "__spec__", Value: pytypes.None},
+		pytypes.DictItem{Key: "__name__", Value: pytypes.String("a")},
+		pytypes.DictItem{Key: "__path__", Value: pytypes.NewList()},
 	)
-	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "x", globals, python.NewStringDict(), nil, 1)
+	obj, err = importbootstrap.ImportModuleLevelObject(ctx, "x", globals, pytypes.NewStringDict(), nil, 1)
 	if err != nil {
 		t.Fatalf("relative import from package __name__ fallback failed: %v", err)
 	}
-	if v, _ := obj.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("a.x")) {
+	if v, _ := obj.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("a.x")) {
 		t.Errorf("resolved module = %v, want a.x", v)
 	}
 }
@@ -228,52 +229,52 @@ func TestImportModuleEntryPointAgrees(t *testing.T) {
 	writeImportTestFile(t, dir, "pkg/sub.py", "subval = 2\n")
 	ctx := newImportTestContext(t, dir)
 
-	importlibObj, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	importlibObj, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import importlib failed: %v", err)
 	}
-	importlibMod := importlibObj.(*python.Module)
-	attr, err := python.GetAttrString(importlibMod, "import_module")
+	importlibMod := importlibObj.(*pytypes.Module)
+	attr, err := pytypes.GetAttrString(importlibMod, "import_module")
 	if err != nil {
 		t.Fatalf("importlib has no import_module: %v", err)
 	}
 	// import_module('pkg.sub') returns the named module pkg.sub.
-	res, err := python.Call(attr, python.Tuple{python.String("pkg.sub")}, python.StringDict{})
+	res, err := pytypes.Call(attr, pytypes.Tuple{pytypes.String("pkg.sub")}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("import_module(pkg.sub) failed: %v", err)
 	}
-	sub := res.(*python.Module)
-	if v, _ := sub.Globals.Get("__name__"); v != python.Object(python.String("pkg.sub")) {
+	sub := res.(*pytypes.Module)
+	if v, _ := sub.Globals.Get("__name__"); v != pytypes.Object(pytypes.String("pkg.sub")) {
 		t.Errorf("import_module returned %v, want pkg.sub", v)
 	}
 
 	// __import__('pkg.sub') returns the top-level package instead.
-	res, err = importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	res, err = importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("__import__(pkg.sub) failed: %v", err)
 	}
-	if v, _ := res.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("pkg")) {
+	if v, _ := res.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("pkg")) {
 		t.Errorf("__import__ returned %v, want pkg", v)
 	}
 
 	// Errors agree character for character.
-	_, err = python.Call(attr, python.Tuple{python.String("nosuchmod_xyz")}, python.StringDict{})
+	_, err = pytypes.Call(attr, pytypes.Tuple{pytypes.String("nosuchmod_xyz")}, pytypes.StringDict{})
 	typeName, text, name, _ := importTestErrorParts(t, err)
 	if typeName != "ModuleNotFoundError" || text != "No module named 'nosuchmod_xyz'" || name != "nosuchmod_xyz" {
 		t.Errorf("import_module missing: got %s %q name=%q", typeName, text, name)
 	}
 
 	// A relative import through import_module uses package as the anchor.
-	res, err = python.Call(attr, python.Tuple{python.String(".sub"), python.String("pkg")}, python.StringDict{})
+	res, err = pytypes.Call(attr, pytypes.Tuple{pytypes.String(".sub"), pytypes.String("pkg")}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("import_module(.sub, package=pkg) failed: %v", err)
 	}
-	if v, _ := res.(*python.Module).Globals.Get("__name__"); v != python.Object(python.String("pkg.sub")) {
+	if v, _ := res.(*pytypes.Module).Globals.Get("__name__"); v != pytypes.Object(pytypes.String("pkg.sub")) {
 		t.Errorf("relative import_module returned %v, want pkg.sub", v)
 	}
 
 	// Missing package for a relative import is a TypeError.
-	_, err = python.Call(attr, python.Tuple{python.String(".sub")}, python.StringDict{})
+	_, err = pytypes.Call(attr, pytypes.Tuple{pytypes.String(".sub")}, pytypes.StringDict{})
 	typeName, text, _, _ = importTestErrorParts(t, err)
 	if typeName != "TypeError" || !strings.Contains(text, "the 'package' argument is required") {
 		t.Errorf("relative import_module without package: got %s %q", typeName, text)

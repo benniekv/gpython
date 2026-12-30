@@ -21,13 +21,13 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestPEP649AnnotationParserAST checks the production parser produces the
 // unchanged annotation AST for module, class, function and generic forms.
 func TestPEP649AnnotationParserAST(t *testing.T) {
-	astNode, err := ParseString("x: int = 1\ndef f(a: Mark) -> Ret: pass\nclass C[T]:\n    b: T\n", python.ExecMode)
+	astNode, err := ParseString("x: int = 1\ndef f(a: Mark) -> Ret: pass\nclass C[T]:\n    b: T\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString failed: %v", err)
 	}
@@ -89,18 +89,18 @@ func TestPEP649AnnotationParserErrors(t *testing.T) {
 		{"[x, y]: int\n", "only single target (not list) can be annotated"},
 	}
 	for _, tc := range tests {
-		_, err := ParseString(tc.src, python.ExecMode)
+		_, err := ParseString(tc.src, pytypes.ExecMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded, want SyntaxError", tc.src)
 			continue
 		}
-		exc, ok := err.(*python.Exception)
-		if !ok || exc.Type() != python.SyntaxError {
+		exc, ok := err.(*pytypes.Exception)
+		if !ok || exc.Type() != pytypes.SyntaxError {
 			t.Errorf("ParseString(%q) error = %T, want SyntaxError", tc.src, err)
 			continue
 		}
-		args := exc.Args.(python.Tuple)
-		msg := string(args[0].(python.String))
+		args := exc.Args.(pytypes.Tuple)
+		msg := string(args[0].(pytypes.String))
 		if msg != tc.want {
 			t.Errorf("ParseString(%q) error = %q, want %q", tc.src, msg, tc.want)
 		}

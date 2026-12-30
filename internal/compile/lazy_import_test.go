@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -22,31 +22,31 @@ import (
 // its message and the four measured position attributes.
 func lazyCompileSyntaxError(t *testing.T, src string) (msg string, lineno, offset, endLineno, endOffset int) {
 	t.Helper()
-	_, err := Compile(src, "<lazy>", python.ExecMode, 0, true)
+	_, err := Compile(src, "<lazy>", pytypes.ExecMode, 0, true)
 	if err == nil {
 		t.Fatalf("Compile(%q) succeeded, want SyntaxError", src)
 	}
-	var exc *python.Exception
+	var exc *pytypes.Exception
 	switch e := err.(type) {
-	case *python.Exception:
+	case *pytypes.Exception:
 		exc = e
-	case python.ExceptionInfo:
+	case pytypes.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*python.Exception)
+		exc, ok = e.Value.(*pytypes.Exception)
 		if !ok {
-			t.Fatalf("Compile(%q) error value is %T, want *python.Exception", src, e.Value)
+			t.Fatalf("Compile(%q) error value is %T, want *pytypes.Exception", src, e.Value)
 		}
 	default:
-		t.Fatalf("Compile(%q) error is %T, want *python.Exception", src, err)
+		t.Fatalf("Compile(%q) error is %T, want *pytypes.Exception", src, err)
 	}
-	if !python.IsException(python.SyntaxError, exc) {
+	if !pytypes.IsException(pytypes.SyntaxError, exc) {
 		t.Fatalf("Compile(%q) error type is %v, want SyntaxError", src, exc.Type())
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("Compile(%q) args = %#v, want a message", src, exc.Args)
 	}
-	msgStr, ok := args[0].(python.String)
+	msgStr, ok := args[0].(pytypes.String)
 	if !ok {
 		t.Fatalf("Compile(%q) message = %#v, want str", src, args[0])
 	}
@@ -55,7 +55,7 @@ func lazyCompileSyntaxError(t *testing.T, src string) (msg string, lineno, offse
 		if !ok {
 			t.Fatalf("Compile(%q) error has no %s: %v", src, key, exc.Dict)
 		}
-		n, ok := v.(python.Int)
+		n, ok := v.(pytypes.Int)
 		if !ok {
 			t.Fatalf("Compile(%q) error %s = %#v, want int", src, key, v)
 		}

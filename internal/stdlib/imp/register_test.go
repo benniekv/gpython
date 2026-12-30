@@ -8,15 +8,15 @@ package imp_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestImpModuleRegistered checks that _imp is in the inittab and its
 // ModuleImpl is registered with the expected inittab module surface.
 func TestImpModuleRegistered(t *testing.T) {
-	impl := python.GetModuleImpl("_imp")
+	impl := pytypes.GetModuleImpl("_imp")
 	if impl == nil {
-		t.Fatal("python.GetModuleImpl(\"_imp\") = nil, want the registered _imp module")
+		t.Fatal("pytypes.GetModuleImpl(\"_imp\") = nil, want the registered _imp module")
 	}
 	if impl.Info.Name != "_imp" {
 		t.Errorf("_imp Info.Name = %q, want _imp", impl.Info.Name)
@@ -28,7 +28,7 @@ func TestImpModuleRegistered(t *testing.T) {
 		t.Error("_imp has no pyc_magic_number_token global")
 	}
 	found := false
-	for _, entry := range python.Inittab() {
+	for _, entry := range pytypes.Inittab() {
 		if entry.Name == "_imp" {
 			found = true
 			if entry.Init == nil {
@@ -38,6 +38,6 @@ func TestImpModuleRegistered(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Error("python.Inittab() does not contain _imp")
+		t.Error("pytypes.Inittab() does not contain _imp")
 	}
 }

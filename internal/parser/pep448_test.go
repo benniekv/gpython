@@ -17,7 +17,7 @@ package parser
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestPep448GrammarAccepts checks the valid PEP 448 forms parse.
@@ -52,7 +52,7 @@ func TestPep448GrammarAccepts(t *testing.T) {
 		"class C(a, x=1, **d): pass",
 	}
 	for _, src := range valid {
-		if _, err := ParseString(src, python.ExecMode); err != nil {
+		if _, err := ParseString(src, pytypes.ExecMode); err != nil {
 			t.Errorf("ParseString(%q) failed: %v", src, err)
 		}
 	}
@@ -79,31 +79,31 @@ func TestPep448GrammarRejects(t *testing.T) {
 		{"x[**a]", ""},
 	}
 	for _, test := range tests {
-		_, err := ParseString(test.src, python.ExecMode)
+		_, err := ParseString(test.src, pytypes.ExecMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded, want SyntaxError", test.src)
 			continue
 		}
-		exc, ok := err.(*python.Exception)
+		exc, ok := err.(*pytypes.Exception)
 		if !ok {
-			t.Errorf("ParseString(%q) error is %T, want *python.Exception", test.src, err)
+			t.Errorf("ParseString(%q) error is %T, want *pytypes.Exception", test.src, err)
 			continue
 		}
-		if exc.Type() != python.SyntaxError {
+		if exc.Type() != pytypes.SyntaxError {
 			t.Errorf("ParseString(%q) error type = %v, want SyntaxError", test.src, exc.Type())
 			continue
 		}
 		if test.msg == "" {
 			continue
 		}
-		args, ok := exc.Args.(python.Tuple)
+		args, ok := exc.Args.(pytypes.Tuple)
 		if !ok || len(args) == 0 {
 			t.Errorf("ParseString(%q) exception args = %#v, want a message", test.src, exc.Args)
 			continue
 		}
-		msg, ok := args[0].(python.String)
+		msg, ok := args[0].(pytypes.String)
 		if !ok {
-			t.Errorf("ParseString(%q) exception message is %T, want python.String", test.src, args[0])
+			t.Errorf("ParseString(%q) exception message is %T, want pytypes.String", test.src, args[0])
 			continue
 		}
 		if string(msg) != test.msg {

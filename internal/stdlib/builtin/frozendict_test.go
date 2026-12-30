@@ -7,14 +7,14 @@ package builtin_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestFrozenDictRegistered checks that the frozendict builtin is present in
-// the builtins module globals, points at python.FrozenDictType and carries the
+// the builtins module globals, points at pytypes.FrozenDictType and carries the
 // PEP 814 doc string.
 func TestFrozenDictRegistered(t *testing.T) {
-	impl := python.GetModuleImpl("builtins")
+	impl := pytypes.GetModuleImpl("builtins")
 	if impl == nil {
 		t.Fatal("builtins module is not registered")
 	}
@@ -22,12 +22,12 @@ func TestFrozenDictRegistered(t *testing.T) {
 	if !ok {
 		t.Fatal("builtins.frozendict is not registered")
 	}
-	typ, ok := got.(*python.Type)
+	typ, ok := got.(*pytypes.Type)
 	if !ok {
-		t.Fatalf("builtins.frozendict is %T, want *python.Type", got)
+		t.Fatalf("builtins.frozendict is %T, want *pytypes.Type", got)
 	}
-	if typ != python.FrozenDictType {
-		t.Errorf("builtins.frozendict = %s, want python.FrozenDictType", typ.Name)
+	if typ != pytypes.FrozenDictType {
+		t.Errorf("builtins.frozendict = %s, want pytypes.FrozenDictType", typ.Name)
 	}
 	if typ.Name != "frozendict" {
 		t.Errorf("builtins.frozendict.Name = %q, want frozendict", typ.Name)

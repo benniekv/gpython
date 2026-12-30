@@ -14,15 +14,16 @@ import (
 	"testing/fstest"
 
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestSourceReadErrorMapping checks the exception type of a missing source
 // versus another read failure.
 func TestSourceReadErrorMapping(t *testing.T) {
-	if err := SourceReadError("/gp94/x.py", fs.ErrNotExist); !python.IsException(python.FileNotFoundError, err) {
+	if err := SourceReadError("/gp94/x.py", fs.ErrNotExist); !pytypes.IsException(pytypes.FileNotFoundError, err) {
 		t.Errorf("SourceReadError(ErrNotExist) = %v, want FileNotFoundError", err)
 	}
-	if err := SourceReadError("/gp94/x.py", errors.New("read failed")); !python.IsException(python.OSError, err) {
+	if err := SourceReadError("/gp94/x.py", errors.New("read failed")); !pytypes.IsException(pytypes.OSError, err) {
 		t.Errorf("SourceReadError(other) = %v, want OSError", err)
 	}
 }
@@ -33,7 +34,7 @@ func TestSourceReadErrorMapping(t *testing.T) {
 // that without a mount the marker is refused as an ordinary non-directory.
 func TestEmbeddedMarkerPathHook(t *testing.T) {
 	hook := &fileFinderPathHook{}
-	if _, err := hook.M__call__(python.Tuple{python.String(python.EmbeddedLibMarker)}, python.StringDict{}); err == nil {
+	if _, err := hook.M__call__(pytypes.Tuple{pytypes.String(python.EmbeddedLibMarker)}, pytypes.StringDict{}); err == nil {
 		t.Fatal("path_hook(\"...\") without a mount succeeded, want ImportError")
 	}
 
@@ -43,7 +44,7 @@ func TestEmbeddedMarkerPathHook(t *testing.T) {
 	})
 	t.Cleanup(func() { python.UnregisterEmbeddedPath(python.EmbeddedLibPath) })
 
-	obj, err := hook.M__call__(python.Tuple{python.String(python.EmbeddedLibMarker)}, python.StringDict{})
+	obj, err := hook.M__call__(pytypes.Tuple{pytypes.String(python.EmbeddedLibMarker)}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("path_hook(\"...\") failed: %v", err)
 	}
@@ -64,7 +65,7 @@ func TestEmbeddedMarkerPathHook(t *testing.T) {
 	if spec == nil {
 		t.Fatal("findSpecForFS(mod) = nil, want a spec")
 	}
-	if spec.Origin != python.Object(python.String(python.EmbeddedLibPath+"/mod.py")) {
+	if spec.Origin != pytypes.Object(pytypes.String(python.EmbeddedLibPath+"/mod.py")) {
 		t.Errorf("mod origin = %v, want %q", spec.Origin, python.EmbeddedLibPath+"/mod.py")
 	}
 	pkgSpec, err := finder.findSpecForFS("pkg")
@@ -74,7 +75,7 @@ func TestEmbeddedMarkerPathHook(t *testing.T) {
 	if pkgSpec == nil {
 		t.Fatal("findSpecForFS(pkg) = nil, want a package spec")
 	}
-	if pkgSpec.Origin != python.Object(python.String(python.EmbeddedLibPath+"/pkg/__init__.py")) {
+	if pkgSpec.Origin != pytypes.Object(pytypes.String(python.EmbeddedLibPath+"/pkg/__init__.py")) {
 		t.Errorf("pkg origin = %v, want %q", pkgSpec.Origin, python.EmbeddedLibPath+"/pkg/__init__.py")
 	}
 }

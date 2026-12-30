@@ -12,7 +12,7 @@ package vm
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/stdlib/templatelib"
 )
 
@@ -28,8 +28,8 @@ func TestBuildInterpolationOpcode(t *testing.T) {
 
 	// No format spec, no conversion (arg base 2).
 	vm := newTypeParamTestVm(nil, nil, nil)
-	vm.PUSH(python.Int(7))
-	vm.PUSH(python.String("x"))
+	vm.PUSH(pytypes.Int(7))
+	vm.PUSH(pytypes.String("x"))
 	if err := do_BUILD_INTERPOLATION(vm, 2); err != nil {
 		t.Fatalf("BUILD_INTERPOLATION(2) failed: %v", err)
 	}
@@ -40,36 +40,36 @@ func TestBuildInterpolationOpcode(t *testing.T) {
 	if !ok {
 		t.Fatalf("pushed %T, want *templatelib.Interpolation", vm.frame.Stack[0])
 	}
-	if interp.Value != python.Int(7) || interp.Expression != python.String("x") ||
-		interp.Conversion != python.None || interp.FormatSpec != python.String("") {
+	if interp.Value != pytypes.Int(7) || interp.Expression != pytypes.String("x") ||
+		interp.Conversion != pytypes.None || interp.FormatSpec != pytypes.String("") {
 		t.Errorf("Interpolation = %+v, want value 7 expression x None ''", interp)
 	}
 
 	// Format spec present with conversion 'r' (arg 2|1|(2<<2) = 11).
 	vm = newTypeParamTestVm(nil, nil, nil)
-	vm.PUSH(python.String("hi"))
-	vm.PUSH(python.String("x"))
-	vm.PUSH(python.String(">10"))
+	vm.PUSH(pytypes.String("hi"))
+	vm.PUSH(pytypes.String("x"))
+	vm.PUSH(pytypes.String(">10"))
 	if err := do_BUILD_INTERPOLATION(vm, 11); err != nil {
 		t.Fatalf("BUILD_INTERPOLATION(11) failed: %v", err)
 	}
 	interp = vm.frame.Stack[0].(*templatelib.Interpolation)
-	if interp.Value != python.String("hi") || interp.Conversion != python.String("r") ||
-		interp.FormatSpec != python.String(">10") {
+	if interp.Value != pytypes.String("hi") || interp.Conversion != pytypes.String("r") ||
+		interp.FormatSpec != pytypes.String(">10") {
 		t.Errorf("Interpolation = %+v, want hi 'r' >10", interp)
 	}
 
 	// Conversions 's' (1<<2) and 'a' (3<<2).
 	for _, test := range []struct {
 		arg  int32
-		want python.Object
+		want pytypes.Object
 	}{
-		{2 | (1 << 2), python.String("s")},
-		{2 | (3 << 2), python.String("a")},
+		{2 | (1 << 2), pytypes.String("s")},
+		{2 | (3 << 2), pytypes.String("a")},
 	} {
 		vm = newTypeParamTestVm(nil, nil, nil)
-		vm.PUSH(python.Int(1))
-		vm.PUSH(python.String("e"))
+		vm.PUSH(pytypes.Int(1))
+		vm.PUSH(pytypes.String("e"))
 		if err := do_BUILD_INTERPOLATION(vm, test.arg); err != nil {
 			t.Fatalf("BUILD_INTERPOLATION(%d) failed: %v", test.arg, err)
 		}
@@ -81,10 +81,10 @@ func TestBuildInterpolationOpcode(t *testing.T) {
 
 	// An unknown conversion code is a SystemError.
 	vm = newTypeParamTestVm(nil, nil, nil)
-	vm.PUSH(python.Int(1))
-	vm.PUSH(python.String("e"))
+	vm.PUSH(pytypes.Int(1))
+	vm.PUSH(pytypes.String("e"))
 	err := do_BUILD_INTERPOLATION(vm, 2|(7<<2))
-	if !python.IsException(python.SystemError, err) {
+	if !pytypes.IsException(pytypes.SystemError, err) {
 		t.Errorf("bad conversion error = %v, want SystemError", err)
 	}
 }
@@ -96,29 +96,29 @@ func TestBuildTemplateOpcode(t *testing.T) {
 		t.Error("BUILD_TEMPLATE without a frame did not return SystemError")
 	}
 	vm := newTypeParamTestVm(nil, nil, nil)
-	vm.PUSH(python.Tuple{python.String("a")})
+	vm.PUSH(pytypes.Tuple{pytypes.String("a")})
 	if _, ok := systemErrorText(do_BUILD_TEMPLATE(vm, 0)); !ok {
 		t.Error("BUILD_TEMPLATE underflow did not return SystemError")
 	}
 	// Non-tuple strings operand.
 	vm = newTypeParamTestVm(nil, nil, nil)
-	vm.PUSH(python.String("not a tuple"))
-	vm.PUSH(python.Tuple{})
+	vm.PUSH(pytypes.String("not a tuple"))
+	vm.PUSH(pytypes.Tuple{})
 	if _, ok := systemErrorText(do_BUILD_TEMPLATE(vm, 0)); !ok {
 		t.Error("BUILD_TEMPLATE non-tuple strings did not return SystemError")
 	}
 	// Non-tuple interpolations operand.
 	vm = newTypeParamTestVm(nil, nil, nil)
-	vm.PUSH(python.Tuple{python.String("")})
-	vm.PUSH(python.String("not a tuple"))
+	vm.PUSH(pytypes.Tuple{pytypes.String("")})
+	vm.PUSH(pytypes.String("not a tuple"))
 	if _, ok := systemErrorText(do_BUILD_TEMPLATE(vm, 0)); !ok {
 		t.Error("BUILD_TEMPLATE non-tuple interpolations did not return SystemError")
 	}
 	// Success: strings below interpolations.
 	vm = newTypeParamTestVm(nil, nil, nil)
-	interp := &templatelib.Interpolation{Value: python.Int(1), Expression: python.String("x"), Conversion: python.None, FormatSpec: python.String("")}
-	vm.PUSH(python.Tuple{python.String("a"), python.String("b")})
-	vm.PUSH(python.Tuple{interp})
+	interp := &templatelib.Interpolation{Value: pytypes.Int(1), Expression: pytypes.String("x"), Conversion: pytypes.None, FormatSpec: pytypes.String("")}
+	vm.PUSH(pytypes.Tuple{pytypes.String("a"), pytypes.String("b")})
+	vm.PUSH(pytypes.Tuple{interp})
 	if err := do_BUILD_TEMPLATE(vm, 0); err != nil {
 		t.Fatalf("BUILD_TEMPLATE failed: %v", err)
 	}
@@ -129,7 +129,7 @@ func TestBuildTemplateOpcode(t *testing.T) {
 	if !ok {
 		t.Fatalf("pushed %T, want *templatelib.Template", vm.frame.Stack[0])
 	}
-	if len(tpl.Strings) != 2 || tpl.Strings[0] != python.String("a") || tpl.Strings[1] != python.String("b") {
+	if len(tpl.Strings) != 2 || tpl.Strings[0] != pytypes.String("a") || tpl.Strings[1] != pytypes.String("b") {
 		t.Errorf("Template.Strings = %v, want ('a', 'b')", tpl.Strings)
 	}
 	if len(tpl.Interpolations) != 1 || tpl.Interpolations[0] != interp {

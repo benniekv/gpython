@@ -15,13 +15,13 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // lazySymTable parses src and builds its symbol table.
 func lazySymTable(t *testing.T, src string) (*SymTable, error) {
 	t.Helper()
-	parsed, err := parser.ParseString(src, python.ExecMode)
+	parsed, err := parser.ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -80,12 +80,12 @@ func TestSymTableLazyStarImport(t *testing.T) {
 	if err == nil {
 		t.Fatal("plain function star import succeeded, want SyntaxError")
 	}
-	exc, ok := err.(*python.Exception)
-	if !ok || !python.IsException(python.SyntaxError, exc) {
+	exc, ok := err.(*pytypes.Exception)
+	if !ok || !pytypes.IsException(pytypes.SyntaxError, exc) {
 		t.Fatalf("plain function star import error = %#v, want SyntaxError", err)
 	}
-	args, ok := exc.Args.(python.Tuple)
-	if !ok || len(args) == 0 || !strings.Contains(string(args[0].(python.String)), "import * only allowed at module level") {
+	args, ok := exc.Args.(pytypes.Tuple)
+	if !ok || len(args) == 0 || !strings.Contains(string(args[0].(pytypes.String)), "import * only allowed at module level") {
 		t.Errorf("plain function star import message = %#v, want import * only allowed at module level", exc.Args)
 	}
 }

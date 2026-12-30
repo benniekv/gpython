@@ -20,6 +20,7 @@ import (
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -30,7 +31,7 @@ var typeParamModuleCounter int
 // returns the error from RunCode.
 func runTypeParamProgram(t *testing.T, src string) error {
 	t.Helper()
-	code, err := compile.Compile(src, "<type_params>", python.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<type_params>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile failed: %v", err)
 	}
@@ -42,8 +43,8 @@ func runTypeParamProgram(t *testing.T, src string) error {
 	}()
 	typeParamModuleCounter++
 	name := fmt.Sprintf("type_params_vm_mod_%d", typeParamModuleCounter)
-	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info: python.ModuleInfo{Name: name, FileDesc: "<type_params>"},
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{Name: name, FileDesc: "<type_params>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)

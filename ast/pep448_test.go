@@ -14,13 +14,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parsePep448 parses src in exec mode and returns the module AST.
 func parsePep448(t *testing.T, src string) *ast.Module {
 	t.Helper()
-	mod, err := parser.ParseString(src, python.ExecMode)
+	mod, err := parser.ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}

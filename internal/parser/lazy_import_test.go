@@ -13,13 +13,13 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parseLazyStmt parses src in exec mode and returns its first statement.
 func parseLazyStmt(t *testing.T, src string) ast.Stmt {
 	t.Helper()
-	parsed, err := ParseString(src, python.ExecMode)
+	parsed, err := ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
@@ -37,18 +37,18 @@ func lazySyntaxErrorParts(t *testing.T, err error) (msg string, lineno, offset, 
 	if err == nil {
 		t.Fatal("expected a syntax error, got nil")
 	}
-	exc, ok := err.(*python.Exception)
+	exc, ok := err.(*pytypes.Exception)
 	if !ok {
-		t.Fatalf("error is %T, want *python.Exception", err)
+		t.Fatalf("error is %T, want *pytypes.Exception", err)
 	}
-	if !python.IsException(python.SyntaxError, exc) {
+	if !pytypes.IsException(pytypes.SyntaxError, exc) {
 		t.Fatalf("error type is %v, want SyntaxError", exc.Type())
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		t.Fatalf("SyntaxError args = %#v, want a message", exc.Args)
 	}
-	msgStr, ok := args[0].(python.String)
+	msgStr, ok := args[0].(pytypes.String)
 	if !ok {
 		t.Fatalf("SyntaxError message = %#v, want str", args[0])
 	}
@@ -58,7 +58,7 @@ func lazySyntaxErrorParts(t *testing.T, err error) (msg string, lineno, offset, 
 		if !ok {
 			t.Fatalf("SyntaxError has no %s: %v", key, exc.Dict)
 		}
-		n, ok := v.(python.Int)
+		n, ok := v.(pytypes.Int)
 		if !ok {
 			t.Fatalf("SyntaxError %s = %#v, want int", key, v)
 		}
@@ -217,7 +217,7 @@ func TestLazyImportInvalidFromRule(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := ParseString(tc.src, python.ExecMode)
+			_, err := ParseString(tc.src, pytypes.ExecMode)
 			msg, line, offset, endLine, endOffset := lazySyntaxErrorParts(t, err)
 			if msg != tc.msg || line != tc.line || offset != tc.offset || endLine != tc.endLine || endOffset != tc.endOffset {
 				t.Errorf("error = %q %d:%d-%d:%d, want %q %d:%d-%d:%d",

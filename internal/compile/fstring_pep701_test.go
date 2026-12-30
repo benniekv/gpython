@@ -12,7 +12,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -43,7 +43,7 @@ func TestFStringPEP701CompileForms(t *testing.T) {
 		`f"{x if y else z}"`,
 	}
 	for _, src := range cases {
-		code, err := Compile("result = "+src+"\n", "<fstring>", python.ExecMode, 0, true)
+		code, err := Compile("result = "+src+"\n", "<fstring>", pytypes.ExecMode, 0, true)
 		if err != nil {
 			t.Errorf("Compile(%q) failed: %v", src, err)
 			continue
@@ -99,7 +99,7 @@ func TestFStringPEP701NestedNamesReachSymtable(t *testing.T) {
 		"    return f\"\"\"{d[\"key\"]!r:{w}}\"\"\"\n" +
 		"def g(x):\n" +
 		"    return f\"{(lambda v: v)(x)}\"\n"
-	if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
+	if _, err := Compile(src, "<string>", pytypes.ExecMode, 0, true); err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
 }

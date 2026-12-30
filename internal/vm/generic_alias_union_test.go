@@ -18,6 +18,7 @@ import (
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -28,7 +29,7 @@ var genericAliasModuleCounter int
 // runGenericAliasSource compiles and executes src in a fresh module.
 func runGenericAliasSource(t *testing.T, src string) error {
 	t.Helper()
-	code, err := compile.Compile(src, "<generic_alias_union>", python.ExecMode, 0, true)
+	code, err := compile.Compile(src, "<generic_alias_union>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("compile failed: %v", err)
 	}
@@ -40,8 +41,8 @@ func runGenericAliasSource(t *testing.T, src string) error {
 	}()
 	genericAliasModuleCounter++
 	name := fmt.Sprintf("generic_alias_union_vm_mod_%d", genericAliasModuleCounter)
-	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info: python.ModuleInfo{Name: name, FileDesc: "<generic_alias_union>"},
+	mod, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{Name: name, FileDesc: "<generic_alias_union>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)

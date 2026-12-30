@@ -12,10 +12,11 @@ import (
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
-// The modules the stdlib package registers with python.RegisterModule. Every
+// The modules the stdlib package registers with pytypes.RegisterModule. Every
 // stdlib package adds itself in its init(), so importing the stdlib package
 // for its side effect is what makes an embedded module importable from
 // Python. This list is the contract: a package that is present on disk but
@@ -44,8 +45,8 @@ var wantModules = []string{
 func TestRegisteredModules(t *testing.T) {
 	registered := 0
 	for _, name := range wantModules {
-		if python.GetModuleImpl(name) == nil {
-			t.Errorf("module %q is not registered with python.RegisterModule", name)
+		if pytypes.GetModuleImpl(name) == nil {
+			t.Errorf("module %q is not registered with pytypes.RegisterModule", name)
 			continue
 		}
 		registered++
@@ -53,7 +54,7 @@ func TestRegisteredModules(t *testing.T) {
 	if registered != len(wantModules) {
 		t.Errorf("registered %d of %d expected modules", registered, len(wantModules))
 	}
-	if python.GetModuleImpl("importlib") == nil {
+	if pytypes.GetModuleImpl("importlib") == nil {
 		t.Error("importlib is not registered: `import importlib` will fail to resolve")
 	}
 }
@@ -74,12 +75,12 @@ func TestImportImportlib(t *testing.T) {
 		}
 	}()
 
-	code, err := compile.Compile("import importlib\n", "<stdlib_test>", python.ExecMode, 0, true)
+	code, err := compile.Compile("import importlib\n", "<stdlib_test>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info: python.ModuleInfo{FileDesc: "<stdlib_test>"},
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{FileDesc: "<stdlib_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -113,7 +114,7 @@ func TestResolveAbsoluteScriptPath(t *testing.T) {
 		}
 	}()
 
-	out, err := ctx.ResolveAndCompile(script, python.CompileOpts{})
+	out, err := ctx.ResolveAndCompile(script, pytypes.CompileOpts{})
 	if err != nil {
 		t.Fatalf("ResolveAndCompile(%q) failed: %v", script, err)
 	}

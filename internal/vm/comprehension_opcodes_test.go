@@ -11,17 +11,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // newOpcodeTestVm builds a minimal Vm with one frame holding varnames and
 // local slots for direct opcode-handler tests.
-func newOpcodeTestVm(varnames []string, locals python.Tuple) *Vm {
-	code := &python.Code{Varnames: varnames, Nlocals: int32(len(varnames))}
-	frame := &python.Frame{
+func newOpcodeTestVm(varnames []string, locals pytypes.Tuple) *Vm {
+	code := &pytypes.Code{Varnames: varnames, Nlocals: int32(len(varnames))}
+	frame := &pytypes.Frame{
 		Code:      code,
 		LocalVars: locals,
-		Stack:     make([]python.Object, 0, 4),
+		Stack:     make([]pytypes.Object, 0, 4),
 	}
 	return &Vm{frame: frame}
 }
@@ -30,7 +30,7 @@ func newOpcodeTestVm(varnames []string, locals python.Tuple) *Vm {
 // semantics: the local's previous value (or nil when unbound) is pushed and
 // the slot is cleared, and an out-of-range slot returns a SystemError.
 func TestLoadFastAndClearOpcode(t *testing.T) {
-	vm := newOpcodeTestVm([]string{"x"}, python.Tuple{nil})
+	vm := newOpcodeTestVm([]string{"x"}, pytypes.Tuple{nil})
 	if err := do_LOAD_FAST_AND_CLEAR(vm, 0); err != nil {
 		t.Fatalf("unbound LOAD_FAST_AND_CLEAR failed: %v", err)
 	}
@@ -41,15 +41,15 @@ func TestLoadFastAndClearOpcode(t *testing.T) {
 		t.Errorf("unbound local = %#v, want nil", vm.frame.LocalVars[0])
 	}
 
-	vm = newOpcodeTestVm([]string{"x"}, python.Tuple{python.Int(7)})
+	vm = newOpcodeTestVm([]string{"x"}, pytypes.Tuple{pytypes.Int(7)})
 	if err := do_LOAD_FAST_AND_CLEAR(vm, 0); err != nil {
 		t.Fatalf("bound LOAD_FAST_AND_CLEAR failed: %v", err)
 	}
 	if len(vm.frame.Stack) != 1 {
 		t.Fatalf("bound stack = %#v, want one item", vm.frame.Stack)
 	}
-	if got, ok := vm.frame.Stack[0].(python.Int); !ok || got != 7 {
-		t.Errorf("pushed value = %#v, want python.Int(7)", vm.frame.Stack[0])
+	if got, ok := vm.frame.Stack[0].(pytypes.Int); !ok || got != 7 {
+		t.Errorf("pushed value = %#v, want pytypes.Int(7)", vm.frame.Stack[0])
 	}
 	if vm.frame.LocalVars[0] != nil {
 		t.Errorf("cleared local = %#v, want nil", vm.frame.LocalVars[0])
@@ -57,7 +57,7 @@ func TestLoadFastAndClearOpcode(t *testing.T) {
 
 	// A nil value pushed by LOAD_FAST_AND_CLEAR is stored back unchanged by
 	// STORE_FAST, which is how the compiler restores an unbound target.
-	vm.frame.LocalVars[0] = python.Int(9)
+	vm.frame.LocalVars[0] = pytypes.Int(9)
 	if err := do_LOAD_FAST_AND_CLEAR(vm, 0); err != nil {
 		t.Fatalf("LOAD_FAST_AND_CLEAR failed: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestLoadFastAndClearOpcode(t *testing.T) {
 		t.Errorf("STORE_FAST nil set local = %#v, want nil", vm.frame.LocalVars[0])
 	}
 
-	vm = newOpcodeTestVm([]string{"x"}, python.Tuple{nil})
+	vm = newOpcodeTestVm([]string{"x"}, pytypes.Tuple{nil})
 	err := do_LOAD_FAST_AND_CLEAR(vm, 5)
 	if err == nil {
 		t.Fatal("out-of-range LOAD_FAST_AND_CLEAR succeeded, want SystemError")
@@ -84,16 +84,16 @@ func TestLoadFastAndClearOpcode(t *testing.T) {
 // it as equivalent to POP_TOP) and that an empty stack returns a SystemError.
 func TestEndForOpcode(t *testing.T) {
 	vm := newOpcodeTestVm(nil, nil)
-	vm.PUSH(python.Int(1))
-	vm.PUSH(python.Int(2))
+	vm.PUSH(pytypes.Int(1))
+	vm.PUSH(pytypes.Int(2))
 	if err := do_END_FOR(vm, 0); err != nil {
 		t.Fatalf("END_FOR failed: %v", err)
 	}
 	if len(vm.frame.Stack) != 1 {
 		t.Fatalf("stack after END_FOR = %#v, want one item", vm.frame.Stack)
 	}
-	if got, ok := vm.frame.Stack[0].(python.Int); !ok || got != 1 {
-		t.Errorf("remaining item = %#v, want python.Int(1)", vm.frame.Stack[0])
+	if got, ok := vm.frame.Stack[0].(pytypes.Int); !ok || got != 1 {
+		t.Errorf("remaining item = %#v, want pytypes.Int(1)", vm.frame.Stack[0])
 	}
 
 	err := do_END_FOR(newOpcodeTestVm(nil, nil), 0)
@@ -109,7 +109,7 @@ func TestEndForOpcode(t *testing.T) {
 // iterator on the stack when it is exhausted and jumps, and the matching
 // END_FOR pops it; a yielded item is pushed above the iterator.
 func TestForIterEndForPairing(t *testing.T) {
-	it, err := python.Iter(python.NewListFromItems(nil))
+	it, err := pytypes.Iter(pytypes.NewListFromItems(nil))
 	if err != nil {
 		t.Fatalf("Iter failed: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestForIterEndForPairing(t *testing.T) {
 		t.Errorf("stack after END_FOR = %#v, want empty", vm.frame.Stack)
 	}
 
-	it, err = python.Iter(python.NewListFromItems([]python.Object{python.Int(3)}))
+	it, err = pytypes.Iter(pytypes.NewListFromItems([]pytypes.Object{pytypes.Int(3)}))
 	if err != nil {
 		t.Fatalf("Iter failed: %v", err)
 	}
@@ -140,7 +140,7 @@ func TestForIterEndForPairing(t *testing.T) {
 	if len(vm.frame.Stack) != 2 {
 		t.Fatalf("stack after FOR_ITER yield = %#v, want iterator and item", vm.frame.Stack)
 	}
-	if got, ok := vm.frame.Stack[1].(python.Int); !ok || got != 3 {
-		t.Errorf("yielded item = %#v, want python.Int(3)", vm.frame.Stack[1])
+	if got, ok := vm.frame.Stack[1].(pytypes.Int); !ok || got != 3 {
+		t.Errorf("yielded item = %#v, want pytypes.Int(3)", vm.frame.Stack[1])
 	}
 }

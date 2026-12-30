@@ -7,7 +7,7 @@ package ast
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 func TestDump(t *testing.T) {
@@ -17,17 +17,17 @@ func TestDump(t *testing.T) {
 	}{
 		{nil, `<nil>`},
 		{&Pass{}, `Pass()`},
-		{&Str{S: python.String("potato")}, `Str(s='potato')`},
-		{&Str{S: python.String("potato")}, `Str(s='potato')`},
-		{&Bytes{S: python.Bytes("potato")}, `Bytes(s=b'potato')`},
-		{&BinOp{Left: &Str{S: python.String("one")}, Op: Add, Right: &Str{S: python.String("two")}},
+		{&Str{S: pytypes.String("potato")}, `Str(s='potato')`},
+		{&Str{S: pytypes.String("potato")}, `Str(s='potato')`},
+		{&Bytes{S: pytypes.Bytes("potato")}, `Bytes(s=b'potato')`},
+		{&BinOp{Left: &Str{S: pytypes.String("one")}, Op: Add, Right: &Str{S: pytypes.String("two")}},
 			`BinOp(left=Str(s='one'), op=Add(), right=Str(s='two'))`},
 		{&Module{}, `Module(body=[])`},
 		{&Module{Body: []Stmt{&Pass{}}}, `Module(body=[Pass()])`},
 		{&Module{Body: []Stmt{&ExprStmt{Value: &Tuple{}}}}, `Module(body=[Expr(value=Tuple(elts=[], ctx=UnknownExprContext(0)))])`},
-		{&NameConstant{Value: python.True}, `NameConstant(value=True)`},
+		{&NameConstant{Value: pytypes.True}, `NameConstant(value=True)`},
 		{&Name{Id: Identifier("hello"), Ctx: Load}, `Name(id='hello', ctx=Load())`},
-		{&ListComp{Elt: &Str{S: python.String("potato")}, Generators: []Comprehension{{
+		{&ListComp{Elt: &Str{S: pytypes.String("potato")}, Generators: []Comprehension{{
 			Target: &Name{Id: Identifier("hello"), Ctx: Load},
 		}}}, `ListComp(elt=Str(s='potato'), generators=[comprehension(target=Name(id='hello', ctx=Load()), iter=None, ifs=[])])`},
 	} {

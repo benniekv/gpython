@@ -13,7 +13,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -49,9 +49,9 @@ func fstringIndexOp(insts []decodedInstr, op vm.OpCode) int {
 }
 
 // fstringHasConst reports whether code has a constant equal to want.
-func fstringHasConst(code *python.Code, want string) bool {
+func fstringHasConst(code *pytypes.Code, want string) bool {
 	for _, c := range code.Consts {
-		if s, ok := c.(python.String); ok && string(s) == want {
+		if s, ok := c.(pytypes.String); ok && string(s) == want {
 			return true
 		}
 	}
@@ -128,7 +128,7 @@ func TestFStringCompileFormatSpec(t *testing.T) {
 	specIdx := -1
 	for i, instr := range insts {
 		if instr.op == vm.LOAD_CONST && int(instr.arg) < len(code.Consts) {
-			if s, ok := code.Consts[instr.arg].(python.String); ok && string(s) == ">10" {
+			if s, ok := code.Consts[instr.arg].(pytypes.String); ok && string(s) == ">10" {
 				specIdx = i
 				break
 			}
@@ -216,7 +216,7 @@ func TestFStringCompileDebug(t *testing.T) {
 // parameter inside an f-string requires the parameter scope to be known.
 func TestFStringCompileNamesReachSymtable(t *testing.T) {
 	src := "def f(x, w):\n    return f'{x!r:{w}}'\n"
-	if _, err := Compile(src, "<string>", python.ExecMode, 0, true); err != nil {
+	if _, err := Compile(src, "<string>", pytypes.ExecMode, 0, true); err != nil {
 		t.Fatalf("Compile(%q) failed: %v", src, err)
 	}
 }

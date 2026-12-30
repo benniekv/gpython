@@ -9,20 +9,20 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/importbootstrap"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestFacadeAndHooksInstalled checks that importing internal/importbootstrap
 // installs the core LazyResolve hook and that the documented facade entry
 // points and types are present.
 func TestFacadeAndHooksInstalled(t *testing.T) {
-	if python.LazyResolve == nil {
-		t.Fatal("python.LazyResolve is nil after importing internal/importbootstrap")
+	if pytypes.LazyResolve == nil {
+		t.Fatal("pytypes.LazyResolve is nil after importing internal/importbootstrap")
 	}
-	if !python.LazyResolve.IsLazyProxy(&importbootstrap.LazyImport{}) {
+	if !pytypes.LazyResolve.IsLazyProxy(&importbootstrap.LazyImport{}) {
 		t.Error("IsLazyProxy(*LazyImport) = false, want true")
 	}
-	if python.LazyResolve.IsLazyProxy(python.None) {
+	if pytypes.LazyResolve.IsLazyProxy(pytypes.None) {
 		t.Error("IsLazyProxy(None) = true, want false")
 	}
 

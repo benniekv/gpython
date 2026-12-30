@@ -8,7 +8,7 @@ package frozenimportlib_test
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestFrozenImportlibModulesRegistered checks that _frozen_importlib,
@@ -17,23 +17,23 @@ import (
 func TestFrozenImportlibModulesRegistered(t *testing.T) {
 	names := []string{"_frozen_importlib", "_frozen_importlib_external", "abc", "types", "typing"}
 	inittab := make(map[string]bool)
-	for _, entry := range python.Inittab() {
+	for _, entry := range pytypes.Inittab() {
 		inittab[entry.Name] = true
 		if entry.Init == nil {
 			t.Errorf("inittab entry %q has nil Init", entry.Name)
 		}
 	}
 	for _, name := range names {
-		impl := python.GetModuleImpl(name)
+		impl := pytypes.GetModuleImpl(name)
 		if impl == nil {
-			t.Errorf("python.GetModuleImpl(%q) = nil, want the registered shim", name)
+			t.Errorf("pytypes.GetModuleImpl(%q) = nil, want the registered shim", name)
 			continue
 		}
 		if impl.Info.Name != name {
 			t.Errorf("%s Info.Name = %q", name, impl.Info.Name)
 		}
 		if !inittab[name] {
-			t.Errorf("python.Inittab() does not contain %q", name)
+			t.Errorf("pytypes.Inittab() does not contain %q", name)
 		}
 	}
 
@@ -55,7 +55,7 @@ func TestFrozenImportlibModulesRegistered(t *testing.T) {
 		{"typing", "NoDefault"},
 	}
 	for _, c := range checks {
-		impl := python.GetModuleImpl(c.module)
+		impl := pytypes.GetModuleImpl(c.module)
 		if impl == nil {
 			continue
 		}

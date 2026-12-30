@@ -7,7 +7,7 @@
 // .pth rules, sys.path[0] for a script, and importlib.invalidate_caches.
 //
 // File fixtures live here in temp directories; the Python test
-// internal/python/tests/meta_path.py asserts the same behaviours without touching files
+// internal/pytypes/tests/meta_path.py asserts the same behaviours without touching files
 // so its stdout is identical under CPython and gpython.
 
 package importbootstrap_test
@@ -18,21 +18,22 @@ import (
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // metaTestPyList converts a Python list of strings to Go strings.
-func metaTestPyList(t *testing.T, obj python.Object) []string {
+func metaTestPyList(t *testing.T, obj pytypes.Object) []string {
 	t.Helper()
-	list, ok := obj.(*python.List)
+	list, ok := obj.(*pytypes.List)
 	if !ok {
-		t.Fatalf("value is %T, want *python.List", obj)
+		t.Fatalf("value is %T, want *pytypes.List", obj)
 	}
 	out := make([]string, 0, len(list.Items))
 	for _, item := range list.Items {
-		s, ok := item.(python.String)
+		s, ok := item.(pytypes.String)
 		if !ok {
-			t.Fatalf("list item is %T, want python.String", item)
+			t.Fatalf("list item is %T, want pytypes.String", item)
 		}
 		out = append(out, string(s))
 	}
@@ -41,9 +42,9 @@ func metaTestPyList(t *testing.T, obj python.Object) []string {
 
 // metaTestRunScript compiles and runs src in ctx as __main__ and returns
 // the module so the test can inspect its globals.
-func metaTestRunScript(t *testing.T, ctx python.Context, src string) *python.Module {
+func metaTestRunScript(t *testing.T, ctx pytypes.Context, src string) *pytypes.Module {
 	t.Helper()
-	code, err := python.Compile(src, "<meta_path_test>", python.ExecMode, 0, true)
+	code, err := python.Compile(src, "<meta_path_test>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
@@ -55,7 +56,7 @@ func metaTestRunScript(t *testing.T, ctx python.Context, src string) *python.Mod
 }
 
 // metaTestSysGlobals returns the context's sys module globals.
-func metaTestSysGlobals(t *testing.T, ctx python.Context) python.StringDict {
+func metaTestSysGlobals(t *testing.T, ctx pytypes.Context) pytypes.StringDict {
 	t.Helper()
 	sysMod, err := ctx.GetModule("sys")
 	if err != nil {
@@ -91,9 +92,9 @@ import app.sub.mod
 	if !ok {
 		t.Fatal("probe did not set calls")
 	}
-	calls, ok := callsObj.(*python.List)
+	calls, ok := callsObj.(*pytypes.List)
 	if !ok {
-		t.Fatalf("calls is %T, want *python.List", callsObj)
+		t.Fatalf("calls is %T, want *pytypes.List", callsObj)
 	}
 	if calls.Len() != 3 {
 		t.Fatalf("calls len = %d, want 3", calls.Len())
@@ -101,16 +102,16 @@ import app.sub.mod
 	wantNames := []string{"app", "app.sub", "app.sub.mod"}
 	wantPaths := [][]string{nil, {filepath.Join(dir, "app")}, {filepath.Join(dir, "app", "sub")}}
 	for i, item := range calls.Items {
-		tup, ok := item.(python.Tuple)
+		tup, ok := item.(pytypes.Tuple)
 		if !ok || len(tup) != 3 {
 			t.Fatalf("call %d = %v (%T), want a 3-tuple", i, item, item)
 		}
-		name, ok := tup[0].(python.String)
+		name, ok := tup[0].(pytypes.String)
 		if !ok || string(name) != wantNames[i] {
 			t.Errorf("call %d name = %v, want %q", i, tup[0], wantNames[i])
 		}
 		if i == 0 {
-			if tup[1] != python.Object(python.None) {
+			if tup[1] != pytypes.Object(pytypes.None) {
 				t.Errorf("top-level path = %v, want None", tup[1])
 			}
 		} else {
@@ -119,7 +120,7 @@ import app.sub.mod
 				t.Errorf("call %d path = %v, want [%s]", i, gotEntries, wantPaths[i][0])
 			}
 		}
-		if tup[2] != python.Object(python.None) {
+		if tup[2] != pytypes.Object(pytypes.None) {
 			t.Errorf("call %d target = %v, want None", i, tup[2])
 		}
 	}
@@ -160,12 +161,12 @@ import app
 	if !ok {
 		t.Fatal("probe did not set seen")
 	}
-	seenList, ok := seenObj.(*python.List)
+	seenList, ok := seenObj.(*pytypes.List)
 	if !ok {
-		t.Fatalf("seen is %T, want *python.List", seenObj)
+		t.Fatalf("seen is %T, want *pytypes.List", seenObj)
 	}
 	for _, item := range seenList.Items {
-		if s, ok := item.(python.String); ok && string(s) == "app" {
+		if s, ok := item.(pytypes.String); ok && string(s) == "app" {
 			t.Error("the second finder was called for app although the first returned a spec")
 		}
 	}
@@ -189,15 +190,15 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	if !ok {
 		t.Fatal("sys has no path_hooks")
 	}
-	hooks, ok := hooksObj.(*python.List)
+	hooks, ok := hooksObj.(*pytypes.List)
 	if !ok {
-		t.Fatalf("sys.path_hooks is %T, want *python.List", hooksObj)
+		t.Fatalf("sys.path_hooks is %T, want *pytypes.List", hooksObj)
 	}
 	if len(hooks.Items) != 1 {
 		t.Fatalf("sys.path_hooks len = %d, want 1 (FileFinder only)", len(hooks.Items))
 	}
 	hook := hooks.Items[0]
-	finderObj, err := python.Call(hook, python.Tuple{python.String(dir)}, python.StringDict{})
+	finderObj, err := pytypes.Call(hook, pytypes.Tuple{pytypes.String(dir)}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("path hook on dir failed: %v", err)
 	}
@@ -208,35 +209,35 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	if finder.Path != dir {
 		t.Errorf("finder.Path = %q, want %q", finder.Path, dir)
 	}
-	repr, err := python.ReprAsString(finder)
+	repr, err := pytypes.ReprAsString(finder)
 	if err != nil {
 		t.Fatalf("ReprAsString(finder) failed: %v", err)
 	}
 	if repr != "FileFinder('"+dir+"')" {
 		t.Errorf("finder repr = %q", repr)
 	}
-	_, err = python.Call(hook, python.Tuple{python.String(filepath.Join(dir, "plain_mod.py"))}, python.StringDict{})
-	if !python.IsException(python.ImportError, err) {
+	_, err = pytypes.Call(hook, pytypes.Tuple{pytypes.String(filepath.Join(dir, "plain_mod.py"))}, pytypes.StringDict{})
+	if !pytypes.IsException(pytypes.ImportError, err) {
 		t.Errorf("path hook on a file gave %v, want ImportError", err)
 	} else if _, text, _, _ := importTestErrorParts(t, err); text != "only directories are supported" {
 		t.Errorf("path hook error text = %q", text)
 	}
 
 	// Import a plain module and a package through the path finder.
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "plain_mod", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "plain_mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import plain_mod failed: %v", err)
 	}
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.child", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.child", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import pkg.child failed: %v", err)
 	}
 	plain, err := ctx.GetModule("plain_mod")
 	if err != nil {
 		t.Fatalf("GetModule(plain_mod) failed: %v", err)
 	}
-	if v, _ := plain.Globals.Get("x"); v != python.Object(python.Int(5)) {
+	if v, _ := plain.Globals.Get("x"); v != pytypes.Object(pytypes.Int(5)) {
 		t.Errorf("plain_mod.x = %v, want 5", v)
 	}
-	if v, _ := plain.Globals.Get("__file__"); v != python.Object(python.String(filepath.Join(dir, "plain_mod.py"))) {
+	if v, _ := plain.Globals.Get("__file__"); v != pytypes.Object(pytypes.String(filepath.Join(dir, "plain_mod.py"))) {
 		t.Errorf("plain_mod.__file__ = %v", v)
 	}
 	if obj, _ := plain.Globals.Get("__loader__"); obj == nil {
@@ -245,28 +246,28 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 		t.Errorf("plain_mod.__loader__ = %T, want *importbootstrap.SourceFileLoader", obj)
 	} else {
 		// Exercise the Python-visible SourceFileLoader methods.
-		filenameAttr, err := python.GetAttrString(loader, "get_filename")
+		filenameAttr, err := pytypes.GetAttrString(loader, "get_filename")
 		if err != nil {
 			t.Fatalf("loader.get_filename lookup failed: %v", err)
 		}
-		filename, err := python.Call(filenameAttr, python.Tuple{}, python.StringDict{})
-		if err != nil || filename != python.Object(python.String(filepath.Join(dir, "plain_mod.py"))) {
+		filename, err := pytypes.Call(filenameAttr, pytypes.Tuple{}, pytypes.StringDict{})
+		if err != nil || filename != pytypes.Object(pytypes.String(filepath.Join(dir, "plain_mod.py"))) {
 			t.Errorf("loader.get_filename() = %v, %v", filename, err)
 		}
-		sourceAttr, err := python.GetAttrString(loader, "get_source")
+		sourceAttr, err := pytypes.GetAttrString(loader, "get_source")
 		if err != nil {
 			t.Fatalf("loader.get_source lookup failed: %v", err)
 		}
-		source, err := python.Call(sourceAttr, python.Tuple{python.String("plain_mod")}, python.StringDict{})
-		if err != nil || source != python.Object(python.String("x = 5\n")) {
+		source, err := pytypes.Call(sourceAttr, pytypes.Tuple{pytypes.String("plain_mod")}, pytypes.StringDict{})
+		if err != nil || source != pytypes.Object(pytypes.String("x = 5\n")) {
 			t.Errorf("loader.get_source() = %v, %v", source, err)
 		}
-		isPkgAttr, err := python.GetAttrString(loader, "is_package")
+		isPkgAttr, err := pytypes.GetAttrString(loader, "is_package")
 		if err != nil {
 			t.Fatalf("loader.is_package lookup failed: %v", err)
 		}
-		isPkg, err := python.Call(isPkgAttr, python.Tuple{python.String("plain_mod")}, python.StringDict{})
-		if err != nil || isPkg != python.Object(python.False) {
+		isPkg, err := pytypes.Call(isPkgAttr, pytypes.Tuple{pytypes.String("plain_mod")}, pytypes.StringDict{})
+		if err != nil || isPkg != pytypes.Object(pytypes.False) {
 			t.Errorf("loader.is_package() = %v, %v; want False", isPkg, err)
 		}
 	}
@@ -274,7 +275,7 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetModule(pkg.child) failed: %v", err)
 	}
-	if v, _ := child.Globals.Get("__package__"); v != python.Object(python.String("pkg")) {
+	if v, _ := child.Globals.Get("__package__"); v != pytypes.Object(pytypes.String("pkg")) {
 		t.Errorf("pkg.child.__package__ = %v, want pkg", v)
 	}
 
@@ -282,9 +283,9 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	if !ok {
 		t.Fatal("sys has no path_importer_cache")
 	}
-	cache, ok := cacheObj.(python.StringDict)
+	cache, ok := cacheObj.(pytypes.StringDict)
 	if !ok {
-		t.Fatalf("sys.path_importer_cache is %T, want python.StringDict", cacheObj)
+		t.Fatalf("sys.path_importer_cache is %T, want pytypes.StringDict", cacheObj)
 	}
 	cached, ok := cache.Get(dir)
 	if !ok {
@@ -298,20 +299,20 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	// A cached None means the path entry has no finder: a new module in
 	// that directory is not found until the cache entry is removed.
 	writeImportTestFile(t, dir, "second_mod.py", "y = 6\n")
-	cache.Set(dir, python.None)
-	_, err = importbootstrap.ImportModuleLevelObject(ctx, "second_mod", python.NewStringDict(), python.NewStringDict(), nil, 0)
-	if !python.IsException(python.ModuleNotFoundError, err) {
+	cache.Set(dir, pytypes.None)
+	_, err = importbootstrap.ImportModuleLevelObject(ctx, "second_mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
+	if !pytypes.IsException(pytypes.ModuleNotFoundError, err) {
 		t.Errorf("import with cached None gave %v, want ModuleNotFoundError", err)
 	}
 	cache.Delete(dir)
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "second_mod", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "second_mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import second_mod after clearing cache failed: %v", err)
 	}
 
 	// A namespace package (a directory with no __init__.py) is found by the
 	// path finder, has a path list, and its child imports through __path__.
 	writeImportTestFile(t, dir, "nspkg/inside.py", "z = 9\n")
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "nspkg", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "nspkg", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import namespace package failed: %v", err)
 	}
 	nsMod, err := ctx.GetModule("nspkg")
@@ -326,23 +327,23 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	if len(nsPath) != 1 || nsPath[0] != filepath.Join(dir, "nspkg") {
 		t.Errorf("namespace __path__ = %q", nsPath)
 	}
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "nspkg.inside", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "nspkg.inside", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import nspkg.inside failed: %v", err)
 	}
 
 	// FileFinder.path_hook is reachable on the FileFinder type.
-	hookAttr, err := python.GetAttrString(importbootstrap.FileFinderType, "path_hook")
+	hookAttr, err := pytypes.GetAttrString(importbootstrap.FileFinderType, "path_hook")
 	if err != nil {
 		t.Fatalf("FileFinder.path_hook lookup failed: %v", err)
 	}
-	hookObj, err := python.Call(hookAttr, python.Tuple{}, python.StringDict{})
+	hookObj, err := pytypes.Call(hookAttr, pytypes.Tuple{}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("FileFinder.path_hook() failed: %v", err)
 	}
 	if _, ok := hookObj.(*importbootstrap.FileFinder); ok {
 		t.Error("FileFinder.path_hook() returned a FileFinder, want a callable hook")
 	}
-	hookFinder, err := python.Call(hookObj, python.Tuple{python.String(dir)}, python.StringDict{})
+	hookFinder, err := pytypes.Call(hookObj, pytypes.Tuple{pytypes.String(dir)}, pytypes.StringDict{})
 	if err != nil {
 		t.Fatalf("FileFinder.path_hook() callable failed: %v", err)
 	}
@@ -355,10 +356,10 @@ func TestPathFinderHooksAndImporterCache(t *testing.T) {
 	dir3 := t.TempDir()
 	writeImportTestFile(t, dir3, "fallback_mod.py", "fb = 1\n")
 	ctx3 := newImportTestContext(t) // empty sys.path
-	globals := python.NewStringDictFromItems(python.DictItem{
-		Key: "__file__", Value: python.String(filepath.Join(dir3, "caller.py")),
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{
+		Key: "__file__", Value: pytypes.String(filepath.Join(dir3, "caller.py")),
 	})
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx3, "fallback_mod", globals, python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx3, "fallback_mod", globals, pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import through caller directory fallback failed: %v", err)
 	}
 }

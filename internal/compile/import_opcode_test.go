@@ -12,7 +12,7 @@ package compile
 import (
 	"testing"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -51,9 +51,9 @@ func decodeCode(t *testing.T, code []byte) []decodedInstr {
 }
 
 // findCode returns the nested code object named name, or nil.
-func findCode(code *python.Code, name string) *python.Code {
+func findCode(code *pytypes.Code, name string) *pytypes.Code {
 	for _, obj := range code.Consts {
-		child, ok := obj.(*python.Code)
+		child, ok := obj.(*pytypes.Code)
 		if !ok {
 			continue
 		}
@@ -68,9 +68,9 @@ func findCode(code *python.Code, name string) *python.Code {
 }
 
 // compileImportCode compiles src in exec mode and returns its module code.
-func compileImportCode(t *testing.T, src string) *python.Code {
+func compileImportCode(t *testing.T, src string) *pytypes.Code {
 	t.Helper()
-	code, err := Compile(src, "<string>", python.ExecMode, 0, true)
+	code, err := Compile(src, "<string>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile(%q) failed: %v", src, err)
 	}
@@ -88,7 +88,7 @@ type importNameDecoded struct {
 
 // decodeImportNames returns every IMPORT_NAME instruction in code, decoded
 // with vm.ImportNameIndex and vm.ImportNameMode.
-func decodeImportNames(t *testing.T, code *python.Code) []importNameDecoded {
+func decodeImportNames(t *testing.T, code *pytypes.Code) []importNameDecoded {
 	t.Helper()
 	var out []importNameDecoded
 	for _, instr := range decodeCode(t, []byte(code.Code)) {

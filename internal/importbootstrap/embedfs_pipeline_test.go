@@ -16,12 +16,13 @@ import (
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // embedTestContext creates a context with the given sys.path and closes it
 // when the test finishes.
-func embedTestContext(t *testing.T, sysPaths ...string) python.Context {
+func embedTestContext(t *testing.T, sysPaths ...string) pytypes.Context {
 	t.Helper()
 	ctx := python.NewContext(python.ContextOpts{SysPaths: sysPaths})
 	t.Cleanup(func() {
@@ -39,20 +40,20 @@ func embedTestExcText(t *testing.T, err error) string {
 	if err == nil {
 		return ""
 	}
-	var exc *python.Exception
+	var exc *pytypes.Exception
 	switch e := err.(type) {
-	case *python.Exception:
+	case *pytypes.Exception:
 		exc = e
-	case python.ExceptionInfo:
+	case pytypes.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*python.Exception)
+		exc, ok = e.Value.(*pytypes.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *python.Exception", e.Value)
+			t.Fatalf("error value is %T, want *pytypes.Exception", e.Value)
 		}
 	default:
 		return err.Error()
 	}
-	text, strErr := python.StrAsString(exc)
+	text, strErr := pytypes.StrAsString(exc)
 	if strErr != nil {
 		t.Fatalf("StrAsString(exception) failed: %v", strErr)
 	}
@@ -61,31 +62,31 @@ func embedTestExcText(t *testing.T, err error) string {
 
 // embedTestAttrString reads a string attribute from obj, failing when it is
 // absent or not a string.
-func embedTestAttrString(t *testing.T, obj python.Object, name string) string {
+func embedTestAttrString(t *testing.T, obj pytypes.Object, name string) string {
 	t.Helper()
-	attr, err := python.GetAttrString(obj, name)
+	attr, err := pytypes.GetAttrString(obj, name)
 	if err != nil {
 		t.Fatalf("GetAttrString(%s) failed: %v", name, err)
 	}
-	s, ok := attr.(python.String)
+	s, ok := attr.(pytypes.String)
 	if !ok {
-		t.Fatalf("%s is %T, want python.String", name, attr)
+		t.Fatalf("%s is %T, want pytypes.String", name, attr)
 	}
 	return string(s)
 }
 
 // embedTestListStrings converts a Python list of strings to Go strings.
-func embedTestListStrings(t *testing.T, obj python.Object) []string {
+func embedTestListStrings(t *testing.T, obj pytypes.Object) []string {
 	t.Helper()
-	list, ok := obj.(*python.List)
+	list, ok := obj.(*pytypes.List)
 	if !ok {
-		t.Fatalf("value is %T, want *python.List", obj)
+		t.Fatalf("value is %T, want *pytypes.List", obj)
 	}
 	out := make([]string, 0, list.Len())
 	for _, item := range list.Items {
-		s, ok := item.(python.String)
+		s, ok := item.(pytypes.String)
 		if !ok {
-			t.Fatalf("list item is %T, want python.String", item)
+			t.Fatalf("list item is %T, want pytypes.String", item)
 		}
 		out = append(out, string(s))
 	}
@@ -93,13 +94,13 @@ func embedTestListStrings(t *testing.T, obj python.Object) []string {
 }
 
 // embedTestCallLoader calls a Python-visible method on loader.
-func embedTestCallLoader(t *testing.T, loader python.Object, method string, args ...python.Object) (python.Object, error) {
+func embedTestCallLoader(t *testing.T, loader pytypes.Object, method string, args ...pytypes.Object) (pytypes.Object, error) {
 	t.Helper()
-	attr, err := python.GetAttrString(loader, method)
+	attr, err := pytypes.GetAttrString(loader, method)
 	if err != nil {
 		t.Fatalf("GetAttrString(loader, %s) failed: %v", method, err)
 	}
-	return python.Call(attr, python.Tuple(args), python.StringDict{})
+	return pytypes.Call(attr, pytypes.Tuple(args), pytypes.StringDict{})
 }
 
 // TestEmbeddedMountPlainModule imports a plain module from a registered FS
@@ -113,7 +114,7 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	})
 	ctx := embedTestContext(t, mountPath)
 
-	obj, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	obj, err := importbootstrap.ImportModuleLevelObject(ctx, "mod", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err != nil {
 		t.Fatalf("import mod failed: %v", err)
 	}
@@ -121,7 +122,7 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetModule(mod) failed: %v", err)
 	}
-	if v, _ := mod.Globals.Get("VALUE"); v != python.Object(python.Int(42)) {
+	if v, _ := mod.Globals.Get("VALUE"); v != pytypes.Object(pytypes.Int(42)) {
 		t.Errorf("mod.VALUE = %v, want 42", v)
 	}
 	if got := embedTestAttrString(t, obj, "__file__"); got != mountPath+"/mod.py" {
@@ -141,14 +142,14 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if origin := embedTestAttrString(t, spec, "origin"); origin != mountPath+"/mod.py" {
 		t.Errorf("spec.origin = %q, want %q", origin, mountPath+"/mod.py")
 	}
-	if cached, err := python.GetAttrString(spec, "cached"); err != nil || cached != python.Object(python.None) {
+	if cached, err := pytypes.GetAttrString(spec, "cached"); err != nil || cached != pytypes.Object(pytypes.None) {
 		t.Errorf("spec.cached = %v, %v; want None", cached, err)
 	}
-	hasLocation, err := python.GetAttrString(spec, "has_location")
+	hasLocation, err := pytypes.GetAttrString(spec, "has_location")
 	if err != nil {
 		t.Fatalf("spec.has_location lookup failed: %v", err)
 	}
-	if truth, err := python.ObjectIsTrue(hasLocation); err != nil || !truth {
+	if truth, err := pytypes.ObjectIsTrue(hasLocation); err != nil || !truth {
 		t.Errorf("spec.has_location = %v, %v; want True", hasLocation, err)
 	}
 	loaderObj, ok := mod.Globals.Get("__loader__")
@@ -162,15 +163,15 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if loaderObj.Type().Name != "SourceFileLoader" {
 		t.Errorf("loader type name = %q, want SourceFileLoader", loaderObj.Type().Name)
 	}
-	if spec.Loader != python.Object(loader) {
+	if spec.Loader != pytypes.Object(loader) {
 		t.Error("spec.loader is not the module's __loader__")
 	}
 	// CPython's default object equality is identity; linecache compares a
 	// module's __loader__ with __spec__.loader.
-	if eq, err := python.Eq(loaderObj, loaderObj); err != nil || eq != python.Object(python.True) {
+	if eq, err := pytypes.Eq(loaderObj, loaderObj); err != nil || eq != pytypes.Object(pytypes.True) {
 		t.Errorf("loader == loader = %v, %v; want True", eq, err)
 	}
-	if ne, err := python.Ne(loaderObj, loaderObj); err != nil || ne != python.Object(python.False) {
+	if ne, err := pytypes.Ne(loaderObj, loaderObj); err != nil || ne != pytypes.Object(pytypes.False) {
 		t.Errorf("loader != loader = %v, %v; want False", ne, err)
 	}
 	if name := embedTestAttrString(t, loader, "name"); name != "mod" {
@@ -179,45 +180,45 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	if path := embedTestAttrString(t, loader, "path"); path != mountPath+"/mod.py" {
 		t.Errorf("loader.path = %q, want %q", path, mountPath+"/mod.py")
 	}
-	filename, err := embedTestCallLoader(t, loader, "get_filename", python.String("mod"))
-	if err != nil || filename != python.Object(python.String(mountPath+"/mod.py")) {
+	filename, err := embedTestCallLoader(t, loader, "get_filename", pytypes.String("mod"))
+	if err != nil || filename != pytypes.Object(pytypes.String(mountPath+"/mod.py")) {
 		t.Errorf("loader.get_filename() = %v, %v; want %q", filename, err, mountPath+"/mod.py")
 	}
-	gotSource, err := embedTestCallLoader(t, loader, "get_source", python.String("mod"))
+	gotSource, err := embedTestCallLoader(t, loader, "get_source", pytypes.String("mod"))
 	if err != nil {
 		t.Fatalf("loader.get_source() failed: %v", err)
 	}
-	if gotSource != python.Object(python.String(source)) {
+	if gotSource != pytypes.Object(pytypes.String(source)) {
 		t.Errorf("loader.get_source() = %q, want source", gotSource)
 	}
-	isPkg, err := embedTestCallLoader(t, loader, "is_package", python.String("mod"))
-	if err != nil || isPkg != python.Object(python.False) {
+	isPkg, err := embedTestCallLoader(t, loader, "is_package", pytypes.String("mod"))
+	if err != nil || isPkg != pytypes.Object(pytypes.False) {
 		t.Errorf("loader.is_package(mod) = %v, %v; want False", isPkg, err)
 	}
-	gotData, err := embedTestCallLoader(t, loader, "get_data", python.String(mountPath+"/mod.py"))
+	gotData, err := embedTestCallLoader(t, loader, "get_data", pytypes.String(mountPath+"/mod.py"))
 	if err != nil {
 		t.Fatalf("loader.get_data(mod.py) failed: %v", err)
 	}
-	if bytes, ok := gotData.(python.Bytes); !ok || string(bytes) != source {
+	if bytes, ok := gotData.(pytypes.Bytes); !ok || string(bytes) != source {
 		t.Errorf("loader.get_data(mod.py) = %v, want source bytes", gotData)
 	}
 	// get_data error cases: missing, directory, outside the mount, bad type.
-	if _, err := embedTestCallLoader(t, loader, "get_data", python.String(mountPath+"/missing.py")); !python.IsException(python.FileNotFoundError, err) {
+	if _, err := embedTestCallLoader(t, loader, "get_data", pytypes.String(mountPath+"/missing.py")); !pytypes.IsException(pytypes.FileNotFoundError, err) {
 		t.Errorf("get_data(missing) error = %v, want FileNotFoundError", err)
 	}
-	if _, err := embedTestCallLoader(t, loader, "get_data", python.String(mountPath)); !python.IsException(python.IsADirectoryError, err) {
+	if _, err := embedTestCallLoader(t, loader, "get_data", pytypes.String(mountPath)); !pytypes.IsException(pytypes.IsADirectoryError, err) {
 		t.Errorf("get_data(mount root) error = %v, want IsADirectoryError", err)
 	}
-	if _, err := embedTestCallLoader(t, loader, "get_data", python.String("/etc/passwd")); !python.IsException(python.FileNotFoundError, err) {
+	if _, err := embedTestCallLoader(t, loader, "get_data", pytypes.String("/etc/passwd")); !pytypes.IsException(pytypes.FileNotFoundError, err) {
 		t.Errorf("get_data(outside mount) error = %v, want FileNotFoundError", err)
 	}
-	if _, err := embedTestCallLoader(t, loader, "get_data", python.Int(1)); !python.IsException(python.TypeError, err) {
+	if _, err := embedTestCallLoader(t, loader, "get_data", pytypes.Int(1)); !pytypes.IsException(pytypes.TypeError, err) {
 		t.Errorf("get_data(non-str) error = %v, want TypeError", err)
 	}
-	if _, err := embedTestCallLoader(t, loader, "get_source"); !python.IsException(python.TypeError, err) {
+	if _, err := embedTestCallLoader(t, loader, "get_source"); !pytypes.IsException(pytypes.TypeError, err) {
 		t.Errorf("get_source() with no args error = %v, want TypeError", err)
 	}
-	if _, err := embedTestCallLoader(t, loader, "get_data"); !python.IsException(python.TypeError, err) {
+	if _, err := embedTestCallLoader(t, loader, "get_data"); !pytypes.IsException(pytypes.TypeError, err) {
 		t.Errorf("get_data() with no args error = %v, want TypeError", err)
 	}
 	if err := importbootstrap.InvalidateCaches(ctx); err != nil {
@@ -225,22 +226,22 @@ func TestEmbeddedMountPlainModule(t *testing.T) {
 	}
 	// Reloading an embedded module goes through importlib.reload and the
 	// _bootstrap._exec shim, which reads the source from the FS again.
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "importlib", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import importlib failed: %v", err)
 	}
 	importlib, err := ctx.GetModule("importlib")
 	if err != nil {
 		t.Fatalf("GetModule(importlib) failed: %v", err)
 	}
-	reloadAttr, err := python.GetAttrString(importlib, "reload")
+	reloadAttr, err := pytypes.GetAttrString(importlib, "reload")
 	if err != nil {
 		t.Fatalf("importlib.reload lookup failed: %v", err)
 	}
-	mod.Globals.Set("VALUE", python.Int(0))
-	if _, err := python.Call(reloadAttr, python.Tuple{mod}, python.StringDict{}); err != nil {
+	mod.Globals.Set("VALUE", pytypes.Int(0))
+	if _, err := pytypes.Call(reloadAttr, pytypes.Tuple{mod}, pytypes.StringDict{}); err != nil {
 		t.Fatalf("importlib.reload(mod) failed: %v", err)
 	}
-	if v, _ := mod.Globals.Get("VALUE"); v != python.Object(python.Int(42)) {
+	if v, _ := mod.Globals.Get("VALUE"); v != pytypes.Object(pytypes.Int(42)) {
 		t.Errorf("mod.VALUE after reload = %v, want 42", v)
 	}
 }
@@ -256,7 +257,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 	})
 	ctx := embedTestContext(t, mountPath)
 
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import pkg failed: %v", err)
 	}
 	pkg, err := ctx.GetModule("pkg")
@@ -278,8 +279,8 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 	if !ok {
 		t.Fatalf("pkg.__loader__ is %T, want *importbootstrap.SourceFileLoader", loaderObj)
 	}
-	isPkg, err := embedTestCallLoader(t, loader, "is_package", python.String("pkg"))
-	if err != nil || isPkg != python.Object(python.True) {
+	isPkg, err := embedTestCallLoader(t, loader, "is_package", pytypes.String("pkg"))
+	if err != nil || isPkg != pytypes.Object(pytypes.True) {
 		t.Errorf("loader.is_package(pkg) = %v, %v; want True", isPkg, err)
 	}
 	if origin := embedTestAttrString(t, loader, "path"); origin != mountPath+"/pkg/__init__.py" {
@@ -289,7 +290,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 		t.Error("pkg has __cached__, want it absent")
 	}
 
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "pkg.sub", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import pkg.sub failed: %v", err)
 	}
 	sub, err := ctx.GetModule("pkg.sub")
@@ -299,11 +300,11 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 	if got := embedTestAttrString(t, sub, "__file__"); got != mountPath+"/pkg/sub.py" {
 		t.Errorf("pkg.sub.__file__ = %q, want %q", got, mountPath+"/pkg/sub.py")
 	}
-	if v, _ := sub.Globals.Get("SUB"); v != python.Object(python.Int(7)) {
+	if v, _ := sub.Globals.Get("SUB"); v != pytypes.Object(pytypes.Int(7)) {
 		t.Errorf("pkg.sub.SUB = %v, want 7", v)
 	}
 
-	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "ns.child", python.NewStringDict(), python.NewStringDict(), nil, 0); err != nil {
+	if _, err := importbootstrap.ImportModuleLevelObject(ctx, "ns.child", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0); err != nil {
 		t.Fatalf("import ns.child failed: %v", err)
 	}
 	ns, err := ctx.GetModule("ns")
@@ -320,7 +321,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 	if paths := embedTestListStrings(t, nsPathObj); len(paths) != 1 || paths[0] != mountPath+"/ns" {
 		t.Errorf("ns.__path__ = %v, want [%s]", paths, mountPath+"/ns")
 	}
-	if loaderObj, ok := ns.Globals.Get("__loader__"); !ok || loaderObj != python.Object(python.None) {
+	if loaderObj, ok := ns.Globals.Get("__loader__"); !ok || loaderObj != pytypes.Object(pytypes.None) {
 		t.Errorf("ns.__loader__ = %v (ok=%v), want None", loaderObj, ok)
 	}
 	child, err := ctx.GetModule("ns.child")
@@ -330,7 +331,7 @@ func TestEmbeddedMountPackageAndNamespace(t *testing.T) {
 	if got := embedTestAttrString(t, child, "__file__"); got != mountPath+"/ns/child.py" {
 		t.Errorf("ns.child.__file__ = %q, want %q", got, mountPath+"/ns/child.py")
 	}
-	if v, _ := child.Globals.Get("CHILD"); v != python.Object(python.Int(9)) {
+	if v, _ := child.Globals.Get("CHILD"); v != pytypes.Object(pytypes.Int(9)) {
 		t.Errorf("ns.child.CHILD = %v, want 9", v)
 	}
 }
@@ -346,26 +347,26 @@ func TestEmbeddedMountSyntaxErrorFilename(t *testing.T) {
 	})
 	ctx := embedTestContext(t, mountPath)
 
-	_, err := importbootstrap.ImportModuleLevelObject(ctx, "bad", python.NewStringDict(), python.NewStringDict(), nil, 0)
+	_, err := importbootstrap.ImportModuleLevelObject(ctx, "bad", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
 	if err == nil {
 		t.Fatal("import bad succeeded, want SyntaxError")
 	}
-	if !python.IsException(python.SyntaxError, err) {
+	if !pytypes.IsException(pytypes.SyntaxError, err) {
 		t.Fatalf("import bad error = %v (%s), want SyntaxError", err, embedTestExcText(t, err))
 	}
-	var exc *python.Exception
+	var exc *pytypes.Exception
 	switch e := err.(type) {
-	case *python.Exception:
+	case *pytypes.Exception:
 		exc = e
-	case python.ExceptionInfo:
+	case pytypes.ExceptionInfo:
 		var ok bool
-		exc, ok = e.Value.(*python.Exception)
+		exc, ok = e.Value.(*pytypes.Exception)
 		if !ok {
-			t.Fatalf("error value is %T, want *python.Exception", e.Value)
+			t.Fatalf("error value is %T, want *pytypes.Exception", e.Value)
 		}
 	}
 	filename, ok := exc.Dict.Get("filename")
-	if !ok || filename != python.Object(python.String(virtualPath)) {
+	if !ok || filename != pytypes.Object(pytypes.String(virtualPath)) {
 		t.Errorf("SyntaxError.filename = %v (ok=%v), want %q", filename, ok, virtualPath)
 	}
 	if _, err := ctx.GetModule("bad"); err == nil {

@@ -16,7 +16,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // tstringStartToken builds a TSTRING_START token for the action unit tests.
@@ -143,7 +143,7 @@ func TestPegTStringTokenStream(t *testing.T) {
 // tstringBody parses src in eval mode and returns its expression body.
 func tstringBody(t *testing.T, src string) ast.Expr {
 	t.Helper()
-	mod, err := ParseString(src, python.EvalMode)
+	mod, err := ParseString(src, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q): %v", src, err)
 	}

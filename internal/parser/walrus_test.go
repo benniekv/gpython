@@ -34,27 +34,27 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // walrusSyntaxText returns the SyntaxError message of err, or "" when err is
 // not a SyntaxError.
 func walrusSyntaxText(err error) string {
-	exc, ok := err.(*python.Exception)
-	if !ok || exc.Type() != python.SyntaxError {
+	exc, ok := err.(*pytypes.Exception)
+	if !ok || exc.Type() != pytypes.SyntaxError {
 		return ""
 	}
-	args, ok := exc.Args.(python.Tuple)
+	args, ok := exc.Args.(pytypes.Tuple)
 	if !ok || len(args) == 0 {
 		return ""
 	}
-	msg, _ := args[0].(python.String)
+	msg, _ := args[0].(pytypes.String)
 	return string(msg)
 }
 
 // TestWalrusLexerToken checks that ":=" is scanned as the COLONEQUAL token.
 func TestWalrusLexerToken(t *testing.T) {
-	toks, err := LexString("x := 1", python.ExecMode)
+	toks, err := LexString("x := 1", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("LexString failed: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestWalrusGrammarAccepts(t *testing.T) {
 		"r = f\"{(x := 1)!r}\"",
 	}
 	for _, src := range validExec {
-		if _, err := ParseString(src, python.ExecMode); err != nil {
+		if _, err := ParseString(src, pytypes.ExecMode); err != nil {
 			t.Errorf("ParseString(%q) failed: %v", src, err)
 		}
 	}
@@ -143,7 +143,7 @@ func TestWalrusGrammarAccepts(t *testing.T) {
 // position: the target is always a Store-context Name and the value is the
 // right-hand expression.
 func TestWalrusGrammarAST(t *testing.T) {
-	mod, err := ParseString("(x := 1 + 2)", python.EvalMode)
+	mod, err := ParseString("(x := 1 + 2)", pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString failed: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 		t.Errorf("Value = %T, want *ast.BinOp", named.Value)
 	}
 
-	mod, err = ParseString("if n := 1:\n    pass\n", python.ExecMode)
+	mod, err = ParseString("if n := 1:\n    pass\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(if) failed: %v", err)
 	}
@@ -168,7 +168,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 		t.Errorf("if Test = %T, want *ast.NamedExpr", ifNode.Test)
 	}
 
-	mod, err = ParseString("while n := 1:\n    pass\n", python.ExecMode)
+	mod, err = ParseString("while n := 1:\n    pass\n", pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(while) failed: %v", err)
 	}
@@ -177,7 +177,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 		t.Errorf("while Test = %T, want *ast.NamedExpr", whileNode.Test)
 	}
 
-	mod, err = ParseString("f(x := 1)", python.EvalMode)
+	mod, err = ParseString("f(x := 1)", pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(call) failed: %v", err)
 	}
@@ -189,7 +189,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 		t.Errorf("call Args[0] = %T, want *ast.NamedExpr", call.Args[0])
 	}
 
-	mod, err = ParseString("[y := 1]", python.EvalMode)
+	mod, err = ParseString("[y := 1]", pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(list) failed: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 		t.Errorf("list Elts[0] = %T, want *ast.NamedExpr", list.Elts[0])
 	}
 
-	mod, err = ParseString("{y := 1}", python.EvalMode)
+	mod, err = ParseString("{y := 1}", pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(set) failed: %v", err)
 	}
@@ -207,7 +207,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 		t.Errorf("set Elts[0] = %T, want *ast.NamedExpr", set.Elts[0])
 	}
 
-	mod, err = ParseString("a[b := 1]", python.EvalMode)
+	mod, err = ParseString("a[b := 1]", pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(subscript) failed: %v", err)
 	}
@@ -225,7 +225,7 @@ func TestWalrusGrammarAST(t *testing.T) {
 // behaviour: a parenthesized walrus field is a NamedExpr, while an
 // unparenthesized `x := 1` is x with the format specification "= 1".
 func TestWalrusFStringFieldGrammar(t *testing.T) {
-	mod, err := ParseString(`f"{(x := 1)}"`, python.EvalMode)
+	mod, err := ParseString(`f"{(x := 1)}"`, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(parenthesized f-string walrus) failed: %v", err)
 	}
@@ -241,7 +241,7 @@ func TestWalrusFStringFieldGrammar(t *testing.T) {
 		t.Errorf("field Value = %T, want *ast.NamedExpr", fv.Value)
 	}
 
-	mod, err = ParseString(`f"{x := 1}"`, python.EvalMode)
+	mod, err = ParseString(`f"{x := 1}"`, pytypes.EvalMode)
 	if err != nil {
 		t.Fatalf("ParseString(unparenthesized f-string walrus) failed: %v", err)
 	}
@@ -276,7 +276,7 @@ func TestWalrusComprehensionSyntaxParsesButDeferred(t *testing.T) {
 		"class C:\n    x = [y := 1 for _ in [0]]\n",
 	}
 	for _, src := range validSyntax {
-		if _, err := ParseString(src, python.ExecMode); err != nil {
+		if _, err := ParseString(src, pytypes.ExecMode); err != nil {
 			t.Errorf("ParseString(%q) failed: %v (this error belongs to symtable)", src, err)
 		}
 	}
@@ -322,7 +322,7 @@ func TestWalrusGrammarRejects(t *testing.T) {
 		{`f"{(1 := 2)}"` + "\n", "cannot use assignment expressions with literal"},
 	}
 	for _, test := range tests {
-		_, err := ParseString(test.src, python.ExecMode)
+		_, err := ParseString(test.src, pytypes.ExecMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded, want SyntaxError", test.src)
 			continue

@@ -23,11 +23,12 @@ import (
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
 // newImportlibTestContext creates a fresh context for an importlib test.
-func newImportlibTestContext(t *testing.T) python.Context {
+func newImportlibTestContext(t *testing.T) pytypes.Context {
 	t.Helper()
 	ctx := python.NewContext(python.DefaultContextOpts())
 	t.Cleanup(func() {
@@ -39,14 +40,14 @@ func newImportlibTestContext(t *testing.T) python.Context {
 }
 
 // runImportlibSource compiles and runs source in a fresh context.
-func runImportlibSource(t *testing.T, ctx python.Context, source string) {
+func runImportlibSource(t *testing.T, ctx pytypes.Context, source string) {
 	t.Helper()
-	code, err := compile.Compile(source, "<importlib_test>", python.ExecMode, 0, true)
+	code, err := compile.Compile(source, "<importlib_test>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		t.Fatalf("Compile failed: %v", err)
 	}
-	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info: python.ModuleInfo{FileDesc: "<importlib_test>"},
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{FileDesc: "<importlib_test>"},
 	})
 	if err != nil {
 		t.Fatalf("NewModule failed: %v", err)
@@ -192,7 +193,7 @@ func TestImportlibSpecOriginAndFile(t *testing.T) {
 	if spec.Name != "importlib" {
 		t.Errorf("spec.Name = %q, want importlib", spec.Name)
 	}
-	if spec.Origin != python.Object(python.String(wantOrigin)) {
+	if spec.Origin != pytypes.Object(pytypes.String(wantOrigin)) {
 		t.Errorf("spec.Origin = %v, want %q", spec.Origin, wantOrigin)
 	}
 	if !spec.SetFileattr {
@@ -205,11 +206,11 @@ func TestImportlibSpecOriginAndFile(t *testing.T) {
 	if !ok {
 		t.Fatal("importlib has no __file__")
 	}
-	if fileObj != python.Object(python.String(wantOrigin)) {
+	if fileObj != pytypes.Object(pytypes.String(wantOrigin)) {
 		t.Errorf("__file__ = %v, want %q", fileObj, wantOrigin)
 	}
 	pkgObj, ok := mod.Globals.Get("__package__")
-	if !ok || pkgObj != python.Object(python.String("importlib")) {
+	if !ok || pkgObj != pytypes.Object(pytypes.String("importlib")) {
 		t.Errorf("__package__ = %v, want importlib", pkgObj)
 	}
 }

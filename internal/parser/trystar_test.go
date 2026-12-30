@@ -17,7 +17,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // TestParseTryStarForms checks the AST of the except* statement forms,
@@ -33,7 +33,7 @@ func TestParseTryStarForms(t *testing.T) {
 		{"try:\n    pass\nexcept* (ValueError, TypeError) as e:\n    pass\nelse:\n    pass\nfinally:\n    pass\n", "e", 1},
 		{"try:\n    pass\nexcept* A:\n    x = 1\nexcept* B:\n    y = 2\n", "", 1},
 	} {
-		mod, err := ParseString(test.src, python.ExecMode)
+		mod, err := ParseString(test.src, pytypes.ExecMode)
 		if err != nil {
 			t.Errorf("ParseString(%q) failed: %v", test.src, err)
 			continue
@@ -66,7 +66,7 @@ func TestParseTryStarForms(t *testing.T) {
 // TestParseTryStarElseFinally checks that else and finalbody land on TryStar.
 func TestParseTryStarElseFinally(t *testing.T) {
 	src := "try:\n    pass\nexcept* ValueError:\n    pass\nelse:\n    a\nfinally:\n    b\n"
-	mod, err := ParseString(src, python.ExecMode)
+	mod, err := ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString failed: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestParseExceptStarErrors(t *testing.T) {
 		{"try:\n    pass\nexcept* A, B as e:\n    pass\n",
 			"multiple exception types must be parenthesized when using 'as'"},
 	} {
-		mod, err := ParseString(test.src, python.ExecMode)
+		mod, err := ParseString(test.src, pytypes.ExecMode)
 		if err == nil {
 			t.Errorf("ParseString(%q) succeeded (%#v), want SyntaxError %q", test.src, mod, test.want)
 			continue

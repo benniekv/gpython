@@ -15,13 +15,13 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // parseAsyncModule parses src in exec mode and returns its module node.
 func parseAsyncModule(t *testing.T, src string) *ast.Module {
 	t.Helper()
-	parsed, err := parser.ParseString(src, python.ExecMode)
+	parsed, err := parser.ParseString(src, pytypes.ExecMode)
 	if err != nil {
 		t.Fatalf("ParseString(%q) failed: %v", src, err)
 	}
