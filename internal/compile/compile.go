@@ -83,6 +83,15 @@ type compiler struct {
 	parent      *compiler
 	depth       int
 	interactive bool
+	// compVarMap maps a logical name in the current inlined comprehension to
+	// its storage fast-local name when the enclosing code object is a module
+	// or class (which has no Python-level fast locals for names). At function
+	// scope the map is empty and names keep their own slots. Phase 23.
+	compVarMap map[string]string
+	// hiddenID numbers hidden fast locals generated for inlined
+	// comprehensions (saved iteration values and module/class iteration
+	// slots) so every hidden name in one code object is unique.
+	hiddenID int
 }
 
 // Set in py to avoid circular import
@@ -474,6 +483,14 @@ func (c *compiler) getRefType(name string) symtable.Scope {
 		return symtable.ScopeCell
 	}
 	scope := c.SymTable.GetScope(name)
+	// An inlined comprehension's lexical scope has no symbol for a name that
+	// only a nested closure (lambda or generator expression) created inside it
+	// uses; walk the detached lexical parent chain to find the enclosing
+	// code object's scope for the closure cell.
+	for st := c.SymTable; scope == symtable.ScopeInvalid && st.Parent != nil; {
+		st = st.Parent
+		scope = st.GetScope(name)
+	}
 	if scope == symtable.ScopeInvalid {
 		panic(fmt.Sprintf("compile: getRefType: unknown scope for %s in %s\nsymbols: %v\nlocals: %s\nglobals: %s", name, c.Code.Name, c.SymTable.Symbols, c.Code.Varnames, c.Code.Names))
 	}
@@ -1340,6 +1357,7 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		c.Stmts(node.Body)
 		c.Jump(vm.JUMP_ABSOLUTE, forloop)
 		c.Label(endfor)
+		c.Op(vm.END_FOR)
 		c.Op(vm.POP_BLOCK)
 		c.loops.Pop()
 		c.Stmts(node.Orelse)
@@ -1568,6 +1586,11 @@ func (c *compiler) NameOp(name string, ctx ast.ExprContext) {
 			panic("NameOp: param invalid for local variable")
 		default:
 			panic("NameOp: ctx invalid for local variable")
+		}
+		if c.compVarMap != nil {
+			if mapped, ok := c.compVarMap[mangled]; ok {
+				mangled = mapped
+			}
 		}
 		dict = &c.Code.Varnames
 	case OP_GLOBAL:
@@ -1845,6 +1868,218 @@ func (c *compiler) comprehensionGenerator(generators []ast.Comprehension, gen_in
 	}
 	c.Jump(vm.JUMP_ABSOLUTE, start)
 	c.Label(anchor)
+	c.Op(vm.END_FOR)
+}
+
+// newHiddenVar returns a fresh hidden fast-local name for the current code
+// object, appending "kind" and the logical name to a name that cannot be a
+// Python identifier. The name is recorded in Code.HiddenVarnames so
+// Frame.FastToLocals and Frame.LocalsToFast never expose it through locals().
+func (c *compiler) newHiddenVar(kind, logical string) string {
+	c.hiddenID++
+	name := fmt.Sprintf("<%s>%s#%d", kind, logical, c.hiddenID)
+	if c.Code.HiddenVarnames == nil {
+		c.Code.HiddenVarnames = make(map[string]bool)
+	}
+	c.Code.HiddenVarnames[name] = true
+	return name
+}
+
+// collectCompTargetNames appends every name bound by a comprehension target
+// expression to names, in source order and without duplicates.
+func collectCompTargetNames(expr ast.Expr, names *[]string, seen map[string]bool) {
+	switch node := expr.(type) {
+	case *ast.Name:
+		name := string(node.Id)
+		if !seen[name] {
+			seen[name] = true
+			*names = append(*names, name)
+		}
+	case *ast.Tuple:
+		for _, elt := range node.Elts {
+			collectCompTargetNames(elt, names, seen)
+		}
+	case *ast.List:
+		for _, elt := range node.Elts {
+			collectCompTargetNames(elt, names, seen)
+		}
+	case *ast.Starred:
+		collectCompTargetNames(node.Value, names, seen)
+	}
+}
+
+// comprehensionKind selects the container operation an inlined comprehension
+// builds.
+type comprehensionKind uint8
+
+const (
+	compList comprehensionKind = iota
+	compSet
+	compDict
+)
+
+// inlinedComprehension compiles a list, set or dict comprehension inline in the
+// enclosing code object (PEP 709, phase 23), matching CPython 3.15.2's
+// observable behaviour:
+//
+//   - the outermost iterable is evaluated once, in the enclosing scope, before
+//     any iteration local is touched;
+//   - every name bound by a target is saved with LOAD_FAST_AND_CLEAR into a
+//     hidden temporary fast local and cleared, and restored after the loop (or
+//     from a SETUP_FINALLY cleanup handler when the comprehension raises);
+//   - no nested <listcomp>/<setcomp>/<dictcomp> code object or frame is
+//     created;
+//   - at module or class scope the iteration names live only in hidden fast
+//     locals of the enclosing code object, so they never enter the module or
+//     class namespace;
+//   - the container stays on the stack below the active iterators, and each
+//     loop's FOR_ITER/END_FOR pair pops the iterator on exhaustion.
+//
+// The comprehension keeps a detached lexical symbol-table scope (comp, found
+// through LookupChild) for resolving its body names; comp's scopes are filled
+// from the enclosing scope with ResolveInlinedComprehension and the compiler
+// switches c.SymTable to it while emitting the body. Generator expressions are
+// not compiled here: they remain nested generator functions.
+func (c *compiler) inlinedComprehension(expr ast.Expr, generators []ast.Comprehension, elt, val ast.Expr, kind comprehensionKind) {
+	comp := c.SymTable.FindChild(expr)
+	if comp == nil {
+		panic(fmt.Sprintf("compile: no symtable for inlined comprehension %v", expr))
+	}
+	comp.ResolveInlinedComprehension(c.SymTable)
+
+	outermost := generators[0]
+	c.Expr(outermost.Iter)
+
+	var names []string
+	seen := make(map[string]bool)
+	for _, gen := range generators {
+		collectCompTargetNames(gen.Target, &names, seen)
+	}
+
+	// At module and class scope names live in the locals dict, so the
+	// iteration variables need hidden fast locals of this code object. In a
+	// function-like code object they use the real local slots (restored
+	// afterwards), matching CPython 3.15's co_varnames.
+	storageHidden := c.scopeType == compilerScopeModule || c.scopeType == compilerScopeClass
+	bodyMap := make(map[string]string, len(c.compVarMap)+len(names))
+	for k, v := range c.compVarMap {
+		bodyMap[k] = v
+	}
+	type inlineTarget struct {
+		storage string
+		temp    string
+	}
+	targets := make([]inlineTarget, 0, len(names))
+	for _, name := range names {
+		storage := name
+		if storageHidden {
+			storage = c.newHiddenVar("comp", name)
+			bodyMap[name] = storage
+		}
+		targets = append(targets, inlineTarget{storage: storage, temp: c.newHiddenVar("save", name)})
+	}
+
+	// Save and clear each iteration local into a hidden temporary fast local
+	// that stays restored even when the comprehension raises.
+	for _, t := range targets {
+		c.OpArg(vm.LOAD_FAST_AND_CLEAR, c.Index(t.storage, &c.Code.Varnames))
+		c.OpArg(vm.STORE_FAST, c.Index(t.temp, &c.Code.Varnames))
+	}
+
+	cleanup := new(Label)
+	end := new(Label)
+	c.Jump(vm.SETUP_FINALLY, cleanup)
+	c.Op(vm.GET_ITER)
+	switch kind {
+	case compList:
+		c.OpArg(vm.BUILD_LIST, 0)
+	case compSet:
+		c.OpArg(vm.BUILD_SET, 0)
+	case compDict:
+		c.OpArg(vm.BUILD_MAP, 0)
+	default:
+		panic("compile: unknown comprehension kind")
+	}
+	c.Op(vm.ROT_TWO)
+
+	oldSym := c.SymTable
+	oldMap := c.compVarMap
+	c.SymTable = comp
+	c.compVarMap = bodyMap
+	c.comprehensionGeneratorInline(generators, 0, elt, val, kind)
+	c.SymTable = oldSym
+	c.compVarMap = oldMap
+
+	restoreTargets := func() {
+		for _, t := range targets {
+			c.OpArg(vm.LOAD_FAST_AND_CLEAR, c.Index(t.temp, &c.Code.Varnames))
+			// FIXME phase 23: the restore uses STORE_FAST on the storage
+			// name. That is exact for ordinary locals and for the hidden
+			// module/class slots, but a function iteration variable that is
+			// also a cell (captured by a lambda inside the comprehension) is
+			// stored through STORE_DEREF in the loop and its previous value
+			// is not restored here; see the FIXME in
+			// symtable.ResolveInlinedComprehension for the measured case.
+			c.OpArg(vm.STORE_FAST, c.Index(t.storage, &c.Code.Varnames))
+		}
+	}
+	c.Op(vm.POP_BLOCK)
+	restoreTargets()
+	c.Jump(vm.JUMP_FORWARD, end)
+	c.Label(cleanup)
+	restoreTargets()
+	c.Op(vm.END_FINALLY)
+	c.Label(end)
+}
+
+// comprehensionGeneratorInline emits the loops of an inlined comprehension.
+// The container and the outermost iterator are already on the stack when it is
+// called (the iterator on top of the container). Nested generators push their
+// own iterator above the enclosing ones, so the container stays at the depth
+// used by LIST_APPEND/SET_ADD/MAP_ADD and the inner anchor's END_FOR pops only
+// the inner iterator.
+func (c *compiler) comprehensionGeneratorInline(generators []ast.Comprehension, genIndex int, elt, val ast.Expr, kind comprehensionKind) {
+	start := new(Label)
+	anchor := new(Label)
+	gen := generators[genIndex]
+	if genIndex != 0 {
+		// Sub-iterable evaluated inside the comprehension scope so it can see
+		// the enclosing iteration variables.
+		c.Expr(gen.Iter)
+		c.Op(vm.GET_ITER)
+	}
+	c.Label(start)
+	c.Jump(vm.FOR_ITER, anchor)
+	c.Expr(gen.Target)
+	for _, e := range gen.Ifs {
+		c.Expr(e)
+		c.Jump(vm.POP_JUMP_IF_FALSE, start)
+	}
+
+	next := genIndex + 1
+	if next < len(generators) {
+		c.comprehensionGeneratorInline(generators, next, elt, val, kind)
+	}
+	if next >= len(generators) {
+		switch kind {
+		case compList:
+			c.Expr(elt)
+			c.OpArg(vm.LIST_APPEND, uint32(next+1))
+		case compSet:
+			c.Expr(elt)
+			c.OpArg(vm.SET_ADD, uint32(next+1))
+		case compDict:
+			// With 'd[k] = v', v is evaluated before k, as CPython 3.15 does.
+			c.Expr(val)
+			c.Expr(elt)
+			c.OpArg(vm.MAP_ADD, uint32(next+1))
+		default:
+			panic("compile: unknown comprehension kind")
+		}
+	}
+	c.Jump(vm.JUMP_ABSOLUTE, start)
+	c.Label(anchor)
+	c.Op(vm.END_FOR)
 }
 
 // Compile a comprehension
@@ -2317,16 +2552,16 @@ func (c *compiler) Expr(expr ast.Expr) {
 	case *ast.ListComp:
 		// Elt        Expr
 		// Generators []Comprehension
-		c.comprehension(expr, node.Generators)
+		c.inlinedComprehension(expr, node.Generators, node.Elt, nil, compList)
 	case *ast.SetComp:
 		// Elt        Expr
 		// Generators []Comprehension
-		c.comprehension(expr, node.Generators)
+		c.inlinedComprehension(expr, node.Generators, node.Elt, nil, compSet)
 	case *ast.DictComp:
 		// Key        Expr
 		// Value      Expr
 		// Generators []Comprehension
-		c.comprehension(expr, node.Generators)
+		c.inlinedComprehension(expr, node.Generators, node.Key, node.Value, compDict)
 	case *ast.GeneratorExp:
 		// Elt        Expr
 		// Generators []Comprehension

@@ -252,8 +252,9 @@ const (
 	// internal/vm/opcodes_test.go still pins them in the stub table.
 	MAKE_CELL      OpCode = 161
 	COPY_FREE_VARS OpCode = 162
-	// LOAD_FAST_AND_CLEAR and END_FOR were added for PEP 709 (phase 23).
-	// END_FOR takes no argument in CPython 3.15.
+	// LOAD_FAST_AND_CLEAR and END_FOR were added for PEP 709 (phase 23) and
+	// are implemented by that phase. END_FOR takes no argument in CPython
+	// 3.15.
 	LOAD_FAST_AND_CLEAR OpCode = 163
 	END_FOR             OpCode = 164
 

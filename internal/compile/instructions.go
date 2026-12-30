@@ -189,6 +189,12 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 		return 6
 	case vm.LOAD_FAST:
 		return 1
+	case vm.LOAD_FAST_AND_CLEAR:
+		// Pushes the previous value (possibly unbound) and clears the slot.
+		return 1
+	case vm.END_FOR:
+		// Removes the iterator left by FOR_ITER at loop exit.
+		return -1
 	case vm.STORE_FAST:
 		return -1
 	case vm.DELETE_FAST:
@@ -297,7 +303,10 @@ func (is Instructions) stackDepthWalk(baseIs Instructions, seen map[int]bool, st
 			opcode := oparg.Op
 			target_depth := depth
 			if opcode == vm.FOR_ITER {
-				target_depth = depth - 2
+				// On exhaustion FOR_ITER leaves the iterator on the stack
+				// (END_FOR pops it), so the target depth is the depth before
+				// its +1 success effect.
+				target_depth = depth - 1
 			} else if opcode == vm.SETUP_FINALLY || opcode == vm.SETUP_EXCEPT {
 				target_depth = depth + 3
 				if target_depth > maxdepth {

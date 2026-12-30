@@ -72,6 +72,19 @@ type Frame struct {
 
 var FrameType = NewType("frame", "Represents a stack frame")
 
+// init installs the frame introspection properties needed to walk a
+// traceback from Python. f_code returns the frame's code object; the traceback
+// test of phase 23 reads f_code.co_name to check that an inlined comprehension
+// adds no <listcomp> frame. The rest of the frame introspection surface is
+// phase 36.
+func init() {
+	FrameType.Dict.Set("f_code", &Property{
+		Fget: func(self Object) (Object, error) {
+			return self.(*Frame).Code, nil
+		},
+	})
+}
+
 // Type of this object
 func (o *Frame) Type() *Type {
 	return FrameType
@@ -169,11 +182,16 @@ Convert between "fast" version of locals and dictionary version.
 
 	If deref is true, then the values being copied are cell variables
 	and the value is extracted from the cell variable before being put
-	in dict.
+	in dict. Names marked in the hidden set (Code.HiddenVarnames, the
+	compiler temporaries of inlined comprehensions) are skipped so locals()
+	never exposes them.
 */
-func map_to_dict(mapping []string, nmap int, dict StringDict, values []Object, deref bool) {
+func map_to_dict(mapping []string, nmap int, dict StringDict, values []Object, deref bool, hidden map[string]bool) {
 	for j := nmap - 1; j >= 0; j-- {
 		key := mapping[j]
+		if hidden[key] {
+			continue
+		}
 		value := values[j]
 		if deref && value != nil {
 			cell, ok := value.(*Cell)
@@ -209,11 +227,16 @@ Copy values from the "locals" dict into the fast locals.
 	dict are ignored.
 
 	Exceptions raised while modifying the dict are silently ignored,
-	because there is no good way to report them.
+	because there is no good way to report them. Names marked in the hidden
+	set (Code.HiddenVarnames) are skipped and never written to the fast
+	locals.
 */
-func dict_to_map(mapping []string, nmap int, dict StringDict, values []Object, deref bool, clear bool) {
+func dict_to_map(mapping []string, nmap int, dict StringDict, values []Object, deref bool, clear bool, hidden map[string]bool) {
 	for j := nmap - 1; j >= 0; j-- {
 		key := mapping[j]
+		if hidden[key] {
+			continue
+		}
 		value, _ := dict.Get(key)
 		/* We only care about nils if clear is true. */
 		if value == nil {
@@ -250,12 +273,12 @@ func (f *Frame) FastToLocals() {
 		j = int(co.Nlocals)
 	}
 	if co.Nlocals != 0 {
-		map_to_dict(mapping, j, locals, fast, false)
+		map_to_dict(mapping, j, locals, fast, false, co.HiddenVarnames)
 	}
 	ncells := len(co.Cellvars)
 	nfreevars := len(co.Freevars)
 	if ncells != 0 || nfreevars != 0 {
-		map_to_dict(co.Cellvars, ncells, locals, fast[co.Nlocals:], true)
+		map_to_dict(co.Cellvars, ncells, locals, fast[co.Nlocals:], true, co.HiddenVarnames)
 
 		/* If the namespace is unoptimized, then one of the
 		   following cases applies:
@@ -266,7 +289,7 @@ func (f *Frame) FastToLocals() {
 		   into the locals dict used by the class.
 		*/
 		if co.Flags&CO_OPTIMIZED != 0 {
-			map_to_dict(co.Freevars, nfreevars, locals, fast[int(co.Nlocals)+ncells:], true)
+			map_to_dict(co.Freevars, nfreevars, locals, fast[int(co.Nlocals)+ncells:], true, co.HiddenVarnames)
 		}
 	}
 }
@@ -285,15 +308,15 @@ func (f *Frame) LocalsToFast(clear bool) {
 		j = int(co.Nlocals)
 	}
 	if co.Nlocals != 0 {
-		dict_to_map(co.Varnames, j, locals, fast, false, clear)
+		dict_to_map(co.Varnames, j, locals, fast, false, clear, co.HiddenVarnames)
 	}
 	ncells := len(co.Cellvars)
 	nfreevars := len(co.Freevars)
 	if ncells != 0 || nfreevars != 0 {
-		dict_to_map(co.Cellvars, ncells, locals, fast[co.Nlocals:], true, clear)
+		dict_to_map(co.Cellvars, ncells, locals, fast[co.Nlocals:], true, clear, co.HiddenVarnames)
 		/* Same test as in FastToLocals() above. */
 		if co.Flags&CO_OPTIMIZED != 0 {
-			dict_to_map(co.Freevars, nfreevars, locals, fast[int(co.Nlocals)+ncells:], true, clear)
+			dict_to_map(co.Freevars, nfreevars, locals, fast[int(co.Nlocals)+ncells:], true, clear, co.HiddenVarnames)
 		}
 	}
 }

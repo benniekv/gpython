@@ -98,6 +98,29 @@ func init() {
 			return Int(self.(*Traceback).Lineno), nil
 		},
 	})
+	// CPython 3.15 names the traceback attributes tb_next, tb_frame and
+	// tb_lineno (the dunder spellings above are gpython's historical names).
+	// The aliases let one Python test walk the traceback under both
+	// interpreters; phase 23's comprehension test uses tb_next/tb_frame.
+	TracebackType.Dict.Set("tb_next", &Property{
+		Fget: func(self Object) (Object, error) {
+			next := self.(*Traceback).Next
+			if next == nil {
+				return None, nil
+			}
+			return next, nil
+		},
+	})
+	TracebackType.Dict.Set("tb_frame", &Property{
+		Fget: func(self Object) (Object, error) {
+			return self.(*Traceback).Frame, nil
+		},
+	})
+	TracebackType.Dict.Set("tb_lineno", &Property{
+		Fget: func(self Object) (Object, error) {
+			return Int(self.(*Traceback).Lineno), nil
+		},
+	})
 }
 
 // Make sure it satisfies the interface

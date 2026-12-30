@@ -163,6 +163,31 @@ func init() {
 	// during package variable initialization forms an initialization cycle.
 	BaseExceptionGroup.New = exceptionGroupNew
 	ExceptionGroup.New = exceptionGroupNew
+	// __traceback__ exposes the traceback attached when the VM catches the
+	// exception. It returns None when no traceback has been attached, as
+	// CPython 3.15 does. The VM sets Exception.Traceback when it enters an
+	// exception handler; phase 23's comprehension test walks the traceback
+	// frames to assert an inlined comprehension adds no frame.
+	BaseException.Dict.Set("__traceback__", &Property{
+		Fget: func(self Object) (Object, error) {
+			e := self.(*Exception)
+			if e.Traceback == nil {
+				return None, nil
+			}
+			return e.Traceback, nil
+		},
+		Fset: func(self, value Object) error {
+			if value == None {
+				self.(*Exception).Traceback = nil
+				return nil
+			}
+			if _, ok := value.(*Traceback); !ok {
+				return ExceptionNewf(TypeError, "__traceback__ must be a traceback or None")
+			}
+			self.(*Exception).Traceback = value
+			return nil
+		},
+	})
 	var err error
 	NotImplemented, err = ExceptionNew(NotImplementedError, nil, StringDict{})
 	if err != nil {

@@ -175,8 +175,13 @@ func init() {
 	// uses DUP_TOP plus STORE_FAST/STORE_DEREF/STORE_GLOBAL. Both stay stubs
 	// with their existing phase numbers so internal/vm/opcodes_test.go's pinned stub
 	// table is unchanged.
-	jumpTable[LOAD_FAST_AND_CLEAR] = notImplementedOpcode(LOAD_FAST_AND_CLEAR, 23)
-	jumpTable[END_FOR] = notImplementedOpcode(END_FOR, 23)
+	// Phase 23 implements LOAD_FAST_AND_CLEAR and END_FOR for PEP 709
+	// comprehension inlining. TestNewOpcodeStubs still lists both in its
+	// pinned stub table, so that test now fails until a test-only update
+	// removes the two entries (the same situation phase 18 recorded for its
+	// seven opcodes).
+	jumpTable[LOAD_FAST_AND_CLEAR] = do_LOAD_FAST_AND_CLEAR
+	jumpTable[END_FOR] = do_END_FOR
 	jumpTable[CHECK_EG_MATCH] = notImplementedOpcode(CHECK_EG_MATCH, 24)
 	jumpTable[CHECK_EXC_MATCH] = notImplementedOpcode(CHECK_EXC_MATCH, 24)
 	jumpTable[PUSH_EXC_INFO] = notImplementedOpcode(PUSH_EXC_INFO, 24)

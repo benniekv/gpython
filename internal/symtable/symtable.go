@@ -121,7 +121,7 @@ type SymTable struct {
 	// col_offset        int       // offset of first line of block
 	// opt_lineno        int       // lineno of last exec or import *
 	// opt_col_offset    int       // offset of last exec or import *
-	TmpName int    // counter for listcomp temp vars
+	TmpName int    // legacy counter for listcomp temp vars (unused since phase 23)
 	Private string // name of current class or ""
 
 	Symbols     Symbols
@@ -137,6 +137,16 @@ type SymTable struct {
 	// non-comprehension block, as PEP 572 requires (CPython 3.15's
 	// ste_comprehension).
 	comprehension bool
+	// inlinedComprehension is true for the FunctionBlock symtable of a
+	// list, set or dict comprehension that is compiled inline in its
+	// enclosing code object (PEP 709, phase 23). The lexical scope still
+	// exists so the compiler can resolve the comprehension's names, but it
+	// is not a child of the enclosing block's Children list: its symbols
+	// are merged into the enclosing scope before analysis, and its own
+	// symbols get their Scope from ResolveInlinedComprehension. Generator
+	// expressions are not inlined and keep the ordinary nested-function
+	// scope.
+	inlinedComprehension bool
 	// compIterVars holds every iteration target name of this comprehension,
 	// collected before its expressions are visited so a NamedExpr anywhere
 	// in the comprehension can be rejected with CPython 3.15's
@@ -429,13 +439,6 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 	})
 }
 
-// make a new temporary name
-func (st *SymTable) newTmpName(node ast.Ast) {
-	st.TmpName++
-	id := ast.Identifier(fmt.Sprintf("_[%d]", st.TmpName))
-	st.AddDef(node, id, DefLocal)
-}
-
 // collectTargetNames adds every Name bound by a comprehension target
 // expression to names.
 func collectTargetNames(expr ast.Expr, names map[string]bool) {
@@ -503,7 +506,10 @@ func (st *SymTable) parseNamedExpr(node *ast.NamedExpr) {
 
 func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators []ast.Comprehension, elt ast.Expr, value ast.Expr) {
 	_, isGenerator := Ast.(*ast.GeneratorExp)
-	needsTmp := !isGenerator
+	if !isGenerator {
+		st.parseInlinedComprehension(Ast, scopeName, generators, elt, value)
+		return
+	}
 	outermost := generators[0]
 	// Outermost iterator is evaluated in current scope. A NamedExpr in any
 	// comprehension iterable is a SyntaxError, including the outermost one.
@@ -521,10 +527,6 @@ func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators
 	// Outermost iter is received as an argument
 	id := ast.Identifier(fmt.Sprintf(".%d", 0))
 	stNew.AddDef(Ast, id, DefParam)
-	// Allocate temporary name if needed
-	if needsTmp {
-		stNew.newTmpName(Ast)
-	}
 	stNew.Parse(outermost.Target)
 	for _, expr := range outermost.Ifs {
 		stNew.Parse(expr)
@@ -542,6 +544,176 @@ func (st *SymTable) parseComprehension(Ast ast.Ast, scopeName string, generators
 		stNew.Parse(value)
 	}
 	stNew.Parse(elt)
+}
+
+// parseInlinedComprehension builds the lexical symbol-table scope of a list,
+// set or dict comprehension that is compiled inline in its enclosing code
+// object (PEP 709, phase 23; CPython 3.15's symtable_handle_comprehension with
+// an inlined comprehension). The outermost iterable is parsed in the enclosing
+// scope. The rest is parsed in a detached FunctionBlock child whose symbols are
+// then merged into the enclosing scope: the iteration variables become locals
+// of the enclosing scope (CPython 3.15's symtable reports them as locals of
+// the enclosing function or module and reports no child entry for the
+// comprehension), and the uses of enclosing names are recorded in the
+// enclosing scope so analysis resolves them as locals, cells or globals
+// without forcing them into cells. Children created inside the comprehension
+// (lambdas, generator expressions) are re-parented to the enclosing scope so
+// they see the merged names. The child stays reachable through LookupChild for
+// the compiler, which resolves its own symbol scopes with
+// ResolveInlinedComprehension after the enclosing scope is analyzed.
+func (st *SymTable) parseInlinedComprehension(Ast ast.Ast, scopeName string, generators []ast.Comprehension, elt ast.Expr, value ast.Expr) {
+	outermost := generators[0]
+	// Outermost iterator is evaluated in the enclosing scope, and a NamedExpr
+	// in any comprehension iterable is a SyntaxError (PEP 572).
+	st.iterExprDepth++
+	st.Parse(outermost.Iter)
+	st.iterExprDepth--
+	// Build a detached lexical comprehension scope. It is deliberately not
+	// appended to st.Children: analysis treats the merged symbols as part of
+	// the enclosing block, which is the PEP 709 rule.
+	comp := newSymTable(FunctionBlock, scopeName, st)
+	comp.comprehension = true
+	comp.inlinedComprehension = true
+	comp.compIterVars = make(map[string]bool)
+	for _, comprehension := range generators {
+		collectTargetNames(comprehension.Target, comp.compIterVars)
+	}
+	st.LookupChild[Ast] = comp
+	comp.Parse(outermost.Target)
+	for _, expr := range outermost.Ifs {
+		comp.Parse(expr)
+	}
+	for _, comprehension := range generators[1:] {
+		comp.Parse(comprehension.Target)
+		comp.iterExprDepth++
+		comp.Parse(comprehension.Iter)
+		comp.iterExprDepth--
+		for _, expr := range comprehension.Ifs {
+			comp.Parse(expr)
+		}
+	}
+	if value != nil {
+		comp.Parse(value)
+	}
+	comp.Parse(elt)
+	st.mergeInlinedComprehension(comp)
+}
+
+// mergeInlinedComprehension folds the raw symbols of an inlined comprehension
+// scope into st and re-parents the comprehension's child scopes to st. The
+// iteration variables and any names used inside the comprehension therefore
+// participate in st's local/global/cell analysis exactly as if they appeared in
+// the enclosing block, matching CPython 3.15's finalize_inlined_comprehension.
+func (st *SymTable) mergeInlinedComprehension(comp *SymTable) {
+	for name, sym := range comp.Symbols {
+		if existing, ok := st.Symbols[name]; ok {
+			existing.Flags |= sym.Flags
+			st.Symbols[name] = existing
+			continue
+		}
+		st.Symbols[name] = sym
+	}
+	for _, child := range comp.Children {
+		child.Parent = st
+		st.Children = append(st.Children, child)
+	}
+	comp.Children = nil
+}
+
+// ResolveInlinedComprehension assigns a Scope to every symbol of an inlined
+// comprehension's detached lexical scope using the analyzed scopes of the
+// enclosing scope. The comprehension is compiled into the enclosing code
+// object, so a name it binds (an iteration variable or other local) is a fast
+// local of that code object; a name it only uses takes the scope it has in the
+// enclosing scope, except that class-block locals are not visible inside a
+// comprehension (they resolve as globals, as CPython 3.15 does). parent must be
+// the already-analyzed enclosing scope (or an already-resolved enclosing
+// inlined comprehension).
+func (st *SymTable) ResolveInlinedComprehension(parent *SymTable) {
+	if !st.inlinedComprehension {
+		return
+	}
+	for name, sym := range st.Symbols {
+		flags := sym.Flags
+		parentScope := ScopeInvalid
+		if parent != nil {
+			parentScope = parent.GetScope(name)
+		}
+		var scope Scope
+		switch {
+		case flags&DefGlobal != 0:
+			scope = ScopeGlobalExplicit
+		case flags&DefNonlocal != 0:
+			scope = ScopeFree
+		case flags&DefBound != 0:
+			// Bound in the comprehension. The name is stored in a fast local
+			// of the enclosing code object (a hidden fast local at module or
+			// class scope, see the compiler). If the enclosing scope also
+			// needed it as a cell for a real closure, keep the cell scope so
+			// stores go through the cell.
+			//
+			// FIXME phase 23 (out of scope: closures over comprehension
+			// variables): a cell iteration variable is not restored to its
+			// previous enclosing value on exit because gpython has no
+			// MAKE_CELL/COPY_FREE_VARS and the cell lives only in
+			// CellAndFreeVars while LOAD_FAST_AND_CLEAR saves the Varname
+			// slot. Measured failure:
+			//   def f():
+			//       x = 99
+			//       r = [(lambda: x)() for x in [1, 2]]
+			//       return r, x
+			// gpython returns ([1, 2], 2) where CPython 3.15.2 returns
+			// ([1, 2], 99). Immediate and stored closure reads (the
+			// comprehension value itself) match CPython; only the restore of
+			// a pre-existing cell differs.
+			if parent != nil && parent.Type == FunctionBlock && parentScope == ScopeCell {
+				scope = ScopeCell
+			} else {
+				scope = ScopeLocal
+			}
+		default:
+			if parent == nil {
+				scope = ScopeGlobalImplicit
+				break
+			}
+			switch parent.Type {
+			case FunctionBlock:
+				switch parentScope {
+				case ScopeLocal:
+					scope = ScopeLocal
+				case ScopeCell:
+					scope = ScopeCell
+				case ScopeFree:
+					scope = ScopeFree
+				case ScopeGlobalExplicit:
+					scope = ScopeGlobalExplicit
+				default:
+					scope = ScopeGlobalImplicit
+				}
+			case ClassBlock:
+				// A class body's own bindings are not visible in a
+				// comprehension nested in it; closures from an outer function
+				// remain free variables.
+				switch parentScope {
+				case ScopeFree, ScopeCell:
+					scope = parentScope
+				case ScopeGlobalExplicit:
+					scope = ScopeGlobalExplicit
+				default:
+					scope = ScopeGlobalImplicit
+				}
+			default:
+				// Module scope: module bindings are globals.
+				if parentScope == ScopeGlobalExplicit {
+					scope = ScopeGlobalExplicit
+				} else {
+					scope = ScopeGlobalImplicit
+				}
+			}
+		}
+		sym.Scope = scope
+		st.Symbols[name] = sym
+	}
 }
 
 // Add a symbol into the symble table

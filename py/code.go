@@ -44,10 +44,31 @@ type Code struct {
 	Firstlineno int32  // first source line number
 	Lnotab      string // string (encoding addr<->lineno mapping) See Objects/lnotab_notes.txt for details.
 
+	// HiddenVarnames names entries of Varnames that are compiler temporaries
+	// and must not appear in the frame's locals mapping (for example the saved
+	// iteration locals and hidden iteration slots of an inlined PEP 709
+	// comprehension, phase 23). CPython marks the same slots with
+	// CO_FAST_HIDDEN; gpython keeps a per-code name set instead of a flag on
+	// each varname because Varnames is a plain []string. Frame.FastToLocals and
+	// Frame.LocalsToFast skip these names, so locals(), vars() and dir() do not
+	// expose them.
+	HiddenVarnames map[string]bool
+
 	Weakreflist *List // to support weakrefs to code objects
 }
 
 var CodeType = NewType("code", "code(argcount, kwonlyargcount, nlocals, stacksize, flags, codestring,\n      constants, names, varnames, filename, name, firstlineno,\n      lnotab[, freevars[, cellvars]])\n\nCreate a code object.  Not for the faint of heart.")
+
+// init installs co_name, the code object property the phase 23 traceback test
+// reads through a frame's f_code to check that an inlined comprehension has no
+// separate code object. The full code object property surface is phase 36/65.
+func init() {
+	CodeType.Dict.Set("co_name", &Property{
+		Fget: func(self Object) (Object, error) {
+			return String(self.(*Code).Name), nil
+		},
+	})
+}
 
 // Type of this object
 func (o *Code) Type() *Type {

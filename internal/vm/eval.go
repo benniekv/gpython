@@ -176,6 +176,19 @@ func do_POP_TOP(vm *Vm, arg int32) error {
 	return nil
 }
 
+// Implement END_FOR: removes the top-of-stack item. This is CPython 3.15.2's
+// documented END_FOR semantics (equivalent to POP_TOP, used to clean up at the
+// end of loops). In gpython's bytecode FOR_ITER leaves the iterator on the
+// stack on exhaustion, so the END_FOR emitted at every loop exit pops that
+// iterator.
+func do_END_FOR(vm *Vm, arg int32) error {
+	if !callStackHas(vm, 1) {
+		return py.ExceptionNewf(py.SystemError, "END_FOR stack underflow")
+	}
+	vm.DROP()
+	return nil
+}
+
 // Swaps the two top-most stack items.
 func do_ROT_TWO(vm *Vm, arg int32) error {
 	top := vm.TOP()
@@ -1439,12 +1452,14 @@ func do_JUMP_ABSOLUTE(vm *Vm, target int32) error {
 
 // TOS is an iterator. Call its next( ) method. If this yields a new
 // value, push it on the stack (leaving the iterator below it). If the
-// iterator indicates it is exhausted TOS is popped, and the bytecode
-// counter is incremented by delta.
+// iterator indicates it is exhausted the iterator is left on the stack and
+// the bytecode counter is incremented by delta, so the matching END_FOR at
+// the loop exit pops it. This is the CPython 3.12+ FOR_ITER/END_FOR pairing
+// (3.15 adds POP_ITER after END_FOR for its virtual iterators; gpython's
+// single iterator slot makes END_FOR the pop of the iterator itself).
 func do_FOR_ITER(vm *Vm, delta int32) error {
 	r, finished := py.Next(vm.TOP())
 	if finished != nil {
-		vm.DROP()
 		vm.frame.Lasti += delta
 	} else {
 		vm.PUSH(r)
@@ -1521,6 +1536,23 @@ func do_STORE_MAP(vm *Vm, arg int32) error {
 	}
 	_, err = dict.M__setitem__(key, value)
 	return err
+}
+
+// Implement LOAD_FAST_AND_CLEAR: pushes the value of the local
+// co_varnames[var_num] (or a nil placeholder when the local is unbound) and
+// clears the slot. This is CPython 3.15.2's handler, where the value pushed
+// may be NULL; gpython stores an unbound local as nil in Frame.LocalVars, so
+// the nil placeholder is restored unchanged by the following STORE_FAST. The
+// compiler uses it for the saved iteration locals of an inlined PEP 709
+// comprehension (phase 23).
+func do_LOAD_FAST_AND_CLEAR(vm *Vm, var_num int32) error {
+	if vm == nil || vm.frame == nil || var_num < 0 || int(var_num) >= len(vm.frame.LocalVars) {
+		return py.ExceptionNewf(py.SystemError, "LOAD_FAST_AND_CLEAR: bad local variable index %d", var_num)
+	}
+	value := vm.frame.LocalVars[var_num]
+	vm.frame.LocalVars[var_num] = nil
+	vm.PUSH(value)
+	return nil
 }
 
 // Pushes a reference to the local co_varnames[var_num] onto the stack.
@@ -2604,6 +2636,17 @@ func RunFrame(frame *py.Frame) (res py.Object, err error) {
 				vm.exc.Type = exc
 				vm.exc.Value = val
 				vm.exc.Traceback = tb
+				// Attach the traceback to the exception value so Python code can
+				// walk __traceback__ (CPython's PyException_SetTraceback FIXME
+				// above). The phase 23 comprehension test uses it to assert that
+				// an inlined comprehension contributes no frame.
+				if excVal, ok := val.(*py.Exception); ok {
+					if tb == nil {
+						excVal.Traceback = py.None
+					} else {
+						excVal.Traceback = tb
+					}
+				}
 				vm.PUSH(tb)
 				vm.PUSH(val)
 				if exc == nil {
