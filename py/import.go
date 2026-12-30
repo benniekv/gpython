@@ -489,7 +489,7 @@ func FindAndLoadLazySubmodule(ctx Context, name string) (*Module, error) {
 //
 // Deviation from CPython 3.15: for embedded callers gpython falls back to
 // the calling module's directory (opts.curDir) when no finder finds the
-// name, because pytest runs py/tests files without putting that directory
+// name, because gpytest runs py/tests files without putting that directory
 // on sys.path. The script driver sets sys.path[0] so command-line parity
 // is preserved.
 func findSpec(ctx Context, name string, parentPath, target Object, opts importOptions) (*ModuleSpec, error) {

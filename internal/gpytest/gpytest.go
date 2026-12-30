@@ -2,15 +2,23 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Package gpytest is the harness that runs test cases recreated from
-// CPython's test suite against this port.
+// Package gpytest is the one Go test harness for gpython. It has two parts.
 //
-// A case is a Python expression plus the assertion in which CPython's test
-// method asserted it. The case is described in the spec tree under
-// specs/04-cpython-testing and is generated into a Go table by
+// The recreated-case harness runs test cases recreated from CPython's test
+// suite against this port. A case is a Python expression plus the assertion in
+// which CPython's test method asserted it. The case is described in the spec
+// tree under specs/04-cpython-testing and is generated into a Go table by
 // internal/gpytest/gen/make_go_cases.py. RunCases evaluates each case in a fresh
 // interpreter context and reports a failure when the port does not satisfy
 // the assertion the CPython case makes.
+//
+// The RunTests harness in runtests.go runs gpython's own Python test files.
+// RunTests runs a directory of .py tests that finish by setting doc to
+// "finished"; RunScript and RunTestTasks run a script or task and compare its
+// combined stdout and stderr with a golden file; RunBenchmarks runs a
+// directory under testing.B; and CompileSrc compiles a program for a Go test.
+// It moved here from the former pytest package, which no longer exists, and
+// its API and behaviour are unchanged.
 package gpytest
 
 import (
