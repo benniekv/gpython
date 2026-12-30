@@ -272,15 +272,11 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
 | gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) under `internal/stdlib/` (moved from `stdlib/` in the 2026-12-30 layout), plus the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `abc`, `types`, `typing`) added by the fourth decision | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; `make test` still fails in `TestScannerTokens` (4 cases, pending diagnosis) | measured 2026-12-30 |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases | measured 2026-12-30 |
 | CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
-`make test` is not green today: `parser`'s `TestScannerTokens` fails in four
-cases (`empty`, `comment_is_skipped`, `indent`, `two_indents`), all expecting a
-trailing newline token before end of file. By hard requirement 3 that failing
-test is diagnosed with the person; it is not fixed, weakened or skipped
-automatically. The other recorded baseline failures are `internal/parser`
-`TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
+`make test` is not green today: the recorded baseline failures are
+`internal/parser` `TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
 unsupported action; phase 28 implemented the syntax), `TestPegASTComparator`,
 `TestPegStructuralComparator`, `TestPegErrorComparator` and
 `TestParseBenchCorpusMatchesComparator` (the goyacc 3.4 oracle cannot parse
@@ -366,7 +362,7 @@ D must be done, and the language features its modules need must be present.
 
 | # | Phase | Depends on | State |
 |---|---|---|---|
-| 38 | Token layer and scanner | 37 | In progress (in production use as the pegen token source; 4 TestScannerTokens cases failing) |
+| 38 | Token layer and scanner | 37 | Done (test 8dc2094: oracle-driven `TestScannerTokens` from the CPython 3.15.2 tokenize golden; no code change; in production use as the pegen token source) |
 | 39 | Scanner tests over the corpus | 38 | In progress |
 | 40 | Expression parser with precedence climbing | 38 | Superseded (by phases 88-90) |
 | 41 | Statement parser | 40 | Superseded (by phases 88-90) |
@@ -4004,12 +4000,50 @@ gate failed), and `parser/y.go` remains in the build as the oracle.
 
 ### Phase 38 - Token layer and scanner
 
-- State: in progress. `parser/tokens.go`, `parser/scanner.go` and
-  `parser/scanner_api.go` landed in d9fc5df. `TestScannerTokens` fails in four
-  cases and is diagnosed with the person before the phase closes. Since the
-  phase 92 switch the scanner (with `scanner_fstring.go`) is the production
+- State: Done (test commit 8dc2094; no code change). `parser/tokens.go`,
+  `parser/scanner.go` and `parser/scanner_api.go` landed in d9fc5df, and since
+  the phase 92 switch the scanner (with `scanner_fstring.go`) is the production
   token source the pegen-generated parser consumes (`10-go-pegen-plan.md`,
-  overview).
+  overview). Phase 38 closed under the user's option C decision (2026-12-30):
+  the hand-written `TestScannerTokens` expectation lists were replaced with a
+  checked-in CPython `tokenize` golden instead of changing the scanner.
+  - Oracle evidence: CPython 3.15.2
+    (`/home/bennie/.hermes/cache/scratch/cpyt/py3152/bin/python3.15`) and
+    CPython 3.15.3 (`/home/linuxbrew/.linuxbrew/bin/python3.15`) agree
+    token for token on all 28 cases. `tokenize.generate_tokens` emits no
+    NEWLINE before ENDMARKER for `""`, `"# a comment\nx"`,
+    `"if x:\n    y\n"` or `"if x:\n    if y:\n        z\n"`, and no leading
+    NEWLINE for the comment-only line. The four failing expectation lists
+    wanted those NEWLINEs; the scanner already matched the oracle in
+    exec/file mode, and it is mode-aware (single/interactive mode emits the
+    terminating NEWLINE after DEDENTs). The 28-case scanner stream was
+    measured against the oracle before the test was rewritten: every case
+    matched. No scanner code was changed.
+  - Golden: `internal/parser/testdata/scanner_tokens_golden.jsonl`, 28 cases
+    (the existing case table and sources; the brief said 26), 28 records,
+    generated by `internal/parser/make_scanner_tokens_golden.py` from CPython
+    3.15.2. Record sha256
+    `1d7389b18f6e0d8443c91fe7d54e39b442c4654a59f378692ffc963c64a8e239`,
+    identical when regenerated with CPython 3.15.3. Only COMMENT and NL are
+    dropped (the scanner discards comments and non-logical newlines);
+    everything else is CPython's kind name and source text unchanged. The
+    test maps keyword tokens to NAME and operator tokens to OP (tokenize's
+    names) and compares the kind alone for NEWLINE, INDENT, DEDENT and
+    ENDMARKER, for which the scanner stores no source text; NAME, NUMBER,
+    STRING and OP texts are compared. The script is not part of
+    `make generate` and refuses any interpreter other than CPython 3.15.
+  - Test outcome: `TestScannerTokens` passes all 28 subtests. A deliberate
+    token text change and a dropped token in the golden each made it fail
+    (verified, then restored); no case disagreed with the oracle.
+  - Failing-test baseline: `make test` now has 47 top-level `--- FAIL:` lines
+    (was 48), 542 subtest FAIL lines (was 546) and 540 `gpytest.go:189:`
+    lines (unchanged); `TestScannerTokens` is no longer in the failing set.
+    `make difftest` is unchanged at 78 files: 71 pass on both, 0 fail on both,
+    1 disagreement (`internal/vm/tests/decorators.py`), 6 oracle failures.
+  - Checks: `go build ./...`, `go vet ./...` and `gofmt -l -s .` are clean;
+    staticcheck on `internal/parser` and `internal/pegenrt` is clean.
+    `internal/parser` coverage is 80.9% before and after. No production file,
+    `Grammar/`, `Lib/`, `go.mod` or generated parser file was touched.
 - Goal: the hand-written token layer and scanner beside the goyacc parser.
 - Touches: new files under `parser/` (scanner, tokens).
 - Spec: `09-hand-written-parser-plan.md`, Parts 2 and 3.

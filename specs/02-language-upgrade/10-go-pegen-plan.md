@@ -262,8 +262,10 @@ f-string tokenisation and the test outcomes are in Part 11.
 - No change to `internal/parser/grammar.y`, `internal/parser/y.go` or `make generate-grammar`
   until phase 92.
 - The scanner and token layer of phases 38 and 39 are reused, not rewritten;
-  their four `TestScannerTokens` failures stay diagnosed with the person as
-  hard rule 3 requires.
+  phase 38 closed the four `TestScannerTokens` cases with the person by
+  replacing the hand-written expectation lists with a CPython 3.15.2
+  `tokenize` golden (`internal/parser/testdata/scanner_tokens_golden.jsonl`),
+  as hard rule 3 requires; the scanner itself was not changed.
 
 ### Part 7 - Phase 87 measured results and recorded deviations
 
