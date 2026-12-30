@@ -3747,20 +3747,23 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
   TypeError.
 - Deviations from CPython 3.15: the name must be a plain `str` (a str
   subclass name cannot be preserved because gpython str subclass instances are
-  not string values); `__module__` is `None` for indirect calls through builtin
-  callbacks (`map(sentinel, ...)`) and for direct `type.__call__` or
-  `sentinel.__new__` calls because gpython has no caller frame there (direct
-  Python calls use `CallWithGlobals`); `__flags__` and `__text_signature__`
-  are absent from gpython types generally; `__sizeof__` returns the measured
-  CPython value 40; pickling/copy modules are absent in gpython, so only the
-  measured reduce/copy dunders exist; the inherited gpython gaps (`bool()`,
-  `callable()` and `format()` builtins missing) are unchanged; deleting a
-  dunder attribute of the sentinel type still goes through TypeType's
-  `Property` and raises `AttributeError: can't delete attribute` rather than
-  CPython's immutable-type TypeError (setting such attributes is fixed); the
-  ordering error for `<` uses gpython's generic `unsupported operand type(s)
-  for <` wording. `types.UnionType` is `typing.Union` in gpython (phase 27),
-  so the `|` probes match.
+  not string values); `__module__` is `None` for calls outside the VM call
+  path, measured for `map(sentinel, ...)` and `sentinel.__call__('a')` where
+  CPython reports `'__main__'`, because gpython's `pytypes.Call` has no caller
+  frame (direct Python calls use `CallWithGlobals`); `sentinel.__new__` is
+  absent (type objects do not expose `__new__` in gpython); `__flags__` and
+  `__text_signature__` are absent from gpython types generally; `__sizeof__`
+  returns the measured CPython value 40; pickling/copy modules are absent in
+  gpython, so only the measured reduce/copy dunders exist; the inherited
+  gpython gaps (`bool()`, `callable()` and `format()` builtins missing) are
+  unchanged; deleting a dunder attribute of the sentinel type still goes
+  through TypeType's `Property` and raises `AttributeError: can't delete
+  attribute` rather than CPython's immutable-type TypeError (setting such
+  attributes is fixed); the ordering error for `<` uses gpython's generic
+  `unsupported operand type(s) for <` wording where CPython says `'<' not
+  supported between instances of 'sentinel' and 'sentinel'`.
+  `types.UnionType` is `typing.Union` in gpython (phase 27), so the `|` probes
+  match.
 - Tests: `internal/pytypes/sentinel_test.go`,
   `internal/pytypes/sentinel_attributes_test.go`,
   `internal/pytypes/sentinel_script_test.go`,
