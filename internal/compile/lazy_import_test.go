@@ -486,7 +486,27 @@ func TestLazyStatementEndFallback(t *testing.T) {
 	}
 	c.source = "x = 1\n"
 	if line, col := c.lazyStmtEnd(node); line != 3 || col != 5 {
-		t.Errorf("out-of-range lazyStmtEnd = %d:%d, want 3:5", line, col)
+		t.Errorf("out-of-range line lazyStmtEnd = %d:%d, want 3:5", line, col)
+	}
+	c.source = "abc\n"
+	nodeAt := &ast.Import{StmtBase: ast.StmtBase{Pos: ast.Pos{Lineno: 1, ColOffset: 4}}}
+	if line, col := c.lazyStmtEnd(nodeAt); line != 1 || col != 5 {
+		t.Errorf("column past newline lazyStmtEnd = %d:%d, want 1:5", line, col)
+	}
+	c.source = "abc"
+	if line, col := c.lazyStmtEnd(nodeAt); line != 1 || col != 5 {
+		t.Errorf("column past source lazyStmtEnd = %d:%d, want 1:5", line, col)
+	}
+	// A closing bracket at depth 0 is not valid import syntax, but the
+	// scanner must not let the depth go negative on malformed input.
+	c.source = "lazy import )\n"
+	nodeAt.StmtBase.Pos = ast.Pos{Lineno: 1, ColOffset: 0}
+	if line, col := c.lazyStmtEnd(nodeAt); line != 1 || col != 14 {
+		t.Errorf("unbalanced close bracket lazyStmtEnd = %d:%d, want 1:14", line, col)
+	}
+	c.source = "lazy import os"
+	if line, col := c.lazyStmtEnd(nodeAt); line != 1 || col != 15 {
+		t.Errorf("end-of-source lazyStmtEnd = %d:%d, want 1:15", line, col)
 	}
 
 	crlf := newCompiler(nil, compilerScopeModule)
