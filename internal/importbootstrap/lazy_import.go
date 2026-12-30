@@ -25,15 +25,15 @@
 //     matching globals entry. Final results match; the intermediate
 //     sys.modules/lazy_modules state between the from statement and first use
 //     of the bound name differs from CPython.
-//   - CPython's lazy resolver wraps a resolution failure with an python.ImportError
+//   - CPython's lazy resolver wraps a resolution failure with an pytypes.ImportError
 //     cause carrying the declaration location and raises ImportCycleError for
 //     a cycle. gpython has no ImportCycleError type yet (phase 24/exceptions
-//     work) and no exception cause chaining here; a cycle raises python.ImportError
+//     work) and no exception cause chaining here; a cycle raises pytypes.ImportError
 //     with CPython's cycle message and the original failure propagates as-is.
 //   - The per-thread resolving set and per-module lazy locks are not
 //     implemented because gpython contexts are single-threaded.
 //   - A raw LazyImport proxy attribute access in CPython raises
-//     python.AttributeError ("cannot access attribute ... on unresolved lazy
+//     pytypes.AttributeError ("cannot access attribute ... on unresolved lazy
 //     import"); gpython's LazyImport resolves and delegates on first
 //     attribute access as the phase 15 task requires. Name loads and module
 //     dictionary lookups reify the proxy in its namespace as CPython does.
@@ -42,7 +42,7 @@ package importbootstrap
 import (
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // LazyImportType is the type of LazyImport proxy objects.
@@ -52,11 +52,11 @@ import (
 // reachable from Python; its Go identifier is LazyImportType. Like CPython's
 // type it cannot be instantiated directly, and it has a no-argument resolve()
 // method.
-var LazyImportType = python.NewType("lazy_import", "Represents a lazy import that will be resolved on first use.\n\nInstances of this object accessed from the global scope will be\nautomatically imported based upon their name and then replaced with\nthe imported value.")
+var LazyImportType = pytypes.NewType("lazy_import", "Represents a lazy import that will be resolved on first use.\n\nInstances of this object accessed from the global scope will be\nautomatically imported based upon their name and then replaced with\nthe imported value.")
 
 // init registers the resolve method on LazyImportType.
 func init() {
-	LazyImportType.Dict.Set("resolve", python.MustNewMethod("resolve", lazyImportResolve, 0,
+	LazyImportType.Dict.Set("resolve", pytypes.MustNewMethod("resolve", lazyImportResolve, 0,
 		"Resolve the lazy import and return the imported object."))
 }
 
@@ -78,23 +78,23 @@ type LazyImport struct {
 	// Globals when the proxy was created.
 	AbsName string
 	// Fromlist is the tuple from IMPORT_NAME, or nil when there is none.
-	Fromlist python.Tuple
+	Fromlist pytypes.Tuple
 	// From is the root proxy of a projection, nil for a root proxy.
 	From *LazyImport
 	// Attr is the attribute name of a projection.
 	Attr string
-	// python.Context is the interpreter context that created the proxy.
-	Context python.Context
+	// pytypes.Context is the interpreter context that created the proxy.
+	Context pytypes.Context
 	// Globals and Locals are the declaring frame's namespaces.
-	Globals python.StringDict
-	Locals  python.StringDict
+	Globals pytypes.StringDict
+	Locals  pytypes.StringDict
 	// active records that the root has been accessed and a submodule
 	// declaration on its parent is still pending.
 	active bool
 }
 
-// python.Type returns the LazyImportType of a proxy.
-func (lz *LazyImport) Type() *python.Type {
+// pytypes.Type returns the LazyImportType of a proxy.
+func (lz *LazyImport) Type() *pytypes.Type {
 	return LazyImportType
 }
 
@@ -132,58 +132,58 @@ func (lz *LazyImport) lazyImportDisplayName() string {
 }
 
 // M__repr__ matches CPython's lazy_import_repr: <lazy_import 'name'>.
-func (lz *LazyImport) M__repr__() (python.Object, error) {
-	nameRepr, err := python.ReprAsString(python.String(lz.lazyImportDisplayName()))
+func (lz *LazyImport) M__repr__() (pytypes.Object, error) {
+	nameRepr, err := pytypes.ReprAsString(pytypes.String(lz.lazyImportDisplayName()))
 	if err != nil {
 		return nil, err
 	}
-	return python.String("<lazy_import " + nameRepr + ">"), nil
+	return pytypes.String("<lazy_import " + nameRepr + ">"), nil
 }
 
 // M__getattr__ resolves the proxy on first attribute access and delegates the
 // attribute lookup to the imported object.
 //
 // Deviation from CPython 3.15: a raw proxy attribute access in CPython raises
-// python.AttributeError instead of resolving; see the file comment.
-func (lz *LazyImport) M__getattr__(name string) (python.Object, error) {
+// pytypes.AttributeError instead of resolving; see the file comment.
+func (lz *LazyImport) M__getattr__(name string) (pytypes.Object, error) {
 	value, err := ResolveLazyImport(lz.Context, lz)
 	if err != nil {
 		return nil, err
 	}
-	return python.GetAttrString(value, name)
+	return pytypes.GetAttrString(value, name)
 }
 
 // lazyImportResolve implements lazy_import.resolve().
-func lazyImportResolve(self python.Object, args python.Tuple) (python.Object, error) {
+func lazyImportResolve(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	lz, ok := self.(*LazyImport)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError,
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"descriptor 'resolve' requires a 'lazy_import' object but received a '%s'", self.Type().Name)
 	}
 	if len(args) != 0 {
-		return nil, python.ExceptionNewf(python.TypeError, "resolve() takes no arguments (%d given)", len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "resolve() takes no arguments (%d given)", len(args))
 	}
 	return ResolveLazyImport(lz.Context, lz)
 }
 
 // lazyImportAbsName is CPython's _PyImport_GetAbsName for the lazy path.
-func lazyImportAbsName(name string, globals python.StringDict, level int) (string, error) {
+func lazyImportAbsName(name string, globals pytypes.StringDict, level int) (string, error) {
 	if level < 0 {
-		return "", python.ExceptionNewf(python.ValueError, "level must be >= 0")
+		return "", pytypes.ExceptionNewf(pytypes.ValueError, "level must be >= 0")
 	}
 	if level > 0 {
 		package_, err := calcPackage(globals)
 		if err != nil {
 			return "", err
 		}
-		pkg, ok := package_.(python.String)
+		pkg, ok := package_.(pytypes.String)
 		if !ok {
-			return "", python.ExceptionNewf(python.TypeError, "package must be a string")
+			return "", pytypes.ExceptionNewf(pytypes.TypeError, "package must be a string")
 		}
 		return resolveName(name, string(pkg), level)
 	}
 	if name == "" {
-		return "", python.ExceptionNewf(python.ValueError, "Empty module name")
+		return "", pytypes.ExceptionNewf(pytypes.ValueError, "Empty module name")
 	}
 	return name, nil
 }
@@ -200,17 +200,17 @@ func lazyImportAbsName(name string, globals python.StringDict, level int) (strin
 // __lazy_modules__ compatibility list can still turn it into a lazy import,
 // matching CPython 3.15. moduleLevel must be true when the declaring frame is
 // a module frame (f_globals == f_locals); CPython rejects a lazy import
-// outside module scope with python.SyntaxError.
+// outside module scope with pytypes.SyntaxError.
 //
-// fromlist is the Python object from the bytecode stack: python.None (or nil) for a
+// fromlist is the Python object from the bytecode stack: pytypes.None (or nil) for a
 // plain import, or the fromlist tuple for `from a import b`.
-func ImportNameLazy(ctx python.Context, name string, globals, locals python.StringDict, fromlist python.Object, level int, lazy bool, moduleLevel bool) (python.Object, bool, error) {
+func ImportNameLazy(ctx pytypes.Context, name string, globals, locals pytypes.StringDict, fromlist pytypes.Object, level int, lazy bool, moduleLevel bool) (pytypes.Object, bool, error) {
 	if ctx == nil {
-		return nil, false, python.ExceptionNewf(python.SystemError, "lazy import has no context")
+		return nil, false, pytypes.ExceptionNewf(pytypes.SystemError, "lazy import has no context")
 	}
 	store := ctx.Store()
 	if store == nil {
-		return nil, false, python.ExceptionNewf(python.SystemError, "lazy import has no module store")
+		return nil, false, pytypes.ExceptionNewf(pytypes.SystemError, "lazy import has no module store")
 	}
 	fromlistTuple, fromlistObj := normalizeLazyFromlist(fromlist)
 	absName, err := lazyImportAbsName(name, globals, level)
@@ -222,7 +222,7 @@ func ImportNameLazy(ctx python.Context, name string, globals, locals python.Stri
 			lazy = true
 		} else if moduleLevel {
 			if lazyModulesObj, ok := globals.Get("__lazy_modules__"); ok && !isNoneObject(lazyModulesObj) {
-				contains, containsErr := python.SequenceContains(lazyModulesObj, python.String(absName))
+				contains, containsErr := pytypes.SequenceContains(lazyModulesObj, pytypes.String(absName))
 				if containsErr != nil {
 					return nil, false, containsErr
 				}
@@ -234,25 +234,25 @@ func ImportNameLazy(ctx python.Context, name string, globals, locals python.Stri
 		return nil, false, nil
 	}
 	if !moduleLevel {
-		return nil, false, python.ExceptionNewf(python.SyntaxError, "%s", "'lazy import' is only allowed at module level")
+		return nil, false, pytypes.ExceptionNewf(pytypes.SyntaxError, "%s", "'lazy import' is only allowed at module level")
 	}
 	if importStateOf(store).LazyFilter != nil {
-		moduleNameObj := python.Object(python.None)
+		moduleNameObj := pytypes.Object(pytypes.None)
 		if modName, ok := globals.Get("__name__"); ok {
-			if _, isStr := modName.(python.String); isStr {
+			if _, isStr := modName.(pytypes.String); isStr {
 				moduleNameObj = modName
 			}
 		}
 		filterFromlist := fromlistObj
 		if filterFromlist == nil {
-			filterFromlist = python.None
+			filterFromlist = pytypes.None
 		}
-		decision, callErr := python.Call(importStateOf(store).LazyFilter,
-			python.Tuple{moduleNameObj, python.String(absName), filterFromlist}, python.StringDict{})
+		decision, callErr := pytypes.Call(importStateOf(store).LazyFilter,
+			pytypes.Tuple{moduleNameObj, pytypes.String(absName), filterFromlist}, pytypes.StringDict{})
 		if callErr != nil {
 			return nil, false, callErr
 		}
-		allow, truthErr := python.ObjectIsTrue(decision)
+		allow, truthErr := pytypes.ObjectIsTrue(decision)
 		if truthErr != nil {
 			return nil, false, truthErr
 		}
@@ -261,8 +261,8 @@ func ImportNameLazy(ctx python.Context, name string, globals, locals python.Stri
 		}
 	}
 	for _, item := range fromlistTuple {
-		if _, ok := item.(python.String); !ok {
-			return nil, false, python.ExceptionNewf(python.TypeError,
+		if _, ok := item.(pytypes.String); !ok {
+			return nil, false, pytypes.ExceptionNewf(pytypes.TypeError,
 				"Item in ``from list'' must be str, not %s", item.Type().Name)
 		}
 	}
@@ -279,27 +279,27 @@ func ImportNameLazy(ctx python.Context, name string, globals, locals python.Stri
 	return lz, true, nil
 }
 
-// normalizeLazyFromlist converts IMPORT_NAME's fromlist object to a python.Tuple for
+// normalizeLazyFromlist converts IMPORT_NAME's fromlist object to a pytypes.Tuple for
 // storage and validation plus the original object for the filter callback.
 // A string fromlist is packed into a one-tuple, matching CPython's
 // _PyImport_LazyImportModuleLevelObject.
-func normalizeLazyFromlist(fromlist python.Object) (python.Tuple, python.Object) {
+func normalizeLazyFromlist(fromlist pytypes.Object) (pytypes.Tuple, pytypes.Object) {
 	if fromlist == nil {
-		return nil, python.None
+		return nil, pytypes.None
 	}
 	if isNoneObject(fromlist) {
-		return nil, python.None
+		return nil, pytypes.None
 	}
-	if t, ok := fromlist.(python.Tuple); ok {
+	if t, ok := fromlist.(pytypes.Tuple); ok {
 		if len(t) == 0 {
 			return nil, fromlist
 		}
 		return t, fromlist
 	}
-	if s, ok := fromlist.(python.String); ok {
-		return python.Tuple{s}, python.Tuple{s}
+	if s, ok := fromlist.(pytypes.String); ok {
+		return pytypes.Tuple{s}, pytypes.Tuple{s}
 	}
-	// IMPORT_NAME always pushes python.None or a tuple; keep an unexpected object as
+	// IMPORT_NAME always pushes pytypes.None or a tuple; keep an unexpected object as
 	// the filter's third argument and treat it as having no fromlist.
 	return nil, fromlist
 }
@@ -312,7 +312,7 @@ func normalizeLazyFromlist(fromlist python.Object) (python.Tuple, python.Object)
 // attribute access). If the top-level name is not a package the full dotted
 // import runs so the ordinary "is not a package" error is raised. With a
 // non-empty fromlist the full absolute module name is imported.
-func resolveLazyRoot(ctx python.Context, root *LazyImport, override python.Tuple, hasOverride bool) (python.Object, error) {
+func resolveLazyRoot(ctx pytypes.Context, root *LazyImport, override pytypes.Tuple, hasOverride bool) (pytypes.Object, error) {
 	fromlist := root.Fromlist
 	if hasOverride {
 		fromlist = override
@@ -325,9 +325,9 @@ func resolveLazyRoot(ctx python.Context, root *LazyImport, override python.Tuple
 			if err != nil {
 				return nil, err
 			}
-			if m, ok := modObj.(*python.Module); ok {
-				if _, pathErr := python.GetAttrString(m, "__path__"); pathErr != nil {
-					if python.IsException(python.AttributeError, pathErr) {
+			if m, ok := modObj.(*pytypes.Module); ok {
+				if _, pathErr := pytypes.GetAttrString(m, "__path__"); pathErr != nil {
+					if pytypes.IsException(pytypes.AttributeError, pathErr) {
 						return ImportModuleLevelObject(ctx, name, root.Globals, root.Locals, nil, 0)
 					}
 					return nil, pathErr
@@ -349,40 +349,40 @@ func resolveLazyRoot(ctx python.Context, root *LazyImport, override python.Tuple
 //
 // It is idempotent: resolving an already loaded module goes through the
 // ordinary import pipeline and returns the sys.modules entry. A resolution
-// cycle raises python.ImportError with CPython 3.15's ImportCycleError message (the
+// cycle raises pytypes.ImportError with CPython 3.15's ImportCycleError message (the
 // exception class is a recorded deviation; see the file comment).
-func ResolveLazyImport(ctx python.Context, lz *LazyImport) (python.Object, error) {
+func ResolveLazyImport(ctx pytypes.Context, lz *LazyImport) (pytypes.Object, error) {
 	return resolveLazyImport(ctx, lz, nil, false)
 }
 
 // resolveLazyImport is ResolveLazyImport with an optional fromlist override
 // used when IMPORT_FROM resolves only the requested attribute of a fromlist.
-func resolveLazyImport(ctx python.Context, lz *LazyImport, override python.Tuple, hasOverride bool) (python.Object, error) {
+func resolveLazyImport(ctx pytypes.Context, lz *LazyImport, override pytypes.Tuple, hasOverride bool) (pytypes.Object, error) {
 	if lz == nil {
-		return nil, python.ExceptionNewf(python.TypeError, "%s", "expected a lazy_import object")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s", "expected a lazy_import object")
 	}
 	if ctx == nil {
 		ctx = lz.Context
 	}
 	if ctx == nil {
-		return nil, python.ExceptionNewf(python.SystemError, "lazy import has no context")
+		return nil, pytypes.ExceptionNewf(pytypes.SystemError, "lazy import has no context")
 	}
 	store := ctx.Store()
 	if store == nil {
-		return nil, python.ExceptionNewf(python.SystemError, "lazy import has no module store")
+		return nil, pytypes.ExceptionNewf(pytypes.SystemError, "lazy import has no module store")
 	}
 	state := importStateOf(store)
 	if state.LazyResolving == nil {
-		state.LazyResolving = make(map[python.Object]bool)
+		state.LazyResolving = make(map[pytypes.Object]bool)
 	}
-	if state.LazyResolving[python.Object(lz)] {
-		return nil, newImportError(python.ImportError,
+	if state.LazyResolving[pytypes.Object(lz)] {
+		return nil, newImportError(pytypes.ImportError,
 			"cannot import name "+reprName(lz.lazyImportDisplayName())+
 				" (most likely due to a circular import)",
 			lz.root().AbsName, nil)
 	}
-	state.LazyResolving[python.Object(lz)] = true
-	defer delete(state.LazyResolving, python.Object(lz))
+	state.LazyResolving[pytypes.Object(lz)] = true
+	defer delete(state.LazyResolving, pytypes.Object(lz))
 
 	if lz.From != nil {
 		root := lz.root()
@@ -391,7 +391,7 @@ func resolveLazyImport(ctx python.Context, lz *LazyImport, override python.Tuple
 		for cur := lz; cur.From != nil; cur = cur.From {
 			attrs = append([]string{cur.Attr}, attrs...)
 		}
-		firstFromlist := python.Tuple{python.String(attrs[0])}
+		firstFromlist := pytypes.Tuple{pytypes.String(attrs[0])}
 		value, err := resolveLazyRoot(ctx, root, firstFromlist, true)
 		if err != nil {
 			return nil, err
@@ -436,13 +436,13 @@ func resolveLazyImport(ctx python.Context, lz *LazyImport, override python.Tuple
 // namespace still holds that exact proxy, matching CPython's
 // _PyLazyImport_Reify. A namespace that holds a different value is left
 // untouched.
-func ReifyLazyImport(ctx python.Context, lz *LazyImport, name string, namespace python.StringDict) (python.Object, error) {
+func ReifyLazyImport(ctx pytypes.Context, lz *LazyImport, name string, namespace pytypes.StringDict) (pytypes.Object, error) {
 	value, err := ResolveLazyImport(ctx, lz)
 	if err != nil {
 		return nil, err
 	}
 	if !namespace.IsZero() {
-		if current, ok := namespace.Get(name); ok && current == python.Object(lz) {
+		if current, ok := namespace.Get(name); ok && current == pytypes.Object(lz) {
 			namespace.Set(name, value)
 		}
 	}
@@ -456,17 +456,17 @@ func ReifyLazyImport(ctx python.Context, lz *LazyImport, name string, namespace 
 // resolved module so the caller can bind the module over a matching globals
 // entry. The fromlist lazy_modules registration for the attribute is
 // discarded.
-func LazyImportFrom(ctx python.Context, lz *LazyImport, name string) (python.Object, python.Object, error) {
+func LazyImportFrom(ctx pytypes.Context, lz *LazyImport, name string) (pytypes.Object, pytypes.Object, error) {
 	if lz == nil {
-		return nil, nil, python.ExceptionNewf(python.TypeError, "%s", "expected a lazy_import object")
+		return nil, nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s", "expected a lazy_import object")
 	}
 	if ctx == nil {
 		ctx = lz.Context
 	}
-	var resolved python.Object
+	var resolved pytypes.Object
 	var err error
 	if lz.From == nil && len(lz.Fromlist) > 0 {
-		resolved, err = resolveLazyImport(ctx, lz, python.Tuple{python.String(name)}, true)
+		resolved, err = resolveLazyImport(ctx, lz, pytypes.Tuple{pytypes.String(name)}, true)
 	} else {
 		resolved, err = ResolveLazyImport(ctx, lz)
 	}

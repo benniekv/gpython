@@ -8,7 +8,7 @@ package pyutil
 
 import (
 	"errors"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"strconv"
 	"strings"
 )
@@ -18,8 +18,8 @@ var (
 )
 
 // GetLen is a high-level convenience function that returns the length of the given Object.
-func GetLen(obj python.Object) (python.Int, error) {
-	getlen, ok := obj.(python.I__len__)
+func GetLen(obj pytypes.Object) (pytypes.Int, error) {
+	getlen, ok := obj.(pytypes.I__len__)
 	if !ok {
 		return 0, nil
 	}
@@ -33,10 +33,10 @@ func GetLen(obj python.Object) (python.Int, error) {
 }
 
 // GetInt is a high-level convenience function that converts the given value to an int.
-func GetInt(obj python.Object) (python.Int, error) {
-	toIdx, ok := obj.(python.I__index__)
+func GetInt(obj pytypes.Object) (pytypes.Int, error) {
+	toIdx, ok := obj.(pytypes.I__index__)
 	if !ok {
-		_, err := python.CantConvert(obj, "int")
+		_, err := pytypes.CantConvert(obj, "int")
 		return 0, err
 	}
 
@@ -44,10 +44,10 @@ func GetInt(obj python.Object) (python.Int, error) {
 }
 
 // LoadTuple attempts to convert each element of the given list and store into each destination value (based on its type).
-func LoadTuple(args python.Tuple, vars []interface{}) error {
+func LoadTuple(args pytypes.Tuple, vars []interface{}) error {
 
 	if len(args) > len(vars) {
-		return python.ExceptionNewf(python.RuntimeError, "%d args given, expected %d", len(args), len(vars))
+		return pytypes.ExceptionNewf(pytypes.RuntimeError, "%d args given, expected %d", len(args), len(vars))
 	}
 
 	if len(vars) > len(args) {
@@ -57,7 +57,7 @@ func LoadTuple(args python.Tuple, vars []interface{}) error {
 	for i, rval := range vars {
 		err := loadValue(args[i], rval)
 		if err == ErrUnsupportedObjType {
-			return python.ExceptionNewf(python.TypeError, "arg %d has unsupported object type: %s", i, args[i].Type().Name)
+			return pytypes.ExceptionNewf(pytypes.TypeError, "arg %d has unsupported object type: %s", i, args[i].Type().Name)
 		}
 	}
 
@@ -65,26 +65,26 @@ func LoadTuple(args python.Tuple, vars []interface{}) error {
 }
 
 // LoadAttr gets the named attribute and attempts to store it into the given destination value (based on its type).
-func LoadAttr(obj python.Object, attrName string, dst interface{}) error {
-	attr, err := python.GetAttrString(obj, attrName)
+func LoadAttr(obj pytypes.Object, attrName string, dst interface{}) error {
+	attr, err := pytypes.GetAttrString(obj, attrName)
 	if err != nil {
 		return err
 	}
 	err = loadValue(attr, dst)
 	if err == ErrUnsupportedObjType {
-		return python.ExceptionNewf(python.TypeError, "attribute \"%s\" has unsupported object type: %s", attrName, attr.Type().Name)
+		return pytypes.ExceptionNewf(pytypes.TypeError, "attribute \"%s\" has unsupported object type: %s", attrName, attr.Type().Name)
 	}
 	return nil
 }
 
-// LoadIntsFromList extracts a list of ints contained given a python.List or python.Tuple
-func LoadIntsFromList(list python.Object) ([]int64, error) {
+// LoadIntsFromList extracts a list of ints contained given a pytypes.List or pytypes.Tuple
+func LoadIntsFromList(list pytypes.Object) ([]int64, error) {
 	N, err := GetLen(list)
 	if err != nil {
 		return nil, err
 	}
 
-	getter, ok := list.(python.I__getitem__)
+	getter, ok := list.(pytypes.I__getitem__)
 	if !ok {
 		return nil, nil
 	}
@@ -94,13 +94,13 @@ func LoadIntsFromList(list python.Object) ([]int64, error) {
 	}
 
 	intList := make([]int64, N)
-	for i := python.Int(0); i < N; i++ {
+	for i := pytypes.Int(0); i < N; i++ {
 		item, err := getter.M__getitem__(i)
 		if err != nil {
 			return nil, err
 		}
 
-		var intVal python.Int
+		var intVal pytypes.Int
 		intVal, err = GetInt(item)
 		if err != nil {
 			return nil, err
@@ -112,7 +112,7 @@ func LoadIntsFromList(list python.Object) ([]int64, error) {
 	return intList, nil
 }
 
-func loadValue(src python.Object, data interface{}) error {
+func loadValue(src pytypes.Object, data interface{}) error {
 	var (
 		v_str   string
 		v_float float64
@@ -122,7 +122,7 @@ func loadValue(src python.Object, data interface{}) error {
 	haveStr := false
 
 	switch v := src.(type) {
-	case python.Bool:
+	case pytypes.Bool:
 		if v {
 			v_int = 1
 			v_float = 1
@@ -131,24 +131,24 @@ func loadValue(src python.Object, data interface{}) error {
 			v_str = "False"
 		}
 		haveStr = true
-	case python.Int:
+	case pytypes.Int:
 		v_int = int64(v)
 		v_float = float64(v)
-	case python.Float:
+	case pytypes.Float:
 		v_int = int64(v)
 		v_float = float64(v)
-	case python.String:
+	case pytypes.String:
 		v_str = string(v)
 		haveStr = true
-	case python.NoneType:
+	case pytypes.NoneType:
 		// No-op
 	default:
 		return ErrUnsupportedObjType
 	}
 
 	switch dst := data.(type) {
-	case *python.Int:
-		*dst = python.Int(v_int)
+	case *pytypes.Int:
+		*dst = pytypes.Int(v_int)
 	case *bool:
 		*dst = v_int != 0
 	case *int8:
@@ -181,15 +181,15 @@ func loadValue(src python.Object, data interface{}) error {
 			v_float, _ = strconv.ParseFloat(v_str, 64)
 		}
 		*dst = v_float
-	case *python.Float:
+	case *pytypes.Float:
 		if haveStr {
 			v_float, _ = strconv.ParseFloat(v_str, 64)
 		}
-		*dst = python.Float(v_float)
+		*dst = pytypes.Float(v_float)
 	case *string:
 		*dst = v_str
-	case *python.String:
-		*dst = python.String(v_str)
+	case *pytypes.String:
+		*dst = pytypes.String(v_str)
 	// case []uint64:
 	// 	for i := range data {
 	// 		dst[i] = order.Uint64(bs[8*i:])
@@ -204,23 +204,23 @@ func loadValue(src python.Object, data interface{}) error {
 	// 	}
 
 	default:
-		return python.ExceptionNewf(python.NotImplementedError, "%s", "unsupported Go data type")
+		return pytypes.ExceptionNewf(pytypes.NotImplementedError, "%s", "unsupported Go data type")
 	}
 	return nil
 }
 
 // Println prints the provided strings to gpython's stdout.
-func Println(self python.Object, args ...string) bool {
-	sysModule, err := self.(*python.Module).Context.GetModule("sys")
+func Println(self pytypes.Object, args ...string) bool {
+	sysModule, err := self.(*pytypes.Module).Context.GetModule("sys")
 	if err != nil {
 		return false
 	}
 	stdout, _ := sysModule.Globals.Get("stdout")
-	write, err := python.GetAttrString(stdout, "write")
+	write, err := pytypes.GetAttrString(stdout, "write")
 	if err != nil {
 		return false
 	}
-	call, ok := write.(python.I__call__)
+	call, ok := write.(pytypes.I__call__)
 	if !ok {
 		return false
 	}
@@ -228,12 +228,12 @@ func Println(self python.Object, args ...string) bool {
 		if !strings.Contains(v, "\n") {
 			v += " "
 		}
-		_, err := call.M__call__(python.Tuple{python.String(v)}, python.StringDict{})
+		_, err := call.M__call__(pytypes.Tuple{pytypes.String(v)}, pytypes.StringDict{})
 		if err != nil {
 			return false
 		}
 
 	}
-	_, err = call.M__call__(python.Tuple{python.String("\n")}, python.StringDict{}) // newline
+	_, err = call.M__call__(pytypes.Tuple{pytypes.String("\n")}, pytypes.StringDict{}) // newline
 	return err == nil
 }

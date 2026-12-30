@@ -8,7 +8,7 @@ import (
 	"bytes"
 	"strconv"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // DecodeEscape unescapes a backslash-escaped buffer
@@ -28,7 +28,7 @@ func DecodeEscape(in *bytes.Buffer, byteMode bool) (out *bytes.Buffer, err error
 		if i+size <= len(runes) {
 			cout, err := strconv.ParseInt(string(runes[i:i+size]), 16, 32)
 			if err != nil {
-				return python.ExceptionNewf(python.ValueError, "invalid \\%c escape at position %d", what, i-2)
+				return pytypes.ExceptionNewf(pytypes.ValueError, "invalid \\%c escape at position %d", what, i-2)
 			}
 			if byteMode {
 				out.WriteByte(byte(cout))
@@ -36,7 +36,7 @@ func DecodeEscape(in *bytes.Buffer, byteMode bool) (out *bytes.Buffer, err error
 				out.WriteRune(rune(cout))
 			}
 		} else {
-			return python.ExceptionNewf(python.ValueError, "truncated \\%c escape at position %d", what, i-2)
+			return pytypes.ExceptionNewf(pytypes.ValueError, "truncated \\%c escape at position %d", what, i-2)
 		}
 		return nil
 	}
@@ -49,7 +49,7 @@ func DecodeEscape(in *bytes.Buffer, byteMode bool) (out *bytes.Buffer, err error
 		}
 		i++
 		if i >= len(runes) {
-			return nil, python.ExceptionNewf(python.ValueError, "Trailing \\ in string")
+			return nil, pytypes.ExceptionNewf(pytypes.ValueError, "Trailing \\ in string")
 		}
 		c = runes[i]
 		switch c {

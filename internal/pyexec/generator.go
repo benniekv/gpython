@@ -9,46 +9,46 @@
 package pyexec
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // A python Generator object
 type Generator struct {
 	// Note: gi_frame can be NULL if the generator is "finished"
-	Frame *python.Frame
+	Frame *pytypes.Frame
 
 	// True if generator is being executed.
 	Running bool
 
 	// The code object backing the generator
-	Code *python.Code
+	Code *pytypes.Code
 
 	// List of weak reference.
-	Weakreflist python.Object
+	Weakreflist pytypes.Object
 }
 
-var GeneratorType = python.NewType("generator", "generator object")
+var GeneratorType = pytypes.NewType("generator", "generator object")
 
 func init() {
 	// FIXME would like to do this with introspection
-	GeneratorType.Dict.Set("send", python.MustNewMethod("send", func(self python.Object, value python.Object) (python.Object, error) {
+	GeneratorType.Dict.Set("send", pytypes.MustNewMethod("send", func(self pytypes.Object, value pytypes.Object) (pytypes.Object, error) {
 		return self.(*Generator).Send(value)
 	}, 0, "send(arg) -> send 'arg' into generator,\nreturn next yielded value or raise StopIteration."))
-	GeneratorType.Dict.Set("throw", python.MustNewMethod("throw", func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+	GeneratorType.Dict.Set("throw", pytypes.MustNewMethod("throw", func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 		return self.(*Generator).Throw(args, kwargs)
 	}, 0, "throw(typ[,val[,tb]]) -> raise exception in generator,\nreturn next yielded value or raise StopIteration."))
-	GeneratorType.Dict.Set("close", python.MustNewMethod("close", func(self python.Object) (python.Object, error) {
+	GeneratorType.Dict.Set("close", pytypes.MustNewMethod("close", func(self pytypes.Object) (pytypes.Object, error) {
 		return self.(*Generator).Close()
 	}, 0, "close() -> raise GeneratorExit inside generator."))
 }
 
 // Type of this object
-func (o *Generator) Type() *python.Type {
+func (o *Generator) Type() *pytypes.Type {
 	return GeneratorType
 }
 
 // Define a new generator
-func NewGenerator(frame *python.Frame) *Generator {
+func NewGenerator(frame *pytypes.Frame) *Generator {
 	g := &Generator{
 		Frame:   frame,
 		Running: false,
@@ -57,7 +57,7 @@ func NewGenerator(frame *python.Frame) *Generator {
 	return g
 }
 
-func (it *Generator) M__iter__() (python.Object, error) {
+func (it *Generator) M__iter__() (pytypes.Object, error) {
 	return it, nil
 }
 
@@ -73,8 +73,8 @@ func (it *Generator) M__iter__() (python.Object, error) {
 // exception is raised.
 //
 // This method is normally called implicitly, e.g. by a for loop, or by the built-in next() function.
-func (it *Generator) M__next__() (python.Object, error) {
-	return it.Send(python.None)
+func (it *Generator) M__next__() (pytypes.Object, error) {
+	return it.Send(pytypes.None)
 }
 
 // generator.send(value)
@@ -86,24 +86,24 @@ func (it *Generator) M__next__() (python.Object, error) {
 // without yielding another value. When send() is called to start the
 // generator, it must be called with None as the argument, because
 // there is no yield expression that could receive the value.
-func (it *Generator) Send(arg python.Object) (python.Object, error) {
+func (it *Generator) Send(arg pytypes.Object) (pytypes.Object, error) {
 	if it.Running {
-		return nil, python.ExceptionNewf(python.ValueError, "generator already executing")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "generator already executing")
 	}
 	if it.Frame.Lasti == 0 {
-		if arg != python.None {
-			return nil, python.ExceptionNewf(python.TypeError, "can't send non-None value to a just-started generator")
+		if arg != pytypes.None {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "can't send non-None value to a just-started generator")
 		}
 	} else {
 		// If already returned a non yield value then stop
 		if !it.Frame.Yielded {
-			return nil, python.StopIteration
+			return nil, pytypes.StopIteration
 		}
 		// Push arg onto the frame's value stack
 		it.Frame.Stack = append(it.Frame.Stack, arg)
 	}
 	it.Running = true
-	res, err := python.VmRunFrame(it.Frame)
+	res, err := pytypes.VmRunFrame(it.Frame)
 	it.Running = false
 	if err != nil {
 		return nil, err
@@ -111,7 +111,7 @@ func (it *Generator) Send(arg python.Object) (python.Object, error) {
 	if it.Frame.Yielded {
 		return res, nil
 	}
-	return nil, python.StopIteration
+	return nil, pytypes.StopIteration
 }
 
 // generator.throw(type[, value[, traceback]])
@@ -122,8 +122,8 @@ func (it *Generator) Send(arg python.Object) (python.Object, error) {
 // StopIteration exception is raised. If the generator function does
 // not catch the passed-in exception, or raises a different exception,
 // then that exception propagates to the caller.
-func (it *Generator) Throw(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	return nil, python.NotImplementedError
+func (it *Generator) Throw(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	return nil, pytypes.NotImplementedError
 }
 
 // generator.close()
@@ -136,9 +136,9 @@ func (it *Generator) Throw(args python.Tuple, kwargs python.StringDict) (python.
 // generator raises any other exception, it is propagated to the
 // caller. close() does nothing if the generator has already exited
 // due to an exception or normal exit.
-func (it *Generator) Close() (python.Object, error) {
-	return nil, python.NotImplementedError
+func (it *Generator) Close() (pytypes.Object, error) {
+	return nil, pytypes.NotImplementedError
 }
 
 // Check interface is satisfied
-var _ python.I_generator = (*Generator)(nil)
+var _ pytypes.I_generator = (*Generator)(nil)

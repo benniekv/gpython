@@ -8,51 +8,51 @@
 package pyexec
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 type AsyncNextDefault struct {
-	inner python.Object
-	def   python.Object
+	inner pytypes.Object
+	def   pytypes.Object
 }
 
 // NewAsyncNextWithDefault wraps inner so that StopAsyncIteration becomes
 // default.
-func NewAsyncNextWithDefault(inner, def python.Object) python.Object {
+func NewAsyncNextWithDefault(inner, def pytypes.Object) pytypes.Object {
 	return &AsyncNextDefault{inner: inner, def: def}
 }
 
 // Type of the anext default awaitable.
-func (a *AsyncNextDefault) Type() *python.Type {
+func (a *AsyncNextDefault) Type() *pytypes.Type {
 	return AsyncNextDefaultType
 }
 
 // M__repr__ returns a short awaitable repr.
-func (a *AsyncNextDefault) M__repr__() (python.Object, error) {
-	return python.String("<async_generator_asend_default object>"), nil
+func (a *AsyncNextDefault) M__repr__() (pytypes.Object, error) {
+	return pytypes.String("<async_generator_asend_default object>"), nil
 }
 
 // M__iter__ returns the awaitable as its own iterator.
-func (a *AsyncNextDefault) M__iter__() (python.Object, error) {
+func (a *AsyncNextDefault) M__iter__() (pytypes.Object, error) {
 	return a, nil
 }
 
 // M__await__ returns the awaitable itself.
-func (a *AsyncNextDefault) M__await__() (python.Object, error) {
+func (a *AsyncNextDefault) M__await__() (pytypes.Object, error) {
 	return a, nil
 }
 
 // M__next__ drives the inner awaitable with None.
-func (a *AsyncNextDefault) M__next__() (python.Object, error) {
-	return a.Send(python.None)
+func (a *AsyncNextDefault) M__next__() (pytypes.Object, error) {
+	return a.Send(pytypes.None)
 }
 
 // Send forwards value to the inner awaitable, converting
 // StopAsyncIteration into StopIteration(default).
-func (a *AsyncNextDefault) Send(value python.Object) (python.Object, error) {
+func (a *AsyncNextDefault) Send(value pytypes.Object) (pytypes.Object, error) {
 	res, err := SendAwait(a.inner, value)
 	if err != nil {
-		if python.IsException(python.StopAsyncIteration, err) {
+		if pytypes.IsException(pytypes.StopAsyncIteration, err) {
 			return nil, stopIterationInstance(a.def)
 		}
 		return nil, err
@@ -61,22 +61,22 @@ func (a *AsyncNextDefault) Send(value python.Object) (python.Object, error) {
 }
 
 // Throw forwards a throw to the inner awaitable.
-func (a *AsyncNextDefault) Throw(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func (a *AsyncNextDefault) Throw(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	return throwIterator(a.inner, args, kwargs)
 }
 
 // Close forwards close to the inner awaitable.
-func (a *AsyncNextDefault) Close() (python.Object, error) {
-	if c, ok := a.inner.(python.I_close); ok {
+func (a *AsyncNextDefault) Close() (pytypes.Object, error) {
+	if c, ok := a.inner.(pytypes.I_close); ok {
 		return c.Close()
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // coroutineOneArg unpacks the single argument of a coroutine method call.
-func coroutineOneArg(method string, args python.Tuple) (python.Object, error) {
+func coroutineOneArg(method string, args pytypes.Tuple) (pytypes.Object, error) {
 	if len(args) != 1 {
-		return nil, python.ExceptionNewf(python.TypeError, "%s() takes exactly one argument (%d given)", method, len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s() takes exactly one argument (%d given)", method, len(args))
 	}
 	return args[0], nil
 }
@@ -84,60 +84,60 @@ func coroutineOneArg(method string, args python.Tuple) (python.Object, error) {
 // init installs the coroutine and async generator method and property
 // tables.
 func init() {
-	CoroutineType.Dict.Set("send", python.MustNewMethod("send", func(self python.Object, args python.Tuple) (python.Object, error) {
+	CoroutineType.Dict.Set("send", pytypes.MustNewMethod("send", func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 		value, err := coroutineOneArg("send", args)
 		if err != nil {
 			return nil, err
 		}
 		return self.(*Coroutine).Send(value)
 	}, 0, "send(arg) -> send 'arg' into coroutine,\nreturn next yielded value or raise StopIteration."))
-	CoroutineType.Dict.Set("throw", python.MustNewMethod("throw", func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+	CoroutineType.Dict.Set("throw", pytypes.MustNewMethod("throw", func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 		return self.(*Coroutine).Throw(args, kwargs)
 	}, 0, "throw(typ[,val[,tb]]) -> raise exception in coroutine,\nreturn next yielded value or raise StopIteration."))
-	CoroutineType.Dict.Set("close", python.MustNewMethod("close", func(self python.Object) (python.Object, error) {
+	CoroutineType.Dict.Set("close", pytypes.MustNewMethod("close", func(self pytypes.Object) (pytypes.Object, error) {
 		return self.(*Coroutine).Close()
 	}, 0, "close() -> raise GeneratorExit inside coroutine."))
-	CoroutineType.Dict.Set("cr_frame", &python.Property{Fget: func(self python.Object) (python.Object, error) {
+	CoroutineType.Dict.Set("cr_frame", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
 		c := self.(*Coroutine)
 		if c.Frame == nil {
-			return python.None, nil
+			return pytypes.None, nil
 		}
 		return c.Frame, nil
 	}})
-	CoroutineType.Dict.Set("cr_code", &python.Property{Fget: func(self python.Object) (python.Object, error) {
+	CoroutineType.Dict.Set("cr_code", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
 		return self.(*Coroutine).Code, nil
 	}})
-	CoroutineType.Dict.Set("cr_running", &python.Property{Fget: func(self python.Object) (python.Object, error) {
-		return python.NewBool(self.(*Coroutine).State == CoroRunning), nil
+	CoroutineType.Dict.Set("cr_running", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
+		return pytypes.NewBool(self.(*Coroutine).State == CoroRunning), nil
 	}})
-	CoroutineType.Dict.Set("cr_await", &python.Property{Fget: func(self python.Object) (python.Object, error) {
+	CoroutineType.Dict.Set("cr_await", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
 		c := self.(*Coroutine)
 		if c.Frame == nil || c.Frame.SendIter == nil {
-			return python.None, nil
+			return pytypes.None, nil
 		}
 		return c.Frame.SendIter, nil
 	}})
 
-	CoroutineWrapperType.Dict.Set("send", python.MustNewMethod("send", func(self python.Object, args python.Tuple) (python.Object, error) {
+	CoroutineWrapperType.Dict.Set("send", pytypes.MustNewMethod("send", func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 		value, err := coroutineOneArg("send", args)
 		if err != nil {
 			return nil, err
 		}
 		return self.(*CoroutineWrapper).Send(value)
 	}, 0, "send(arg) -> send 'arg' into the wrapped coroutine."))
-	CoroutineWrapperType.Dict.Set("throw", python.MustNewMethod("throw", func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+	CoroutineWrapperType.Dict.Set("throw", pytypes.MustNewMethod("throw", func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 		return self.(*CoroutineWrapper).Throw(args, kwargs)
 	}, 0, "throw(typ[,val[,tb]]) -> raise exception in the wrapped coroutine."))
-	CoroutineWrapperType.Dict.Set("close", python.MustNewMethod("close", func(self python.Object) (python.Object, error) {
+	CoroutineWrapperType.Dict.Set("close", pytypes.MustNewMethod("close", func(self pytypes.Object) (pytypes.Object, error) {
 		return self.(*CoroutineWrapper).Close()
 	}, 0, "close() -> raise GeneratorExit inside the wrapped coroutine."))
 
-	AsyncGeneratorType.Dict.Set("asend", python.MustNewMethod("asend", func(self python.Object, args python.Tuple) (python.Object, error) {
+	AsyncGeneratorType.Dict.Set("asend", pytypes.MustNewMethod("asend", func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 		if len(args) != 1 {
-			return nil, python.ExceptionNewf(python.TypeError, "asend() takes exactly one argument (%d given)", len(args))
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "asend() takes exactly one argument (%d given)", len(args))
 		}
 		opName := "asend()"
-		if args[0] == python.None {
+		if args[0] == pytypes.None {
 			opName = "anext()"
 		}
 		return &AsyncGenAwait{
@@ -148,10 +148,10 @@ func init() {
 			opName: opName,
 		}, nil
 	}, 0, "asend(value) -> send 'value' into async generator."))
-	AsyncGeneratorType.Dict.Set("athrow", python.MustNewMethod("athrow", func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+	AsyncGeneratorType.Dict.Set("athrow", pytypes.MustNewMethod("athrow", func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 		// Copy args: the VM's call stack slice may be reused before the
 		// returned awaitable is driven.
-		rawArgs := append(python.Tuple(nil), args...)
+		rawArgs := append(pytypes.Tuple(nil), args...)
 		return &AsyncGenAwait{
 			ag:        self.(*AsyncGenerator),
 			typ:       AsyncGenAthrowType,
@@ -161,59 +161,59 @@ func init() {
 			opName:    "athrow()",
 		}, nil
 	}, 0, "athrow(typ[,val[,tb]]) -> raise exception in async generator."))
-	AsyncGeneratorType.Dict.Set("aclose", python.MustNewMethod("aclose", func(self python.Object) (python.Object, error) {
+	AsyncGeneratorType.Dict.Set("aclose", pytypes.MustNewMethod("aclose", func(self pytypes.Object) (pytypes.Object, error) {
 		return &AsyncGenAwait{
 			ag:     self.(*AsyncGenerator),
 			typ:    AsyncGenAthrowType,
 			kind:   agAclose,
-			exc:    &python.Exception{Base: python.GeneratorExit, Args: python.Tuple{}, Dict: python.NewStringDict()},
+			exc:    &pytypes.Exception{Base: pytypes.GeneratorExit, Args: pytypes.Tuple{}, Dict: pytypes.NewStringDict()},
 			opName: "aclose()",
 		}, nil
 	}, 0, "aclose() -> raise GeneratorExit inside async generator."))
-	AsyncGeneratorType.Dict.Set("ag_frame", &python.Property{Fget: func(self python.Object) (python.Object, error) {
+	AsyncGeneratorType.Dict.Set("ag_frame", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
 		ag := self.(*AsyncGenerator)
 		if ag.Frame == nil {
-			return python.None, nil
+			return pytypes.None, nil
 		}
 		return ag.Frame, nil
 	}})
-	AsyncGeneratorType.Dict.Set("ag_code", &python.Property{Fget: func(self python.Object) (python.Object, error) {
+	AsyncGeneratorType.Dict.Set("ag_code", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
 		return self.(*AsyncGenerator).Code, nil
 	}})
-	AsyncGeneratorType.Dict.Set("ag_running", &python.Property{Fget: func(self python.Object) (python.Object, error) {
-		return python.NewBool(self.(*AsyncGenerator).State == CoroRunning), nil
+	AsyncGeneratorType.Dict.Set("ag_running", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
+		return pytypes.NewBool(self.(*AsyncGenerator).State == CoroRunning), nil
 	}})
-	AsyncGeneratorType.Dict.Set("ag_await", &python.Property{Fget: func(self python.Object) (python.Object, error) {
+	AsyncGeneratorType.Dict.Set("ag_await", &pytypes.Property{Fget: func(self pytypes.Object) (pytypes.Object, error) {
 		ag := self.(*AsyncGenerator)
 		if ag.Frame == nil || ag.Frame.SendIter == nil {
-			return python.None, nil
+			return pytypes.None, nil
 		}
 		return ag.Frame.SendIter, nil
 	}})
 
-	for _, t := range []*python.Type{AsyncGenAsendType, AsyncGenAthrowType} {
-		t.Dict.Set("send", python.MustNewMethod("send", func(self python.Object, args python.Tuple) (python.Object, error) {
+	for _, t := range []*pytypes.Type{AsyncGenAsendType, AsyncGenAthrowType} {
+		t.Dict.Set("send", pytypes.MustNewMethod("send", func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 			value, err := coroutineOneArg("send", args)
 			if err != nil {
 				return nil, err
 			}
 			return self.(*AsyncGenAwait).Send(value)
 		}, 0, "send(arg) -> send 'arg' into the async generator awaitable."))
-		t.Dict.Set("throw", python.MustNewMethod("throw", func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+		t.Dict.Set("throw", pytypes.MustNewMethod("throw", func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 			return self.(*AsyncGenAwait).Throw(args, kwargs)
 		}, 0, "throw(typ[,val[,tb]]) -> raise exception in the async generator awaitable."))
-		t.Dict.Set("close", python.MustNewMethod("close", func(self python.Object) (python.Object, error) {
+		t.Dict.Set("close", pytypes.MustNewMethod("close", func(self pytypes.Object) (pytypes.Object, error) {
 			return self.(*AsyncGenAwait).Close()
 		}, 0, "close() -> close the async generator awaitable."))
 	}
 }
 
 // coroutineDoc returns a code object's docstring as a Python object.
-func coroutineDoc(code *python.Code) python.Object {
+func coroutineDoc(code *pytypes.Code) pytypes.Object {
 	if len(code.Consts) > 0 {
-		if s, ok := code.Consts[0].(python.String); ok {
+		if s, ok := code.Consts[0].(pytypes.String); ok {
 			return s
 		}
 	}
-	return python.None
+	return pytypes.None
 }

@@ -6,7 +6,7 @@
 //
 // A host mounts an fs.FS (typically the root package's embedded Lib tree
 // through fs.Sub) at an absolute virtual path with RegisterEmbeddedPath. The
-// path hook in internal/python/finder.go accepts the virtual path like a directory and
+// path hook in internal/importbootstrap/finder.go accepts the virtual path like a directory and
 // returns an FS-backed FileFinder; the loader reads source from the FS and
 // the module keeps the virtual path as __file__, __spec__.origin and the
 // compiled code's filename.

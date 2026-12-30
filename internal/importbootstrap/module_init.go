@@ -9,7 +9,7 @@ package importbootstrap
 import (
 	"path/filepath"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // newModuleSpecForImpl builds the ModuleSpec for a module implementation.
@@ -42,28 +42,28 @@ import (
 //     has_location False, spec.parent ” for a non-package and the package
 //     name for a package, and CPython still sets __file__ from the frozen
 //     code's filename. The frozen 3.4 importlib blob registered through
-//     python.RegisterFrozenModule had __name__/__package__/spec.parent
+//     pytypes.RegisterFrozenModule had __name__/__package__/spec.parent
 //     'importlib', origin 'frozen', loader type "type", __path__ [] (IsPackage),
 //     no __file__ (the spec table's fileattr rule) and no __cached__. Since
 //     phase 16 the shipped importlib is the 3.15 source package registered with
-//     python.RegisterSourceModule, so it follows the file-module branch with a
+//     pytypes.RegisterSourceModule, so it follows the file-module branch with a
 //     virtual __file__; the frozen branch remains for other frozen modules.
-func newModuleSpecForImpl(name string, impl *python.ModuleImpl) *ModuleSpec {
-	if entry, ok := python.LookupFrozenModule(name); ok {
-		isPackage := python.Object(python.None)
+func newModuleSpecForImpl(name string, impl *pytypes.ModuleImpl) *ModuleSpec {
+	if entry, ok := pytypes.LookupFrozenModule(name); ok {
+		isPackage := pytypes.Object(pytypes.None)
 		if entry.IsPackage {
-			isPackage = python.True
+			isPackage = pytypes.True
 		}
-		spec := NewModuleSpec(name, FrozenImporter, python.String("frozen"), nil, isPackage)
+		spec := NewModuleSpec(name, FrozenImporter, pytypes.String("frozen"), nil, isPackage)
 		if entry.IsPackage {
-			spec.SubmoduleSearchLocations = python.NewList()
+			spec.SubmoduleSearchLocations = pytypes.NewList()
 		}
 		return spec
 	}
 	if impl.Info.FileDesc != "" {
 		return newSourceSpecForPath(name, impl.Info.FileDesc)
 	}
-	return NewModuleSpec(name, BuiltinImporter, python.String("built-in"), nil, nil)
+	return NewModuleSpec(name, BuiltinImporter, pytypes.String("built-in"), nil, nil)
 }
 
 // newSourceSpecForPath builds a source-file ModuleSpec for name at path.
@@ -73,15 +73,15 @@ func newModuleSpecForImpl(name string, impl *python.ModuleImpl) *ModuleSpec {
 // true, so __file__ is set from origin, matching CPython's SourceFileLoader.
 func newSourceSpecForPath(name, path string) *ModuleSpec {
 	isPackage := filepath.Base(path) == "__init__.py"
-	isPackageObj := python.Object(python.None)
+	isPackageObj := pytypes.Object(pytypes.None)
 	if isPackage {
-		isPackageObj = python.True
+		isPackageObj = pytypes.True
 	}
 	spec := NewModuleSpec(name,
 		NewSourceFileLoader(name, path),
-		python.String(path), nil, isPackageObj)
+		pytypes.String(path), nil, isPackageObj)
 	if isPackage {
-		spec.SubmoduleSearchLocations = python.NewListFromStrings([]string{
+		spec.SubmoduleSearchLocations = pytypes.NewListFromStrings([]string{
 			filepath.Dir(path),
 		})
 	}
@@ -91,7 +91,7 @@ func newSourceSpecForPath(name, path string) *ModuleSpec {
 
 // moduleAttrIsNone reports whether the module's attribute name is absent or
 // None, which is the "if None" condition of _init_module_attrs.
-func moduleAttrIsNone(m *python.Module, name string) bool {
+func moduleAttrIsNone(m *pytypes.Module, name string) bool {
 	v, ok := m.Globals.Get(name)
 	return !ok || isNoneObject(v)
 }
@@ -134,14 +134,14 @@ func moduleAttrIsNone(m *python.Module, name string) bool {
 //   - CPython sets __file__ on a frozen module from the frozen code's
 //     filename even though the spec has has_location False; the spec table
 //     leaves it absent here.
-func initModuleAttrs(spec *ModuleSpec, m *python.Module, builtins *python.Module, override bool) error {
+func initModuleAttrs(spec *ModuleSpec, m *pytypes.Module, builtins *pytypes.Module, override bool) error {
 	// __name__ is always set.
-	m.Globals.Set("__name__", python.String(spec.Name))
+	m.Globals.Set("__name__", pytypes.String(spec.Name))
 	// __loader__ is always set.
 	m.Globals.Set("__loader__", nonNilOrNone(spec.Loader))
 	// __package__ is only set when the module does not have one yet.
 	if override || moduleAttrIsNone(m, "__package__") {
-		m.Globals.Set("__package__", python.String(spec.Parent()))
+		m.Globals.Set("__package__", pytypes.String(spec.Parent()))
 	}
 	// __spec__ is always set.
 	m.Globals.Set("__spec__", spec)
@@ -187,10 +187,10 @@ func initModuleAttrs(spec *ModuleSpec, m *python.Module, builtins *python.Module
 // __package__ None). Deviation from CPython 3.15: CPython's `python -m`
 // gives __main__ a real spec and __package__, but gpython has no -m mode, so
 // every __main__ created here is the script/REPL form.
-func NewModule(store *python.ModuleStore, ctx python.Context, impl *python.ModuleImpl) (*python.Module, error) {
+func NewModule(store *pytypes.ModuleStore, ctx pytypes.Context, impl *pytypes.ModuleImpl) (*pytypes.Module, error) {
 	name := impl.Info.Name
 	if name == "" {
-		name = python.MainModuleName
+		name = pytypes.MainModuleName
 	}
 	spec := newModuleSpecForImpl(name, impl)
 	return NewModuleWithSpec(store, ctx, impl, spec)
@@ -205,9 +205,9 @@ func NewModule(store *python.ModuleStore, ctx python.Context, impl *python.Modul
 // module becomes visible in sys.modules, as the spec requires. When the
 // module is sys, initSysImportState installs its default meta_path,
 // path_hooks and path_importer_cache.
-func NewModuleWithSpec(store *python.ModuleStore, ctx python.Context, impl *python.ModuleImpl, spec *ModuleSpec) (*python.Module, error) {
+func NewModuleWithSpec(store *pytypes.ModuleStore, ctx pytypes.Context, impl *pytypes.ModuleImpl, spec *ModuleSpec) (*pytypes.Module, error) {
 	name := spec.Name
-	m := python.NewBareModule(ctx, impl)
+	m := pytypes.NewBareModule(ctx, impl)
 	// Make a note of some modules before initialising the attributes so
 	// the builtins module is known when its own __builtins__ is considered.
 	switch name {
@@ -220,16 +220,16 @@ func NewModuleWithSpec(store *python.ModuleStore, ctx python.Context, impl *pyth
 	// PyModuleDef.m_doc). loaderGetDoc finds it through the registry; an
 	// unregistered ModuleImpl (a test or harness module created directly)
 	// has no registry entry, so seed __doc__ from the impl in that case.
-	if spec.Loader == BuiltinImporter && impl.Info.Doc != "" && python.GetModuleImpl(name) != impl {
-		m.Globals.Set("__doc__", python.String(impl.Info.Doc))
+	if spec.Loader == BuiltinImporter && impl.Info.Doc != "" && pytypes.GetModuleImpl(name) != impl {
+		m.Globals.Set("__doc__", pytypes.String(impl.Info.Doc))
 	}
 	if err := initModuleAttrs(spec, m, store.Builtins, false); err != nil {
 		return nil, err
 	}
 	// CPython's script __main__ has no spec and no package.
-	if name == python.MainModuleName {
-		m.Globals.Set("__spec__", python.None)
-		m.Globals.Set("__package__", python.None)
+	if name == pytypes.MainModuleName {
+		m.Globals.Set("__spec__", pytypes.None)
+		m.Globals.Set("__package__", pytypes.None)
 	}
 	// sys.modules is a live dict shared with every sys module instance.
 	if name == "sys" {

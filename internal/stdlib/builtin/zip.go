@@ -5,12 +5,12 @@
 package builtin
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // A python Zip object
 type Zip struct {
-	itTuple python.Tuple
+	itTuple pytypes.Tuple
 	size    int
 }
 
@@ -19,7 +19,7 @@ type Zip struct {
 // 	zip Zip
 // }
 
-var ZipType = python.NewTypeX("zip", `zip(iter1 [,iter2 [...]]) --> zip object
+var ZipType = pytypes.NewTypeX("zip", `zip(iter1 [,iter2 [...]]) --> zip object
 
 Return a zip object whose .__next__() method returns a tuple where
 the i-th element comes from the i-th iterable argument.  The .__next__()
@@ -28,19 +28,19 @@ is exhausted and then it raises StopIteration.`,
 	ZipTypeNew, nil)
 
 // Type of this object
-func (z *Zip) Type() *python.Type {
+func (z *Zip) Type() *pytypes.Type {
 	return ZipType
 }
 
 // ZipTypeNew
-func ZipTypeNew(metatype *python.Type, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func ZipTypeNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	tupleSize := len(args)
-	itTuple := make(python.Tuple, tupleSize)
+	itTuple := make(pytypes.Tuple, tupleSize)
 	for i := 0; i < tupleSize; i++ {
 		item := args[i]
-		iter, err := python.Iter(item)
+		iter, err := pytypes.Iter(item)
 		if err != nil {
-			return nil, python.ExceptionNewf(python.TypeError, "zip argument #%d must support iteration", i+1)
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "zip argument #%d must support iteration", i+1)
 		}
 		itTuple[i] = iter
 	}
@@ -49,14 +49,14 @@ func ZipTypeNew(metatype *python.Type, args python.Tuple, kwargs python.StringDi
 }
 
 // Zip iterator
-func (z *Zip) M__iter__() (python.Object, error) {
+func (z *Zip) M__iter__() (pytypes.Object, error) {
 	return z, nil
 }
 
-func (z *Zip) M__next__() (python.Object, error) {
-	result := make(python.Tuple, z.size)
+func (z *Zip) M__next__() (pytypes.Object, error) {
+	result := make(pytypes.Tuple, z.size)
 	for i := 0; i < z.size; i++ {
-		value, err := python.Next(z.itTuple[i])
+		value, err := pytypes.Next(z.itTuple[i])
 		if err != nil {
 			return nil, err
 		}
@@ -66,5 +66,5 @@ func (z *Zip) M__next__() (python.Object, error) {
 }
 
 // Check interface is satisfied
-var _ python.I__iter__ = (*Zip)(nil)
-var _ python.I__next__ = (*Zip)(nil)
+var _ pytypes.I__iter__ = (*Zip)(nil)
+var _ pytypes.I__next__ = (*Zip)(nil)

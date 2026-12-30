@@ -16,6 +16,7 @@ import (
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // moduleFile is one Python source file collected by the import-closure walk.
@@ -211,7 +212,7 @@ type walker struct {
 // Python file. The generated binary imports the same engine packages, so the
 // registry seen by cmd/freeze matches the registry at runtime.
 func isProvidedModule(name string) bool {
-	return python.GetModuleImpl(name) != nil
+	return pytypes.GetModuleImpl(name) != nil
 }
 
 // isExcludedByFlag reports whether name matches a -x flag or is a submodule
@@ -528,7 +529,7 @@ func (w *walker) handleImportFrom(p pendingModule, node *ast.ImportFrom, guarded
 
 // walkModule parses one collected module and follows its static imports.
 func (w *walker) walkModule(p pendingModule) error {
-	mod, err := parser.Parse(bytes.NewReader(p.data), p.loc.origin(), python.ExecMode)
+	mod, err := parser.Parse(bytes.NewReader(p.data), p.loc.origin(), pytypes.ExecMode)
 	if err != nil {
 		return fmt.Errorf("parse %s: %w", p.loc.origin(), err)
 	}

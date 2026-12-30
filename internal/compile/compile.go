@@ -16,6 +16,7 @@ import (
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/parser"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/symtable"
 	"github.com/go-python/gpython/internal/vm"
 )
@@ -90,7 +91,7 @@ const (
 
 // State for the compiler
 type compiler struct {
-	Code        *python.Code // code being built up
+	Code        *pytypes.Code // code being built up
 	Filename    string
 	Lineno      int // current line number
 	OpCodes     Instructions
@@ -141,7 +142,7 @@ func init() {
 //
 // srcDesc is used for run-time error messages and is typically a file system pathname,
 //
-// See python.CompileMode for compile mode options.
+// See pytypes.CompileMode for compile mode options.
 //
 // The flags argument, if present, controls which future statements influence
 // the compilation of the code.
@@ -150,7 +151,7 @@ func init() {
 // the effects of any future statements in effect in the code calling
 // compile; if absent or zero these statements do influence the compilation,
 // in addition to any features explicitly specified.
-func Compile(src, srcDesc string, mode python.CompileMode, futureFlags int, dont_inherit bool) (*python.Code, error) {
+func Compile(src, srcDesc string, mode pytypes.CompileMode, futureFlags int, dont_inherit bool) (*pytypes.Code, error) {
 	// Parse Ast
 	Ast, err := parser.Parse(bytes.NewBufferString(src), srcDesc, mode)
 	if err != nil {
@@ -173,7 +174,7 @@ func Compile(src, srcDesc string, mode python.CompileMode, futureFlags int, dont
 
 // Make a new compiler object with empty code object
 func newCompiler(parent *compiler, scopeType compilerScopeType) *compiler {
-	code := &python.Code{
+	code := &pytypes.Code{
 		Firstlineno: 1,          // FIXME
 		Name:        "<module>", // FIXME
 	}
@@ -194,8 +195,8 @@ func newCompiler(parent *compiler, scopeType compilerScopeType) *compiler {
 
 // Panics abount a syntax error on this ast node
 func (c *compiler) panicSyntaxErrorf(Ast ast.Ast, format string, a ...interface{}) {
-	err := python.ExceptionNewf(python.SyntaxError, format, a...)
-	err = python.MakeSyntaxError(err, c.Filename, Ast.GetLineno(), Ast.GetColOffset(), "")
+	err := pytypes.ExceptionNewf(pytypes.SyntaxError, format, a...)
+	err = pytypes.MakeSyntaxError(err, c.Filename, Ast.GetLineno(), Ast.GetColOffset(), "")
 	panic(err)
 }
 
@@ -203,8 +204,8 @@ func (c *compiler) panicSyntaxErrorf(Ast ast.Ast, format string, a ...interface{
 // 1-based offset, as CPython's symtable/compiler errors do for PEP 695 type
 // parameters.
 func (c *compiler) panicSyntaxErrorLinenof(lineno, offset int, format string, a ...interface{}) {
-	err := python.ExceptionNewf(python.SyntaxError, format, a...)
-	err = python.MakeSyntaxError(err, c.Filename, lineno, offset, "")
+	err := pytypes.ExceptionNewf(pytypes.SyntaxError, format, a...)
+	err = pytypes.MakeSyntaxError(err, c.Filename, lineno, offset, "")
 	panic(err)
 }
 
@@ -389,7 +390,7 @@ func collectFunctionAnnotations(args *ast.Arguments, returns ast.Expr) []annotat
 func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, dont_inherit bool, SymTable *symtable.SymTable) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			err = python.MakeException(r)
+			err = pytypes.MakeException(r)
 		}
 	}()
 	c.SymTable = SymTable
@@ -413,7 +414,7 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		code.Cellvars = append(code.Cellvars, "__conditional_annotations__")
 	}
 	code.Freevars = append(code.Freevars, SymTable.Find(symtable.ScopeFree, symtable.DefFreeClass)...)
-	code.Flags = c.codeFlags(SymTable) | int32(futureFlags&python.CO_COMPILER_FLAGS_MASK)
+	code.Flags = c.codeFlags(SymTable) | int32(futureFlags&pytypes.CO_COMPILER_FLAGS_MASK)
 	valueOnStack := false
 	c.SetLineno(Ast)
 	switch node := Ast.(type) {
@@ -446,7 +447,7 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		code.Posonlyargcount = int32(len(node.Args.Posonlyargs))
 		code.Kwonlyargcount = int32(len(node.Args.Kwonlyargs))
 		// Make None the first constant as lambda can't have a docstring
-		c.Const(python.None)
+		c.Const(pytypes.None)
 		code.Name = "<lambda>"
 		c.setQualname()
 		c.Expr(node.Body)
@@ -483,7 +484,7 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 			panic("Need qualname")
 		}
 
-		c.LoadConst(python.String(c.qualname))
+		c.LoadConst(pytypes.String(c.qualname))
 		c.NameOp("__qualname__", ast.Store)
 
 		// A class with a PEP 695 annotation-scope descendant captures its
@@ -553,7 +554,7 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 			// created in it (the PEP 695 __classdict__ cell); no cell is
 			// returned to __build_class__, so return None.
 			/* This happens when nobody references the cell. Return None. */
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 		}
 		c.Op(vm.RETURN_VALUE)
 	case *ast.ListComp:
@@ -591,7 +592,7 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		// add a return
 		if !valueOnStack {
 			// return None if there is nothing on the stack
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 		}
 		c.Op(vm.RETURN_VALUE)
 	}
@@ -619,7 +620,7 @@ func (c *compiler) docString(body []ast.Stmt, fn bool) []ast.Stmt {
 			c.Const(docstring.S)
 		} else {
 			// If no docstring put None in
-			c.Const(python.None)
+			c.Const(pytypes.None)
 		}
 	} else {
 		if docstring != nil {
@@ -633,14 +634,14 @@ func (c *compiler) docString(body []ast.Stmt, fn bool) []ast.Stmt {
 // Compiles a python constant
 //
 // Returns the index into the Consts tuple
-func (c *compiler) Const(obj python.Object) uint32 {
+func (c *compiler) Const(obj pytypes.Object) uint32 {
 	// FIXME back this with a dict to stop O(N**2) behaviour on lots of consts
 	for i, c := range c.Code.Consts {
 		if obj.Type() == c.Type() {
-			eq, err := python.Eq(obj, c)
+			eq, err := pytypes.Eq(obj, c)
 			if err != nil {
 				log.Printf("compiler: Const: error %v", err) // FIXME
-			} else if eq == python.True {
+			} else if eq == pytypes.True {
 				return uint32(i)
 			}
 		}
@@ -650,7 +651,7 @@ func (c *compiler) Const(obj python.Object) uint32 {
 }
 
 // Loads a constant
-func (c *compiler) LoadConst(obj python.Object) {
+func (c *compiler) LoadConst(obj pytypes.Object) {
 	c.OpArg(vm.LOAD_CONST, c.Const(obj))
 }
 
@@ -772,12 +773,12 @@ func (c *compiler) getRefType(name string) symtable.Scope {
 }
 
 // makeClosure constructs the function or closure for a func/class/lambda etc
-func (c *compiler) makeClosure(code *python.Code, args uint32, child *compiler, qualname string) {
+func (c *compiler) makeClosure(code *pytypes.Code, args uint32, child *compiler, qualname string) {
 	free := uint32(len(code.Freevars))
 
 	if free == 0 {
 		c.LoadConst(code)
-		c.LoadConst(python.String(qualname))
+		c.LoadConst(pytypes.String(qualname))
 		c.OpArg(vm.MAKE_FUNCTION, args)
 		return
 	}
@@ -808,42 +809,42 @@ func (c *compiler) makeClosure(code *python.Code, args uint32, child *compiler, 
 	}
 	c.OpArg(vm.BUILD_TUPLE, free)
 	c.LoadConst(code)
-	c.LoadConst(python.String(qualname))
+	c.LoadConst(pytypes.String(qualname))
 	c.OpArg(vm.MAKE_CLOSURE, args)
 }
 
 // Compute the flags for the current Code
 func (c *compiler) codeFlags(st *symtable.SymTable) (flags int32) {
 	if isFunctionLikeBlock(st.Type) {
-		flags |= python.CO_NEWLOCALS
+		flags |= pytypes.CO_NEWLOCALS
 		if st.Unoptimized == 0 {
-			flags |= python.CO_OPTIMIZED
+			flags |= pytypes.CO_OPTIMIZED
 		}
 		if st.Nested {
-			flags |= python.CO_NESTED
+			flags |= pytypes.CO_NESTED
 		}
 		if st.Coroutine {
 			if st.Generator {
-				flags |= python.CO_ASYNC_GENERATOR
+				flags |= pytypes.CO_ASYNC_GENERATOR
 			} else {
-				flags |= python.CO_COROUTINE
+				flags |= pytypes.CO_COROUTINE
 			}
 		} else if st.Generator {
-			flags |= python.CO_GENERATOR
+			flags |= pytypes.CO_GENERATOR
 		}
 		if st.Varargs {
-			flags |= python.CO_VARARGS
+			flags |= pytypes.CO_VARARGS
 		}
 		if st.Varkeywords {
-			flags |= python.CO_VARKEYWORDS
+			flags |= pytypes.CO_VARKEYWORDS
 		}
 	}
 
 	/* (Only) inherit compilerflags in PyCF_MASK */
-	flags |= c.Code.Flags & python.CO_COMPILER_FLAGS_MASK
+	flags |= c.Code.Flags & pytypes.CO_COMPILER_FLAGS_MASK
 
 	if len(c.Code.Freevars) == 0 && len(c.Code.Cellvars) == 0 {
-		flags |= python.CO_NOFREE
+		flags |= pytypes.CO_NOFREE
 	}
 
 	return flags
@@ -933,7 +934,7 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 		if def == nil {
 			continue
 		}
-		c.LoadConst(python.String(Args.Kwonlyargs[i].Arg))
+		c.LoadConst(pytypes.String(Args.Kwonlyargs[i].Arg))
 		c.Expr(def)
 		kwdefaultsCount++
 	}
@@ -975,7 +976,7 @@ func (c *compiler) newGeneratedScopeCompiler(sym *symtable.SymTable, name, qualn
 // body has been emitted. The body must already end with RETURN_VALUE.
 func (c *compiler) finishGeneratedCode() {
 	if !c.OpCodes.EndsWithReturn() {
-		c.LoadConst(python.None)
+		c.LoadConst(pytypes.None)
 		c.Op(vm.RETURN_VALUE)
 	}
 	code := c.Code
@@ -1016,7 +1017,7 @@ func (c *compiler) compileAnnotateScope(sym *symtable.SymTable, entries []annota
 
 	// if format > 2: raise NotImplementedError
 	ann.OpArg(vm.LOAD_FAST, 0)
-	ann.LoadConst(python.Int(2))
+	ann.LoadConst(pytypes.Int(2))
 	ann.OpArg(vm.COMPARE_OP, vm.PyCmp_GT)
 	okLabel := new(Label)
 	ann.Jump(vm.POP_JUMP_IF_FALSE, okLabel)
@@ -1029,7 +1030,7 @@ func (c *compiler) compileAnnotateScope(sym *symtable.SymTable, entries []annota
 	for i, entry := range entries {
 		var skip *Label
 		if entry.conditional {
-			ann.LoadConst(python.Int(int64(i)))
+			ann.LoadConst(pytypes.Int(int64(i)))
 			if moduleConditional {
 				ann.OpArg(vm.LOAD_GLOBAL, ann.Name("__conditional_annotations__"))
 			} else {
@@ -1048,7 +1049,7 @@ func (c *compiler) compileAnnotateScope(sym *symtable.SymTable, entries []annota
 		ann.Op(vm.DUP_TOP)
 		ann.Expr(entry.expr)
 		ann.Op(vm.ROT_TWO)
-		ann.LoadConst(python.String(entry.key))
+		ann.LoadConst(pytypes.String(entry.key))
 		ann.Op(vm.STORE_SUBSCR)
 		if skip != nil {
 			ann.Label(skip)
@@ -1099,11 +1100,11 @@ func (c *compiler) compileAnnotationThunk(sym *symtable.SymTable, expr ast.Expr,
 func typeParamParts(p ast.TypeParam) (name string, kind int, bound, def ast.Expr) {
 	switch x := p.(type) {
 	case *ast.TypeVar:
-		return string(x.Name), python.TypeParamKindTypeVar, x.Bound, x.DefaultValue
+		return string(x.Name), pytypes.TypeParamKindTypeVar, x.Bound, x.DefaultValue
 	case *ast.TypeVarTuple:
-		return string(x.Name), python.TypeParamKindTypeVarTuple, nil, x.DefaultValue
+		return string(x.Name), pytypes.TypeParamKindTypeVarTuple, nil, x.DefaultValue
 	case *ast.ParamSpec:
-		return string(x.Name), python.TypeParamKindParamSpec, nil, x.DefaultValue
+		return string(x.Name), pytypes.TypeParamKindParamSpec, nil, x.DefaultValue
 	}
 	panic(fmt.Sprintf("compile: unknown type parameter node %T", p))
 }
@@ -1124,7 +1125,7 @@ func (c *compiler) compileTypeParamDeclarations(node ast.Ast, params []ast.TypeP
 		if defExpr != nil {
 			seenDefault = true
 		}
-		c.LoadConst(python.String(name))
+		c.LoadConst(pytypes.String(name))
 		scopes := tpSym.TypeParamScopes[p]
 		scopeIdx := 0
 		if boundExpr != nil {
@@ -1135,17 +1136,17 @@ func (c *compiler) compileTypeParamDeclarations(node ast.Ast, params []ast.TypeP
 			scopeIdx++
 			c.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
 		} else {
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 		}
 		if defExpr != nil {
 			if scopeIdx >= len(scopes) {
 				panic(fmt.Sprintf("compile: missing default scope for type parameter %q", name))
 			}
 			thunk := c.compileAnnotationThunk(scopes[scopeIdx], defExpr, name, c.qualname,
-				kind == python.TypeParamKindTypeVarTuple)
+				kind == pytypes.TypeParamKindTypeVarTuple)
 			c.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
 		} else {
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 		}
 		c.OpArg(vm.BUILD_TYPE_PARAM, uint32(kind))
 		c.NameOp(name, ast.Store)
@@ -1212,7 +1213,7 @@ func (c *compiler) compileGenericFunc(node ast.Ast, name ast.Identifier, args *a
 	// in the .defaults tuple parameter.
 	for i := range args.Defaults {
 		wrapper.NameOp(".defaults", ast.Load)
-		wrapper.LoadConst(python.Int(i))
+		wrapper.LoadConst(pytypes.Int(i))
 		wrapper.Op(vm.BINARY_SUBSCR)
 	}
 
@@ -1223,9 +1224,9 @@ func (c *compiler) compileGenericFunc(node ast.Ast, name ast.Identifier, args *a
 			continue
 		}
 		kwName := args.Kwonlyargs[i].Arg
-		wrapper.LoadConst(python.String(kwName))
+		wrapper.LoadConst(pytypes.String(kwName))
 		wrapper.NameOp(".kwdefaults", ast.Load)
-		wrapper.LoadConst(python.String(kwName))
+		wrapper.LoadConst(pytypes.String(kwName))
 		wrapper.Op(vm.BINARY_SUBSCR)
 		kwdefaultsCount++
 	}
@@ -1259,7 +1260,7 @@ func (c *compiler) compileGenericFunc(node ast.Ast, name ast.Identifier, args *a
 				continue
 			}
 			c.Expr(def)
-			c.LoadConst(python.String(args.Kwonlyargs[i].Arg))
+			c.LoadConst(pytypes.String(args.Kwonlyargs[i].Arg))
 			c.Op(vm.STORE_MAP)
 		}
 	}
@@ -1297,7 +1298,7 @@ func (c *compiler) compileGenericClass(node *ast.ClassDef) {
 
 	wrapper.Op(vm.LOAD_BUILD_CLASS)
 	wrapper.makeClosure(classC.Code, 0, classC, string(node.Name))
-	wrapper.LoadConst(python.String(node.Name))
+	wrapper.LoadConst(pytypes.String(node.Name))
 	wrapper.callHelper(2, node.Bases, node.Keywords)
 	wrapper.Op(vm.RETURN_VALUE)
 	wrapper.finishGeneratedCode()
@@ -1337,8 +1338,8 @@ func (c *compiler) compileTypeAlias(node *ast.TypeAlias) {
 		thunk := c.compileAnnotationThunk(aliasSym, node.Value, name, qualname, false)
 		c.OpArg(vm.BUILD_TUPLE, 0)
 		c.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
-		c.LoadConst(python.String(name))
-		c.LoadConst(python.String(qualname))
+		c.LoadConst(pytypes.String(name))
+		c.LoadConst(pytypes.String(qualname))
 		c.Op(vm.MAKE_TYPE_ALIAS)
 		return
 	}
@@ -1356,8 +1357,8 @@ func (c *compiler) compileTypeAlias(node *ast.TypeAlias) {
 	wrapper.OpArg(vm.BUILD_TUPLE, uint32(len(node.TypeParams)))
 	thunk := wrapper.compileAnnotationThunk(aliasSym, node.Value, name, qualname, false)
 	wrapper.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
-	wrapper.LoadConst(python.String(name))
-	wrapper.LoadConst(python.String(qualname))
+	wrapper.LoadConst(pytypes.String(name))
+	wrapper.LoadConst(pytypes.String(qualname))
 	wrapper.Op(vm.MAKE_TYPE_ALIAS)
 	wrapper.Op(vm.RETURN_VALUE)
 	wrapper.finishGeneratedCode()
@@ -1404,7 +1405,7 @@ func (c *compiler) class(Ast ast.Ast, class *ast.ClassDef) {
 	c.makeClosure(newC.Code, 0, newC, string(class.Name))
 
 	/* 4. load class name */
-	c.LoadConst(python.String(class.Name))
+	c.LoadConst(pytypes.String(class.Name))
 
 	/* 5. generate the rest of the code for the call */
 	c.callHelper(2, class.Bases, class.Keywords)
@@ -1473,7 +1474,7 @@ func (c *compiler) with(node *ast.With, pos int) {
 	/* End of try block; start the finally block */
 	c.Op(vm.POP_BLOCK)
 	c.loops.Pop()
-	c.LoadConst(python.None)
+	c.LoadConst(pytypes.None)
 
 	/* Finally block starts; context.__exit__ is on the stack under
 	   the exception or return information. Just issue our magic
@@ -1493,7 +1494,7 @@ func (c *compiler) with(node *ast.With, pos int) {
 // (0 ordinary await, 1 __aenter__, 2 __aexit__).
 func (c *compiler) emitAwait(getAwaitableArg uint32) {
 	c.OpArg(vm.GET_AWAITABLE, getAwaitableArg)
-	c.LoadConst(python.None)
+	c.LoadConst(pytypes.None)
 	loop := c.NewLabel()
 	target := new(Label)
 	c.Jump(vm.SEND, target)
@@ -1560,7 +1561,7 @@ func (c *compiler) asyncWith(node *ast.AsyncWith, pos int) {
 
 	c.Op(vm.POP_BLOCK)
 	c.loops.Pop()
-	c.LoadConst(python.None)
+	c.LoadConst(pytypes.None)
 
 	c.Label(finally)
 	c.Op(vm.ASYNC_WITH_CLEANUP)
@@ -1613,7 +1614,7 @@ func (c *compiler) tryFinally(node *ast.Try) {
 		c.loops.Pop()
 	}
 	c.Op(vm.POP_BLOCK)
-	c.LoadConst(python.None)
+	c.LoadConst(pytypes.None)
 	c.Label(end)
 	c.loops.Push(loop{Type: finallyEndLoop})
 	c.Stmts(node.Finalbody)
@@ -1704,11 +1705,11 @@ func (c *compiler) tryExcept(node *ast.Try) {
 			c.Op(vm.POP_EXCEPT)
 
 			/* finally: */
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 			c.Label(cleanup_end)
 
 			/* name = None */
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 			c.NameOp(string(handler.Name), ast.Store)
 
 			/* del name */
@@ -1785,7 +1786,7 @@ func (c *compiler) clearHandlerName(handler *ast.ExceptHandler) {
 	if handler.Name == "" {
 		return
 	}
-	c.LoadConst(python.None)
+	c.LoadConst(pytypes.None)
 	c.NameOp(string(handler.Name), ast.Store)
 	c.NameOp(string(handler.Name), ast.Del)
 }
@@ -1798,7 +1799,7 @@ func (c *compiler) tryStarFinally(node *ast.TryStar) {
 	c.Jump(vm.SETUP_FINALLY, end)
 	c.tryStarExcept(node)
 	c.Op(vm.POP_BLOCK)
-	c.LoadConst(python.None)
+	c.LoadConst(pytypes.None)
 	c.Label(end)
 	c.loops.Push(loop{Type: finallyEndLoop})
 	c.Stmts(node.Finalbody)
@@ -1992,7 +1993,7 @@ func (c *compiler) annAssign(node *ast.AnnAssign) {
 	switch c.SymTable.Type {
 	case symtable.ModuleBlock:
 		c.NameOp("__conditional_annotations__", ast.Load)
-		c.LoadConst(python.Int(int64(idx)))
+		c.LoadConst(pytypes.Int(int64(idx)))
 		c.OpArg(vm.SET_ADD, 1)
 		c.Op(vm.POP_TOP)
 	case symtable.ClassBlock:
@@ -2004,7 +2005,7 @@ func (c *compiler) annAssign(node *ast.AnnAssign) {
 			panic("compile: conditional class annotation without __conditional_annotations__ cellvar")
 		}
 		c.OpArg(vm.LOAD_DEREF, uint32(i))
-		c.LoadConst(python.Int(int64(idx)))
+		c.LoadConst(pytypes.Int(int64(idx)))
 		c.OpArg(vm.SET_ADD, 1)
 		c.Op(vm.POP_TOP)
 	}
@@ -2079,7 +2080,7 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		if node.Value != nil {
 			c.Expr(node.Value)
 		} else {
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 		}
 		c.Op(vm.RETURN_VALUE)
 	case *ast.Delete:
@@ -2548,9 +2549,9 @@ func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword) {
 		}
 		// CALL_KW: positional values, keyword values, then the names tuple.
 		c.Exprs(Args)
-		names := make(python.Tuple, len(Keywords))
+		names := make(pytypes.Tuple, len(Keywords))
 		for i, kw := range Keywords {
-			names[i] = python.String(kw.Arg)
+			names[i] = pytypes.String(kw.Arg)
 			c.Expr(kw.Value)
 		}
 		c.LoadConst(names)
@@ -2590,7 +2591,7 @@ func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword) {
 		c.OpArg(vm.BUILD_MAP, 0)
 		for _, kw := range Keywords {
 			c.Expr(kw.Value)
-			c.LoadConst(python.String(kw.Arg))
+			c.LoadConst(pytypes.String(kw.Arg))
 			c.Op(vm.STORE_MAP)
 		}
 	} else {
@@ -2608,7 +2609,7 @@ func (c *compiler) callHelper(n int, Args []ast.Expr, Keywords []*ast.Keyword) {
 			c.OpArg(vm.BUILD_MAP, 0)
 			for i < len(Keywords) && Keywords[i].Arg != "" {
 				c.Expr(Keywords[i].Value)
-				c.LoadConst(python.String(Keywords[i].Arg))
+				c.LoadConst(pytypes.String(Keywords[i].Arg))
 				c.Op(vm.STORE_MAP)
 				i++
 			}
@@ -3147,13 +3148,13 @@ func (c *compiler) buildSlice(slice *ast.Slice, ctx ast.ExprContext) {
 	if slice.Lower != nil {
 		c.Expr(slice.Lower)
 	} else {
-		c.LoadConst(python.None)
+		c.LoadConst(pytypes.None)
 	}
 
 	if slice.Upper != nil {
 		c.Expr(slice.Upper)
 	} else {
-		c.LoadConst(python.None)
+		c.LoadConst(pytypes.None)
 	}
 
 	if slice.Step != nil {
@@ -3278,7 +3279,7 @@ func conversionArg(conv int) uint32 {
 func (c *compiler) joinedStr(node *ast.JoinedStr) {
 	values := node.Values
 	if len(values) == 0 {
-		c.LoadConst(python.String(""))
+		c.LoadConst(pytypes.String(""))
 		return
 	}
 	for _, value := range values {
@@ -3530,7 +3531,7 @@ func (c *compiler) Expr(expr ast.Expr) {
 		if node.Value != nil {
 			c.Expr(node.Value)
 		} else {
-			c.LoadConst(python.None)
+			c.LoadConst(pytypes.None)
 		}
 		// An async generator's own yield is wrapped with ASYNC_GEN_WRAP so
 		// the runtime can distinguish it from an await suspension inside the
@@ -3546,7 +3547,7 @@ func (c *compiler) Expr(expr ast.Expr) {
 		}
 		c.Expr(node.Value)
 		c.Op(vm.GET_ITER)
-		c.LoadConst(python.None)
+		c.LoadConst(pytypes.None)
 		c.Op(vm.YIELD_FROM)
 	case *ast.Await:
 		// Value Expr
@@ -3620,16 +3621,16 @@ func (c *compiler) Expr(expr ast.Expr) {
 		// N Object
 		c.LoadConst(node.N)
 	case *ast.Str:
-		// S python.String
+		// S pytypes.String
 		c.LoadConst(node.S)
 	case *ast.Bytes:
-		// S python.Bytes
+		// S pytypes.Bytes
 		c.LoadConst(node.S)
 	case *ast.NameConstant:
 		// Value Singleton
 		c.LoadConst(node.Value)
 	case *ast.Ellipsis:
-		c.LoadConst(python.Ellipsis)
+		c.LoadConst(pytypes.Ellipsis)
 	case *ast.JoinedStr:
 		// Values []Expr
 		c.joinedStr(node)

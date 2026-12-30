@@ -11,7 +11,7 @@
 package vm
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/stdlib/templatelib"
 )
 
@@ -29,9 +29,9 @@ func do_BUILD_INTERPOLATION(vm *Vm, arg int32) error {
 		needed = 3
 	}
 	if !callStackHas(vm, needed) {
-		return python.ExceptionNewf(python.SystemError, "BUILD_INTERPOLATION stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_INTERPOLATION stack underflow")
 	}
-	format := python.Object(python.String(""))
+	format := pytypes.Object(pytypes.String(""))
 	if hasFormat {
 		format = vm.POP()
 	}
@@ -51,18 +51,18 @@ func do_BUILD_INTERPOLATION(vm *Vm, arg int32) error {
 // type-assertion panic; compiled t-strings always push tuples.
 func do_BUILD_TEMPLATE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "BUILD_TEMPLATE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_TEMPLATE stack underflow")
 	}
 	interpolationsObj := vm.POP()
 	stringsObj := vm.POP()
-	interpolations, ok := interpolationsObj.(python.Tuple)
+	interpolations, ok := interpolationsObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "BUILD_TEMPLATE interpolations must be a tuple, not %s",
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_TEMPLATE interpolations must be a tuple, not %s",
 			interpolationsObj.Type().Name)
 	}
-	stringsTuple, ok := stringsObj.(python.Tuple)
+	stringsTuple, ok := stringsObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "BUILD_TEMPLATE strings must be a tuple, not %s",
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_TEMPLATE strings must be a tuple, not %s",
 			stringsObj.Type().Name)
 	}
 	vm.PUSH(templatelib.BuildTemplate(stringsTuple, interpolations))

@@ -10,34 +10,35 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
-func builtinEvalOrExec(ctx python.Context, args python.Tuple, kwargs, currentLocals, currentGlobals, builtins python.StringDict, mode python.CompileMode) (python.Object, error) {
+func builtinEvalOrExec(ctx pytypes.Context, args pytypes.Tuple, kwargs, currentLocals, currentGlobals, builtins pytypes.StringDict, mode pytypes.CompileMode) (pytypes.Object, error) {
 	var (
-		cmd     python.Object
-		globals python.Object = python.None
-		locals  python.Object = python.None
+		cmd     pytypes.Object
+		globals pytypes.Object = pytypes.None
+		locals  pytypes.Object = pytypes.None
 	)
-	err := python.UnpackTuple(args, kwargs, string(mode), 1, 3, &cmd, &globals, &locals)
+	err := pytypes.UnpackTuple(args, kwargs, string(mode), 1, 3, &cmd, &globals, &locals)
 	if err != nil {
 		return nil, err
 	}
-	if globals == python.None {
+	if globals == pytypes.None {
 		globals = currentGlobals
-		if locals == python.None {
+		if locals == pytypes.None {
 			locals = currentLocals
 		}
-	} else if locals == python.None {
+	} else if locals == pytypes.None {
 		locals = globals
 	}
 	// FIXME this can be a mapping too
-	globalsDict, err := python.DictCheck(globals)
+	globalsDict, err := pytypes.DictCheck(globals)
 	if err != nil {
-		return nil, python.ExceptionNewf(python.TypeError, "globals must be a dict")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "globals must be a dict")
 	}
-	localsDict, err := python.DictCheck(locals)
+	localsDict, err := pytypes.DictCheck(locals)
 	if err != nil {
-		return nil, python.ExceptionNewf(python.TypeError, "locals must be a dict")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "locals must be a dict")
 	}
 
 	// Set __builtins__ if not set
@@ -46,16 +47,16 @@ func builtinEvalOrExec(ctx python.Context, args python.Tuple, kwargs, currentLoc
 	}
 
 	var codeStr string
-	var code *python.Code
+	var code *pytypes.Code
 	switch x := cmd.(type) {
-	case *python.Code:
+	case *pytypes.Code:
 		code = x
-	case python.String:
+	case pytypes.String:
 		codeStr = string(x)
-	case python.Bytes:
+	case pytypes.Bytes:
 		codeStr = string(x)
 	default:
-		return nil, python.ExceptionNewf(python.TypeError, "%s() arg 1 must be a string, bytes or code object", mode)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s() arg 1 must be a string, bytes or code object", mode)
 
 	}
 	if code == nil {
@@ -66,19 +67,19 @@ func builtinEvalOrExec(ctx python.Context, args python.Tuple, kwargs, currentLoc
 		}
 	}
 	if code.GetNumFree() > 0 {
-		return nil, python.ExceptionNewf(python.TypeError, "code passed to %s() may not contain free variables", mode)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "code passed to %s() may not contain free variables", mode)
 	}
 	return ctx.RunCode(code, globalsDict, localsDict, nil)
 }
 
-func builtinEval(ctx python.Context, args python.Tuple, kwargs, currentLocals, currentGlobals, builtins python.StringDict) (python.Object, error) {
-	return builtinEvalOrExec(ctx, args, kwargs, currentLocals, currentGlobals, builtins, python.EvalMode)
+func builtinEval(ctx pytypes.Context, args pytypes.Tuple, kwargs, currentLocals, currentGlobals, builtins pytypes.StringDict) (pytypes.Object, error) {
+	return builtinEvalOrExec(ctx, args, kwargs, currentLocals, currentGlobals, builtins, pytypes.EvalMode)
 }
 
-func builtinExec(ctx python.Context, args python.Tuple, kwargs, currentLocals, currentGlobals, builtins python.StringDict) (python.Object, error) {
-	_, err := builtinEvalOrExec(ctx, args, kwargs, currentLocals, currentGlobals, builtins, python.ExecMode)
+func builtinExec(ctx pytypes.Context, args pytypes.Tuple, kwargs, currentLocals, currentGlobals, builtins pytypes.StringDict) (pytypes.Object, error) {
+	_, err := builtinEvalOrExec(ctx, args, kwargs, currentLocals, currentGlobals, builtins, pytypes.ExecMode)
 	if err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }

@@ -8,69 +8,69 @@
 package pyrange
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // A python Range object
 // FIXME one day support BigInts too!
 type Range struct {
-	Start  python.Int
-	Stop   python.Int
-	Step   python.Int
-	Length python.Int
+	Start  pytypes.Int
+	Stop   pytypes.Int
+	Step   pytypes.Int
+	Length pytypes.Int
 }
 
 // A python Range iterator
 type RangeIterator struct {
 	Range
-	Index python.Int
+	Index pytypes.Int
 }
 
-var RangeType = python.NewTypeX("range", `range(stop) -> range object
+var RangeType = pytypes.NewTypeX("range", `range(stop) -> range object
 range(start, stop[, step]) -> range object
 
 Return a virtual sequence of numbers from start to stop by step.`,
 	RangeNew, nil)
 
-var RangeIteratorType = python.NewType("range_iterator", `range_iterator object`)
+var RangeIteratorType = pytypes.NewType("range_iterator", `range_iterator object`)
 
 // Type of this object
-func (o *Range) Type() *python.Type {
+func (o *Range) Type() *pytypes.Type {
 	return RangeType
 }
 
 // Type of this object
-func (o *RangeIterator) Type() *python.Type {
+func (o *RangeIterator) Type() *pytypes.Type {
 	return RangeIteratorType
 }
 
 // RangeNew
-func RangeNew(metatype *python.Type, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var start python.Object
-	var stop python.Object
-	var step python.Object = python.Int(1)
-	err := python.UnpackTuple(args, kwargs, "range", 1, 3, &start, &stop, &step)
+func RangeNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var start pytypes.Object
+	var stop pytypes.Object
+	var step pytypes.Object = pytypes.Int(1)
+	err := pytypes.UnpackTuple(args, kwargs, "range", 1, 3, &start, &stop, &step)
 	if err != nil {
 		return nil, err
 	}
-	startIndex, err := python.Index(start)
+	startIndex, err := pytypes.Index(start)
 	if err != nil {
 		return nil, err
 	}
 	if len(args) == 1 {
 		length := computeRangeLength(0, startIndex, 1)
 		return &Range{
-			Start:  python.Int(0),
+			Start:  pytypes.Int(0),
 			Stop:   startIndex,
-			Step:   python.Int(1),
+			Step:   pytypes.Int(1),
 			Length: length,
 		}, nil
 	}
-	stopIndex, err := python.Index(stop)
+	stopIndex, err := pytypes.Index(stop)
 	if err != nil {
 		return nil, err
 	}
-	stepIndex, err := python.Index(step)
+	stepIndex, err := pytypes.Index(step)
 	if err != nil {
 		return nil, err
 	}
@@ -83,71 +83,71 @@ func RangeNew(metatype *python.Type, args python.Tuple, kwargs python.StringDict
 	}, nil
 }
 
-func (r *Range) M__getitem__(key python.Object) (python.Object, error) {
-	if slice, ok := key.(*python.Slice); ok {
+func (r *Range) M__getitem__(key pytypes.Object) (pytypes.Object, error) {
+	if slice, ok := key.(*pytypes.Slice); ok {
 		return computeRangeSlice(r, slice)
 	}
 
-	index, err := python.Index(key)
+	index, err := pytypes.Index(key)
 	if err != nil {
 		return nil, err
 	}
 	index = computeNegativeIndex(index, r.Length)
 
 	if index < 0 || index >= r.Length {
-		return nil, python.ExceptionNewf(python.IndexError, "range object index out of range")
+		return nil, pytypes.ExceptionNewf(pytypes.IndexError, "range object index out of range")
 	}
 	result := computeItem(r, index)
 	return result, nil
 }
 
 // Make a range iterator from a range
-func (r *Range) M__iter__() (python.Object, error) {
+func (r *Range) M__iter__() (pytypes.Object, error) {
 	return &RangeIterator{
 		Range: *r,
 		Index: r.Start,
 	}, nil
 }
 
-func (r *Range) M__str__() (python.Object, error) {
+func (r *Range) M__str__() (pytypes.Object, error) {
 	return r.M__repr__()
 }
 
-func (r *Range) M__repr__() (python.Object, error) {
+func (r *Range) M__repr__() (pytypes.Object, error) {
 	return r.repr()
 }
 
-func (r *Range) M__len__() (python.Object, error) {
+func (r *Range) M__len__() (pytypes.Object, error) {
 	return r.Length, nil
 }
 
 // Range iterator
-func (it *RangeIterator) M__iter__() (python.Object, error) {
+func (it *RangeIterator) M__iter__() (pytypes.Object, error) {
 	return it, nil
 }
 
 // Range iterator next
-func (it *RangeIterator) M__next__() (python.Object, error) {
+func (it *RangeIterator) M__next__() (pytypes.Object, error) {
 	r := it.Index
 	if it.Step >= 0 && r >= it.Stop {
-		return nil, python.StopIteration
+		return nil, pytypes.StopIteration
 	}
 
 	if it.Step < 0 && r <= it.Stop {
-		return nil, python.StopIteration
+		return nil, pytypes.StopIteration
 	}
 	it.Index += it.Step
 	return r, nil
 }
 
-func computeItem(r *Range, item python.Int) python.Int {
+func computeItem(r *Range, item pytypes.Int) pytypes.Int {
 	incr := item * r.Step
 	res := r.Start + incr
 	return res
 }
 
-func computeRangeLength(start, stop, step python.Int) python.Int {
-	var lo, hi python.Int
+func computeRangeLength(start, stop, step pytypes.Int) pytypes.Int {
+	var lo, hi pytypes.Int
 	if step > 0 {
 		lo = start
 		hi = stop
@@ -158,30 +158,30 @@ func computeRangeLength(start, stop, step python.Int) python.Int {
 	}
 
 	if lo >= hi {
-		return python.Int(0)
+		return pytypes.Int(0)
 	}
 	res := (hi-lo-1)/step + 1
 	return res
 }
 
-func getIndexWithDefault(i python.Object, d python.Int) (python.Int, error) {
-	if i == python.None {
+func getIndexWithDefault(i pytypes.Object, d pytypes.Int) (pytypes.Int, error) {
+	if i == pytypes.None {
 		return d, nil
-	} else if res, err := python.Index(i); err != nil {
+	} else if res, err := pytypes.Index(i); err != nil {
 		return 0, err
 	} else {
 		return res, nil
 	}
 }
 
-func computeNegativeIndex(index, length python.Int) python.Int {
+func computeNegativeIndex(index, length pytypes.Int) pytypes.Int {
 	if index < 0 {
 		index += length
 	}
 	return index
 }
 
-func computeBoundIndex(index, length python.Int) python.Int {
+func computeBoundIndex(index, length pytypes.Int) pytypes.Int {
 	if index < 0 {
 		index = 0
 	} else if index > length {
@@ -190,7 +190,7 @@ func computeBoundIndex(index, length python.Int) python.Int {
 	return index
 }
 
-func computeRangeSlice(r *Range, s *python.Slice) (python.Object, error) {
+func computeRangeSlice(r *Range, s *pytypes.Slice) (pytypes.Object, error) {
 	start, err := getIndexWithDefault(s.Start, 0)
 	if err != nil {
 		return nil, err
@@ -205,7 +205,7 @@ func computeRangeSlice(r *Range, s *python.Slice) (python.Object, error) {
 	}
 
 	if step == 0 {
-		return nil, python.ExceptionNewf(python.ValueError, "slice step cannot be zero")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "slice step cannot be zero")
 	}
 	start = computeNegativeIndex(start, r.Length)
 	stop = computeNegativeIndex(stop, r.Length)
@@ -217,7 +217,7 @@ func computeRangeSlice(r *Range, s *python.Slice) (python.Object, error) {
 	stopIndex := computeItem(r, stop)
 	stepIndex := step * r.Step
 
-	var sliceLength python.Int
+	var sliceLength pytypes.Int
 	if start < stop {
 		if stepIndex < 0 {
 			startIndex, stopIndex = stopIndex-1, startIndex-1
@@ -238,60 +238,60 @@ func computeRangeSlice(r *Range, s *python.Slice) (python.Object, error) {
 }
 
 // Check interface is satisfied
-var _ python.I__getitem__ = (*Range)(nil)
-var _ python.I__iter__ = (*Range)(nil)
-var _ python.I_iterator = (*RangeIterator)(nil)
+var _ pytypes.I__getitem__ = (*Range)(nil)
+var _ pytypes.I__iter__ = (*Range)(nil)
+var _ pytypes.I_iterator = (*RangeIterator)(nil)
 
-func (a *Range) M__eq__(other python.Object) (python.Object, error) {
+func (a *Range) M__eq__(other pytypes.Object) (pytypes.Object, error) {
 	b, ok := other.(*Range)
 	if !ok {
-		return python.NotImplemented, nil
+		return pytypes.NotImplemented, nil
 	}
 
 	if a.Length != b.Length {
-		return python.False, nil
+		return pytypes.False, nil
 	}
 
 	if a.Length == 0 {
-		return python.True, nil
+		return pytypes.True, nil
 	}
 	if a.Start != b.Start {
-		return python.False, nil
+		return pytypes.False, nil
 	}
 
 	if a.Step == 1 {
-		return python.True, nil
+		return pytypes.True, nil
 	}
 	if a.Step != b.Step {
-		return python.False, nil
+		return pytypes.False, nil
 	}
 
-	return python.True, nil
+	return pytypes.True, nil
 }
 
-func (a *Range) M__ne__(other python.Object) (python.Object, error) {
+func (a *Range) M__ne__(other pytypes.Object) (pytypes.Object, error) {
 	b, ok := other.(*Range)
 	if !ok {
-		return python.NotImplemented, nil
+		return pytypes.NotImplemented, nil
 	}
 
 	if a.Length != b.Length {
-		return python.True, nil
+		return pytypes.True, nil
 	}
 
 	if a.Length == 0 {
-		return python.False, nil
+		return pytypes.False, nil
 	}
 	if a.Start != b.Start {
-		return python.True, nil
+		return pytypes.True, nil
 	}
 
 	if a.Step == 1 {
-		return python.False, nil
+		return pytypes.False, nil
 	}
 	if a.Step != b.Step {
-		return python.True, nil
+		return pytypes.True, nil
 	}
 
-	return python.False, nil
+	return pytypes.False, nil
 }

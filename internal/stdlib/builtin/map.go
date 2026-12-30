@@ -5,35 +5,35 @@
 package builtin
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // A python Map object
 type Map struct {
-	iters python.Tuple
-	fun   python.Object
+	iters pytypes.Tuple
+	fun   pytypes.Object
 }
 
-var MapType = python.NewTypeX("filter", `map(func, *iterables) --> map object
+var MapType = pytypes.NewTypeX("filter", `map(func, *iterables) --> map object
 
 Make an iterator that computes the function using arguments from
 each of the iterables.  Stops when the shortest iterable is exhausted.`,
 	MapTypeNew, nil)
 
 // Type of this object
-func (m *Map) Type() *python.Type {
+func (m *Map) Type() *pytypes.Type {
 	return FilterType
 }
 
 // MapType
-func MapTypeNew(metatype *python.Type, args python.Tuple, kwargs python.StringDict) (res python.Object, err error) {
+func MapTypeNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringDict) (res pytypes.Object, err error) {
 	numargs := len(args)
 	if numargs < 2 {
-		return nil, python.ExceptionNewf(python.TypeError, "map() must have at least two arguments.")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "map() must have at least two arguments.")
 	}
-	iters := make(python.Tuple, numargs-1)
+	iters := make(pytypes.Tuple, numargs-1)
 	for i := 1; i < numargs; i++ {
-		iters[i-1], err = python.Iter(args[i])
+		iters[i-1], err = pytypes.Iter(args[i])
 		if err != nil {
 			return nil, err
 		}
@@ -41,24 +41,24 @@ func MapTypeNew(metatype *python.Type, args python.Tuple, kwargs python.StringDi
 	return &Map{iters: iters, fun: args[0]}, nil
 }
 
-func (m *Map) M__iter__() (python.Object, error) {
+func (m *Map) M__iter__() (pytypes.Object, error) {
 	return m, nil
 }
 
-func (m *Map) M__next__() (python.Object, error) {
+func (m *Map) M__next__() (pytypes.Object, error) {
 	numargs := len(m.iters)
-	argtuple := make(python.Tuple, numargs)
+	argtuple := make(pytypes.Tuple, numargs)
 
 	for i := 0; i < numargs; i++ {
-		val, err := python.Next(m.iters[i])
+		val, err := pytypes.Next(m.iters[i])
 		if err != nil {
 			return nil, err
 		}
 		argtuple[i] = val
 	}
-	return python.Call(m.fun, argtuple, python.StringDict{})
+	return pytypes.Call(m.fun, argtuple, pytypes.StringDict{})
 }
 
 // Check interface is satisfied
-var _ python.I__iter__ = (*Map)(nil)
-var _ python.I__next__ = (*Map)(nil)
+var _ pytypes.I__iter__ = (*Map)(nil)
+var _ pytypes.I__next__ = (*Map)(nil)

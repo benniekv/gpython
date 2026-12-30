@@ -19,6 +19,7 @@ import (
 	"github.com/go-python/gpython/internal/pyexec"
 	"github.com/go-python/gpython/internal/pyrange"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 const builtin_doc = `Built-in functions, exceptions, and other objects.
@@ -27,80 +28,80 @@ Noteworthy: None is the 'nil' object; Ellipsis represents '...' in slices.`
 
 // Initialise the module
 func init() {
-	methods := []*python.Method{
-		python.MustNewMethod("__build_class__", builtin___build_class__, 0, build_class_doc),
-		python.MustNewMethod("__import__", python.InternalMethodImport, 0, import_doc),
-		python.MustNewMethod("abs", builtin_abs, 0, abs_doc),
-		python.MustNewMethod("aiter", builtin_aiter, 0, aiter_doc),
-		python.MustNewMethod("all", builtin_all, 0, all_doc),
-		python.MustNewMethod("anext", builtin_anext, 0, anext_doc),
-		python.MustNewMethod("any", builtin_any, 0, any_doc),
-		python.MustNewMethod("ascii", builtin_ascii, 0, ascii_doc),
-		python.MustNewMethod("bin", builtin_bin, 0, bin_doc),
-		python.MustNewMethod("breakpoint", builtin_breakpoint, 0, breakpoint_doc),
-		// python.MustNewMethod("callable", builtin_callable, 0, callable_doc),
-		python.MustNewMethod("chr", builtin_chr, 0, chr_doc),
-		python.MustNewMethod("compile", builtin_compile, 0, compile_doc),
-		python.MustNewMethod("copyright", builtin_copyright, 0, copyright_doc),
-		python.MustNewMethod("credits", builtin_credits, 0, credits_doc),
-		python.MustNewMethod("delattr", builtin_delattr, 0, delattr_doc),
-		python.MustNewMethod("dir", python.InternalMethodDir, 0, dir_doc),
-		python.MustNewMethod("divmod", builtin_divmod, 0, divmod_doc),
-		python.MustNewMethod("eval", python.InternalMethodEval, 0, eval_doc),
-		python.MustNewMethod("exec", python.InternalMethodExec, 0, exec_doc),
-		python.MustNewMethod("exit", builtin_exit, 0, exit_doc),
-		// python.MustNewMethod("format", builtin_format, 0, format_doc),
-		python.MustNewMethod("getattr", builtin_getattr, 0, getattr_doc),
-		python.MustNewMethod("globals", python.InternalMethodGlobals, 0, globals_doc),
-		python.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
-		python.MustNewMethod("hash", builtin_hash, 0, hash_doc),
-		python.MustNewMethod("help", builtin_help, 0, help_doc),
-		python.MustNewMethod("hex", builtin_hex, 0, hex_doc),
-		// python.MustNewMethod("id", builtin_id, 0, id_doc),
-		python.MustNewMethod("input", builtin_input, 0, input_doc),
-		python.MustNewMethod("isinstance", builtin_isinstance, 0, isinstance_doc),
-		python.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
-		python.MustNewMethod("iter", builtin_iter, 0, iter_doc),
-		python.MustNewMethod("len", builtin_len, 0, len_doc),
-		python.MustNewMethod("license", builtin_license, 0, license_doc),
-		python.MustNewMethod("locals", python.InternalMethodLocals, 0, locals_doc),
-		python.MustNewMethod("max", builtin_max, 0, max_doc),
-		python.MustNewMethod("min", builtin_min, 0, min_doc),
-		python.MustNewMethod("next", builtin_next, 0, next_doc),
-		python.MustNewMethod("open", builtin_open, 0, open_doc),
-		python.MustNewMethod("oct", builtin_oct, 0, oct_doc),
-		python.MustNewMethod("ord", builtin_ord, 0, ord_doc),
-		python.MustNewMethod("pow", builtin_pow, 0, pow_doc),
-		python.MustNewMethod("print", builtin_print, 0, print_doc),
-		python.MustNewMethod("quit", builtin_quit, 0, quit_doc),
-		python.MustNewMethod("repr", builtin_repr, 0, repr_doc),
-		python.MustNewMethod("round", builtin_round, 0, round_doc),
-		python.MustNewMethod("setattr", builtin_setattr, 0, setattr_doc),
-		python.MustNewMethod("sorted", builtin_sorted, 0, sorted_doc),
-		python.MustNewMethod("sum", builtin_sum, 0, sum_doc),
-		python.MustNewMethod("vars", python.InternalMethodVars, 0, vars_doc),
+	methods := []*pytypes.Method{
+		pytypes.MustNewMethod("__build_class__", builtin___build_class__, 0, build_class_doc),
+		pytypes.MustNewMethod("__import__", pytypes.InternalMethodImport, 0, import_doc),
+		pytypes.MustNewMethod("abs", builtin_abs, 0, abs_doc),
+		pytypes.MustNewMethod("aiter", builtin_aiter, 0, aiter_doc),
+		pytypes.MustNewMethod("all", builtin_all, 0, all_doc),
+		pytypes.MustNewMethod("anext", builtin_anext, 0, anext_doc),
+		pytypes.MustNewMethod("any", builtin_any, 0, any_doc),
+		pytypes.MustNewMethod("ascii", builtin_ascii, 0, ascii_doc),
+		pytypes.MustNewMethod("bin", builtin_bin, 0, bin_doc),
+		pytypes.MustNewMethod("breakpoint", builtin_breakpoint, 0, breakpoint_doc),
+		// pytypes.MustNewMethod("callable", builtin_callable, 0, callable_doc),
+		pytypes.MustNewMethod("chr", builtin_chr, 0, chr_doc),
+		pytypes.MustNewMethod("compile", builtin_compile, 0, compile_doc),
+		pytypes.MustNewMethod("copyright", builtin_copyright, 0, copyright_doc),
+		pytypes.MustNewMethod("credits", builtin_credits, 0, credits_doc),
+		pytypes.MustNewMethod("delattr", builtin_delattr, 0, delattr_doc),
+		pytypes.MustNewMethod("dir", pytypes.InternalMethodDir, 0, dir_doc),
+		pytypes.MustNewMethod("divmod", builtin_divmod, 0, divmod_doc),
+		pytypes.MustNewMethod("eval", pytypes.InternalMethodEval, 0, eval_doc),
+		pytypes.MustNewMethod("exec", pytypes.InternalMethodExec, 0, exec_doc),
+		pytypes.MustNewMethod("exit", builtin_exit, 0, exit_doc),
+		// pytypes.MustNewMethod("format", builtin_format, 0, format_doc),
+		pytypes.MustNewMethod("getattr", builtin_getattr, 0, getattr_doc),
+		pytypes.MustNewMethod("globals", pytypes.InternalMethodGlobals, 0, globals_doc),
+		pytypes.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
+		pytypes.MustNewMethod("hash", builtin_hash, 0, hash_doc),
+		pytypes.MustNewMethod("help", builtin_help, 0, help_doc),
+		pytypes.MustNewMethod("hex", builtin_hex, 0, hex_doc),
+		// pytypes.MustNewMethod("id", builtin_id, 0, id_doc),
+		pytypes.MustNewMethod("input", builtin_input, 0, input_doc),
+		pytypes.MustNewMethod("isinstance", builtin_isinstance, 0, isinstance_doc),
+		pytypes.MustNewMethod("issubclass", builtin_issubclass, 0, issubclass_doc),
+		pytypes.MustNewMethod("iter", builtin_iter, 0, iter_doc),
+		pytypes.MustNewMethod("len", builtin_len, 0, len_doc),
+		pytypes.MustNewMethod("license", builtin_license, 0, license_doc),
+		pytypes.MustNewMethod("locals", pytypes.InternalMethodLocals, 0, locals_doc),
+		pytypes.MustNewMethod("max", builtin_max, 0, max_doc),
+		pytypes.MustNewMethod("min", builtin_min, 0, min_doc),
+		pytypes.MustNewMethod("next", builtin_next, 0, next_doc),
+		pytypes.MustNewMethod("open", builtin_open, 0, open_doc),
+		pytypes.MustNewMethod("oct", builtin_oct, 0, oct_doc),
+		pytypes.MustNewMethod("ord", builtin_ord, 0, ord_doc),
+		pytypes.MustNewMethod("pow", builtin_pow, 0, pow_doc),
+		pytypes.MustNewMethod("print", builtin_print, 0, print_doc),
+		pytypes.MustNewMethod("quit", builtin_quit, 0, quit_doc),
+		pytypes.MustNewMethod("repr", builtin_repr, 0, repr_doc),
+		pytypes.MustNewMethod("round", builtin_round, 0, round_doc),
+		pytypes.MustNewMethod("setattr", builtin_setattr, 0, setattr_doc),
+		pytypes.MustNewMethod("sorted", builtin_sorted, 0, sorted_doc),
+		pytypes.MustNewMethod("sum", builtin_sum, 0, sum_doc),
+		pytypes.MustNewMethod("vars", pytypes.InternalMethodVars, 0, vars_doc),
 	}
-	globals := python.NewStringDictFromItems(python.DictItem{Key: "None", Value: python.None}, python.DictItem{Key: "Ellipsis", Value: python.Ellipsis}, python.DictItem{Key: "False", Value: python.False}, python.DictItem{Key: "True", Value: python.True}, python.DictItem{Key: "bool", Value: python.BoolType}, python.DictItem{
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "None", Value: pytypes.None}, pytypes.DictItem{Key: "Ellipsis", Value: pytypes.Ellipsis}, pytypes.DictItem{Key: "False", Value: pytypes.False}, pytypes.DictItem{Key: "True", Value: pytypes.True}, pytypes.DictItem{Key: "bool", Value: pytypes.BoolType}, pytypes.DictItem{
 		// "memoryview":     python.MemoryViewType,
 		// "bytearray":      python.ByteArrayType,
-		Key: "bytes", Value: python.BytesType}, python.DictItem{Key: "classmethod", Value: python.ClassMethodType}, python.DictItem{Key: "complex", Value: python.ComplexType}, python.DictItem{Key: "dict", Value: python.StringDictType}, python.DictItem{ // FIXME
-		Key: "enumerate", Value: EnumerateType}, python.DictItem{Key: "filter", Value: FilterType}, python.DictItem{Key: "float", Value: python.FloatType}, python.DictItem{Key: "frozenset", Value: python.FrozenSetType}, python.DictItem{
-		Key: "property", Value: python.PropertyType}, python.DictItem{
-		Key: "int", Value: python.IntType}, python.DictItem{ // FIXME LongType?
-		Key: "list", Value: python.ListType}, python.DictItem{Key: "map", Value: MapType}, python.DictItem{Key: "object", Value: python.ObjectType}, python.DictItem{Key: "range", Value: pyrange.RangeType}, python.DictItem{
+		Key: "bytes", Value: pytypes.BytesType}, pytypes.DictItem{Key: "classmethod", Value: pytypes.ClassMethodType}, pytypes.DictItem{Key: "complex", Value: pytypes.ComplexType}, pytypes.DictItem{Key: "dict", Value: pytypes.StringDictType}, pytypes.DictItem{ // FIXME
+		Key: "enumerate", Value: EnumerateType}, pytypes.DictItem{Key: "filter", Value: FilterType}, pytypes.DictItem{Key: "float", Value: pytypes.FloatType}, pytypes.DictItem{Key: "frozenset", Value: pytypes.FrozenSetType}, pytypes.DictItem{
+		Key: "property", Value: pytypes.PropertyType}, pytypes.DictItem{
+		Key: "int", Value: pytypes.IntType}, pytypes.DictItem{ // FIXME LongType?
+		Key: "list", Value: pytypes.ListType}, pytypes.DictItem{Key: "map", Value: MapType}, pytypes.DictItem{Key: "object", Value: pytypes.ObjectType}, pytypes.DictItem{Key: "range", Value: pyrange.RangeType}, pytypes.DictItem{
 		// "reversed":       python.ReversedType,
-		Key: "set", Value: python.SetType}, python.DictItem{Key: "slice", Value: python.SliceType}, python.DictItem{Key: "staticmethod", Value: python.StaticMethodType}, python.DictItem{Key: "str", Value: python.StringType}, python.DictItem{
+		Key: "set", Value: pytypes.SetType}, pytypes.DictItem{Key: "slice", Value: pytypes.SliceType}, pytypes.DictItem{Key: "staticmethod", Value: pytypes.StaticMethodType}, pytypes.DictItem{Key: "str", Value: pytypes.StringType}, pytypes.DictItem{
 		// "super":          python.SuperType,
-		Key: "tuple", Value: python.TupleType}, python.DictItem{Key: "type", Value: python.TypeType}, python.DictItem{Key: "zip", Value: ZipType}, python.DictItem{
+		Key: "tuple", Value: pytypes.TupleType}, pytypes.DictItem{Key: "type", Value: pytypes.TypeType}, pytypes.DictItem{Key: "zip", Value: ZipType}, pytypes.DictItem{
 
 		// Exceptions
-		Key: "ArithmeticError", Value: python.ArithmeticError}, python.DictItem{Key: "AssertionError", Value: python.AssertionError}, python.DictItem{Key: "AttributeError", Value: python.AttributeError}, python.DictItem{Key: "BaseException", Value: python.BaseException}, python.DictItem{Key: "BaseExceptionGroup", Value: python.BaseExceptionGroup}, python.DictItem{Key: "BlockingIOError", Value: python.BlockingIOError}, python.DictItem{Key: "BrokenPipeError", Value: python.BrokenPipeError}, python.DictItem{Key: "BufferError", Value: python.BufferError}, python.DictItem{Key: "BytesWarning", Value: python.BytesWarning}, python.DictItem{Key: "ChildProcessError", Value: python.ChildProcessError}, python.DictItem{Key: "ConnectionAbortedError", Value: python.ConnectionAbortedError}, python.DictItem{Key: "ConnectionError", Value: python.ConnectionError}, python.DictItem{Key: "ConnectionRefusedError", Value: python.ConnectionRefusedError}, python.DictItem{Key: "ConnectionResetError", Value: python.ConnectionResetError}, python.DictItem{Key: "DeprecationWarning", Value: python.DeprecationWarning}, python.DictItem{Key: "EOFError", Value: python.EOFError}, python.DictItem{Key: "EncodingWarning", Value: python.EncodingWarning}, python.DictItem{Key: "EnvironmentError", Value: python.OSError}, python.DictItem{Key: "Exception", Value: python.ExceptionType}, python.DictItem{Key: "ExceptionGroup", Value: python.ExceptionGroup}, python.DictItem{Key: "FileExistsError", Value: python.FileExistsError}, python.DictItem{Key: "FileNotFoundError", Value: python.FileNotFoundError}, python.DictItem{Key: "FloatingPointError", Value: python.FloatingPointError}, python.DictItem{Key: "FutureWarning", Value: python.FutureWarning}, python.DictItem{Key: "GeneratorExit", Value: python.GeneratorExit}, python.DictItem{Key: "IOError", Value: python.OSError}, python.DictItem{Key: "ImportError", Value: python.ImportError}, python.DictItem{Key: "ImportWarning", Value: python.ImportWarning}, python.DictItem{Key: "IndentationError", Value: python.IndentationError}, python.DictItem{Key: "IndexError", Value: python.IndexError}, python.DictItem{Key: "InterruptedError", Value: python.InterruptedError}, python.DictItem{Key: "IsADirectoryError", Value: python.IsADirectoryError}, python.DictItem{Key: "KeyError", Value: python.KeyError}, python.DictItem{Key: "KeyboardInterrupt", Value: python.KeyboardInterrupt}, python.DictItem{Key: "LookupError", Value: python.LookupError}, python.DictItem{Key: "MemoryError", Value: python.MemoryError}, python.DictItem{Key: "ModuleNotFoundError", Value: python.ModuleNotFoundError}, python.DictItem{Key: "NameError", Value: python.NameError}, python.DictItem{Key: "NotADirectoryError", Value: python.NotADirectoryError}, python.DictItem{Key: "NotImplemented", Value: python.NotImplemented}, python.DictItem{Key: "NotImplementedError", Value: python.NotImplementedError}, python.DictItem{Key: "OSError", Value: python.OSError}, python.DictItem{Key: "OverflowError", Value: python.OverflowError}, python.DictItem{Key: "PendingDeprecationWarning", Value: python.PendingDeprecationWarning}, python.DictItem{Key: "PermissionError", Value: python.PermissionError}, python.DictItem{Key: "ProcessLookupError", Value: python.ProcessLookupError}, python.DictItem{Key: "PythonFinalizationError", Value: python.PythonFinalizationError}, python.DictItem{Key: "RecursionError", Value: python.RecursionError}, python.DictItem{Key: "ReferenceError", Value: python.ReferenceError}, python.DictItem{Key: "ResourceWarning", Value: python.ResourceWarning}, python.DictItem{Key: "RuntimeError", Value: python.RuntimeError}, python.DictItem{Key: "RuntimeWarning", Value: python.RuntimeWarning}, python.DictItem{Key: "StopAsyncIteration", Value: python.StopAsyncIteration}, python.DictItem{Key: "StopIteration", Value: python.StopIteration}, python.DictItem{Key: "SyntaxError", Value: python.SyntaxError}, python.DictItem{Key: "SyntaxWarning", Value: python.SyntaxWarning}, python.DictItem{Key: "SystemError", Value: python.SystemError}, python.DictItem{Key: "SystemExit", Value: python.SystemExit}, python.DictItem{Key: "TabError", Value: python.TabError}, python.DictItem{Key: "TimeoutError", Value: python.TimeoutError}, python.DictItem{Key: "TypeError", Value: python.TypeError}, python.DictItem{Key: "UnboundLocalError", Value: python.UnboundLocalError}, python.DictItem{Key: "UnicodeDecodeError", Value: python.UnicodeDecodeError}, python.DictItem{Key: "UnicodeEncodeError", Value: python.UnicodeEncodeError}, python.DictItem{Key: "UnicodeError", Value: python.UnicodeError}, python.DictItem{Key: "UnicodeTranslateError", Value: python.UnicodeTranslateError}, python.DictItem{Key: "UnicodeWarning", Value: python.UnicodeWarning}, python.DictItem{Key: "UserWarning", Value: python.UserWarning}, python.DictItem{Key: "ValueError", Value: python.ValueError}, python.DictItem{Key: "Warning", Value: python.Warning}, python.DictItem{Key: "ZeroDivisionError", Value: python.ZeroDivisionError})
+		Key: "ArithmeticError", Value: pytypes.ArithmeticError}, pytypes.DictItem{Key: "AssertionError", Value: pytypes.AssertionError}, pytypes.DictItem{Key: "AttributeError", Value: pytypes.AttributeError}, pytypes.DictItem{Key: "BaseException", Value: pytypes.BaseException}, pytypes.DictItem{Key: "BaseExceptionGroup", Value: pytypes.BaseExceptionGroup}, pytypes.DictItem{Key: "BlockingIOError", Value: pytypes.BlockingIOError}, pytypes.DictItem{Key: "BrokenPipeError", Value: pytypes.BrokenPipeError}, pytypes.DictItem{Key: "BufferError", Value: pytypes.BufferError}, pytypes.DictItem{Key: "BytesWarning", Value: pytypes.BytesWarning}, pytypes.DictItem{Key: "ChildProcessError", Value: pytypes.ChildProcessError}, pytypes.DictItem{Key: "ConnectionAbortedError", Value: pytypes.ConnectionAbortedError}, pytypes.DictItem{Key: "ConnectionError", Value: pytypes.ConnectionError}, pytypes.DictItem{Key: "ConnectionRefusedError", Value: pytypes.ConnectionRefusedError}, pytypes.DictItem{Key: "ConnectionResetError", Value: pytypes.ConnectionResetError}, pytypes.DictItem{Key: "DeprecationWarning", Value: pytypes.DeprecationWarning}, pytypes.DictItem{Key: "EOFError", Value: pytypes.EOFError}, pytypes.DictItem{Key: "EncodingWarning", Value: pytypes.EncodingWarning}, pytypes.DictItem{Key: "EnvironmentError", Value: pytypes.OSError}, pytypes.DictItem{Key: "Exception", Value: pytypes.ExceptionType}, pytypes.DictItem{Key: "ExceptionGroup", Value: pytypes.ExceptionGroup}, pytypes.DictItem{Key: "FileExistsError", Value: pytypes.FileExistsError}, pytypes.DictItem{Key: "FileNotFoundError", Value: pytypes.FileNotFoundError}, pytypes.DictItem{Key: "FloatingPointError", Value: pytypes.FloatingPointError}, pytypes.DictItem{Key: "FutureWarning", Value: pytypes.FutureWarning}, pytypes.DictItem{Key: "GeneratorExit", Value: pytypes.GeneratorExit}, pytypes.DictItem{Key: "IOError", Value: pytypes.OSError}, pytypes.DictItem{Key: "ImportError", Value: pytypes.ImportError}, pytypes.DictItem{Key: "ImportWarning", Value: pytypes.ImportWarning}, pytypes.DictItem{Key: "IndentationError", Value: pytypes.IndentationError}, pytypes.DictItem{Key: "IndexError", Value: pytypes.IndexError}, pytypes.DictItem{Key: "InterruptedError", Value: pytypes.InterruptedError}, pytypes.DictItem{Key: "IsADirectoryError", Value: pytypes.IsADirectoryError}, pytypes.DictItem{Key: "KeyError", Value: pytypes.KeyError}, pytypes.DictItem{Key: "KeyboardInterrupt", Value: pytypes.KeyboardInterrupt}, pytypes.DictItem{Key: "LookupError", Value: pytypes.LookupError}, pytypes.DictItem{Key: "MemoryError", Value: pytypes.MemoryError}, pytypes.DictItem{Key: "ModuleNotFoundError", Value: pytypes.ModuleNotFoundError}, pytypes.DictItem{Key: "NameError", Value: pytypes.NameError}, pytypes.DictItem{Key: "NotADirectoryError", Value: pytypes.NotADirectoryError}, pytypes.DictItem{Key: "NotImplemented", Value: pytypes.NotImplemented}, pytypes.DictItem{Key: "NotImplementedError", Value: pytypes.NotImplementedError}, pytypes.DictItem{Key: "OSError", Value: pytypes.OSError}, pytypes.DictItem{Key: "OverflowError", Value: pytypes.OverflowError}, pytypes.DictItem{Key: "PendingDeprecationWarning", Value: pytypes.PendingDeprecationWarning}, pytypes.DictItem{Key: "PermissionError", Value: pytypes.PermissionError}, pytypes.DictItem{Key: "ProcessLookupError", Value: pytypes.ProcessLookupError}, pytypes.DictItem{Key: "PythonFinalizationError", Value: pytypes.PythonFinalizationError}, pytypes.DictItem{Key: "RecursionError", Value: pytypes.RecursionError}, pytypes.DictItem{Key: "ReferenceError", Value: pytypes.ReferenceError}, pytypes.DictItem{Key: "ResourceWarning", Value: pytypes.ResourceWarning}, pytypes.DictItem{Key: "RuntimeError", Value: pytypes.RuntimeError}, pytypes.DictItem{Key: "RuntimeWarning", Value: pytypes.RuntimeWarning}, pytypes.DictItem{Key: "StopAsyncIteration", Value: pytypes.StopAsyncIteration}, pytypes.DictItem{Key: "StopIteration", Value: pytypes.StopIteration}, pytypes.DictItem{Key: "SyntaxError", Value: pytypes.SyntaxError}, pytypes.DictItem{Key: "SyntaxWarning", Value: pytypes.SyntaxWarning}, pytypes.DictItem{Key: "SystemError", Value: pytypes.SystemError}, pytypes.DictItem{Key: "SystemExit", Value: pytypes.SystemExit}, pytypes.DictItem{Key: "TabError", Value: pytypes.TabError}, pytypes.DictItem{Key: "TimeoutError", Value: pytypes.TimeoutError}, pytypes.DictItem{Key: "TypeError", Value: pytypes.TypeError}, pytypes.DictItem{Key: "UnboundLocalError", Value: pytypes.UnboundLocalError}, pytypes.DictItem{Key: "UnicodeDecodeError", Value: pytypes.UnicodeDecodeError}, pytypes.DictItem{Key: "UnicodeEncodeError", Value: pytypes.UnicodeEncodeError}, pytypes.DictItem{Key: "UnicodeError", Value: pytypes.UnicodeError}, pytypes.DictItem{Key: "UnicodeTranslateError", Value: pytypes.UnicodeTranslateError}, pytypes.DictItem{Key: "UnicodeWarning", Value: pytypes.UnicodeWarning}, pytypes.DictItem{Key: "UserWarning", Value: pytypes.UserWarning}, pytypes.DictItem{Key: "ValueError", Value: pytypes.ValueError}, pytypes.DictItem{Key: "Warning", Value: pytypes.Warning}, pytypes.DictItem{Key: "ZeroDivisionError", Value: pytypes.ZeroDivisionError})
 
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name:  "builtins",
 			Doc:   builtin_doc,
-			Flags: python.ShareModule,
+			Flags: pytypes.ShareModule,
 		},
 		Methods: methods,
 		Globals: globals,
@@ -116,62 +117,62 @@ sep:   string inserted between values, default a space.
 end:   string appended after the last value, default a newline.
 flush: whether to forcibly flush the stream.`
 
-func builtin_print(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin_print(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	var (
-		sepObj python.Object = python.String(" ")
-		endObj python.Object = python.String("\n")
-		flush  python.Object
+		sepObj pytypes.Object = pytypes.String(" ")
+		endObj pytypes.Object = pytypes.String("\n")
+		flush  pytypes.Object
 	)
-	sysModule, err := self.(*python.Module).Context.GetModule("sys")
+	sysModule, err := self.(*pytypes.Module).Context.GetModule("sys")
 	if err != nil {
 		return nil, err
 	}
 	stdout, _ := sysModule.Globals.Get("stdout")
 	kwlist := []string{"sep", "end", "file", "flush"}
-	err = python.ParseTupleAndKeywords(nil, kwargs, "|ssOO:print", kwlist, &sepObj, &endObj, &stdout, &flush)
+	err = pytypes.ParseTupleAndKeywords(nil, kwargs, "|ssOO:print", kwlist, &sepObj, &endObj, &stdout, &flush)
 	if err != nil {
 		return nil, err
 	}
-	sep := sepObj.(python.String)
-	end := endObj.(python.String)
+	sep := sepObj.(pytypes.String)
+	end := endObj.(pytypes.String)
 
-	write, err := python.GetAttrString(stdout, "write")
+	write, err := pytypes.GetAttrString(stdout, "write")
 	if err != nil {
 		return nil, err
 	}
 
 	for i, v := range args {
-		v, err := python.Str(v)
+		v, err := pytypes.Str(v)
 		if err != nil {
 			return nil, err
 		}
 
-		_, err = python.Call(write, python.Tuple{v}, python.StringDict{})
+		_, err = pytypes.Call(write, pytypes.Tuple{v}, pytypes.StringDict{})
 		if err != nil {
 			return nil, err
 		}
 
 		if i != len(args)-1 {
-			_, err = python.Call(write, python.Tuple{sep}, python.StringDict{})
+			_, err = pytypes.Call(write, pytypes.Tuple{sep}, pytypes.StringDict{})
 			if err != nil {
 				return nil, err
 			}
 		}
 	}
 
-	_, err = python.Call(write, python.Tuple{end}, python.StringDict{})
+	_, err = pytypes.Call(write, pytypes.Tuple{end}, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
 
-	if shouldFlush, _ := python.MakeBool(flush); shouldFlush == python.True {
-		fflush, err := python.GetAttrString(stdout, "flush")
+	if shouldFlush, _ := pytypes.MakeBool(flush); shouldFlush == pytypes.True {
+		fflush, err := pytypes.GetAttrString(stdout, "flush")
 		if err == nil {
-			return python.Call(fflush, nil, python.StringDict{})
+			return pytypes.Call(fflush, nil, pytypes.StringDict{})
 		}
 	}
 
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 const repr_doc = `repr(object) -> string
@@ -179,8 +180,8 @@ const repr_doc = `repr(object) -> string
 Return the canonical string representation of the object.
 For most object types, eval(repr(object)) == object.`
 
-func builtin_repr(self python.Object, obj python.Object) (python.Object, error) {
-	return python.Repr(obj)
+func builtin_repr(self pytypes.Object, obj pytypes.Object) (pytypes.Object, error) {
+	return pytypes.Repr(obj)
 }
 
 const pow_doc = `pow(x, y[, z]) -> number
@@ -188,22 +189,22 @@ const pow_doc = `pow(x, y[, z]) -> number
 With two arguments, equivalent to x**y.  With three arguments,
 equivalent to (x**y) % z, but may be more efficient (e.g. for ints).`
 
-func builtin_pow(self python.Object, args python.Tuple) (python.Object, error) {
-	var v, w, z python.Object
-	z = python.None
-	err := python.UnpackTuple(args, python.StringDict{}, "pow", 2, 3, &v, &w, &z)
+func builtin_pow(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var v, w, z pytypes.Object
+	z = pytypes.None
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "pow", 2, 3, &v, &w, &z)
 	if err != nil {
 		return nil, err
 	}
-	return python.Pow(v, w, z)
+	return pytypes.Pow(v, w, z)
 }
 
 const abs_doc = `"abs(number) -> number
 
 Return the absolute value of the argument.`
 
-func builtin_abs(self, v python.Object) (python.Object, error) {
-	return python.Abs(v)
+func builtin_abs(self, v pytypes.Object) (pytypes.Object, error) {
+	return pytypes.Abs(v)
 }
 
 const all_doc = `all(iterable) -> bool
@@ -212,28 +213,28 @@ Return True if bool(x) is True for all values x in the iterable.
 If the iterable is empty, return True.
 `
 
-func builtin_all(self, seq python.Object) (python.Object, error) {
-	iter, err := python.Iter(seq)
+func builtin_all(self, seq pytypes.Object) (pytypes.Object, error) {
+	iter, err := pytypes.Iter(seq)
 	if err != nil {
 		return nil, err
 	}
 	for {
-		item, err := python.Next(iter)
+		item, err := pytypes.Next(iter)
 		if err != nil {
-			if python.IsException(python.StopIteration, err) {
+			if pytypes.IsException(pytypes.StopIteration, err) {
 				break
 			}
 			return nil, err
 		}
-		ok, err := python.ObjectIsTrue(item)
+		ok, err := pytypes.ObjectIsTrue(item)
 		if err != nil {
 			return nil, err
 		}
 		if !ok {
-			return python.False, nil
+			return pytypes.False, nil
 		}
 	}
-	return python.True, nil
+	return pytypes.True, nil
 }
 
 const any_doc = `any(iterable) -> bool
@@ -241,28 +242,28 @@ const any_doc = `any(iterable) -> bool
 Return True if bool(x) is True for any x in the iterable.
 If the iterable is empty, Py_RETURN_FALSE."`
 
-func builtin_any(self, seq python.Object) (python.Object, error) {
-	iter, err := python.Iter(seq)
+func builtin_any(self, seq pytypes.Object) (pytypes.Object, error) {
+	iter, err := pytypes.Iter(seq)
 	if err != nil {
 		return nil, err
 	}
 	for {
-		item, err := python.Next(iter)
+		item, err := pytypes.Next(iter)
 		if err != nil {
-			if python.IsException(python.StopIteration, err) {
+			if pytypes.IsException(pytypes.StopIteration, err) {
 				break
 			}
 			return nil, err
 		}
-		ok, err := python.ObjectIsTrue(item)
+		ok, err := pytypes.ObjectIsTrue(item)
 		if err != nil {
 			return nil, err
 		}
 		if ok {
-			return python.True, nil
+			return pytypes.True, nil
 		}
 	}
-	return python.False, nil
+	return pytypes.False, nil
 }
 
 const ascii_doc = `Return an ASCII-only representation of an object.
@@ -273,14 +274,14 @@ repr() using \\x, \\u or \\U escapes. This generates a string similar
 to that returned by repr() in Python 2.
 `
 
-func builtin_ascii(self, o python.Object) (python.Object, error) {
-	reprObj, err := python.Repr(o)
+func builtin_ascii(self, o pytypes.Object) (pytypes.Object, error) {
+	reprObj, err := pytypes.Repr(o)
 	if err != nil {
 		return nil, err
 	}
-	repr := reprObj.(python.String)
-	out := python.StringEscape(repr, true)
-	return python.String(out), err
+	repr := reprObj.(pytypes.String)
+	out := pytypes.StringEscape(repr, true)
+	return pytypes.String(out), err
 }
 
 const bin_doc = `Return the binary representation of an integer.
@@ -289,10 +290,10 @@ const bin_doc = `Return the binary representation of an integer.
 '0b1010101010101010101010'
 `
 
-func builtin_bin(self, o python.Object) (python.Object, error) {
-	bigint, ok := python.ConvertToBigInt(o)
+func builtin_bin(self, o pytypes.Object) (pytypes.Object, error) {
+	bigint, ok := pytypes.ConvertToBigInt(o)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", o.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object cannot be interpreted as an integer", o.Type().Name)
 	}
 
 	value := (*big.Int)(bigint)
@@ -303,7 +304,7 @@ func builtin_bin(self, o python.Object) (python.Object, error) {
 	} else {
 		out = fmt.Sprintf("0b%b", value)
 	}
-	return python.String(out), nil
+	return pytypes.String(out), nil
 }
 
 const round_doc = `round(number[, ndigits]) -> number
@@ -312,19 +313,19 @@ Round a number to a given precision in decimal digits (default 0 digits).
 This returns an int when called with one argument, otherwise the
 same type as the number. ndigits may be negative.`
 
-func builtin_round(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var number, ndigits python.Object
-	ndigits = python.Int(0)
+func builtin_round(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var number, ndigits pytypes.Object
+	ndigits = pytypes.Int(0)
 	// var kwlist = []string{"number", "ndigits"}
-	// FIXME python.ParseTupleAndKeywords(args, kwargs, "O|O:round", kwlist, &number, &ndigits)
-	err := python.UnpackTuple(args, python.StringDict{}, "round", 1, 2, &number, &ndigits)
+	// FIXME pytypes.ParseTupleAndKeywords(args, kwargs, "O|O:round", kwlist, &number, &ndigits)
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "round", 1, 2, &number, &ndigits)
 	if err != nil {
 		return nil, err
 	}
 
-	numberRounder, ok := number.(python.I__round__)
+	numberRounder, ok := number.(pytypes.I__round__)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "type %s doesn't define __round__ method", number.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "type %s doesn't define __round__ method", number.Type().Name)
 	}
 
 	return numberRounder.M__round__(ndigits)
@@ -334,27 +335,27 @@ const build_class_doc = `__build_class__(func, name, *bases, metaclass=None, **k
 
 Internal helper function used by the class statement.`
 
-func builtin___build_class__(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	// fmt.Printf("__build_class__(self=%#v, args=%#v, kwargs=%#v\n", self, args, kwargs)
-	var prep, cell, cls python.Object
-	var mkw, ns python.StringDict
-	var meta, winner *python.Type
+	var prep, cell, cls pytypes.Object
+	var mkw, ns pytypes.StringDict
+	var meta, winner *pytypes.Type
 	var isclass bool
 	var err error
 
 	if len(args) < 2 {
-		return nil, python.ExceptionNewf(python.TypeError, "__build_class__: not enough arguments")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__build_class__: not enough arguments")
 	}
 
 	// Better be callable
-	fn, ok := args[0].(*python.Function)
+	fn, ok := args[0].(*pytypes.Function)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "__build__class__: func must be a function")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__build__class__: func must be a function")
 	}
 
-	name := args[1].(python.String)
+	name := args[1].(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "__build_class__: name is not a string")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__build_class__: name is not a string")
 	}
 	bases := args[2:]
 	// PEP 560: a base that is not a type can supply __mro_entries__(bases)
@@ -373,13 +374,13 @@ func builtin___build_class__(self python.Object, args python.Tuple, kwargs pytho
 		if meta != nil {
 			mkw.Delete("metaclass")
 			// metaclass is explicitly given, check if it's indeed a class
-			_, isclass = meta.(*python.Type)
+			_, isclass = meta.(*pytypes.Type)
 		}
 	}
 	if meta == nil {
 		// if there are no bases, use type:
 		if len(bases) == 0 {
-			meta = python.TypeType
+			meta = pytypes.TypeType
 		} else {
 			// else get the type of the first base
 			meta = bases[0].Type()
@@ -402,13 +403,13 @@ func builtin___build_class__(self python.Object, args python.Tuple, kwargs pytho
 	// calculation, so we will use the explicitly given object as it is
 	prep, _ = meta.Type().Dict.Get("___prepare__") // FIXME should be using _PyObject_GetAttr
 	if prep == nil {
-		ns = python.NewStringDict()
+		ns = pytypes.NewStringDict()
 	} else {
-		nsObj, err := python.Call(prep, python.Tuple{name, bases}, mkw)
+		nsObj, err := pytypes.Call(prep, pytypes.Tuple{name, bases}, mkw)
 		if err != nil {
 			return nil, err
 		}
-		ns = nsObj.(python.StringDict)
+		ns = nsObj.(pytypes.StringDict)
 	}
 	// fmt.Printf("Calling %v with %v and %v\n", fn.Name, fn.Globals, ns)
 	// fmt.Printf("Code = %#v\n", fn.Code)
@@ -423,7 +424,7 @@ func builtin___build_class__(self python.Object, args python.Tuple, kwargs pytho
 	// called through CallInLocals with the namespace as both the frame
 	// locals and the single argument.
 	if fn.Code.Argcount == 1 && len(fn.Code.Varnames) > 0 && fn.Code.Varnames[0] == "__locals__" {
-		cell, err = fn.CallInLocals(ns, python.Tuple{python.Object(ns)}, python.StringDict{})
+		cell, err = fn.CallInLocals(ns, pytypes.Tuple{pytypes.Object(ns)}, pytypes.StringDict{})
 	} else {
 		cell, err = fn.Context.RunCode(fn.Code, fn.Globals, ns, fn.Closure)
 	}
@@ -436,11 +437,11 @@ func builtin___build_class__(self python.Object, args python.Tuple, kwargs pytho
 	// fmt.Printf("ns = %#v\n", ns)
 	if cell != nil {
 		// fmt.Printf("Calling %v\n", meta)
-		cls, err = python.Call(meta, python.Tuple{name, bases, ns}, mkw)
+		cls, err = pytypes.Call(meta, pytypes.Tuple{name, bases, ns}, mkw)
 		if err != nil {
 			return nil, err
 		}
-		if c, ok := cell.(*python.Cell); ok {
+		if c, ok := cell.(*pytypes.Cell); ok {
 			c.Set(cls)
 		}
 	}
@@ -453,10 +454,10 @@ func builtin___build_class__(self python.Object, args python.Tuple, kwargs pytho
 // bases to each non-type base's __mro_entries__ and replaces it with the
 // returned tuple; gpython's GenericAlias returns its origin, so a generic
 // base such as Base[T] resolves to Base.
-func builtinResolveMroEntries(bases python.Tuple) (python.Tuple, error) {
+func builtinResolveMroEntries(bases pytypes.Tuple) (pytypes.Tuple, error) {
 	needs := false
 	for _, base := range bases {
-		if _, ok := base.(*python.Type); !ok {
+		if _, ok := base.(*pytypes.Type); !ok {
 			needs = true
 			break
 		}
@@ -464,15 +465,15 @@ func builtinResolveMroEntries(bases python.Tuple) (python.Tuple, error) {
 	if !needs {
 		return bases, nil
 	}
-	resolved := make(python.Tuple, 0, len(bases))
+	resolved := make(pytypes.Tuple, 0, len(bases))
 	for _, base := range bases {
-		if _, ok := base.(*python.Type); ok {
+		if _, ok := base.(*pytypes.Type); ok {
 			resolved = append(resolved, base)
 			continue
 		}
-		attr, err := python.GetAttrString(base, "__mro_entries__")
+		attr, err := pytypes.GetAttrString(base, "__mro_entries__")
 		if err != nil {
-			if python.IsException(python.AttributeError, err) {
+			if pytypes.IsException(pytypes.AttributeError, err) {
 				// Leave the base in place so the existing best_base check
 				// reports "bases must be types".
 				resolved = append(resolved, base)
@@ -480,13 +481,13 @@ func builtinResolveMroEntries(bases python.Tuple) (python.Tuple, error) {
 			}
 			return nil, err
 		}
-		entriesObj, err := python.Call(attr, python.Tuple{bases}, python.NewStringDict())
+		entriesObj, err := pytypes.Call(attr, pytypes.Tuple{bases}, pytypes.NewStringDict())
 		if err != nil {
 			return nil, err
 		}
-		entries, ok := entriesObj.(python.Tuple)
+		entries, ok := entriesObj.(pytypes.Tuple)
 		if !ok {
-			return nil, python.ExceptionNewf(python.TypeError, "__mro_entries__ must return a tuple")
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__mro_entries__ must return a tuple")
 		}
 		resolved = append(resolved, entries...)
 	}
@@ -498,16 +499,16 @@ const next_doc = `next(iterator[, default])
 Return the next item from the iterator. If default is given and the iterator
 is exhausted, it is returned instead of raising StopIteration.`
 
-func builtin_next(self python.Object, args python.Tuple) (res python.Object, err error) {
-	var it, def python.Object
+func builtin_next(self pytypes.Object, args pytypes.Tuple) (res pytypes.Object, err error) {
+	var it, def pytypes.Object
 
-	err = python.UnpackTuple(args, python.StringDict{}, "next", 1, 2, &it, &def)
+	err = pytypes.UnpackTuple(args, pytypes.StringDict{}, "next", 1, 2, &it, &def)
 	if err != nil {
 		return nil, err
 	}
 
-	res, err = python.Next(it)
-	if err != nil && def != nil && python.IsException(python.StopIteration, err) {
+	res, err = pytypes.Next(it)
+	if err != nil && def != nil && pytypes.IsException(pytypes.StopIteration, err) {
 		// Return defult on StopIteration
 		res = def
 		err = nil
@@ -539,13 +540,13 @@ Return the octal representation of an integer.
    '0o1234567'
 `
 
-func builtin_oct(self, v python.Object) (python.Object, error) {
+func builtin_oct(self, v pytypes.Object) (pytypes.Object, error) {
 	var (
 		i   int64
 		err error
 	)
 	switch v := v.(type) {
-	case *python.BigInt:
+	case *pytypes.BigInt:
 		vv := (*big.Int)(v)
 		neg := false
 		if vv.Cmp(big.NewInt(0)) == -1 {
@@ -557,15 +558,15 @@ func builtin_oct(self, v python.Object) (python.Object, error) {
 		} else {
 			str = "0o" + str
 		}
-		return python.String(str), nil
-	case python.IGoInt64:
+		return pytypes.String(str), nil
+	case pytypes.IGoInt64:
 		i, err = v.GoInt64()
-	case python.IGoInt:
+	case pytypes.IGoInt:
 		var vv int
 		vv, err = v.GoInt()
 		i = int64(vv)
 	default:
-		return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
 	}
 
 	if err != nil {
@@ -578,26 +579,26 @@ func builtin_oct(self, v python.Object) (python.Object, error) {
 	} else {
 		str = "0o" + str
 	}
-	return python.String(str), nil
+	return pytypes.String(str), nil
 }
 
 const ord_doc = `ord(c) -> integer
 
 Return the integer ordinal of a one-character string.`
 
-func builtin_ord(self, obj python.Object) (python.Object, error) {
+func builtin_ord(self, obj pytypes.Object) (pytypes.Object, error) {
 	var size int
 	switch x := obj.(type) {
-	case python.Bytes:
+	case pytypes.Bytes:
 		size = len(x)
 		if size == 1 {
-			return python.Int(x[0]), nil
+			return pytypes.Int(x[0]), nil
 		}
-	case python.String:
+	case pytypes.String:
 		size = len(x)
 		rune, runeSize := utf8.DecodeRuneInString(string(x))
 		if size == runeSize && rune != utf8.RuneError {
-			return python.Int(rune), nil
+			return pytypes.Int(rune), nil
 		}
 	//case python.ByteArray:
 	// XXX Hopefully this is temporary
@@ -608,10 +609,10 @@ func builtin_ord(self, obj python.Object) (python.Object, error) {
 	// 	return PyLong_FromLong(ord)
 	// }
 	default:
-		return nil, python.ExceptionNewf(python.TypeError, "ord() expected string of length 1, but %s found", obj.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "ord() expected string of length 1, but %s found", obj.Type().Name)
 	}
 
-	return nil, python.ExceptionNewf(python.TypeError, "ord() expected a character, but string of length %d found", size)
+	return nil, pytypes.ExceptionNewf(pytypes.TypeError, "ord() expected a character, but string of length %d found", size)
 }
 
 const dir_doc = `dir([object]) -> list of strings
@@ -636,18 +637,18 @@ exist; without it, an exception is raised in that case.`
 // builtin_getattr returns the named attribute, using the default only for an
 // AttributeError. CPython 3.15 propagates any other error a __getattr__ hook
 // raises, including the TypeError from a non-callable module __getattr__.
-func builtin_getattr(self python.Object, args python.Tuple) (python.Object, error) {
-	var v, result, dflt python.Object
-	var name python.Object
+func builtin_getattr(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var v, result, dflt pytypes.Object
+	var name pytypes.Object
 
-	err := python.UnpackTuple(args, python.StringDict{}, "getattr", 2, 3, &v, &name, &dflt)
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "getattr", 2, 3, &v, &name, &dflt)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err = python.GetAttr(v, name)
+	result, err = pytypes.GetAttr(v, name)
 	if err != nil {
-		if dflt == nil || !python.IsException(python.AttributeError, err) {
+		if dflt == nil || !pytypes.IsException(pytypes.AttributeError, err) {
 			return nil, err
 		}
 		result = dflt
@@ -662,18 +663,18 @@ Return whether the object has an attribute with the given name.
 
 // builtin_hasattr reports whether the attribute can be read, propagating
 // every error except AttributeError as CPython 3.15 does.
-func builtin_hasattr(self python.Object, args python.Tuple) (python.Object, error) {
-	var v python.Object
-	var name python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, "hasattr", 2, 2, &v, &name)
+func builtin_hasattr(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var v pytypes.Object
+	var name pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "hasattr", 2, 2, &v, &name)
 	if err != nil {
 		return nil, err
 	}
-	_, err = python.GetAttr(v, name)
-	if err != nil && !python.IsException(python.AttributeError, err) {
+	_, err = pytypes.GetAttr(v, name)
+	if err != nil && !pytypes.IsException(pytypes.AttributeError, err) {
 		return nil, err
 	}
-	return python.NewBool(err == nil), nil
+	return pytypes.NewBool(err == nil), nil
 }
 
 const setattr_doc = `setattr(object, name, value)
@@ -681,28 +682,28 @@ const setattr_doc = `setattr(object, name, value)
 Set a named attribute on an object; setattr(x, 'y', v) is equivalent to
 "x.y = v".`
 
-func builtin_setattr(self python.Object, args python.Tuple) (python.Object, error) {
-	var v python.Object
-	var name python.Object
-	var value python.Object
+func builtin_setattr(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var v pytypes.Object
+	var name pytypes.Object
+	var value pytypes.Object
 
-	err := python.UnpackTuple(args, python.StringDict{}, "setattr", 3, 3, &v, &name, &value)
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "setattr", 3, 3, &v, &name, &value)
 	if err != nil {
 		return nil, err
 	}
 
-	return python.SetAttr(v, name, value)
+	return pytypes.SetAttr(v, name, value)
 }
 
 // Reads the source as a string
-func source_as_string(cmd python.Object, funcname, what string /*, PyCompilerFlags *cf */) (string, error) {
+func source_as_string(cmd pytypes.Object, funcname, what string /*, PyCompilerFlags *cf */) (string, error) {
 	// FIXME only understands strings, not bytes etc at the moment
-	if str, ok := cmd.(python.String); ok {
+	if str, ok := cmd.(pytypes.String); ok {
 		// FIXME cf->cf_flags |= PyCF_IGNORE_COOKIE;
 		return string(str), nil
 	}
 	// } else if (!PyObject_CheckReadBuffer(cmd)) {
-	return "", python.ExceptionNewf(python.TypeError, "%s() arg 1 must be a %s object", funcname, what)
+	return "", pytypes.ExceptionNewf(pytypes.TypeError, "%s() arg 1 must be a %s object", funcname, what)
 	// } else if (PyObject_AsReadBuffer(cmd, (const void **)&str, &size) < 0) {
 	// 	return nil;
 }
@@ -712,20 +713,20 @@ const delattr_doc = `Deletes the named attribute from the given object.
 delattr(x, 'y') is equivalent to  "del x.y"
 `
 
-func builtin_delattr(self python.Object, args python.Tuple) (python.Object, error) {
-	var v python.Object
-	var name python.Object
+func builtin_delattr(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var v pytypes.Object
+	var name pytypes.Object
 
-	err := python.UnpackTuple(args, python.StringDict{}, "delattr", 2, 2, &v, &name)
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "delattr", 2, 2, &v, &name)
 	if err != nil {
 		return nil, err
 	}
 
-	err = python.DeleteAttr(v, name)
+	err = pytypes.DeleteAttr(v, name)
 	if err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 const compile_doc = `compile(source, filename, mode[, flags[, dont_inherit]]) -> code object
@@ -742,22 +743,22 @@ the effects of any future statements in effect in the code calling
 compile; if absent or zero these statements do influence the compilation,
 in addition to any features explicitly specified.`
 
-func builtin_compile(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin_compile(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	// FIXME lots of unsupported stuff here!
-	var filename python.Object
-	var startstr python.Object
+	var filename pytypes.Object
+	var startstr pytypes.Object
 	// var mode = -1
-	var dont_inherit python.Object = python.Int(0)
-	var supplied_flags python.Object = python.Int(0)
-	var optimizeInt python.Object = python.Int(-1)
+	var dont_inherit pytypes.Object = pytypes.Int(0)
+	var supplied_flags pytypes.Object = pytypes.Int(0)
+	var optimizeInt pytypes.Object = pytypes.Int(-1)
 	//is_ast := false
 	// var cf PyCompilerFlags
-	var cmd python.Object
+	var cmd pytypes.Object
 	kwlist := []string{"source", "filename", "mode", "flags", "dont_inherit", "optimize"}
 	// start := []int{Py_file_input, Py_eval_input, Py_single_input}
-	var result python.Object
+	var result pytypes.Object
 
-	err := python.ParseTupleAndKeywords(args, kwargs, "Oss|iii:compile", kwlist,
+	err := pytypes.ParseTupleAndKeywords(args, kwargs, "Oss|iii:compile", kwlist,
 		&cmd,
 		&filename,
 		&startstr,
@@ -771,20 +772,20 @@ func builtin_compile(self python.Object, args python.Tuple, kwargs python.String
 	// cf.cf_flags = supplied_flags | PyCF_SOURCE_IS_UTF8
 
 	// if supplied_flags&^(PyCF_MASK|PyCF_MASK_OBSOLETE|PyCF_DONT_IMPLY_DEDENT|PyCF_ONLY_AST) != 0 {
-	// 	return nil, python.ExceptionNewf(python.ValueError, "compile(): unrecognised flags")
+	// 	return nil, pytypes.ExceptionNewf(pytypes.ValueError, "compile(): unrecognised flags")
 	// }
 	// XXX Warn if (supplied_flags & PyCF_MASK_OBSOLETE) != 0?
 
-	optimize := int(optimizeInt.(python.Int))
+	optimize := int(optimizeInt.(pytypes.Int))
 	if optimize < -1 || optimize > 2 {
-		return nil, python.ExceptionNewf(python.ValueError, "compile(): invalid optimize value")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "compile(): invalid optimize value")
 	}
 
-	// if dont_inherit.(python.Int) != 0 {
+	// if dont_inherit.(pytypes.Int) != 0 {
 	// PyEval_MergeCompilerFlags(&cf)
 	// }
 
-	// switch string(startstr.(python.String)) {
+	// switch string(startstr.(pytypes.String)) {
 	// case "exec":
 	// 	mode = 0
 	// case "eval":
@@ -792,7 +793,7 @@ func builtin_compile(self python.Object, args python.Tuple, kwargs python.String
 	// case "single":
 	// 	mode = 2
 	// default:
-	// 	return nil, python.ExceptionNewf(python.ValueError, "compile() arg 3 must be 'exec', 'eval' or 'single'")
+	// 	return nil, pytypes.ExceptionNewf(pytypes.ValueError, "compile() arg 3 must be 'exec', 'eval' or 'single'")
 	// }
 
 	// is_ast = PyAST_Check(cmd)
@@ -813,7 +814,7 @@ func builtin_compile(self python.Object, args python.Tuple, kwargs python.String
 		return nil, err
 	}
 	// result = python.CompileStringExFlags(str, filename, start[mode], &cf, optimize)
-	result, err = compile.Compile(str, string(filename.(python.String)), python.CompileMode(startstr.(python.String)), int(supplied_flags.(python.Int)), dont_inherit.(python.Int) != 0)
+	result, err = compile.Compile(str, string(filename.(pytypes.String)), pytypes.CompileMode(startstr.(pytypes.String)), int(supplied_flags.(pytypes.Int)), dont_inherit.(pytypes.Int) != 0)
 	if err != nil {
 		return nil, err
 	}
@@ -826,17 +827,17 @@ const divmod_doc = `divmod(x, y) -> (quotient, remainder)
 
 Return the tuple ((x-x%y)/y, x%y).  Invariant: div*y + mod == x.`
 
-func builtin_divmod(self python.Object, args python.Tuple) (python.Object, error) {
-	var x, y python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, "divmod", 2, 2, &x, &y)
+func builtin_divmod(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var x, y pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "divmod", 2, 2, &x, &y)
 	if err != nil {
 		return nil, err
 	}
-	q, r, err := python.DivMod(x, y)
+	q, r, err := pytypes.DivMod(x, y)
 	if err != nil {
 		return nil, err
 	}
-	return python.Tuple{q, r}, nil
+	return pytypes.Tuple{q, r}, nil
 }
 
 const eval_doc = `"eval(source[, globals[, locals]]) -> value
@@ -865,13 +866,13 @@ Return the hexadecimal representation of an integer.
    '0xc0ffee'
 `
 
-func builtin_hex(self, v python.Object) (python.Object, error) {
+func builtin_hex(self, v pytypes.Object) (pytypes.Object, error) {
 	var (
 		i   int64
 		err error
 	)
 	switch v := v.(type) {
-	case *python.BigInt:
+	case *pytypes.BigInt:
 		// test bigint first to make sure we correctly handle the case
 		// where int64 isn't large enough.
 		vv := (*big.Int)(v)
@@ -885,15 +886,15 @@ func builtin_hex(self, v python.Object) (python.Object, error) {
 		} else {
 			str = "0x" + str
 		}
-		return python.String(str), nil
-	case python.IGoInt64:
+		return pytypes.String(str), nil
+	case pytypes.IGoInt64:
 		i, err = v.GoInt64()
-	case python.IGoInt:
+	case pytypes.IGoInt:
 		var vv int
 		vv, err = v.GoInt()
 		i = int64(vv)
 	default:
-		return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object cannot be interpreted as an integer", v.Type().Name)
 	}
 
 	if err != nil {
@@ -906,7 +907,7 @@ func builtin_hex(self, v python.Object) (python.Object, error) {
 	} else {
 		str = "0x" + str
 	}
-	return python.String(str), nil
+	return pytypes.String(str), nil
 }
 
 const isinstance_doc = `isinstance(obj, class_or_tuple) -> bool
@@ -936,9 +937,9 @@ reverse is not necessarily true.
 // of types, or a PEP 604 types.UnionType, and raises CPython 3.15's
 // parameterized-generic TypeError for a types.GenericAlias. Error texts were
 // measured on 3.15.2 and 3.15.3.
-func isinstance(obj python.Object, classOrTuple python.Object) (python.Bool, error) {
+func isinstance(obj pytypes.Object, classOrTuple pytypes.Object) (pytypes.Bool, error) {
 	switch class_tuple := classOrTuple.(type) {
-	case python.Tuple:
+	case pytypes.Tuple:
 		for idx := range class_tuple {
 			res, err := isinstance(obj, class_tuple[idx])
 			if err != nil {
@@ -949,9 +950,9 @@ func isinstance(obj python.Object, classOrTuple python.Object) (python.Bool, err
 			}
 		}
 		return false, nil
-	case *python.GenericAlias:
-		return false, python.ExceptionNewf(python.TypeError, "isinstance() argument 2 cannot be a parameterized generic")
-	case *python.UnionType:
+	case *pytypes.GenericAlias:
+		return false, pytypes.ExceptionNewf(pytypes.TypeError, "isinstance() argument 2 cannot be a parameterized generic")
+	case *pytypes.UnionType:
 		for _, member := range class_tuple.Args {
 			res, err := isinstance(obj, member)
 			if err != nil {
@@ -964,15 +965,15 @@ func isinstance(obj python.Object, classOrTuple python.Object) (python.Bool, err
 		return false, nil
 	default:
 		// arg 2 must be a type or a tuple of types. This used to read
-		// `classOrTuple.Type().ObjectType != python.TypeType`, which only
+		// `classOrTuple.Type().ObjectType != pytypes.TypeType`, which only
 		// rejected a list because a Go type's ObjectType was set to its
 		// BASE rather than to its metatype; once NewTypeFlags set the
 		// metatype that check stopped rejecting `isinstance(1, [A])`
 		// (found by the phase 1 smoke test through builtin.py line 230).
 		// Ask the value itself instead.
-		class, ok := classOrTuple.(*python.Type)
+		class, ok := classOrTuple.(*pytypes.Type)
 		if !ok {
-			return false, python.ExceptionNewf(python.TypeError, "isinstance() arg 2 must be a type, a tuple of types, or a union")
+			return false, pytypes.ExceptionNewf(pytypes.TypeError, "isinstance() arg 2 must be a type, a tuple of types, or a union")
 		}
 		if obj.Type().IsSubtype(class) {
 			return true, nil
@@ -981,10 +982,10 @@ func isinstance(obj python.Object, classOrTuple python.Object) (python.Bool, err
 	}
 }
 
-func builtin_isinstance(self python.Object, args python.Tuple) (python.Object, error) {
-	var obj python.Object
-	var classOrTuple python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, "isinstance", 2, 2, &obj, &classOrTuple)
+func builtin_isinstance(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var obj pytypes.Object
+	var classOrTuple pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "isinstance", 2, 2, &obj, &classOrTuple)
 	if err != nil {
 		return nil, err
 	}
@@ -996,15 +997,15 @@ func builtin_isinstance(self python.Object, args python.Tuple) (python.Object, e
 // PEP 604 union probes work. It accepts a type, a tuple of classes or a
 // types.UnionType and reports CPython 3.15's error texts for non-classes and
 // subscripted generics.
-func issubclass(sub, classOrTuple python.Object) (python.Bool, error) {
-	subType, ok := sub.(*python.Type)
+func issubclass(sub, classOrTuple pytypes.Object) (pytypes.Bool, error) {
+	subType, ok := sub.(*pytypes.Type)
 	if !ok {
-		return false, python.ExceptionNewf(python.TypeError, "issubclass() arg 1 must be a class")
+		return false, pytypes.ExceptionNewf(pytypes.TypeError, "issubclass() arg 1 must be a class")
 	}
 	switch class := classOrTuple.(type) {
-	case *python.Type:
-		return python.NewBool(subType.IsSubtype(class)), nil
-	case python.Tuple:
+	case *pytypes.Type:
+		return pytypes.NewBool(subType.IsSubtype(class)), nil
+	case pytypes.Tuple:
 		for _, item := range class {
 			res, err := issubclass(sub, item)
 			if err != nil {
@@ -1015,9 +1016,9 @@ func issubclass(sub, classOrTuple python.Object) (python.Bool, error) {
 			}
 		}
 		return false, nil
-	case *python.GenericAlias:
-		return false, python.ExceptionNewf(python.TypeError, "issubclass() argument 2 cannot be a parameterized generic")
-	case *python.UnionType:
+	case *pytypes.GenericAlias:
+		return false, pytypes.ExceptionNewf(pytypes.TypeError, "issubclass() argument 2 cannot be a parameterized generic")
+	case *pytypes.UnionType:
 		for _, member := range class.Args {
 			res, err := issubclass(sub, member)
 			if err != nil {
@@ -1029,30 +1030,30 @@ func issubclass(sub, classOrTuple python.Object) (python.Bool, error) {
 		}
 		return false, nil
 	default:
-		return false, python.ExceptionNewf(python.TypeError, "issubclass() arg 2 must be a class, a tuple of classes, or a union")
+		return false, pytypes.ExceptionNewf(pytypes.TypeError, "issubclass() arg 2 must be a class, a tuple of classes, or a union")
 	}
 }
 
-func builtin_issubclass(self python.Object, args python.Tuple) (python.Object, error) {
-	var sub python.Object
-	var classOrTuple python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, "issubclass", 2, 2, &sub, &classOrTuple)
+func builtin_issubclass(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var sub pytypes.Object
+	var classOrTuple pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "issubclass", 2, 2, &sub, &classOrTuple)
 	if err != nil {
 		return nil, err
 	}
 	return issubclass(sub, classOrTuple)
 }
 
-// builtin_hash implements hash(object) through python.Hash. gpython's hash values
+// builtin_hash implements hash(object) through pytypes.Hash. gpython's hash values
 // are stable in-process and satisfy equal-objects-hash-equal, but are not
-// CPython's randomised string hashes; see python.Hash.
-func builtin_hash(self python.Object, args python.Tuple) (python.Object, error) {
-	var obj python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, "hash", 1, 1, &obj)
+// CPython's randomised string hashes; see pytypes.Hash.
+func builtin_hash(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var obj pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "hash", 1, 1, &obj)
 	if err != nil {
 		return nil, err
 	}
-	return python.Hash(obj)
+	return pytypes.Hash(obj)
 }
 
 const iter_doc = `iter(iterable) -> iterator
@@ -1063,26 +1064,26 @@ supply its own iterator, or be a sequence.
 In the second form, the callable is called until it returns the sentinel.
 `
 
-func builtin_iter(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_iter(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	nArgs := len(args)
 	if nArgs < 1 {
-		return nil, python.ExceptionNewf(python.TypeError,
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"iter expected at least 1 arguments, got %d",
 			nArgs)
 	} else if nArgs > 2 {
-		return nil, python.ExceptionNewf(python.TypeError,
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"iter expected at most 2 arguments, got %d",
 			nArgs)
 	}
 
 	v := args[0]
 	if nArgs == 1 {
-		return python.Iter(v)
+		return pytypes.Iter(v)
 	}
-	_, ok := v.(*python.Function)
+	_, ok := v.(*pytypes.Function)
 	sentinel := args[1]
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError,
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"iter(v, w): v must be callable")
 	}
 	return NewCallIterator(v, sentinel), nil
@@ -1094,8 +1095,8 @@ const len_doc = `len(object) -> integer
 
 Return the number of items of a sequence or mapping.`
 
-func builtin_len(self, v python.Object) (python.Object, error) {
-	return python.Len(v)
+func builtin_len(self, v pytypes.Object) (pytypes.Object, error) {
+	return pytypes.Len(v)
 }
 
 const max_doc = `
@@ -1107,7 +1108,7 @@ default keyword-only argument specifies an object to return if
 the provided iterable is empty.
 With two or more arguments, return the largest argument.`
 
-func builtin_max(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin_max(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	return min_max(args, kwargs, "max")
 }
 
@@ -1120,54 +1121,54 @@ default keyword-only argument specifies an object to return if
 the provided iterable is empty.
 With two or more arguments, return the smallest argument.`
 
-func builtin_min(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin_min(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	return min_max(args, kwargs, "min")
 }
 
-func min_max(args python.Tuple, kwargs python.StringDict, name string) (python.Object, error) {
+func min_max(args pytypes.Tuple, kwargs pytypes.StringDict, name string) (pytypes.Object, error) {
 	kwlist := []string{"key", "default"}
 	positional := len(args)
 	var format string
-	var values python.Object
-	var cmp func(a python.Object, b python.Object) (python.Object, error)
+	var values pytypes.Object
+	var cmp func(a pytypes.Object, b pytypes.Object) (pytypes.Object, error)
 	if name == "min" {
 		format = "|$OO:min"
-		cmp = python.Le
+		cmp = pytypes.Le
 	} else if name == "max" {
 		format = "|$OO:max"
-		cmp = python.Ge
+		cmp = pytypes.Ge
 	}
-	var defaultValue python.Object
-	var keyFunc python.Object
-	var maxVal, maxItem python.Object
-	var kf *python.Function
+	var defaultValue pytypes.Object
+	var keyFunc pytypes.Object
+	var maxVal, maxItem pytypes.Object
+	var kf *pytypes.Function
 
 	if positional > 1 {
 		values = args
 	} else {
-		err := python.UnpackTuple(args, python.StringDict{}, name, 1, 1, &values)
+		err := pytypes.UnpackTuple(args, pytypes.StringDict{}, name, 1, 1, &values)
 		if err != nil {
 			return nil, err
 		}
 	}
-	err := python.ParseTupleAndKeywords(nil, kwargs, format, kwlist, &keyFunc, &defaultValue)
+	err := pytypes.ParseTupleAndKeywords(nil, kwargs, format, kwlist, &keyFunc, &defaultValue)
 	if err != nil {
 		return nil, err
 	}
-	if keyFunc == python.None {
+	if keyFunc == pytypes.None {
 		keyFunc = nil
 	}
 	if keyFunc != nil {
 		var ok bool
-		kf, ok = keyFunc.(*python.Function)
+		kf, ok = keyFunc.(*pytypes.Function)
 		if !ok {
-			return nil, python.ExceptionNewf(python.TypeError, "'%s' object is not callable", keyFunc.Type())
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object is not callable", keyFunc.Type())
 		}
 	}
 	if defaultValue != nil {
 		maxItem = defaultValue
 		if keyFunc != nil {
-			maxVal, err = python.Call(kf, python.Tuple{defaultValue}, python.StringDict{})
+			maxVal, err = pytypes.Call(kf, pytypes.Tuple{defaultValue}, pytypes.StringDict{})
 			if err != nil {
 				return nil, err
 			}
@@ -1175,22 +1176,22 @@ func min_max(args python.Tuple, kwargs python.StringDict, name string) (python.O
 			maxVal = defaultValue
 		}
 	}
-	iter, err := python.Iter(values)
+	iter, err := pytypes.Iter(values)
 	if err != nil {
 		return nil, err
 	}
 
 	for {
-		item, err := python.Next(iter)
+		item, err := pytypes.Next(iter)
 		if err != nil {
-			if python.IsException(python.StopIteration, err) {
+			if pytypes.IsException(pytypes.StopIteration, err) {
 				break
 			}
 			return nil, err
 		}
 		if maxVal == nil {
 			if keyFunc != nil {
-				maxVal, err = python.Call(kf, python.Tuple{item}, python.StringDict{})
+				maxVal, err = pytypes.Call(kf, pytypes.Tuple{item}, pytypes.StringDict{})
 				if err != nil {
 					return nil, err
 				}
@@ -1199,9 +1200,9 @@ func min_max(args python.Tuple, kwargs python.StringDict, name string) (python.O
 			}
 			maxItem = item
 		} else {
-			var compareVal python.Object
+			var compareVal pytypes.Object
 			if keyFunc != nil {
-				compareVal, err = python.Call(kf, python.Tuple{item}, python.StringDict{})
+				compareVal, err = pytypes.Call(kf, pytypes.Tuple{item}, pytypes.StringDict{})
 				if err != nil {
 					return nil, err
 				}
@@ -1212,7 +1213,7 @@ func min_max(args python.Tuple, kwargs python.StringDict, name string) (python.O
 			if err != nil {
 				return nil, err
 			}
-			if changed == python.True {
+			if changed == pytypes.True {
 				maxVal = compareVal
 				maxItem = item
 			}
@@ -1221,7 +1222,7 @@ func min_max(args python.Tuple, kwargs python.StringDict, name string) (python.O
 	}
 
 	if maxItem == nil {
-		return nil, python.ExceptionNewf(python.ValueError, "%s() arg is an empty sequence", name)
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "%s() arg is an empty sequence", name)
 	}
 
 	return maxItem, nil
@@ -1231,21 +1232,21 @@ const chr_doc = `chr(i) -> Unicode character
 
 Return a Unicode string of one character with ordinal i; 0 <= i <= 0x10ffff.`
 
-func builtin_chr(self python.Object, args python.Tuple) (python.Object, error) {
-	var xObj python.Object
+func builtin_chr(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var xObj pytypes.Object
 
-	err := python.ParseTuple(args, "i:chr", &xObj)
+	err := pytypes.ParseTuple(args, "i:chr", &xObj)
 	if err != nil {
 		return nil, err
 	}
 
-	x := xObj.(python.Int)
+	x := xObj.(pytypes.Int)
 	if x < 0 || x >= 0x110000 {
-		return nil, python.ExceptionNewf(python.ValueError, "chr() arg not in range(0x110000)")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "chr() arg not in range(0x110000)")
 	}
 	buf := make([]byte, 8)
 	n := utf8.EncodeRune(buf, rune(x))
-	return python.String(buf[:n]), nil
+	return pytypes.String(buf[:n]), nil
 }
 
 const input_doc = `input([prompt]) -> string
@@ -1255,10 +1256,10 @@ The prompt string, if given, is printed to standard output without a
 trailing newline before reading input.
 If the user hits EOF (*nix: Ctrl-D, Windows: Ctrl-Z+Return), raise EOFError.`
 
-func builtin_input(self python.Object, args python.Tuple) (python.Object, error) {
-	var prompt python.Object = python.None
+func builtin_input(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var prompt pytypes.Object = pytypes.None
 
-	err := python.UnpackTuple(args, python.StringDict{}, "input", 0, 1, &prompt)
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "input", 0, 1, &prompt)
 	if err != nil {
 		return nil, err
 	}
@@ -1266,24 +1267,24 @@ func builtin_input(self python.Object, args python.Tuple) (python.Object, error)
 	// Use InputHook if available (e.g., in REPL mode)
 	if python.InputHook != nil {
 		promptStr := ""
-		if prompt != python.None {
-			s, ok := prompt.(python.String)
+		if prompt != pytypes.None {
+			s, ok := prompt.(pytypes.String)
 			if !ok {
-				return nil, python.ExceptionNewf(python.TypeError, "input() prompt must be a string")
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "input() prompt must be a string")
 			}
 			promptStr = string(s)
 		}
 		line, err := python.InputHook(promptStr)
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				return nil, python.ExceptionNewf(python.EOFError, "EOF when reading a line")
+				return nil, pytypes.ExceptionNewf(pytypes.EOFError, "EOF when reading a line")
 			}
 			return nil, err
 		}
-		return python.String(line), nil
+		return pytypes.String(line), nil
 	}
 
-	sysModule, err := self.(*python.Module).Context.GetModule("sys")
+	sysModule, err := self.(*pytypes.Module).Context.GetModule("sys")
 	if err != nil {
 		return nil, err
 	}
@@ -1291,38 +1292,38 @@ func builtin_input(self python.Object, args python.Tuple) (python.Object, error)
 	stdin, _ := sysModule.Globals.Get("stdin")
 	stdout, _ := sysModule.Globals.Get("stdout")
 
-	if prompt != python.None {
-		write, err := python.GetAttrString(stdout, "write")
+	if prompt != pytypes.None {
+		write, err := pytypes.GetAttrString(stdout, "write")
 		if err != nil {
 			return nil, err
 		}
-		_, err = python.Call(write, python.Tuple{prompt}, python.StringDict{})
+		_, err = pytypes.Call(write, pytypes.Tuple{prompt}, pytypes.StringDict{})
 		if err != nil {
 			return nil, err
 		}
 
-		flush, err := python.GetAttrString(stdout, "flush")
+		flush, err := pytypes.GetAttrString(stdout, "flush")
 		if err == nil {
-			python.Call(flush, nil, python.StringDict{})
+			pytypes.Call(flush, nil, pytypes.StringDict{})
 		}
 	}
 
-	readline, err := python.GetAttrString(stdin, "readline")
+	readline, err := pytypes.GetAttrString(stdin, "readline")
 	if err != nil {
 		return nil, err
 	}
-	result, err := python.Call(readline, nil, python.StringDict{})
+	result, err := pytypes.Call(readline, nil, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
-	line, ok := result.(python.String)
+	line, ok := result.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "object.readline() should return a str object, got %s", result.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "object.readline() should return a str object, got %s", result.Type().Name)
 	}
 	if line == "" {
-		return nil, python.ExceptionNewf(python.EOFError, "EOF when reading a line")
+		return nil, pytypes.ExceptionNewf(pytypes.EOFError, "EOF when reading a line")
 	}
-	line = python.String(strings.TrimRight(string(line), "\r\n"))
+	line = pytypes.String(strings.TrimRight(string(line), "\r\n"))
 	return line, nil
 }
 
@@ -1334,25 +1335,25 @@ const quit_doc = `quit([status])
 
 Alias for exit().`
 
-func builtin_exit(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_exit(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	return builtinExit("exit", args)
 }
 
-func builtin_quit(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_quit(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	return builtinExit("quit", args)
 }
 
-func builtinExit(name string, args python.Tuple) (python.Object, error) {
-	var exitCode python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, name, 0, 1, &exitCode)
+func builtinExit(name string, args pytypes.Tuple) (pytypes.Object, error) {
+	var exitCode pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, name, 0, 1, &exitCode)
 	if err != nil {
 		return nil, err
 	}
-	exc, err := python.ExceptionNew(python.SystemExit, args, python.StringDict{})
+	exc, err := pytypes.ExceptionNew(pytypes.SystemExit, args, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
-	return nil, exc.(*python.Exception)
+	return nil, exc.(*pytypes.Exception)
 }
 
 const locals_doc = `locals() -> dictionary
@@ -1377,38 +1378,38 @@ This function is intended specifically for use with numeric values and may
 reject non-numeric types.
 `
 
-func builtin_sum(self python.Object, args python.Tuple) (python.Object, error) {
-	var seq python.Object
-	var start python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, "sum", 1, 2, &seq, &start)
+func builtin_sum(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+	var seq pytypes.Object
+	var start pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "sum", 1, 2, &seq, &start)
 	if err != nil {
 		return nil, err
 	}
 	if start == nil {
-		start = python.Int(0)
+		start = pytypes.Int(0)
 	} else {
 		switch start.(type) {
-		case python.Bytes:
-			return nil, python.ExceptionNewf(python.TypeError, "sum() can't sum bytes [use b''.join(seq) instead]")
-		case python.String:
-			return nil, python.ExceptionNewf(python.TypeError, "sum() can't sum strings [use ''.join(seq) instead]")
+		case pytypes.Bytes:
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "sum() can't sum bytes [use b''.join(seq) instead]")
+		case pytypes.String:
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "sum() can't sum strings [use ''.join(seq) instead]")
 		}
 	}
 
-	iter, err := python.Iter(seq)
+	iter, err := pytypes.Iter(seq)
 	if err != nil {
 		return nil, err
 	}
 
 	for {
-		item, err := python.Next(iter)
+		item, err := pytypes.Next(iter)
 		if err != nil {
-			if python.IsException(python.StopIteration, err) {
+			if pytypes.IsException(pytypes.StopIteration, err) {
 				break
 			}
 			return nil, err
 		}
-		start, err = python.Add(start, item)
+		start, err = pytypes.Add(start, item)
 		if err != nil {
 			return nil, err
 		}
@@ -1423,18 +1424,18 @@ Return a new list containing all items from the iterable in ascending order.
 A custom key function can be supplied to customize the sort order, and the
 reverse flag can be set to request the result in descending order.`
 
-func builtin_sorted(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin_sorted(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	const funcName = "sorted"
-	var iterable python.Object
-	err := python.UnpackTuple(args, python.StringDict{}, funcName, 1, 1, &iterable)
+	var iterable pytypes.Object
+	err := pytypes.UnpackTuple(args, pytypes.StringDict{}, funcName, 1, 1, &iterable)
 	if err != nil {
 		return nil, err
 	}
-	l, err := python.SequenceList(iterable)
+	l, err := pytypes.SequenceList(iterable)
 	if err != nil {
 		return nil, err
 	}
-	err = python.SortInPlace(l, kwargs, funcName)
+	err = pytypes.SortInPlace(l, kwargs, funcName)
 	if err != nil {
 		return nil, err
 	}
@@ -1452,22 +1453,22 @@ var builtinOut io.Writer = os.Stdout
 // license. The package-level builtinOut seam takes precedence when a caller
 // replaced it; otherwise the module context's sys.stdout is used, falling back
 // to builtinOut when no context or sys.stdout is available.
-func writeBuiltin(self python.Object, text string) error {
+func writeBuiltin(self pytypes.Object, text string) error {
 	if builtinOut != os.Stdout {
 		if _, err := io.WriteString(builtinOut, text); err != nil {
-			return python.ExceptionNewf(python.OSError, "failed to write builtin output: %v", err)
+			return pytypes.ExceptionNewf(pytypes.OSError, "failed to write builtin output: %v", err)
 		}
 		return nil
 	}
-	if module, ok := self.(*python.Module); ok && module != nil && module.Context != nil {
+	if module, ok := self.(*pytypes.Module); ok && module != nil && module.Context != nil {
 		sysModule, err := module.Context.GetModule("sys")
 		if err == nil {
 			if stdout, ok := sysModule.Globals.Get("stdout"); ok {
-				write, err := python.GetAttrString(stdout, "write")
+				write, err := pytypes.GetAttrString(stdout, "write")
 				if err != nil {
 					return err
 				}
-				if _, err := python.Call(write, python.Tuple{python.String(text)}, python.StringDict{}); err != nil {
+				if _, err := pytypes.Call(write, pytypes.Tuple{pytypes.String(text)}, pytypes.StringDict{}); err != nil {
 					return err
 				}
 				return nil
@@ -1475,7 +1476,7 @@ func writeBuiltin(self python.Object, text string) error {
 		}
 	}
 	if _, err := io.WriteString(builtinOut, text); err != nil {
-		return python.ExceptionNewf(python.OSError, "failed to write builtin output: %v", err)
+		return pytypes.ExceptionNewf(pytypes.OSError, "failed to write builtin output: %v", err)
 	}
 	return nil
 }
@@ -1485,25 +1486,25 @@ const aiter_doc = `Return an AsyncIterator for an AsyncIterable object.`
 // builtin_aiter implements aiter(async_iterable). It looks up __aiter__,
 // calls it and validates that the result is an async iterator (has an
 // __anext__ method), raising CPython 3.15's TypeErrors otherwise.
-func builtin_aiter(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_aiter(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if len(args) != 1 {
-		return nil, python.ExceptionNewf(python.TypeError, "aiter() takes exactly one argument (%d given)", len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "aiter() takes exactly one argument (%d given)", len(args))
 	}
 	obj := args[0]
-	iterObj, err := python.GetAttrString(obj, "__aiter__")
+	iterObj, err := pytypes.GetAttrString(obj, "__aiter__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return nil, python.ExceptionNewf(python.TypeError, "'%s' object is not an async iterable", obj.Type().Name)
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object is not an async iterable", obj.Type().Name)
 		}
 		return nil, err
 	}
-	it, err := python.Call(iterObj, nil, python.StringDict{})
+	it, err := pytypes.Call(iterObj, nil, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
-	if _, err := python.GetAttrString(it, "__anext__"); err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return nil, python.ExceptionNewf(python.TypeError, "%s.__aiter__() must return an async iterator, not %s",
+	if _, err := pytypes.GetAttrString(it, "__anext__"); err != nil {
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s.__aiter__() must return an async iterator, not %s",
 				obj.Type().Name, it.Type().Name)
 		}
 		return nil, err
@@ -1520,23 +1521,23 @@ it is returned instead of raising StopAsyncIteration.`
 // __anext__() and returns its awaitable. When a default is given the awaitable
 // is wrapped so an asynchronous StopAsyncIteration completes with the default
 // (a synchronous StopAsyncIteration from the call is handled here too).
-func builtin_anext(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_anext(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if len(args) < 1 {
-		return nil, python.ExceptionNewf(python.TypeError, "anext expected at least 1 argument, got %d", len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "anext expected at least 1 argument, got %d", len(args))
 	}
 	if len(args) > 2 {
-		return nil, python.ExceptionNewf(python.TypeError, "anext expected at most 2 arguments, got %d", len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "anext expected at most 2 arguments, got %d", len(args))
 	}
 	it := args[0]
-	anextObj, err := python.GetAttrString(it, "__anext__")
+	anextObj, err := pytypes.GetAttrString(it, "__anext__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return nil, python.ExceptionNewf(python.TypeError, "'%s' object is not an async iterator", it.Type().Name)
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object is not an async iterator", it.Type().Name)
 		}
 		return nil, err
 	}
-	res, err := python.Call(anextObj, nil, python.StringDict{})
-	if err != nil && len(args) == 2 && python.IsException(python.StopAsyncIteration, err) {
+	res, err := pytypes.Call(anextObj, nil, pytypes.StringDict{})
+	if err != nil && len(args) == 2 && pytypes.IsException(pytypes.StopAsyncIteration, err) {
 		return args[1], nil
 	}
 	if err != nil {
@@ -1558,24 +1559,24 @@ default hook raises RuntimeError unless PYTHONBREAKPOINT is '0'.`
 // sys.breakpointhook at call time (never cached) and calls it with the
 // arguments, returning whatever the hook returns. A missing hook raises
 // RuntimeError("lost sys.breakpointhook") like CPython 3.15.
-func builtin_breakpoint(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func builtin_breakpoint(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	const lostHook = "lost sys.breakpointhook"
-	module, ok := self.(*python.Module)
+	module, ok := self.(*pytypes.Module)
 	if !ok || module == nil || module.Context == nil {
-		return nil, python.ExceptionNewf(python.RuntimeError, lostHook)
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, lostHook)
 	}
 	sysModule, err := module.Context.GetModule("sys")
 	if err != nil {
-		return nil, python.ExceptionNewf(python.RuntimeError, lostHook)
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, lostHook)
 	}
-	hook, err := python.GetAttrString(sysModule, "breakpointhook")
+	hook, err := pytypes.GetAttrString(sysModule, "breakpointhook")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return nil, python.ExceptionNewf(python.RuntimeError, lostHook)
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, lostHook)
 		}
 		return nil, err
 	}
-	return python.Call(hook, args, kwargs)
+	return pytypes.Call(hook, args, kwargs)
 }
 
 const help_doc = `Define the builtin 'help'.
@@ -1589,12 +1590,12 @@ Calling help(thing) prints help for the python object 'thing'.
 
 // helpModuleName returns the __name__ global of a module, or fallback when it
 // is missing or not a string.
-func helpModuleName(module *python.Module, fallback string) string {
+func helpModuleName(module *pytypes.Module, fallback string) string {
 	if module == nil {
 		return fallback
 	}
 	if v, ok := module.Globals.Get("__name__"); ok {
-		if s, ok := v.(python.String); ok {
+		if s, ok := v.(pytypes.String); ok {
 			return string(s)
 		}
 	}
@@ -1603,7 +1604,7 @@ func helpModuleName(module *python.Module, fallback string) string {
 
 // functionSignature formats a Python function's name and parameters the way
 // pydoc displays a simple function definition.
-func functionSignature(f *python.Function) string {
+func functionSignature(f *pytypes.Function) string {
 	var params []string
 	argcount := int(f.Code.Argcount)
 	if argcount > len(f.Code.Varnames) {
@@ -1611,11 +1612,11 @@ func functionSignature(f *python.Function) string {
 	}
 	params = append(params, f.Code.Varnames[:argcount]...)
 	next := argcount
-	if f.Code.Flags&python.CO_VARARGS != 0 && next < len(f.Code.Varnames) {
+	if f.Code.Flags&pytypes.CO_VARARGS != 0 && next < len(f.Code.Varnames) {
 		params = append(params, "*"+f.Code.Varnames[next])
 		next++
 	}
-	if f.Code.Flags&python.CO_VARKEYWORDS != 0 && next < len(f.Code.Varnames) {
+	if f.Code.Flags&pytypes.CO_VARKEYWORDS != 0 && next < len(f.Code.Varnames) {
 		params = append(params, "**"+f.Code.Varnames[next])
 	}
 	return fmt.Sprintf("%s(%s)", f.Name, strings.Join(params, ", "))
@@ -1623,7 +1624,7 @@ func functionSignature(f *python.Function) string {
 
 // formatFunctionHelp renders help(f) in the same layout pydoc uses for a
 // plain Python function: a Help on line, the signature and an indented doc.
-func formatFunctionHelp(f *python.Function, module, doc string) string {
+func formatFunctionHelp(f *pytypes.Function, module, doc string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Help on function %s in module %s:\n\n%s\n", f.Name, module, functionSignature(f))
 	if doc != "" {
@@ -1664,9 +1665,9 @@ func formatGenericHelp(kind, name, module, doc string) string {
 // objectDocInfo extracts the kind, name, module and doc string of obj from
 // the Go fields where gpython stores them. Most objects do not expose a
 // correct __doc__ attribute, so help reads the fields directly.
-func objectDocInfo(obj python.Object) (kind, name, module, doc string) {
+func objectDocInfo(obj pytypes.Object) (kind, name, module, doc string) {
 	switch o := obj.(type) {
-	case *python.Method:
+	case *pytypes.Method:
 		kind = "built-in function"
 		name = o.Name
 		module = helpModuleName(o.Module, "builtins")
@@ -1674,34 +1675,34 @@ func objectDocInfo(obj python.Object) (kind, name, module, doc string) {
 			return kind, name, module, o.Doc
 		}
 		return kind, name, module, ""
-	case *python.Type:
+	case *pytypes.Type:
 		kind = "class"
 		name = o.Name
 		module = "builtins"
 		if v := o.NativeGetAttrOrNil("__module__"); v != nil {
-			if s, ok := v.(python.String); ok {
+			if s, ok := v.(pytypes.String); ok {
 				module = string(s)
 			}
 		}
 		return kind, name, module, o.Doc
-	case *python.Function:
+	case *pytypes.Function:
 		kind = "function"
 		name = o.Name
 		module = "__main__"
 		if v, ok := o.Globals.Get("__name__"); ok {
-			if s, ok := v.(python.String); ok {
+			if s, ok := v.(pytypes.String); ok {
 				module = string(s)
 			}
 		}
-		if s, ok := o.Doc.(python.String); ok {
+		if s, ok := o.Doc.(pytypes.String); ok {
 			return kind, name, module, string(s)
 		}
 		return kind, name, module, ""
-	case *python.Module:
+	case *pytypes.Module:
 		kind = "module"
 		name = helpModuleName(o, "???")
 		if v, ok := o.Globals.Get("__doc__"); ok {
-			if s, ok := v.(python.String); ok {
+			if s, ok := v.(pytypes.String); ok {
 				return kind, name, "", string(s)
 			}
 		}
@@ -1709,8 +1710,8 @@ func objectDocInfo(obj python.Object) (kind, name, module, doc string) {
 	default:
 		// Ask for __doc__ as a last resort. A failed lookup or a non-string
 		// value means the object has no usable documentation.
-		if v, err := python.GetAttrString(obj, "__doc__"); err == nil {
-			if s, ok := v.(python.String); ok && s != "" {
+		if v, err := pytypes.GetAttrString(obj, "__doc__"); err == nil {
+			if s, ok := v.(pytypes.String); ok && s != "" {
 				return "object", "", "", string(s)
 			}
 		}
@@ -1725,9 +1726,9 @@ func objectDocInfo(obj python.Object) (kind, name, module, doc string) {
 // banner and returns None without reading stdin. With an object, gpython
 // prints the stored doc string (with pydoc's layout for a plain Python
 // function) rather than pydoc's full class, module and method introspection.
-func builtin_help(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_help(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if len(args) > 1 {
-		return nil, python.ExceptionNewf(python.TypeError, "help() takes at most 1 argument (%d given)", len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "help() takes at most 1 argument (%d given)", len(args))
 	}
 	if len(args) == 0 {
 		const banner = `Welcome to Python 3.15's help utility!
@@ -1741,16 +1742,16 @@ help(object) for help on an object.
 		if err := writeBuiltin(self, banner); err != nil {
 			return nil, err
 		}
-		return python.None, nil
+		return pytypes.None, nil
 	}
 	obj := args[0]
 	kind, name, module, doc := objectDocInfo(obj)
 	if kind == "function" {
-		if f, ok := obj.(*python.Function); ok && doc != "" {
+		if f, ok := obj.(*pytypes.Function); ok && doc != "" {
 			if err := writeBuiltin(self, formatFunctionHelp(f, module, doc)); err != nil {
 				return nil, err
 			}
-			return python.None, nil
+			return pytypes.None, nil
 		}
 	}
 	if doc == "" {
@@ -1758,12 +1759,12 @@ help(object) for help on an object.
 		if err := writeBuiltin(self, text); err != nil {
 			return nil, err
 		}
-		return python.None, nil
+		return pytypes.None, nil
 	}
 	if err := writeBuiltin(self, formatGenericHelp(kind, name, module, doc)); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 const copyright_doc = `interactive prompt objects for printing the license text, a list of
@@ -1785,11 +1786,11 @@ All Rights Reserved.`
 
 // builtin_copyright prints the Python Software Foundation copyright notice
 // and returns None.
-func builtin_copyright(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_copyright(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if err := writeBuiltin(self, copyright_text); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 const credits_doc = `interactive prompt objects for printing the license text, a list of
@@ -1801,11 +1802,11 @@ Foundation, and a cast of thousands for supporting Python
 development.  See www.python.org for more information.`
 
 // builtin_credits prints the Python contributors credits and returns None.
-func builtin_credits(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_credits(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if err := writeBuiltin(self, credits_text); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 const license_doc = `interactive prompt objects for printing the license text, a list of
@@ -1824,9 +1825,9 @@ license.
 // Deviation from CPython 3.15: CPython prints the complete PSF licence
 // history; gpython prints a short summary naming the Python Software
 // Foundation license.
-func builtin_license(self python.Object, args python.Tuple) (python.Object, error) {
+func builtin_license(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if err := writeBuiltin(self, license_text); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }

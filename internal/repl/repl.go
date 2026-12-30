@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -22,8 +23,8 @@ const (
 
 // Repl state
 type REPL struct {
-	Context      python.Context
-	Module       *python.Module
+	Context      pytypes.Context
+	Module       *pytypes.Module
 	prog         string
 	continuation bool
 	previous     string
@@ -40,7 +41,7 @@ type UI interface {
 }
 
 // New create a new REPL and initializes the state machine
-func New(ctx python.Context) *REPL {
+func New(ctx pytypes.Context) *REPL {
 	if ctx == nil {
 		ctx = python.NewContext(python.DefaultContextOpts())
 	}
@@ -51,8 +52,8 @@ func New(ctx python.Context) *REPL {
 		continuation: false,
 		previous:     "",
 	}
-	r.Module, _ = ctx.ModuleInit(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	r.Module, _ = ctx.ModuleInit(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			FileDesc: r.prog,
 		},
 	})
@@ -84,7 +85,7 @@ func (r *REPL) Run(line string) error {
 	if toCompile == "" {
 		return nil
 	}
-	code, err := python.Compile(toCompile+"\n", r.prog, python.SingleMode, 0, true)
+	code, err := python.Compile(toCompile+"\n", r.prog, pytypes.SingleMode, 0, true)
 	if err != nil {
 		// Detect that we should start a continuation line
 		// FIXME detect EOF properly!
@@ -109,10 +110,10 @@ func (r *REPL) Run(line string) error {
 	}
 	_, err = r.Context.RunCode(code, r.Module.Globals, r.Module.Globals, nil)
 	if err != nil {
-		if python.IsException(python.SystemExit, err) {
+		if pytypes.IsException(pytypes.SystemExit, err) {
 			return err
 		}
-		python.TracebackDump(err)
+		pytypes.TracebackDump(err)
 	}
 	return nil
 }
@@ -130,7 +131,7 @@ func (r *REPL) Completer(line string, pos int) (head string, completions []strin
 	head, partial := line[:lastSpace+1], line[lastSpace+1:]
 	// log.Printf("head = %q, partial = %q, tail = %q", head, partial, tail)
 	found := make(map[string]struct{})
-	match := func(d python.StringDict) {
+	match := func(d pytypes.StringDict) {
 		for _, k := range d.Keys() {
 			if strings.HasPrefix(k, partial) {
 				if _, ok := found[k]; !ok {

@@ -12,48 +12,48 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/internal/importbootstrap"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // isNoneObject reports whether o is absent or Python's None. The package
 // keeps its own unexported copy.
-func isNoneObject(o python.Object) bool {
-	return o == nil || o == python.None
+func isNoneObject(o pytypes.Object) bool {
+	return o == nil || o == pytypes.None
 }
 
 // nonNilOrNone turns a nil Go object field into Python's None.
-func nonNilOrNone(o python.Object) python.Object {
+func nonNilOrNone(o pytypes.Object) pytypes.Object {
 	if o == nil {
-		return python.None
+		return pytypes.None
 	}
 	return o
 }
 
 // moduleContextOf returns the Context that owns a module object.
-func moduleContextOf(self python.Object) (python.Context, error) {
-	if m, ok := self.(*python.Module); ok && m != nil && m.Context != nil {
+func moduleContextOf(self pytypes.Object) (pytypes.Context, error) {
+	if m, ok := self.(*pytypes.Module); ok && m != nil && m.Context != nil {
 		return m.Context, nil
 	}
-	return nil, python.ExceptionNewf(python.SystemError, "import machine has no context")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "import machine has no context")
 }
 
 // sysModuleOf returns the context's sys module, or nil when it is not
 // imported yet (during the bootstrap import of builtins and sys itself).
-func sysModuleOf(ctx python.Context) *python.Module {
+func sysModuleOf(ctx pytypes.Context) *pytypes.Module {
 	obj, ok := ctx.Store().LookupSysModule("sys")
 	if !ok {
 		return nil
 	}
-	m, _ := obj.(*python.Module)
+	m, _ := obj.(*pytypes.Module)
 	return m
 }
 
 // newImporterClass builds a loader class object whose repr prints reprText.
-func newImporterClass(name, reprText string) *python.Type {
-	t := python.NewType(name, "")
-	t.Dict.Set("__repr__", python.MustNewMethod("__repr__",
-		func(self python.Object, args python.Tuple) (python.Object, error) {
-			return python.String(reprText), nil
+func newImporterClass(name, reprText string) *pytypes.Type {
+	t := pytypes.NewType(name, "")
+	t.Dict.Set("__repr__", pytypes.MustNewMethod("__repr__",
+		func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
+			return pytypes.String(reprText), nil
 		}, 0, ""))
 	return t
 }
@@ -63,26 +63,26 @@ func newImporterClass(name, reprText string) *python.Type {
 // Deviation from CPython 3.15: CPython splits the filename on the last dot
 // only; gpython uses filepath.Ext, so a filename with no extension behaves
 // the same and a dotted directory component is not treated as a suffix.
-func loaderBasicsIsPackage(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var fullnameObj python.Object
-	if err := python.UnpackTuple(args, kwargs, "is_package", 1, 1, &fullnameObj); err != nil {
+func loaderBasicsIsPackage(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var fullnameObj pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "is_package", 1, 1, &fullnameObj); err != nil {
 		return nil, err
 	}
-	fullname, ok := fullnameObj.(python.String)
+	fullname, ok := fullnameObj.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "is_package() argument must be str, not %s", fullnameObj.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "is_package() argument must be str, not %s", fullnameObj.Type().Name)
 	}
-	getFilename, err := python.GetAttrString(self, "get_filename")
+	getFilename, err := pytypes.GetAttrString(self, "get_filename")
 	if err != nil {
 		return nil, err
 	}
-	filenameObj, err := python.Call(getFilename, python.Tuple{fullnameObj}, python.StringDict{})
+	filenameObj, err := pytypes.Call(getFilename, pytypes.Tuple{fullnameObj}, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
-	filename, ok := filenameObj.(python.String)
+	filename, ok := filenameObj.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "get_filename() must return str, not %s", filenameObj.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "get_filename() must return str, not %s", filenameObj.Type().Name)
 	}
 	base := filepath.Base(string(filename))
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
@@ -90,70 +90,70 @@ func loaderBasicsIsPackage(self python.Object, args python.Tuple, kwargs python.
 	if i := strings.LastIndex(tail, "."); i >= 0 {
 		tail = tail[i+1:]
 	}
-	return python.NewBool(stem == "__init__" && tail != "__init__"), nil
+	return pytypes.NewBool(stem == "__init__" && tail != "__init__"), nil
 }
 
 // loaderBasicsCreateModule implements _LoaderBasics.create_module(spec).
-// CPython's implementation returns python.None to request default module creation.
-func loaderBasicsCreateModule(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var spec python.Object
-	if err := python.UnpackTuple(args, kwargs, "create_module", 1, 1, &spec); err != nil {
+// CPython's implementation returns pytypes.None to request default module creation.
+func loaderBasicsCreateModule(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var spec pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "create_module", 1, 1, &spec); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // loaderBasicsExecModule implements _LoaderBasics.exec_module(module).
 //
 // It calls self.get_code(module.__name__) and runs the returned code object
-// in the module's globals, raising python.ImportError when get_code returns python.None
+// in the module's globals, raising pytypes.ImportError when get_code returns pytypes.None
 // like CPython 3.15. Deviation from CPython 3.15: the code is executed
-// through gpython's module python.Context rather than builtins.exec, and only a
+// through gpython's module pytypes.Context rather than builtins.exec, and only a
 // *py.Module bound to a context can be executed into; CPython accepts any
 // module object and also works without a gpython context.
-func loaderBasicsExecModule(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var moduleObj python.Object
-	if err := python.UnpackTuple(args, kwargs, "exec_module", 1, 1, &moduleObj); err != nil {
+func loaderBasicsExecModule(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var moduleObj pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "exec_module", 1, 1, &moduleObj); err != nil {
 		return nil, err
 	}
-	nameObj, err := python.GetAttrString(moduleObj, "__name__")
+	nameObj, err := pytypes.GetAttrString(moduleObj, "__name__")
 	if err != nil {
 		return nil, err
 	}
-	getCode, err := python.GetAttrString(self, "get_code")
+	getCode, err := pytypes.GetAttrString(self, "get_code")
 	if err != nil {
 		return nil, err
 	}
-	codeObj, err := python.Call(getCode, python.Tuple{nameObj}, python.StringDict{})
+	codeObj, err := pytypes.Call(getCode, pytypes.Tuple{nameObj}, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
 	if isNoneObject(codeObj) {
-		nameRepr, err := python.ReprAsString(nameObj)
+		nameRepr, err := pytypes.ReprAsString(nameObj)
 		if err != nil {
 			return nil, err
 		}
-		return nil, python.ExceptionNewf(python.ImportError, "cannot load module %s when get_code() returns None", nameRepr)
+		return nil, pytypes.ExceptionNewf(pytypes.ImportError, "cannot load module %s when get_code() returns None", nameRepr)
 	}
-	code, ok := codeObj.(*python.Code)
+	code, ok := codeObj.(*pytypes.Code)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "get_code() must return a code object, not %s", codeObj.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "get_code() must return a code object, not %s", codeObj.Type().Name)
 	}
-	module, ok := moduleObj.(*python.Module)
+	module, ok := moduleObj.(*pytypes.Module)
 	if !ok || module.Context == nil {
-		return nil, python.ExceptionNewf(python.TypeError, "exec_module() requires a module bound to a context")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "exec_module() requires a module bound to a context")
 	}
 	if _, err := module.Context.RunCode(code, module.Globals, module.Globals, nil); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // shimFunction is a Python-visible function backed by a Go implementation.
 //
 // gpython does not run the descriptor protocol for an attribute read on a
-// class object: python.GetAttrString returns the raw class-dictionary entry. A
-// *python.Method therefore only works when accessed on an instance. shimFunction
+// class object: pytypes.GetAttrString returns the raw class-dictionary entry. A
+// *pytypes.Method therefore only works when accessed on an instance. shimFunction
 // implements both forms the way a Python function does: accessed on an
 // instance it returns a bound callable that prepends the instance, and
 // accessed on the class it is itself the callable that takes self as its
@@ -161,25 +161,25 @@ func loaderBasicsExecModule(self python.Object, args python.Tuple, kwargs python
 // copies into InspectLoader (exec_module = _LoaderBasics.exec_module).
 type shimFunction struct {
 	name string
-	fn   func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error)
+	fn   func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error)
 }
 
-// python.Type returns python.FunctionType for a shimFunction, matching a Python function.
-func (f *shimFunction) Type() *python.Type {
-	return python.FunctionType
+// pytypes.Type returns pytypes.FunctionType for a shimFunction, matching a Python function.
+func (f *shimFunction) Type() *pytypes.Type {
+	return pytypes.FunctionType
 }
 
 // M__call__ calls the function unbound: the first positional argument is self.
-func (f *shimFunction) M__call__(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func (f *shimFunction) M__call__(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	if len(args) < 1 {
-		return nil, python.ExceptionNewf(python.TypeError, "%s() missing 1 required positional argument: 'self'", f.name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s() missing 1 required positional argument: 'self'", f.name)
 	}
 	return f.fn(args[0], args[1:], kwargs)
 }
 
 // M__get__ binds the function to instance when accessed on an object.
-func (f *shimFunction) M__get__(instance, owner python.Object) (python.Object, error) {
-	if instance == python.None || instance == nil {
+func (f *shimFunction) M__get__(instance, owner pytypes.Object) (pytypes.Object, error) {
+	if instance == pytypes.None || instance == nil {
 		return f, nil
 	}
 	return &shimBoundFunction{self: instance, fn: f.fn}, nil
@@ -187,28 +187,28 @@ func (f *shimFunction) M__get__(instance, owner python.Object) (python.Object, e
 
 // shimBoundFunction is a shimFunction bound to an instance.
 type shimBoundFunction struct {
-	self python.Object
-	fn   func(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error)
+	self pytypes.Object
+	fn   func(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error)
 }
 
-// python.Type returns python.MethodType, matching the bound method a Python function
+// pytypes.Type returns pytypes.MethodType, matching the bound method a Python function
 // produces.
-func (b *shimBoundFunction) Type() *python.Type {
-	return python.MethodType
+func (b *shimBoundFunction) Type() *pytypes.Type {
+	return pytypes.MethodType
 }
 
 // M__call__ calls the bound function with self prepended.
-func (b *shimBoundFunction) M__call__(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func (b *shimBoundFunction) M__call__(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	return b.fn(b.self, args, kwargs)
 }
 
 // Interface checks for the shim function objects.
 var (
-	_ python.Object    = (*shimFunction)(nil)
-	_ python.I__call__ = (*shimFunction)(nil)
-	_ python.I__get__  = (*shimFunction)(nil)
-	_ python.Object    = (*shimBoundFunction)(nil)
-	_ python.I__call__ = (*shimBoundFunction)(nil)
+	_ pytypes.Object    = (*shimFunction)(nil)
+	_ pytypes.I__call__ = (*shimFunction)(nil)
+	_ pytypes.I__get__  = (*shimFunction)(nil)
+	_ pytypes.Object    = (*shimBoundFunction)(nil)
+	_ pytypes.I__call__ = (*shimBoundFunction)(nil)
 )
 
 // initLoaderBasics installs the _LoaderBasics methods on its class object.
@@ -230,78 +230,78 @@ func initLoaderBasics() {
 }
 
 // frozenImportlibModule is the _frozen_importlib shim module.
-var frozenImportlibModule = &python.ModuleImpl{
-	Info: python.ModuleInfo{
+var frozenImportlibModule = &pytypes.ModuleImpl{
+	Info: pytypes.ModuleInfo{
 		Name: "_frozen_importlib",
 		Doc:  "Core implementation of import.",
 	},
-	Globals: python.NewStringDictFromItems(
-		python.DictItem{Key: "ModuleSpec", Value: importbootstrap.ModuleSpecType},
-		python.DictItem{Key: "BuiltinImporter", Value: importbootstrap.BuiltinImporter},
-		python.DictItem{Key: "FrozenImporter", Value: importbootstrap.FrozenImporter},
-		python.DictItem{Key: "_bootstrap_external", Value: python.None},
+	Globals: pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "ModuleSpec", Value: importbootstrap.ModuleSpecType},
+		pytypes.DictItem{Key: "BuiltinImporter", Value: importbootstrap.BuiltinImporter},
+		pytypes.DictItem{Key: "FrozenImporter", Value: importbootstrap.FrozenImporter},
+		pytypes.DictItem{Key: "_bootstrap_external", Value: pytypes.None},
 	),
-	Methods: []*python.Method{
-		python.MustNewMethod("__import__", shimBuiltinImport, 0, "__import__ builtin for importlib."),
-		python.MustNewMethod("_gcd_import", shimGcdImport, 0, "Import and return the named module."),
-		python.MustNewMethod("_find_spec", shimFindSpec, 0, "Find a module spec on sys.meta_path."),
-		python.MustNewMethod("_resolve_name", shimResolveName, 0, "Resolve a relative module name."),
-		python.MustNewMethod("_exec", shimExec, 0, "Execute a spec in an existing module namespace."),
-		python.MustNewMethod("module_from_spec", shimModuleFromSpec, 0, "Create a module from a spec."),
-		python.MustNewMethod("spec_from_loader", shimSpecFromLoader, 0, "Return a spec for a loader."),
+	Methods: []*pytypes.Method{
+		pytypes.MustNewMethod("__import__", shimBuiltinImport, 0, "__import__ builtin for importlib."),
+		pytypes.MustNewMethod("_gcd_import", shimGcdImport, 0, "Import and return the named module."),
+		pytypes.MustNewMethod("_find_spec", shimFindSpec, 0, "Find a module spec on sys.meta_path."),
+		pytypes.MustNewMethod("_resolve_name", shimResolveName, 0, "Resolve a relative module name."),
+		pytypes.MustNewMethod("_exec", shimExec, 0, "Execute a spec in an existing module namespace."),
+		pytypes.MustNewMethod("module_from_spec", shimModuleFromSpec, 0, "Create a module from a spec."),
+		pytypes.MustNewMethod("spec_from_loader", shimSpecFromLoader, 0, "Return a spec for a loader."),
 	},
 }
 
 // frozenExternalModule is the _frozen_importlib_external shim module.
-var frozenExternalModule = &python.ModuleImpl{
-	Info: python.ModuleInfo{
+var frozenExternalModule = &pytypes.ModuleImpl{
+	Info: pytypes.ModuleInfo{
 		Name: "_frozen_importlib_external",
 		Doc:  "Core implementation of path-based import.",
 	},
-	Globals: python.NewStringDictFromItems(
-		python.DictItem{Key: "SOURCE_SUFFIXES", Value: python.NewListFromStrings([]string{".py"})},
-		python.DictItem{Key: "BYTECODE_SUFFIXES", Value: python.NewListFromStrings([]string{".pyc"})},
-		python.DictItem{Key: "EXTENSION_SUFFIXES", Value: python.NewList()},
-		python.DictItem{Key: "DEBUG_BYTECODE_SUFFIXES", Value: python.NewListFromStrings([]string{".pyc"})},
-		python.DictItem{Key: "OPTIMIZED_BYTECODE_SUFFIXES", Value: python.NewListFromStrings([]string{".pyc"})},
-		python.DictItem{Key: "MAGIC_NUMBER", Value: python.Bytes{0x52, 0x0e, 0x0d, 0x0a}},
-		python.DictItem{Key: "WindowsRegistryFinder", Value: WindowsRegistryFinderType},
-		python.DictItem{Key: "FileFinder", Value: importbootstrap.FileFinderType},
-		python.DictItem{Key: "SourceFileLoader", Value: importbootstrap.SourceFileLoaderType},
-		python.DictItem{Key: "SourcelessFileLoader", Value: importbootstrap.SourcelessFileLoaderType},
-		python.DictItem{Key: "ExtensionFileLoader", Value: ExtensionFileLoaderType},
-		python.DictItem{Key: "AppleFrameworkLoader", Value: AppleFrameworkLoaderType},
-		python.DictItem{Key: "NamespaceLoader", Value: NamespaceLoaderType},
-		python.DictItem{Key: "NamespacePath", Value: NamespacePathType},
-		python.DictItem{Key: "FileLoader", Value: FileLoaderType},
-		python.DictItem{Key: "SourceLoader", Value: SourceLoaderType},
-		python.DictItem{Key: "_LoaderBasics", Value: LoaderBasicsType},
-		python.DictItem{Key: "_bootstrap", Value: python.None},
+	Globals: pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "SOURCE_SUFFIXES", Value: pytypes.NewListFromStrings([]string{".py"})},
+		pytypes.DictItem{Key: "BYTECODE_SUFFIXES", Value: pytypes.NewListFromStrings([]string{".pyc"})},
+		pytypes.DictItem{Key: "EXTENSION_SUFFIXES", Value: pytypes.NewList()},
+		pytypes.DictItem{Key: "DEBUG_BYTECODE_SUFFIXES", Value: pytypes.NewListFromStrings([]string{".pyc"})},
+		pytypes.DictItem{Key: "OPTIMIZED_BYTECODE_SUFFIXES", Value: pytypes.NewListFromStrings([]string{".pyc"})},
+		pytypes.DictItem{Key: "MAGIC_NUMBER", Value: pytypes.Bytes{0x52, 0x0e, 0x0d, 0x0a}},
+		pytypes.DictItem{Key: "WindowsRegistryFinder", Value: WindowsRegistryFinderType},
+		pytypes.DictItem{Key: "FileFinder", Value: importbootstrap.FileFinderType},
+		pytypes.DictItem{Key: "SourceFileLoader", Value: importbootstrap.SourceFileLoaderType},
+		pytypes.DictItem{Key: "SourcelessFileLoader", Value: importbootstrap.SourcelessFileLoaderType},
+		pytypes.DictItem{Key: "ExtensionFileLoader", Value: ExtensionFileLoaderType},
+		pytypes.DictItem{Key: "AppleFrameworkLoader", Value: AppleFrameworkLoaderType},
+		pytypes.DictItem{Key: "NamespaceLoader", Value: NamespaceLoaderType},
+		pytypes.DictItem{Key: "NamespacePath", Value: NamespacePathType},
+		pytypes.DictItem{Key: "FileLoader", Value: FileLoaderType},
+		pytypes.DictItem{Key: "SourceLoader", Value: SourceLoaderType},
+		pytypes.DictItem{Key: "_LoaderBasics", Value: LoaderBasicsType},
+		pytypes.DictItem{Key: "_bootstrap", Value: pytypes.None},
 	),
-	Methods: []*python.Method{
+	Methods: []*pytypes.Method{
 		// __getattr__ is a module-level hook (PEP 562): moduleGetattr in
-		// internal/python/module.go calls it with the attribute name and the python.Method's
-		// python.Module supplies self.
-		python.MustNewMethod("__getattr__", shimExternalGetattr, 0,
+		// internal/pytypes/module.go calls it with the attribute name and the pytypes.Method's
+		// pytypes.Module supplies self.
+		pytypes.MustNewMethod("__getattr__", shimExternalGetattr, 0,
 			"Resolve PathFinder dynamically."),
-		python.MustNewMethod("_pack_uint32", shimPackUint32, 0, "Convert a 32-bit integer to little-endian bytes."),
-		python.MustNewMethod("_unpack_uint32", shimUnpackUint32, 0, "Convert 4 little-endian bytes to an integer."),
-		python.MustNewMethod("cache_from_source", shimCacheFromSource, 0, "Return the bytecode cache path for a source path."),
-		python.MustNewMethod("source_from_cache", shimSourceFromCache, 0, "Return the source path for a bytecode cache path."),
-		python.MustNewMethod("decode_source", shimDecodeSource, 0, "Decode source bytes to text."),
-		python.MustNewMethod("spec_from_file_location", shimSpecFromFileLocation, 0, "Return a spec for a file location."),
-		python.MustNewMethod("_get_cached", shimGetCached, 0, "Return the bytecode cache path for path."),
-		python.MustNewMethod("_set_bootstrap_module", shimSetBootstrapModule, 0, "Record the _bootstrap module."),
-		python.MustNewMethod("_install", shimExternalInstall, 0, "Install external importers (no-op in gpython)."),
-		python.MustNewMethod("_get_supported_file_loaders", shimGetSupportedFileLoaders, 0,
+		pytypes.MustNewMethod("_pack_uint32", shimPackUint32, 0, "Convert a 32-bit integer to little-endian bytes."),
+		pytypes.MustNewMethod("_unpack_uint32", shimUnpackUint32, 0, "Convert 4 little-endian bytes to an integer."),
+		pytypes.MustNewMethod("cache_from_source", shimCacheFromSource, 0, "Return the bytecode cache path for a source path."),
+		pytypes.MustNewMethod("source_from_cache", shimSourceFromCache, 0, "Return the source path for a bytecode cache path."),
+		pytypes.MustNewMethod("decode_source", shimDecodeSource, 0, "Decode source bytes to text."),
+		pytypes.MustNewMethod("spec_from_file_location", shimSpecFromFileLocation, 0, "Return a spec for a file location."),
+		pytypes.MustNewMethod("_get_cached", shimGetCached, 0, "Return the bytecode cache path for path."),
+		pytypes.MustNewMethod("_set_bootstrap_module", shimSetBootstrapModule, 0, "Record the _bootstrap module."),
+		pytypes.MustNewMethod("_install", shimExternalInstall, 0, "Install external importers (no-op in gpython)."),
+		pytypes.MustNewMethod("_get_supported_file_loaders", shimGetSupportedFileLoaders, 0,
 			"Return the supported file loader classes and suffixes."),
 	},
 }
 
 // abcRegister implements the no-op ABCMeta.register on all class objects.
-func abcRegister(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var subclass python.Object
-	if err := python.UnpackTuple(args, kwargs, "register", 1, 1, &subclass); err != nil {
+func abcRegister(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var subclass pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "register", 1, 1, &subclass); err != nil {
 		return nil, err
 	}
 	return subclass, nil
@@ -311,24 +311,24 @@ func abcRegister(self python.Object, args python.Tuple, kwargs python.StringDict
 //
 // Deviation from CPython 3.15: gpython does not enforce abstract methods; the
 // marker __isabstractmethod__ is set when the object has a dictionary.
-func abcAbstractmethod(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var fn python.Object
-	if err := python.UnpackTuple(args, kwargs, "abstractmethod", 1, 1, &fn); err != nil {
+func abcAbstractmethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var fn pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "abstractmethod", 1, 1, &fn); err != nil {
 		return nil, err
 	}
-	if d, ok := fn.(python.IGetDict); ok {
+	if d, ok := fn.(pytypes.IGetDict); ok {
 		dict := d.GetDict()
-		dict.Set("__isabstractmethod__", python.True)
+		dict.Set("__isabstractmethod__", pytypes.True)
 	}
 	return fn, nil
 }
 
 // abcGetCacheToken implements abc.get_cache_token.
-func abcGetCacheToken(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if err := python.UnpackTuple(args, kwargs, "get_cache_token", 0, 0); err != nil {
+func abcGetCacheToken(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "get_cache_token", 0, 0); err != nil {
 		return nil, err
 	}
-	return python.Int(0), nil
+	return pytypes.Int(0), nil
 }
 
 // init registers the _frozen_importlib and _frozen_importlib_external shims
@@ -341,59 +341,59 @@ func init() {
 // and types modules the 3.15 importlib source imports.
 func registerImportlibShims() {
 	initLoaderBasics()
-	python.RegisterModule(frozenImportlibModule)
-	python.RegisterModule(frozenExternalModule)
+	pytypes.RegisterModule(frozenImportlibModule)
+	pytypes.RegisterModule(frozenExternalModule)
 
 	// ABCMeta is aliased to type; make type.register accept the virtual
 	// subclass registrations importlib.abc performs.
-	python.TypeType.Dict.Set("register", python.MustNewMethod("register", abcRegister, 0,
+	pytypes.TypeType.Dict.Set("register", pytypes.MustNewMethod("register", abcRegister, 0,
 		"Register a virtual subclass (no-op shim for abc.ABCMeta.register)."))
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name: "abc",
 			Doc:  "Minimal abstract base class shim needed by CPython 3.15 importlib.",
 		},
-		Globals: python.NewStringDictFromItems(
-			python.DictItem{Key: "ABCMeta", Value: python.TypeType},
-			python.DictItem{Key: "ABC", Value: python.ObjectType},
+		Globals: pytypes.NewStringDictFromItems(
+			pytypes.DictItem{Key: "ABCMeta", Value: pytypes.TypeType},
+			pytypes.DictItem{Key: "ABC", Value: pytypes.ObjectType},
 		),
-		Methods: []*python.Method{
-			python.MustNewMethod("abstractmethod", abcAbstractmethod, 0, "A decorator indicating abstract methods."),
-			python.MustNewMethod("get_cache_token", abcGetCacheToken, 0, "Return the current abstract base class cache token."),
+		Methods: []*pytypes.Method{
+			pytypes.MustNewMethod("abstractmethod", abcAbstractmethod, 0, "A decorator indicating abstract methods."),
+			pytypes.MustNewMethod("get_cache_token", abcGetCacheToken, 0, "Return the current abstract base class cache token."),
 		},
 	})
 
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name: "types",
 			Doc:  "Minimal types shim needed by CPython 3.15 importlib.",
 		},
-		Globals: python.NewStringDictFromItems(
-			python.DictItem{Key: "ModuleType", Value: python.ModuleType},
-			python.DictItem{Key: "FunctionType", Value: python.FunctionType},
-			python.DictItem{Key: "CodeType", Value: python.CodeType},
-			python.DictItem{Key: "MethodType", Value: python.MethodType},
-			python.DictItem{Key: "NoneType", Value: python.None.Type()},
-			python.DictItem{Key: "GenericAlias", Value: python.GenericAliasType},
-			python.DictItem{Key: "UnionType", Value: python.UnionTypeType},
+		Globals: pytypes.NewStringDictFromItems(
+			pytypes.DictItem{Key: "ModuleType", Value: pytypes.ModuleType},
+			pytypes.DictItem{Key: "FunctionType", Value: pytypes.FunctionType},
+			pytypes.DictItem{Key: "CodeType", Value: pytypes.CodeType},
+			pytypes.DictItem{Key: "MethodType", Value: pytypes.MethodType},
+			pytypes.DictItem{Key: "NoneType", Value: pytypes.None.Type()},
+			pytypes.DictItem{Key: "GenericAlias", Value: pytypes.GenericAliasType},
+			pytypes.DictItem{Key: "UnionType", Value: pytypes.UnionTypeType},
 		),
 	})
 
 	// Minimal typing shim for the PEP 695 runtime objects phase 28 creates.
 	// The full typing module is phase 57; this shim only exposes the four
-	// runtime classes and python.NoDefault so Python code can inspect and construct
+	// runtime classes and pytypes.NoDefault so Python code can inspect and construct
 	// them under their measured typing names and module.
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name: "typing",
 			Doc:  "Minimal typing shim exposing the PEP 695 runtime objects; the full module is phase 57.",
 		},
-		Globals: python.NewStringDictFromItems(
-			python.DictItem{Key: "TypeAliasType", Value: python.TypeAliasTypeType},
-			python.DictItem{Key: "TypeVar", Value: python.TypeVarType},
-			python.DictItem{Key: "ParamSpec", Value: python.ParamSpecType},
-			python.DictItem{Key: "TypeVarTuple", Value: python.TypeVarTupleType},
-			python.DictItem{Key: "NoDefault", Value: python.NoDefault},
+		Globals: pytypes.NewStringDictFromItems(
+			pytypes.DictItem{Key: "TypeAliasType", Value: pytypes.TypeAliasTypeType},
+			pytypes.DictItem{Key: "TypeVar", Value: pytypes.TypeVarType},
+			pytypes.DictItem{Key: "ParamSpec", Value: pytypes.ParamSpecType},
+			pytypes.DictItem{Key: "TypeVarTuple", Value: pytypes.TypeVarTupleType},
+			pytypes.DictItem{Key: "NoDefault", Value: pytypes.NoDefault},
 		),
 	})
 
@@ -405,7 +405,7 @@ func registerImportlibShims() {
 // Source-registered modules (the 3.15 importlib package) and frozen-table
 // entries are excluded, as CPython's builtin_module_names does not list them.
 func BuiltinModuleNames() []string {
-	entries := python.Inittab()
+	entries := pytypes.Inittab()
 	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		names = append(names, entry.Name)

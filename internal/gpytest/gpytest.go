@@ -36,6 +36,7 @@ import (
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
@@ -136,12 +137,12 @@ func RunCase(c Case) error {
 		// Closing the context on the way out cannot fail the case.
 		_ = ctx.Close()
 	}()
-	code, err := compile.Compile(c.Script(), "<gpytest>", python.ExecMode, 0, true)
+	code, err := compile.Compile(c.Script(), "<gpytest>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		return fmt.Errorf("compile: %v", err)
 	}
-	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &python.ModuleImpl{
-		Info: python.ModuleInfo{FileDesc: "<gpytest>"},
+	module, err := importbootstrap.NewModule(ctx.Store(), ctx, &pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{FileDesc: "<gpytest>"},
 	})
 	if err != nil {
 		return fmt.Errorf("new module: %v", err)
@@ -153,7 +154,7 @@ func RunCase(c Case) error {
 	if !found {
 		return fmt.Errorf("the case script set no outcome")
 	}
-	ok, isBool := okObj.(python.Bool)
+	ok, isBool := okObj.(pytypes.Bool)
 	if !isBool {
 		return fmt.Errorf("the case outcome is %s, not a bool", okObj.Type().Name)
 	}

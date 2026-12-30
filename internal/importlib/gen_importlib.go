@@ -20,7 +20,7 @@
 // __init__.py, util.py, machinery.py, abc.py and _abc.py. The
 // _bootstrap.py and _bootstrap_external.py sources are not carried because
 // gpython provides the _frozen_importlib and _frozen_importlib_external
-// bootstrap modules in Go (internal/python/frozen_importlib.go); and readers.py,
+// bootstrap modules in Go (internal/stdlib/frozenimportlib/frozenimportlib.go); and readers.py,
 // simple.py, resources/ and metadata/ are the subject of phase 51 because
 // they import the stdlib modules gpython does not have yet.
 package main

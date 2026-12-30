@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-python/gpython/internal/importbootstrap"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
 	"github.com/go-python/gpython/internal/vm"
 
@@ -36,20 +37,20 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/imp"
 
 	// The frozen importlib bootstrap. It registers itself with
-	// python.RegisterModule in its init() and is not imported by any other
+	// pytypes.RegisterModule in its init() and is not imported by any other
 	// package, so without this blank import `import importlib` falls
 	// through to the filesystem search and fails with FileNotFoundError.
 	_ "github.com/go-python/gpython/internal/importlib"
 )
 
 func init() {
-	// Assign the base-level python.Context creation function while also preventing an import cycle.
+	// Assign the base-level pytypes.Context creation function while also preventing an import cycle.
 	python.NewContext = NewContext
 }
 
-// context implements interface python.Context
+// context implements interface pytypes.Context
 type context struct {
-	store     *python.ModuleStore
+	store     *pytypes.ModuleStore
 	opts      python.ContextOpts
 	closeOnce sync.Once
 	closing   bool
@@ -60,8 +61,8 @@ type context struct {
 
 // NewContext creates a new gpython interpreter instance context.
 //
-// See interface python.Context defined in internal/python/run.go
-func NewContext(opts python.ContextOpts) python.Context {
+// See interface pytypes.Context defined in internal/pytypes/context.go
+func NewContext(opts python.ContextOpts) pytypes.Context {
 	ctx := &context{
 		opts:    opts,
 		done:    make(chan struct{}),
@@ -69,13 +70,13 @@ func NewContext(opts python.ContextOpts) python.Context {
 		closed:  false,
 	}
 
-	ctx.store = python.NewModuleStore()
+	ctx.store = pytypes.NewModuleStore()
 
 	importbootstrap.Import(ctx, "builtins", "sys")
 
 	sys_mod := ctx.Store().MustGetModule("sys")
-	sys_mod.Globals.Set("argv", python.NewListFromStrings(opts.SysArgs))
-	sys_mod.Globals.Set("path", python.NewListFromStrings(opts.SysPaths))
+	sys_mod.Globals.Set("argv", pytypes.NewListFromStrings(opts.SysArgs))
+	sys_mod.Globals.Set("path", pytypes.NewListFromStrings(opts.SysPaths))
 
 	// Process the .pth files in each site directory of sys.path, the work
 	// CPython 3.15's site.py does during startup. gpython has no site
@@ -104,13 +105,13 @@ func NewContext(opts python.ContextOpts) python.Context {
 // loaders perform before exec_module.
 //
 // The import pipeline calls this through the PrepareModuleImpl optional
-// interface on a python.Context after the module has entered sys.modules and
+// interface on a pytypes.Context after the module has entered sys.modules and
 // before running its body, so a syntax or marshal failure removes the failed
 // entry from sys.modules.
-func (ctx *context) PrepareModuleImpl(impl *python.ModuleImpl) error {
+func (ctx *context) PrepareModuleImpl(impl *pytypes.ModuleImpl) error {
 	var err error
 	if impl.Code == nil && len(impl.CodeSrc) > 0 {
-		impl.Code, err = python.Compile(string(impl.CodeSrc), impl.Info.FileDesc, python.ExecMode, 0, true)
+		impl.Code, err = python.Compile(string(impl.CodeSrc), impl.Info.FileDesc, pytypes.ExecMode, 0, true)
 		if err != nil {
 			return err
 		}
@@ -122,16 +123,16 @@ func (ctx *context) PrepareModuleImpl(impl *python.ModuleImpl) error {
 		if err != nil {
 			return err
 		}
-		impl.Code, _ = obj.(*python.Code)
+		impl.Code, _ = obj.(*pytypes.Code)
 		if impl.Code == nil {
-			return python.ExceptionNewf(python.AssertionError, "Embedded code did not produce a python.Code object")
+			return pytypes.ExceptionNewf(pytypes.AssertionError, "Embedded code did not produce a pytypes.Code object")
 		}
 	}
 	return nil
 }
 
 // ModuleInit digests a ModuleImpl, compiling and marshalling as needed, creating a new Module instance in this Context.
-func (ctx *context) ModuleInit(impl *python.ModuleImpl) (*python.Module, error) {
+func (ctx *context) ModuleInit(impl *pytypes.ModuleImpl) (*pytypes.Module, error) {
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
 	if err != nil {
@@ -157,21 +158,21 @@ func (ctx *context) ModuleInit(impl *python.ModuleImpl) (*python.Module, error) 
 	return module, nil
 }
 
-// See interface python.Context defined in internal/python/run.go
-func (ctx *context) ResolveAndCompile(pathname string, opts python.CompileOpts) (python.CompileOut, error) {
+// See interface pytypes.Context defined in internal/pytypes/context.go
+func (ctx *context) ResolveAndCompile(pathname string, opts pytypes.CompileOpts) (pytypes.CompileOut, error) {
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
 	if err != nil {
-		return python.CompileOut{}, err
+		return pytypes.CompileOut{}, err
 	}
 
 	tryPaths := defaultPaths
 	if opts.UseSysPaths {
 		sysPath, _ := ctx.Store().MustGetModule("sys").Globals.Get("path")
-		tryPaths = sysPath.(*python.List).Items
+		tryPaths = sysPath.(*pytypes.List).Items
 	}
 
-	out := python.CompileOut{}
+	out := pytypes.CompileOut{}
 
 	err = resolveRunPath(pathname, opts, tryPaths, func(fpath string) (bool, error) {
 
@@ -194,7 +195,7 @@ func (ctx *context) ResolveAndCompile(pathname string, opts python.CompileOpts) 
 			if os.IsNotExist(err) {
 				return true, nil
 			}
-			err = python.ExceptionNewf(python.OSError, "Error accessing %q: %v", fpath, err)
+			err = pytypes.ExceptionNewf(pytypes.OSError, "Error accessing %q: %v", fpath, err)
 			return false, err
 		}
 
@@ -203,10 +204,10 @@ func (ctx *context) ResolveAndCompile(pathname string, opts python.CompileOpts) 
 			var pySrc []byte
 			pySrc, err = os.ReadFile(fpath)
 			if err != nil {
-				return false, python.ExceptionNewf(python.OSError, "Error reading %q: %v", fpath, err)
+				return false, pytypes.ExceptionNewf(pytypes.OSError, "Error reading %q: %v", fpath, err)
 			}
 
-			out.Code, err = python.Compile(string(pySrc), fpath, python.ExecMode, 0, true)
+			out.Code, err = python.Compile(string(pySrc), fpath, pytypes.ExecMode, 0, true)
 			if err != nil {
 				return false, err
 			}
@@ -214,14 +215,14 @@ func (ctx *context) ResolveAndCompile(pathname string, opts python.CompileOpts) 
 		case ".pyc":
 			file, err := os.Open(fpath)
 			if err != nil {
-				return false, python.ExceptionNewf(python.OSError, "Error opening %q: %v", fpath, err)
+				return false, pytypes.ExceptionNewf(pytypes.OSError, "Error opening %q: %v", fpath, err)
 			}
 			defer file.Close()
 			codeObj, err := marshal.ReadPyc(file)
 			if err != nil {
-				return false, python.ExceptionNewf(python.ImportError, "Failed to marshal %q: %v", fpath, err)
+				return false, pytypes.ExceptionNewf(pytypes.ImportError, "Failed to marshal %q: %v", fpath, err)
 			}
-			out.Code, _ = codeObj.(*python.Code)
+			out.Code, _ = codeObj.(*pytypes.Code)
 			out.PycPathname = fpath
 		}
 
@@ -230,11 +231,11 @@ func (ctx *context) ResolveAndCompile(pathname string, opts python.CompileOpts) 
 	})
 
 	if out.Code == nil && err == nil {
-		err = python.ExceptionNewf(python.AssertionError, "Missing code object")
+		err = pytypes.ExceptionNewf(pytypes.AssertionError, "Missing code object")
 	}
 
 	if err != nil {
-		return python.CompileOut{}, err
+		return pytypes.CompileOut{}, err
 	}
 
 	return out, nil
@@ -242,7 +243,7 @@ func (ctx *context) ResolveAndCompile(pathname string, opts python.CompileOpts) 
 
 func (ctx *context) pushBusy() error {
 	if ctx.closed {
-		return python.ExceptionNewf(python.RuntimeError, "Context closed")
+		return pytypes.ExceptionNewf(pytypes.RuntimeError, "Context closed")
 	}
 	ctx.running.Add(1)
 	return nil
@@ -252,7 +253,7 @@ func (ctx *context) popBusy() {
 	ctx.running.Done()
 }
 
-// See interface python.Context defined in internal/python/run.go
+// See interface pytypes.Context defined in internal/pytypes/context.go
 func (ctx *context) Close() error {
 	ctx.closeOnce.Do(func() {
 		ctx.closing = true
@@ -266,7 +267,7 @@ func (ctx *context) Close() error {
 	return nil
 }
 
-// See interface python.Context defined in internal/python/run.go
+// See interface pytypes.Context defined in internal/pytypes/context.go
 func (ctx *context) Done() <-chan struct{} {
 	return ctx.done
 }
@@ -278,11 +279,11 @@ func (ctx *context) Done() <-chan struct{} {
 // `gpython prog.py` never resolves prog.py from inside Lib/. When UseSysPaths
 // is true, ResolveAndCompile searches the context's sys.path, which includes
 // the discovered carried Lib/ directory.
-var defaultPaths = []python.Object{
-	python.String("."),
+var defaultPaths = []pytypes.Object{
+	pytypes.String("."),
 }
 
-func resolveRunPath(runPath string, opts python.CompileOpts, pathObjs []python.Object, tryPath func(pyPath string) (bool, error)) error {
+func resolveRunPath(runPath string, opts pytypes.CompileOpts, pathObjs []pytypes.Object, tryPath func(pyPath string) (bool, error)) error {
 	runPath = strings.TrimSuffix(runPath, "/")
 
 	var (
@@ -292,7 +293,7 @@ func resolveRunPath(runPath string, opts python.CompileOpts, pathObjs []python.O
 	)
 
 	for _, pathObj := range pathObjs {
-		pathStr, ok := pathObj.(python.String)
+		pathStr, ok := pathObj.(pytypes.String)
 		if !ok {
 			continue
 		}
@@ -341,29 +342,29 @@ func resolveRunPath(runPath string, opts python.CompileOpts, pathObjs []python.O
 	}
 
 	if cont {
-		return python.ExceptionNewf(python.FileNotFoundError, "Failed to resolve %q", runPath)
+		return pytypes.ExceptionNewf(pytypes.FileNotFoundError, "Failed to resolve %q", runPath)
 	}
 
 	return err
 }
 
-// See interface python.Context defined in internal/python/run.go
-func (ctx *context) RunCode(code *python.Code, globals, locals python.StringDict, closure python.Tuple) (python.Object, error) {
+// See interface pytypes.Context defined in internal/pytypes/context.go
+func (ctx *context) RunCode(code *pytypes.Code, globals, locals pytypes.StringDict, closure pytypes.Tuple) (pytypes.Object, error) {
 	err := ctx.pushBusy()
 	defer ctx.popBusy()
 	if err != nil {
 		return nil, err
 	}
 
-	return vm.EvalCode(ctx, code, globals, locals, nil, python.StringDict{}, nil, python.StringDict{}, closure)
+	return vm.EvalCode(ctx, code, globals, locals, nil, pytypes.StringDict{}, nil, pytypes.StringDict{}, closure)
 }
 
-// See interface python.Context defined in internal/python/run.go
-func (ctx *context) GetModule(moduleName string) (*python.Module, error) {
+// See interface pytypes.Context defined in internal/pytypes/context.go
+func (ctx *context) GetModule(moduleName string) (*pytypes.Module, error) {
 	return ctx.store.GetModule(moduleName)
 }
 
-// See interface python.Context defined in internal/python/run.go
-func (ctx *context) Store() *python.ModuleStore {
+// See interface pytypes.Context defined in internal/pytypes/context.go
+func (ctx *context) Store() *pytypes.ModuleStore {
 	return ctx.store
 }

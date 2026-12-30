@@ -17,6 +17,7 @@ import (
 
 	gpython "github.com/go-python/gpython"
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
 
@@ -99,23 +100,23 @@ func xmain(args []string) {
 		replCtx := repl.New(ctx)
 		err = cli.RunREPL(replCtx)
 	} else {
-		_, err = python.RunFile(ctx, args[0], python.CompileOpts{}, nil)
+		_, err = python.RunFile(ctx, args[0], pytypes.CompileOpts{}, nil)
 	}
 	if err != nil {
-		if python.IsException(python.SystemExit, err) {
-			handleSystemExit(err.(python.ExceptionInfo).Value.(*python.Exception))
+		if pytypes.IsException(pytypes.SystemExit, err) {
+			handleSystemExit(err.(pytypes.ExceptionInfo).Value.(*pytypes.Exception))
 		}
-		python.TracebackDump(err)
+		pytypes.TracebackDump(err)
 		os.Exit(1)
 	}
 }
 
-func handleSystemExit(exc *python.Exception) {
-	args := exc.Args.(python.Tuple)
+func handleSystemExit(exc *pytypes.Exception) {
+	args := exc.Args.(pytypes.Tuple)
 	if len(args) == 0 {
 		os.Exit(0)
 	} else if len(args) == 1 {
-		if code, ok := args[0].(python.Int); ok {
+		if code, ok := args[0].(pytypes.Int); ok {
 			c, err := code.GoInt()
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
@@ -123,7 +124,7 @@ func handleSystemExit(exc *python.Exception) {
 			}
 			os.Exit(c)
 		}
-		msg, err := python.ReprAsString(args[0])
+		msg, err := pytypes.ReprAsString(args[0])
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		} else {
@@ -131,7 +132,7 @@ func handleSystemExit(exc *python.Exception) {
 		}
 		os.Exit(1)
 	} else {
-		msg, err := python.ReprAsString(args)
+		msg, err := pytypes.ReprAsString(args)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		} else {

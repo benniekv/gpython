@@ -9,38 +9,38 @@ package importbootstrap
 import (
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // handleFromList is CPython's _handle_fromlist: for each name in fromlist,
 // reject non-strings, expand '*' through __all__ once, skip a name the
 // module already has as an attribute, and otherwise import module.name,
-// swallowing the python.ModuleNotFoundError when it is for that exact submodule.
-func handleFromList(ctx python.Context, module *python.Module, fromlist python.Tuple, recursive bool, opts importOptions) (python.Object, error) {
+// swallowing the pytypes.ModuleNotFoundError when it is for that exact submodule.
+func handleFromList(ctx pytypes.Context, module *pytypes.Module, fromlist pytypes.Tuple, recursive bool, opts importOptions) (pytypes.Object, error) {
 	modName, _ := moduleNameOf(module)
 	for _, item := range fromlist {
-		x, ok := item.(python.String)
+		x, ok := item.(pytypes.String)
 		if !ok {
 			where := "``from list''"
 			if recursive {
 				where = modName + ".__all__"
 			}
-			return nil, python.ExceptionNewf(python.TypeError, "Item in %s must be str, not %s",
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "Item in %s must be str, not %s",
 				where, item.Type().Name)
 		}
 		name := string(x)
 		if name == "*" {
 			if !recursive {
-				all, err := python.GetAttrString(module, "__all__")
+				all, err := pytypes.GetAttrString(module, "__all__")
 				if err == nil {
-					seq, err := python.SequenceTuple(all)
+					seq, err := pytypes.SequenceTuple(all)
 					if err != nil {
 						return nil, err
 					}
 					if _, err := handleFromList(ctx, module, seq, true, opts); err != nil {
 						return nil, err
 					}
-				} else if !python.IsException(python.AttributeError, err) {
+				} else if !pytypes.IsException(pytypes.AttributeError, err) {
 					return nil, err
 				}
 			}
@@ -56,7 +56,7 @@ func handleFromList(ctx python.Context, module *python.Module, fromlist python.T
 		}
 		fromName := modName + "." + name
 		if _, err := gcdImport(ctx, fromName, nil, 0, opts); err != nil {
-			if python.IsException(python.ModuleNotFoundError, err) && importErrorName(err) == fromName &&
+			if pytypes.IsException(pytypes.ModuleNotFoundError, err) && importErrorName(err) == fromName &&
 				sysModulesNotExplicitNone(ctx, fromName) {
 				continue
 			}
@@ -67,10 +67,10 @@ func handleFromList(ctx python.Context, module *python.Module, fromlist python.T
 }
 
 // sysModulesNotExplicitNone implements the sys.modules.get(from_name,
-// _NEEDS_LOADING) is not python.None test of _handle_fromlist: an absent entry
-// returns the non-python.None sentinel and so lets the error be swallowed, while an
-// explicit python.None entry re-raises it.
-func sysModulesNotExplicitNone(ctx python.Context, name string) bool {
+// _NEEDS_LOADING) is not pytypes.None test of _handle_fromlist: an absent entry
+// returns the non-pytypes.None sentinel and so lets the error be swallowed, while an
+// explicit pytypes.None entry re-raises it.
+func sysModulesNotExplicitNone(ctx pytypes.Context, name string) bool {
 	obj, ok := ctx.Store().LookupSysModule(name)
 	if !ok {
 		return true
@@ -82,26 +82,26 @@ func sysModulesNotExplicitNone(ctx python.Context, name string) bool {
 //
 // It tries getattr(module, name) first, then falls back to
 // sys.modules[module.__name__ + "." + name] (the circular relative import
-// fix), and finally raises python.ImportError with CPython 3.15's state-dependent
+// fix), and finally raises pytypes.ImportError with CPython 3.15's state-dependent
 // message and the .name, .path and .name_from attributes.
 //
-// The fallback uses the sys.modules entry as it is, including python.None and
+// The fallback uses the sys.modules entry as it is, including pytypes.None and
 // non-module values, matching CPython 3.15's PyImport_GetModule; a missing
-// entry proceeds to the python.ImportError. A missing or non-string __name__ skips
-// the fallback and reports "<unknown module name>". A non-python.AttributeError
+// entry proceeds to the pytypes.ImportError. A missing or non-string __name__ skips
+// the fallback and reports "<unknown module name>". A non-pytypes.AttributeError
 // raised while reading __name__ is propagated.
-func ImportFrom(ctx python.Context, module python.Object, name string) (python.Object, error) {
+func ImportFrom(ctx pytypes.Context, module pytypes.Object, name string) (pytypes.Object, error) {
 	// The PEP 810 lazy proxy check sits at the top of IMPORT_FROM: resolve
 	// the proxy, then perform the ordinary attribute lookup on the module.
 	if lz, ok := module.(*LazyImport); ok {
 		attr, _, err := LazyImportFrom(ctx, lz, name)
 		return attr, err
 	}
-	value, err := python.GetAttrString(module, name)
+	value, err := pytypes.GetAttrString(module, name)
 	if err == nil {
 		return value, nil
 	}
-	if !python.IsException(python.AttributeError, err) {
+	if !pytypes.IsException(pytypes.AttributeError, err) {
 		return nil, err
 	}
 	modName, hasModName, err := objectModuleName(module)
@@ -117,7 +117,7 @@ func ImportFrom(ctx python.Context, module python.Object, name string) (python.O
 	return nil, importFromError(module, name, modName, hasModName)
 }
 
-// importFromError builds CPython 3.15's IMPORT_FROM python.ImportError for module.
+// importFromError builds CPython 3.15's IMPORT_FROM pytypes.ImportError for module.
 //
 // The message follows ceval.c's _PyEval_ImportFrom: an absent __spec__
 // gives "(unknown location)" without consulting __file__; a spec with
@@ -125,8 +125,8 @@ func ImportFrom(ctx python.Context, module python.Object, name string) (python.O
 // gpython module's __file__ is the origin when present. An initializing
 // module produces the "partially initialized module ... (most likely due
 // to a circular import)" text with the origin in parentheses when known.
-// The python.ImportError carries CPython 3.15's .name (the module name, or python.None
-// when unknown), .path (the origin, or python.None) and .name_from (the attribute
+// The pytypes.ImportError carries CPython 3.15's .name (the module name, or pytypes.None
+// when unknown), .path (the origin, or pytypes.None) and .name_from (the attribute
 // name).
 //
 // Deviation from CPython 3.15: the two "consider renaming" shadowing
@@ -134,7 +134,7 @@ func ImportFrom(ctx python.Context, module python.Object, name string) (python.O
 // variant needs sys.stdlib_module_names, which does not exist in gpython,
 // and the non-stdlib variant needs _PyModule_IsPossiblyShadowing, which is
 // not implemented.
-func importFromError(module python.Object, attr, modName string, hasModName bool) error {
+func importFromError(module pytypes.Object, attr, modName string, hasModName bool) error {
 	origin, hasOrigin, specAbsent, err := importFromErrorOrigin(module)
 	if err != nil {
 		return err
@@ -166,18 +166,18 @@ func importFromError(module python.Object, attr, modName string, hasModName bool
 	} else {
 		msg = "cannot import name " + quotedAttr + " from " + quotedMod + " (unknown location)"
 	}
-	e := python.ExceptionNewf(python.ImportError, "%s", msg)
+	e := pytypes.ExceptionNewf(pytypes.ImportError, "%s", msg)
 	if hasModName {
-		e.Dict.Set("name", python.String(modName))
+		e.Dict.Set("name", pytypes.String(modName))
 	} else {
-		e.Dict.Set("name", python.None)
+		e.Dict.Set("name", pytypes.None)
 	}
 	if hasOrigin {
-		e.Dict.Set("path", python.String(origin))
+		e.Dict.Set("path", pytypes.String(origin))
 	} else {
-		e.Dict.Set("path", python.None)
+		e.Dict.Set("path", pytypes.None)
 	}
-	e.Dict.Set("name_from", python.String(attr))
+	e.Dict.Set("name_from", pytypes.String(attr))
 	return e
 }
 
@@ -188,44 +188,44 @@ func importFromError(module python.Object, attr, modName string, hasModName bool
 // The order follows CPython 3.15's _PyEval_ImportFrom: an absent __spec__
 // returns specAbsent with no origin; otherwise _PyModuleSpec_GetFileOrigin
 // uses spec.origin only when spec.has_location is true and origin is a
-// string; if that yields no origin, a *python.Module falls back to its __file__
+// string; if that yields no origin, a *pytypes.Module falls back to its __file__
 // string (PyModule_Check plus PyModule_GetFilenameObject). A non-module
 // object never uses a __file__ fallback, matching CPython.
-func importFromErrorOrigin(module python.Object) (origin string, hasOrigin, specAbsent bool, err error) {
-	specObj, err := python.GetAttrString(module, "__spec__")
+func importFromErrorOrigin(module pytypes.Object) (origin string, hasOrigin, specAbsent bool, err error) {
+	specObj, err := pytypes.GetAttrString(module, "__spec__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
+		if pytypes.IsException(pytypes.AttributeError, err) {
 			return "", false, true, nil
 		}
 		return "", false, false, err
 	}
 	if !isNoneObject(specObj) {
-		hasLocation, locErr := python.GetAttrString(specObj, "has_location")
+		hasLocation, locErr := pytypes.GetAttrString(specObj, "has_location")
 		if locErr == nil {
-			located, truthErr := python.ObjectIsTrue(hasLocation)
+			located, truthErr := pytypes.ObjectIsTrue(hasLocation)
 			if truthErr != nil {
 				return "", false, false, truthErr
 			}
 			if located {
-				originObj, originErr := python.GetAttrString(specObj, "origin")
+				originObj, originErr := pytypes.GetAttrString(specObj, "origin")
 				if originErr == nil {
-					if s, ok := originObj.(python.String); ok {
+					if s, ok := originObj.(pytypes.String); ok {
 						return string(s), true, false, nil
 					}
-				} else if !python.IsException(python.AttributeError, originErr) {
+				} else if !pytypes.IsException(pytypes.AttributeError, originErr) {
 					return "", false, false, originErr
 				}
 			}
-		} else if !python.IsException(python.AttributeError, locErr) {
+		} else if !pytypes.IsException(pytypes.AttributeError, locErr) {
 			return "", false, false, locErr
 		}
 	}
-	if _, isModule := module.(*python.Module); isModule {
-		if fileObj, fileErr := python.GetAttrString(module, "__file__"); fileErr == nil {
-			if s, ok := fileObj.(python.String); ok {
+	if _, isModule := module.(*pytypes.Module); isModule {
+		if fileObj, fileErr := pytypes.GetAttrString(module, "__file__"); fileErr == nil {
+			if s, ok := fileObj.(pytypes.String); ok {
 				return string(s), true, false, nil
 			}
-		} else if !python.IsException(python.AttributeError, fileErr) {
+		} else if !pytypes.IsException(pytypes.AttributeError, fileErr) {
 			return "", false, false, fileErr
 		}
 	}
@@ -233,49 +233,49 @@ func importFromErrorOrigin(module python.Object) (origin string, hasOrigin, spec
 }
 
 // moduleIsInitializing reports whether module.__spec__._initializing is true.
-func moduleIsInitializing(module python.Object) bool {
-	specObj, err := python.GetAttrString(module, "__spec__")
+func moduleIsInitializing(module pytypes.Object) bool {
+	specObj, err := pytypes.GetAttrString(module, "__spec__")
 	if err != nil || isNoneObject(specObj) {
 		return false
 	}
 	if spec, ok := specObj.(*ModuleSpec); ok {
 		return spec.Initializing
 	}
-	initObj, err := python.GetAttrString(specObj, "_initializing")
+	initObj, err := pytypes.GetAttrString(specObj, "_initializing")
 	if err != nil {
 		return false
 	}
-	truth, err := python.ObjectIsTrue(initObj)
+	truth, err := pytypes.ObjectIsTrue(initObj)
 	return err == nil && truth
 }
 
 // moduleHasPath reports whether module has a __path__ attribute, catching
-// only python.AttributeError.
-func moduleHasPath(module *python.Module) (bool, error) {
-	_, err := python.GetAttrString(module, "__path__")
+// only pytypes.AttributeError.
+func moduleHasPath(module *pytypes.Module) (bool, error) {
+	_, err := pytypes.GetAttrString(module, "__path__")
 	if err == nil {
 		return true, nil
 	}
-	if python.IsException(python.AttributeError, err) {
+	if pytypes.IsException(pytypes.AttributeError, err) {
 		return false, nil
 	}
 	return false, err
 }
 
-// moduleHasAttr reports whether module has attr, catching only python.AttributeError.
-func moduleHasAttr(module python.Object, attr string) (bool, error) {
-	_, err := python.GetAttrString(module, attr)
+// moduleHasAttr reports whether module has attr, catching only pytypes.AttributeError.
+func moduleHasAttr(module pytypes.Object, attr string) (bool, error) {
+	_, err := pytypes.GetAttrString(module, attr)
 	if err == nil {
 		return true, nil
 	}
-	if python.IsException(python.AttributeError, err) {
+	if pytypes.IsException(pytypes.AttributeError, err) {
 		return false, nil
 	}
 	return false, err
 }
 
 // moduleNameOf returns module's __name__ string when present.
-func moduleNameOf(module *python.Module) (string, bool) {
+func moduleNameOf(module *pytypes.Module) (string, bool) {
 	if module == nil {
 		return "", false
 	}
@@ -283,7 +283,7 @@ func moduleNameOf(module *python.Module) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	s, ok := obj.(python.String)
+	s, ok := obj.(pytypes.String)
 	if !ok {
 		return "", false
 	}
@@ -293,17 +293,17 @@ func moduleNameOf(module *python.Module) (string, bool) {
 // objectModuleName reads __name__ from an arbitrary module object.
 //
 // A missing __name__ or a non-string __name__ returns hasName false; a
-// non-python.AttributeError raised by the lookup is returned so ImportFrom can
+// non-pytypes.AttributeError raised by the lookup is returned so ImportFrom can
 // propagate it, matching CPython 3.15's PyObject_GetOptionalAttr call.
-func objectModuleName(module python.Object) (name string, hasName bool, err error) {
-	obj, err := python.GetAttrString(module, "__name__")
+func objectModuleName(module pytypes.Object) (name string, hasName bool, err error) {
+	obj, err := pytypes.GetAttrString(module, "__name__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
+		if pytypes.IsException(pytypes.AttributeError, err) {
 			return "", false, nil
 		}
 		return "", false, err
 	}
-	s, ok := obj.(python.String)
+	s, ok := obj.(pytypes.String)
 	if !ok {
 		return "", false, nil
 	}
@@ -311,14 +311,14 @@ func objectModuleName(module python.Object) (name string, hasName bool, err erro
 }
 
 // importErrorName extracts the .name attribute from an import exception
-// (which may be a *python.Exception or an python.ExceptionInfo wrapper).
+// (which may be a *pytypes.Exception or an pytypes.ExceptionInfo wrapper).
 func importErrorName(err error) string {
 	e := exceptionObjectOf(err)
 	if e == nil {
 		return ""
 	}
 	if v, ok := e.Dict.Get("name"); ok {
-		if s, ok := v.(python.String); ok {
+		if s, ok := v.(pytypes.String); ok {
 			return string(s)
 		}
 	}
@@ -326,26 +326,26 @@ func importErrorName(err error) string {
 }
 
 // exceptionObjectOf unwraps an error produced by the import pipeline.
-func exceptionObjectOf(err error) *python.Exception {
+func exceptionObjectOf(err error) *pytypes.Exception {
 	switch e := err.(type) {
-	case *python.Exception:
+	case *pytypes.Exception:
 		return e
-	case python.ExceptionInfo:
-		if exc, ok := e.Value.(*python.Exception); ok {
+	case pytypes.ExceptionInfo:
+		if exc, ok := e.Value.(*pytypes.Exception); ok {
 			return exc
 		}
 	}
 	return nil
 }
 
-// newImportError builds an python.ImportError/python.ModuleNotFoundError with .name and
+// newImportError builds an pytypes.ImportError/pytypes.ModuleNotFoundError with .name and
 // .path set. The message is passed as a formatting argument, not the format.
-func newImportError(metatype *python.Type, msg, name string, path python.Object) *python.Exception {
-	e := python.ExceptionNewf(metatype, "%s", msg)
+func newImportError(metatype *pytypes.Type, msg, name string, path pytypes.Object) *pytypes.Exception {
+	e := pytypes.ExceptionNewf(metatype, "%s", msg)
 	if name != "" {
-		e.Dict.Set("name", python.String(name))
+		e.Dict.Set("name", pytypes.String(name))
 	} else {
-		e.Dict.Set("name", python.None)
+		e.Dict.Set("name", pytypes.None)
 	}
 	e.Dict.Set("path", nonNilOrNone(path))
 	return e
@@ -353,7 +353,7 @@ func newImportError(metatype *python.Type, msg, name string, path python.Object)
 
 // reprName returns the Python repr of a module or attribute name.
 func reprName(name string) string {
-	if s, err := python.ReprAsString(python.String(name)); err == nil {
+	if s, err := pytypes.ReprAsString(pytypes.String(name)); err == nil {
 		return s
 	}
 	return "'" + strings.ReplaceAll(name, "'", "\\'") + "'"
@@ -385,7 +385,7 @@ func leafName(name string) string {
 
 // The workings of __import__
 //
-// __import__(name, globals=python.None, locals=python.None, fromlist=(), level=0)
+// __import__(name, globals=pytypes.None, locals=pytypes.None, fromlist=(), level=0)
 //
 // This function is invoked by the import statement. The fromlist gives the
 // names of objects or submodules that should be imported from the module
@@ -397,50 +397,50 @@ func leafName(name string) string {
 // returned.
 //
 // Deviation from CPython 3.15: fromlist is converted eagerly to a tuple, so
-// a non-iterable fromlist raises python.TypeError even when the imported module is
+// a non-iterable fromlist raises pytypes.TypeError even when the imported module is
 // not a package; see the file comment.
-func BuiltinImport(ctx python.Context, self python.Object, args python.Tuple, kwargs python.StringDict, currentGlobal python.StringDict) (python.Object, error) {
+func BuiltinImport(ctx pytypes.Context, self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict, currentGlobal pytypes.StringDict) (pytypes.Object, error) {
 	kwlist := []string{"name", "globals", "locals", "fromlist", "level"}
-	var name python.Object
-	var globals python.Object = currentGlobal
-	var locals python.Object = python.NewStringDict()
-	var fromlist python.Object = python.Tuple{}
-	var level python.Object = python.Int(0)
+	var name pytypes.Object
+	var globals pytypes.Object = currentGlobal
+	var locals pytypes.Object = pytypes.NewStringDict()
+	var fromlist pytypes.Object = pytypes.Tuple{}
+	var level pytypes.Object = pytypes.Int(0)
 
-	err := python.ParseTupleAndKeywords(args, kwargs, "O|OOOi:__import__", kwlist, &name, &globals, &locals, &fromlist, &level)
+	err := pytypes.ParseTupleAndKeywords(args, kwargs, "O|OOOi:__import__", kwlist, &name, &globals, &locals, &fromlist, &level)
 	if err != nil {
 		return nil, err
 	}
-	nameStr, ok := name.(python.String)
+	nameStr, ok := name.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "module name must be a string")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "module name must be a string")
 	}
-	levelObj, ok := level.(python.Int)
+	levelObj, ok := level.(pytypes.Int)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "__import__() argument 5 must be int, not %s", level.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__import__() argument 5 must be int, not %s", level.Type().Name)
 	}
 	levelInt, err := levelObj.GoInt()
 	if err != nil {
 		return nil, err
 	}
 
-	globalsDict := python.NewStringDict()
-	if globals != nil && globals != python.None {
-		if d, ok := globals.(python.StringDict); ok {
+	globalsDict := pytypes.NewStringDict()
+	if globals != nil && globals != pytypes.None {
+		if d, ok := globals.(pytypes.StringDict); ok {
 			globalsDict = d
 		} else if levelInt > 0 {
-			return nil, python.ExceptionNewf(python.TypeError, "globals must be a dict")
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "globals must be a dict")
 		}
 	}
 	// locals is ignored.
 
-	fromlistTuple := python.Tuple{}
-	if fromlist != nil && fromlist != python.None {
-		fromlistTuple, err = python.SequenceTuple(fromlist)
+	fromlistTuple := pytypes.Tuple{}
+	if fromlist != nil && fromlist != pytypes.None {
+		fromlistTuple, err = pytypes.SequenceTuple(fromlist)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return ImportModuleLevelObject(ctx, string(nameStr), globalsDict, python.NewStringDict(), fromlistTuple, levelInt)
+	return ImportModuleLevelObject(ctx, string(nameStr), globalsDict, pytypes.NewStringDict(), fromlistTuple, levelInt)
 }

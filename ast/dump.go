@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 func dumpItem(v interface{}) string {
@@ -17,9 +17,9 @@ func dumpItem(v interface{}) string {
 		return "None"
 	}
 	switch x := v.(type) {
-	case python.String:
+	case pytypes.String:
 		return fmt.Sprintf("'%s'", string(x))
-	case python.Bytes:
+	case pytypes.Bytes:
 		return fmt.Sprintf("b'%s'", string(x))
 	case string:
 		// Interpolation.Str is a Go string; CPython's ast.dump shows the
@@ -55,12 +55,12 @@ func dumpItem(v interface{}) string {
 		return dump(v, "match_case")
 	case Ast:
 		return Dump(x)
-	case python.I__str__:
+	case pytypes.I__str__:
 		str, err := x.M__str__()
 		if err != nil {
 			panic(err)
 		}
-		return string(str.(python.String))
+		return string(str.(pytypes.String))
 	case Comprehension:
 		return dump(v, "comprehension")
 	}

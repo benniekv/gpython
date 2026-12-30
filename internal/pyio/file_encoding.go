@@ -19,7 +19,7 @@ package pyio
 
 import (
 	"fmt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"strings"
 	"unicode/utf8"
 )
@@ -34,7 +34,7 @@ func resolveTextErrorHandler(name string) (string, error) {
 		"xmlcharrefreplace", "surrogateescape", "namereplace":
 		return lower, nil
 	default:
-		return "", python.ExceptionNewf(python.LookupError, "unknown error handler name '%s'", name)
+		return "", pytypes.ExceptionNewf(pytypes.LookupError, "unknown error handler name '%s'", name)
 	}
 }
 
@@ -43,11 +43,11 @@ func resolveTextErrorHandler(name string) (string, error) {
 func textEncodeError(codecName string, runes []rune, start, end, limit int) error {
 	reason := fmt.Sprintf("ordinal not in range(%d)", limit)
 	if end-start == 1 {
-		return python.ExceptionNewf(python.UnicodeEncodeError,
+		return pytypes.ExceptionNewf(pytypes.UnicodeEncodeError,
 			"'%s' codec can't encode character '%s' in position %d: %s",
-			codecName, python.EscapeEncodeRune(runes[start]), start, reason)
+			codecName, pytypes.EscapeEncodeRune(runes[start]), start, reason)
 	}
-	return python.ExceptionNewf(python.UnicodeEncodeError,
+	return pytypes.ExceptionNewf(pytypes.UnicodeEncodeError,
 		"'%s' codec can't encode characters in position %d-%d: %s",
 		codecName, start, end-1, reason)
 }
@@ -55,8 +55,8 @@ func textEncodeError(codecName string, runes []rune, start, end, limit int) erro
 // encodeText encodes s for a text-mode file using encodingName and
 // errorsName. The error handler is looked up only when a rune cannot be
 // represented, like CPython's TextIOWrapper.
-func encodeText(s python.String, encodingName, errorsName string) ([]byte, error) {
-	codec, err := python.ResolveEncodingName(encodingName)
+func encodeText(s pytypes.String, encodingName, errorsName string) ([]byte, error) {
+	codec, err := pytypes.ResolveEncodingName(encodingName)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func encodeText(s python.String, encodingName, errorsName string) ([]byte, error
 			// Drop the unencodable runes.
 		case "backslashreplace":
 			for k := i; k < j; k++ {
-				out = append(out, python.EscapeEncodeRune(runes[k])...)
+				out = append(out, pytypes.EscapeEncodeRune(runes[k])...)
 			}
 		case "xmlcharrefreplace":
 			for k := i; k < j; k++ {
@@ -120,7 +120,7 @@ func encodeText(s python.String, encodingName, errorsName string) ([]byte, error
 		default:
 			// surrogateescape and namereplace need lone-surrogate and
 			// Unicode-name support gpython's str does not have yet.
-			return nil, python.ExceptionNewf(python.LookupError,
+			return nil, pytypes.ExceptionNewf(pytypes.LookupError,
 				"unknown error handler name '%s'", errorsName)
 		}
 		i = j
@@ -131,8 +131,8 @@ func encodeText(s python.String, encodingName, errorsName string) ([]byte, error
 // decodeText decodes b for a text-mode file using encodingName and
 // errorsName, reporting CPython's UnicodeDecodeError text for invalid input
 // and resolving the error handler lazily on the first invalid byte.
-func decodeText(b []byte, encodingName, errorsName string) (python.String, error) {
-	codec, err := python.ResolveEncodingName(encodingName)
+func decodeText(b []byte, encodingName, errorsName string) (pytypes.String, error) {
+	codec, err := pytypes.ResolveEncodingName(encodingName)
 	if err != nil {
 		return "", err
 	}
@@ -154,7 +154,7 @@ func decodeText(b []byte, encodingName, errorsName string) (python.String, error
 		for i, c := range b {
 			runes[i] = rune(c)
 		}
-		return python.String(string(runes)), nil
+		return pytypes.String(string(runes)), nil
 	case "ascii":
 		var out strings.Builder
 		for i := 0; i < len(b); i++ {
@@ -171,7 +171,7 @@ func decodeText(b []byte, encodingName, errorsName string) (python.String, error
 				return "", err
 			}
 		}
-		return python.String(out.String()), nil
+		return pytypes.String(out.String()), nil
 	}
 	// UTF-8: validate sequences by hand so the error reason matches CPython
 	// (invalid start byte / invalid continuation byte / unexpected end of
@@ -248,7 +248,7 @@ func decodeText(b []byte, encodingName, errorsName string) (python.String, error
 		out.WriteRune(r)
 		i += size
 	}
-	return python.String(out.String()), nil
+	return pytypes.String(out.String()), nil
 }
 
 // decodeErrorAction applies one decoding error handler to the invalid span
@@ -257,7 +257,7 @@ func decodeText(b []byte, encodingName, errorsName string) (python.String, error
 func decodeErrorAction(h string, out *strings.Builder, bad []byte, codecName string, pos, limit int) error {
 	switch h {
 	case "strict":
-		return python.ExceptionNewf(python.UnicodeDecodeError,
+		return pytypes.ExceptionNewf(pytypes.UnicodeDecodeError,
 			"'%s' codec can't decode byte 0x%02x in position %d: ordinal not in range(%d)",
 			codecName, bad[0], pos, limit)
 	case "replace":
@@ -269,10 +269,10 @@ func decodeErrorAction(h string, out *strings.Builder, bad []byte, codecName str
 			fmt.Fprintf(out, `\x%02x`, c)
 		}
 	case "xmlcharrefreplace", "namereplace":
-		return python.ExceptionNewf(python.TypeError,
+		return pytypes.ExceptionNewf(pytypes.TypeError,
 			"don't know how to handle UnicodeDecodeError in error callback")
 	default:
-		return python.ExceptionNewf(python.LookupError,
+		return pytypes.ExceptionNewf(pytypes.LookupError,
 			"unknown error handler name '%s'", h)
 	}
 	return nil
@@ -284,11 +284,11 @@ func decodeUTF8ErrorAction(h string, out *strings.Builder, bad []byte, codecName
 	switch h {
 	case "strict":
 		if len(bad) == 1 {
-			return python.ExceptionNewf(python.UnicodeDecodeError,
+			return pytypes.ExceptionNewf(pytypes.UnicodeDecodeError,
 				"'%s' codec can't decode byte 0x%02x in position %d: %s",
 				codecName, bad[0], pos, reason)
 		}
-		return python.ExceptionNewf(python.UnicodeDecodeError,
+		return pytypes.ExceptionNewf(pytypes.UnicodeDecodeError,
 			"'%s' codec can't decode bytes in position %d-%d: %s",
 			codecName, pos, pos+len(bad)-1, reason)
 	case "replace":
@@ -300,10 +300,10 @@ func decodeUTF8ErrorAction(h string, out *strings.Builder, bad []byte, codecName
 			fmt.Fprintf(out, `\x%02x`, c)
 		}
 	case "xmlcharrefreplace", "namereplace":
-		return python.ExceptionNewf(python.TypeError,
+		return pytypes.ExceptionNewf(pytypes.TypeError,
 			"don't know how to handle UnicodeDecodeError in error callback")
 	default:
-		return python.ExceptionNewf(python.LookupError,
+		return pytypes.ExceptionNewf(pytypes.LookupError,
 			"unknown error handler name '%s'", h)
 	}
 	return nil

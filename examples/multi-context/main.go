@@ -19,12 +19,13 @@ import (
 	// This is the primary import for gpython.
 	// It contains all symbols needed to fully compile and run python.
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 func main() {
 
 	// The total job count implies a fixed amount of work.
-	// The number of workers is how many python.Context (in concurrent goroutines) to pull jobs off the queue.
+	// The number of workers is how many pytypes.Context (in concurrent goroutines) to pull jobs off the queue.
 	// One worker does all the work serially while N number of workers will (ideally) divides up.
 	totalJobs := 20
 
@@ -54,15 +55,15 @@ print("%s ready!" % (WORKER_ID))
 
 type worker struct {
 	name string
-	ctx  python.Context
-	main *python.Module
-	job  *python.Code
+	ctx  pytypes.Context
+	main *pytypes.Module
+	job  *pytypes.Code
 }
 
 func (w *worker) compileTemplate(pySrc string) {
 	pySrc = strings.Replace(pySrc, "{{WORKER_ID}}", w.name, -1)
 
-	mainImpl := python.ModuleImpl{
+	mainImpl := pytypes.ModuleImpl{
 		CodeSrc: pySrc,
 	}
 
@@ -86,8 +87,8 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 		close(jobPipe)
 	}()
 
-	// Note that python.Code can be shared (accessed concurrently) since it is an inherently read-only object
-	jobCode, err := python.Compile(jobScript, "<jobScript>", python.ExecMode, 0, true)
+	// Note that pytypes.Code can be shared (accessed concurrently) since it is an inherently read-only object
+	jobCode, err := python.Compile(jobScript, "<jobScript>", pytypes.ExecMode, 0, true)
 	if err != nil {
 		log.Fatal("jobScript failed to comple")
 	}
@@ -115,7 +116,7 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 		w := workers[i]
 		go func() {
 
-			// Compiling can be concurrent since there is no associated python.Context
+			// Compiling can be concurrent since there is no associated pytypes.Context
 			w.compileTemplate(jobSrcTemplate)
 
 			for jobID := range jobPipe {
@@ -123,8 +124,8 @@ func RunMultiPi(numWorkers, numTimes int) time.Duration {
 				if jobID%2 == 0 {
 					numDigits *= 10
 				}
-				python.SetAttrString(w.main.Globals, "numDigits", python.Int(numDigits))
-				python.SetAttrString(w.main.Globals, "jobID", python.Int(jobID))
+				pytypes.SetAttrString(w.main.Globals, "numDigits", pytypes.Int(numDigits))
+				pytypes.SetAttrString(w.main.Globals, "jobID", pytypes.Int(jobID))
 				w.ctx.RunCode(jobCode, w.main.Globals, w.main.Globals, nil)
 			}
 			workersRunning.Done()

@@ -16,7 +16,7 @@ package parser
 import (
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // actSliceTuple is the slices rule's comma-separated slice list; Primary3
@@ -795,11 +795,11 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			Value:       actExprP(p, actArg(args, 0)),
 		}
 	case "LiteralPattern3":
-		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: python.None}
+		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: pytypes.None}
 	case "LiteralPattern4":
-		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: python.True}
+		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: pytypes.True}
 	case "LiteralPattern5":
-		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: python.False}
+		return &ast.MatchSingleton{PatternBase: ast.PatternBase{Pos: pos}, Value: pytypes.False}
 	case "RealNumber0":
 		return actEnsureReal(p, actToken(args, 0))
 	case "ImaginaryNumber0":
@@ -1039,19 +1039,19 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 		}
 
 	case "Atom1":
-		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: python.True}
+		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: pytypes.True}
 	case "Atom2":
-		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: python.False}
+		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: pytypes.False}
 	case "Atom3":
-		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: python.None}
+		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: pytypes.None}
 	case "Atom9":
 		return &ast.Ellipsis{ExprBase: ast.ExprBase{Pos: pos}}
 	case "LiteralExpr3":
-		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: python.None}
+		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: pytypes.None}
 	case "LiteralExpr4":
-		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: python.True}
+		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: pytypes.True}
 	case "LiteralExpr5":
-		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: python.False}
+		return &ast.NameConstant{ExprBase: ast.ExprBase{Pos: pos}, Value: pytypes.False}
 
 	case "Lambdef0":
 		params, _ := actArg(args, 1).(*ast.Arguments)

@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // actPos returns the ast position of the alternative currently being
@@ -132,7 +132,7 @@ func actExprFromToken(tok pegenrt.Token) ast.Expr {
 
 // actNumberValue parses a valid numeric literal exactly as the goyacc lexer
 // does.  The hand-written scanner has already validated the literal.
-func actNumberValue(lit string) python.Object {
+func actNumberValue(lit string) pytypes.Object {
 	return new(yyLex).numberValue(lit)
 }
 
@@ -169,13 +169,13 @@ func actStringExpr(tok pegenrt.Token) ast.Expr {
 	if !raw {
 		buf, err = DecodeEscape(buf, bytesStr)
 		if err != nil {
-			return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: python.String(content)}
+			return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: pytypes.String(content)}
 		}
 	}
 	if bytesStr {
-		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: python.Bytes(buf.Bytes())}
+		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: pytypes.Bytes(buf.Bytes())}
 	}
-	return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: python.String(buf.String())}
+	return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: pytypes.String(buf.String())}
 }
 
 // isASCIILetter reports whether b is an ASCII letter (a string prefix byte).
@@ -728,7 +728,7 @@ func actJoinStrings(p *pegenrt.Parser, exprs []ast.Expr, pos ast.Pos) ast.Expr {
 				buf = append(buf, b.S...)
 			}
 		}
-		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: pos}, S: python.Bytes(buf)}
+		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: pos}, S: pytypes.Bytes(buf)}
 	}
 	if !fstringFound && len(exprs) == 1 {
 		return exprs[0]
@@ -742,7 +742,7 @@ func actJoinStrings(p *pegenrt.Parser, exprs []ast.Expr, pos ast.Pos) ast.Expr {
 				sb.WriteString(string(s.S))
 			}
 		}
-		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: python.String(sb.String())}
+		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: pytypes.String(sb.String())}
 	}
 	// Flatten JoinedStr values and fold adjacent constants.
 	var flat []ast.Expr
@@ -906,7 +906,7 @@ func actFormattedValue(p *pegenrt.Parser, expression any, debug pegenrt.Token, c
 		debugText = formatMeta.debugText
 	}
 	startPos := ast.Pos{Lineno: pos.Lineno, ColOffset: pos.ColOffset + 1}
-	debugConstant := &ast.Str{ExprBase: ast.ExprBase{Pos: startPos}, S: python.String(debugText)}
+	debugConstant := &ast.Str{ExprBase: ast.ExprBase{Pos: startPos}, S: pytypes.String(debugText)}
 	return &ast.JoinedStr{
 		ExprBase: ast.ExprBase{Pos: pos},
 		Values:   []ast.Expr{debugConstant, formatted},
@@ -951,7 +951,7 @@ func actDecodeFStringPart(s *ast.Str, raw bool) ast.Expr {
 		if text == "{{" || text == "}}" {
 			text = text[:1]
 		}
-		return &ast.Str{ExprBase: s.ExprBase, S: python.String(text)}
+		return &ast.Str{ExprBase: s.ExprBase, S: pytypes.String(text)}
 	}
 	out, err := DecodeEscape(bytes.NewBufferString(text), false)
 	if err != nil {
@@ -962,13 +962,13 @@ func actDecodeFStringPart(s *ast.Str, raw bool) ast.Expr {
 	if out.Len() == 0 {
 		return nil
 	}
-	return &ast.Str{ExprBase: s.ExprBase, S: python.String(out.String())}
+	return &ast.Str{ExprBase: s.ExprBase, S: pytypes.String(out.String())}
 }
 
 // actConstantFromToken is _PyPegen_constant_from_token: the token's bytes
 // are kept verbatim as a Str constant.
 func actConstantFromToken(tok pegenrt.Token) ast.Expr {
-	return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: python.String(tok.Text)}
+	return &ast.Str{ExprBase: ast.ExprBase{Pos: actTokenPos(tok)}, S: pytypes.String(tok.Text)}
 }
 
 // actDecodedConstantFromToken is _PyPegen_decoded_constant_from_token.  A
@@ -981,13 +981,13 @@ func actDecodedConstantFromToken(tok pegenrt.Token) ast.Expr {
 		text = text[:1]
 	}
 	if tok.Raw || !strings.Contains(text, "\\") {
-		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: python.String(text)}
+		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: pytypes.String(text)}
 	}
 	buf := bytes.NewBufferString(text)
 	if out, err := DecodeEscape(buf, false); err == nil {
-		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: python.String(out.String())}
+		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: pytypes.String(out.String())}
 	}
-	return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: python.String(tok.Text)}
+	return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: pytypes.String(tok.Text)}
 }
 
 // actPattern normalises a pattern binding into an ast.Pattern.

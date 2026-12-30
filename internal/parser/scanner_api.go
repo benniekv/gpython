@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // The exported names for the tokens that a caller needs to tell apart.
@@ -55,7 +55,7 @@ const (
 // The tokens are returned in the order the scanner produced them. A
 // tool that compares two token streams uses this to get the stream
 // from the hand-written scanner.
-func ScanTokens(src string, mode python.CompileMode) ([]Token, error) {
+func ScanTokens(src string, mode pytypes.CompileMode) ([]Token, error) {
 	tokens, _, err := ScanTokensWithText(src, mode)
 	return tokens, err
 }
@@ -71,7 +71,7 @@ func ScanTokens(src string, mode python.CompileMode) ([]Token, error) {
 // calls every operator OP and every keyword NAME, and keeps the source
 // text beside the token. gpython names the token after the source text.
 // Comparing the text compares the same thing on both sides.
-func ScanTokensWithText(src string, mode python.CompileMode) ([]Token, []string, error) {
+func ScanTokensWithText(src string, mode pytypes.CompileMode) ([]Token, []string, error) {
 	s := NewScanner(strings.NewReader(src), "<scan>", mode)
 	tokens := make([]Token, 0, 64)
 	texts := make([]string, 0, 64)

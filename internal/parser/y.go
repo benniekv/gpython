@@ -17,7 +17,7 @@ import __yyfmt__ "fmt"
 import (
 	"fmt"
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // NB can put code blocks in not just at the end
@@ -218,11 +218,11 @@ func buildNamedExpr(yylex yyLexer, pos ast.Pos, left, right ast.Expr) ast.Expr {
 }
 
 // stringAstNode wraps a STRING token value in its AST literal node.
-func stringAstNode(pos ast.Pos, tok python.Object) ast.Expr {
+func stringAstNode(pos ast.Pos, tok pytypes.Object) ast.Expr {
 	switch s := tok.(type) {
-	case python.String:
+	case pytypes.String:
 		return &ast.Str{ExprBase: ast.ExprBase{Pos: pos}, S: s}
-	case python.Bytes:
+	case pytypes.Bytes:
 		return &ast.Bytes{ExprBase: ast.ExprBase{Pos: pos}, S: s}
 	default:
 		panic("not Bytes or String in strings")
@@ -616,7 +616,7 @@ type yySymType struct {
 	yys            int
 	pos            ast.Pos // kept up to date by the lexer
 	str            string
-	obj            python.Object
+	obj            pytypes.Object
 	mod            ast.Mod
 	stmt           ast.Stmt
 	stmts          []ast.Stmt
@@ -3291,7 +3291,7 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 //line grammar.y:2192
 		{
-			s, ok := yyDollar[1].obj.(python.String)
+			s, ok := yyDollar[1].obj.(pytypes.String)
 			if !ok {
 				panic("f-string middle is not a string")
 			}
@@ -3419,19 +3419,19 @@ yydefault:
 		yyDollar = yyS[yypt-1 : yypt+1]
 //line grammar.y:2289
 		{
-			yyVAL.expr = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: yyVAL.pos}, Value: python.None}
+			yyVAL.expr = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: yyVAL.pos}, Value: pytypes.None}
 		}
 	case 280:
 		yyDollar = yyS[yypt-1 : yypt+1]
 //line grammar.y:2293
 		{
-			yyVAL.expr = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: yyVAL.pos}, Value: python.True}
+			yyVAL.expr = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: yyVAL.pos}, Value: pytypes.True}
 		}
 	case 281:
 		yyDollar = yyS[yypt-1 : yypt+1]
 //line grammar.y:2297
 		{
-			yyVAL.expr = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: yyVAL.pos}, Value: python.False}
+			yyVAL.expr = &ast.NameConstant{ExprBase: ast.ExprBase{Pos: yyVAL.pos}, Value: pytypes.False}
 		}
 	case 282:
 		yyDollar = yyS[yypt-2 : yypt+1]

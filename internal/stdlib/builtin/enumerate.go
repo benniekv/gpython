@@ -5,55 +5,55 @@
 package builtin
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // A python Enumerate object
 type Enumerate struct {
-	Iterable python.Object
-	Start    python.Int
+	Iterable pytypes.Object
+	Start    pytypes.Int
 }
 
 // A python Enumerate iterator
 type EnumerateIterator struct {
 	Enumerate
-	Index python.Int
+	Index pytypes.Int
 }
 
-var EnumerateType = python.NewTypeX("enumerate", `enumerate(iterable, start=0)
+var EnumerateType = pytypes.NewTypeX("enumerate", `enumerate(iterable, start=0)
 
 Return an enumerate object.`,
 	EnumerateNew, nil)
 
-var EnumerateIteratorType = python.NewType("enumerate_iterator", `enumerate_iterator object`)
+var EnumerateIteratorType = pytypes.NewType("enumerate_iterator", `enumerate_iterator object`)
 
 // Type of this object
-func (e *Enumerate) Type() *python.Type {
+func (e *Enumerate) Type() *pytypes.Type {
 	return EnumerateType
 }
 
 // Type of this object
-func (ei *EnumerateIterator) Type() *python.Type {
+func (ei *EnumerateIterator) Type() *pytypes.Type {
 	return EnumerateIteratorType
 }
 
 // EnumerateTypeNew
-func EnumerateNew(metatype *python.Type, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var iterable python.Object
-	var start python.Object
-	err := python.UnpackTuple(args, kwargs, "enumerate", 1, 2, &iterable, &start)
+func EnumerateNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var iterable pytypes.Object
+	var start pytypes.Object
+	err := pytypes.UnpackTuple(args, kwargs, "enumerate", 1, 2, &iterable, &start)
 	if err != nil {
 		return nil, err
 	}
 
 	if start == nil {
-		start = python.Int(0)
+		start = pytypes.Int(0)
 	}
-	startIndex, err := python.Index(start)
+	startIndex, err := pytypes.Index(start)
 	if err != nil {
 		return nil, err
 	}
-	iter, err := python.Iter(iterable)
+	iter, err := pytypes.Iter(iterable)
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +62,7 @@ func EnumerateNew(metatype *python.Type, args python.Tuple, kwargs python.String
 }
 
 // Enumerate iterator
-func (e *Enumerate) M__iter__() (python.Object, error) {
+func (e *Enumerate) M__iter__() (pytypes.Object, error) {
 	return &EnumerateIterator{
 		Enumerate: *e,
 		Index:     e.Start,
@@ -70,17 +70,17 @@ func (e *Enumerate) M__iter__() (python.Object, error) {
 }
 
 // EnumerateIterator iterator
-func (ei *EnumerateIterator) M__iter__() (python.Object, error) {
+func (ei *EnumerateIterator) M__iter__() (pytypes.Object, error) {
 	return ei, nil
 }
 
 // EnumerateIterator iterator next
-func (ei *EnumerateIterator) M__next__() (python.Object, error) {
-	value, err := python.Next(ei.Enumerate.Iterable)
+func (ei *EnumerateIterator) M__next__() (pytypes.Object, error) {
+	value, err := pytypes.Next(ei.Enumerate.Iterable)
 	if err != nil {
 		return nil, err
 	}
-	res := make(python.Tuple, 2)
+	res := make(pytypes.Tuple, 2)
 	res[0] = ei.Index
 	res[1] = value
 	ei.Index += 1
@@ -88,5 +88,5 @@ func (ei *EnumerateIterator) M__next__() (python.Object, error) {
 }
 
 // Check interface is satisfied
-var _ python.I__iter__ = (*Enumerate)(nil)
-var _ python.I_iterator = (*EnumerateIterator)(nil)
+var _ pytypes.I__iter__ = (*Enumerate)(nil)
+var _ pytypes.I_iterator = (*EnumerateIterator)(nil)

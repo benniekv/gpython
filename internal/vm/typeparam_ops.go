@@ -13,7 +13,7 @@ package vm
 
 import (
 	"github.com/go-python/gpython/internal/importbootstrap"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // do_LOAD_LOCALS pushes the current frame's namespace mapping onto the stack.
@@ -21,7 +21,7 @@ import (
 // 695 annotation scopes nested in the class can see the class namespace.
 func do_LOAD_LOCALS(vm *Vm, arg int32) error {
 	if vm == nil || vm.frame == nil {
-		return python.ExceptionNewf(python.SystemError, "LOAD_LOCALS outside a frame")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LOAD_LOCALS outside a frame")
 	}
 	vm.PUSH(vm.frame.Locals)
 	return nil
@@ -33,11 +33,11 @@ func do_LOAD_LOCALS(vm *Vm, arg int32) error {
 // the name.
 func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "LOAD_FROM_DICT_OR_GLOBALS stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LOAD_FROM_DICT_OR_GLOBALS stack underflow")
 	}
 	mapping := vm.POP()
 	name := vm.frame.Code.Names[namei]
-	if dict, ok := mapping.(python.StringDict); ok {
+	if dict, ok := mapping.(pytypes.StringDict); ok {
 		if obj, found := dict.Get(name); found {
 			if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
 				var err error
@@ -50,12 +50,12 @@ func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 			return nil
 		}
 	} else {
-		obj, err := python.GetItem(mapping, python.String(name))
+		obj, err := pytypes.GetItem(mapping, pytypes.String(name))
 		if err == nil {
 			vm.PUSH(obj)
 			return nil
 		}
-		if !python.IsException(python.KeyError, err) {
+		if !pytypes.IsException(pytypes.KeyError, err) {
 			return err
 		}
 	}
@@ -81,7 +81,7 @@ func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 		vm.PUSH(obj)
 		return nil
 	}
-	return python.ExceptionNewf(python.NameError, nameErrorMsg, name)
+	return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, name)
 }
 
 // do_BUILD_TYPE_PARAM builds a TypeVar, TypeVarTuple or ParamSpec. The stack
@@ -90,23 +90,23 @@ func do_LOAD_FROM_DICT_OR_GLOBALS(vm *Vm, namei int32) error {
 // TypeVarTuple, 2 ParamSpec).
 func do_BUILD_TYPE_PARAM(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 3) {
-		return python.ExceptionNewf(python.SystemError, "BUILD_TYPE_PARAM stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_TYPE_PARAM stack underflow")
 	}
 	defaultThunk := vm.POP()
 	boundThunk := vm.POP()
 	nameObj := vm.POP()
-	name, ok := nameObj.(python.String)
+	name, ok := nameObj.(pytypes.String)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "BUILD_TYPE_PARAM name is not a string")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_TYPE_PARAM name is not a string")
 	}
-	var bound, def python.Object
-	if boundThunk != python.None {
+	var bound, def pytypes.Object
+	if boundThunk != pytypes.None {
 		bound = boundThunk
 	}
-	if defaultThunk != python.None {
+	if defaultThunk != pytypes.None {
 		def = defaultThunk
 	}
-	obj, err := python.NewTypeParam(int(arg), string(name), bound, def)
+	obj, err := pytypes.NewTypeParam(int(arg), string(name), bound, def)
 	if err != nil {
 		return err
 	}
@@ -121,31 +121,31 @@ func do_BUILD_TYPE_PARAM(vm *Vm, arg int32) error {
 // None for an alias created in exec() globals without __name__).
 func do_MAKE_TYPE_ALIAS(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 4) {
-		return python.ExceptionNewf(python.SystemError, "MAKE_TYPE_ALIAS stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MAKE_TYPE_ALIAS stack underflow")
 	}
 	qualnameObj := vm.POP()
 	nameObj := vm.POP()
 	thunk := vm.POP()
 	paramsObj := vm.POP()
-	qualname, ok := qualnameObj.(python.String)
+	qualname, ok := qualnameObj.(pytypes.String)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "MAKE_TYPE_ALIAS qualname is not a string")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MAKE_TYPE_ALIAS qualname is not a string")
 	}
-	name, ok := nameObj.(python.String)
+	name, ok := nameObj.(pytypes.String)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "MAKE_TYPE_ALIAS name is not a string")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MAKE_TYPE_ALIAS name is not a string")
 	}
-	params, ok := paramsObj.(python.Tuple)
+	params, ok := paramsObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "MAKE_TYPE_ALIAS type params are not a tuple")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MAKE_TYPE_ALIAS type params are not a tuple")
 	}
-	var module python.Object = python.None
+	var module pytypes.Object = pytypes.None
 	if modObj, ok := vm.frame.Globals.Get("__name__"); ok {
-		if modStr, isString := modObj.(python.String); isString {
+		if modStr, isString := modObj.(pytypes.String); isString {
 			module = modStr
 		}
 	}
-	vm.PUSH(python.NewTypeAliasType(string(name), string(qualname), module, params, thunk))
+	vm.PUSH(pytypes.NewTypeAliasType(string(name), string(qualname), module, params, thunk))
 	return nil
 }
 
@@ -153,17 +153,17 @@ func do_MAKE_TYPE_ALIAS(vm *Vm, arg int32) error {
 // type parameter tuple on the stack and leaves the function on top.
 func do_SET_FUNCTION_TYPE_PARAMS(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "SET_FUNCTION_TYPE_PARAMS stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SET_FUNCTION_TYPE_PARAMS stack underflow")
 	}
 	fnObj := vm.POP()
 	paramsObj := vm.POP()
-	fn, ok := fnObj.(*python.Function)
+	fn, ok := fnObj.(*pytypes.Function)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "SET_FUNCTION_TYPE_PARAMS expects a function")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SET_FUNCTION_TYPE_PARAMS expects a function")
 	}
-	params, ok := paramsObj.(python.Tuple)
+	params, ok := paramsObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "SET_FUNCTION_TYPE_PARAMS expects a tuple")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SET_FUNCTION_TYPE_PARAMS expects a tuple")
 	}
 	fn.TypeParams = params
 	vm.PUSH(fn)
@@ -174,8 +174,8 @@ func do_SET_FUNCTION_TYPE_PARAMS(vm *Vm, arg int32) error {
 // PEP 696 TypeVarTuple default such as *tuple[int, ...].
 func do_UNPACKED_ALIAS(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "UNPACKED_ALIAS stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "UNPACKED_ALIAS stack underflow")
 	}
-	vm.SET_TOP(python.NewUnpackedAlias(vm.TOP()))
+	vm.SET_TOP(pytypes.NewUnpackedAlias(vm.TOP()))
 	return nil
 }

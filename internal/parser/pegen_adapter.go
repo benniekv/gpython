@@ -16,7 +16,7 @@ import (
 
 	"github.com/go-python/gpython/ast"
 	"github.com/go-python/gpython/internal/pegenrt"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // ParsePeg parses src with the pegen-generated parser from
@@ -34,9 +34,9 @@ func ParsePeg(src []byte) (ok bool, p *PegParser, err error) {
 
 // ParsePegAST parses src with the pegen-generated action parser for the exec
 // mode (the file start rule) and returns the ast.Mod value.  It is
-// ParsePegASTMode with python.ExecMode.
+// ParsePegASTMode with pytypes.ExecMode.
 func ParsePegAST(src []byte) (mod ast.Mod, p *PegParser, ok bool, err error) {
-	return ParsePegASTMode(src, python.ExecMode)
+	return ParsePegASTMode(src, pytypes.ExecMode)
 }
 
 // unclosedParenError is _PyPegen_tokenize_full_source_to_check_for_errors:
@@ -110,7 +110,7 @@ func unclosedParenError(p *PegParser, err error, src []byte) error {
 }
 
 // scanAllPegTokensMode scans src into a complete pegen token slice for mode.
-func scanAllPegTokensMode(src []byte, mode python.CompileMode) ([]pegenrt.Token, error) {
+func scanAllPegTokensMode(src []byte, mode pytypes.CompileMode) ([]pegenrt.Token, error) {
 	var toks []pegenrt.Token
 	if err := scanSourceMode(src, mode, func(tok pegenrt.Token) bool {
 		toks = append(toks, tok)
@@ -232,14 +232,14 @@ func leadingIndentBytes(src []byte, lineno int) int {
 // hook the generated parser's slice path, pipeline and batch entry points
 // call.
 func scanSource(src []byte, emit func(pegenrt.Token) bool) error {
-	return scanSourceMode(src, python.ExecMode, emit)
+	return scanSourceMode(src, pytypes.ExecMode, emit)
 }
 
 // scanSourceMode is scanSource with a compile mode, so single (interactive)
 // mode gets its terminating NEWLINE after any DEDENTs.  The pegen eval and
 // single entry points use it; the exec path and the structural comparator use
 // scanSource.
-func scanSourceMode(src []byte, mode python.CompileMode, emit func(pegenrt.Token) bool) error {
+func scanSourceMode(src []byte, mode pytypes.CompileMode, emit func(pegenrt.Token) bool) error {
 	sc := NewScanner(bytes.NewReader(src), "<pegen>", mode)
 	for {
 		tok, err := sc.Scan()

@@ -18,7 +18,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "Compiles the Python file at inpath as the dotted module name and writes a Go")
 	fmt.Fprintln(w, "source file at outpath holding the marshalled code object and its")
-	fmt.Fprintln(w, "python.RegisterFrozenModule call. -check verifies outpath is current instead of")
+	fmt.Fprintln(w, "pytypes.RegisterFrozenModule call. -check verifies outpath is current instead of")
 	fmt.Fprintln(w, "writing it; exit 0 current/success, 1 error, 2 wrong argument count.")
 }
 

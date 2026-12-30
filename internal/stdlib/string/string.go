@@ -8,19 +8,19 @@ package string
 import (
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 func init() {
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name: "string",
 			Doc:  module_doc,
 		},
-		Methods: []*python.Method{
-			python.MustNewMethod("capwords", capwords, 0, capwords_doc),
+		Methods: []*pytypes.Method{
+			pytypes.MustNewMethod("capwords", capwords, 0, capwords_doc),
 		},
-		Globals: python.NewStringDictFromItems(python.DictItem{Key: "__path__", Value: python.NewList()}, python.DictItem{Key: "whitespace", Value: whitespace}, python.DictItem{Key: "ascii_lowercase", Value: ascii_lowercase}, python.DictItem{Key: "ascii_uppercase", Value: ascii_uppercase}, python.DictItem{Key: "ascii_letters", Value: ascii_letters}, python.DictItem{Key: "digits", Value: digits}, python.DictItem{Key: "hexdigits", Value: hexdigits}, python.DictItem{Key: "octdigits", Value: octdigits}, python.DictItem{Key: "punctuation", Value: punctuation}, python.DictItem{Key: "printable", Value: printable}),
+		Globals: pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "__path__", Value: pytypes.NewList()}, pytypes.DictItem{Key: "whitespace", Value: whitespace}, pytypes.DictItem{Key: "ascii_lowercase", Value: ascii_lowercase}, pytypes.DictItem{Key: "ascii_uppercase", Value: ascii_uppercase}, pytypes.DictItem{Key: "ascii_letters", Value: ascii_letters}, pytypes.DictItem{Key: "digits", Value: digits}, pytypes.DictItem{Key: "hexdigits", Value: hexdigits}, pytypes.DictItem{Key: "octdigits", Value: octdigits}, pytypes.DictItem{Key: "punctuation", Value: punctuation}, pytypes.DictItem{Key: "printable", Value: printable}),
 	})
 }
 
@@ -40,15 +40,15 @@ printable -- a string containing all ASCII characters considered printable
 `
 
 var (
-	whitespace      = python.String(" \t\n\r\x0b\x0c")
-	ascii_lowercase = python.String("abcdefghijklmnopqrstuvwxyz")
-	ascii_uppercase = python.String("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	whitespace      = pytypes.String(" \t\n\r\x0b\x0c")
+	ascii_lowercase = pytypes.String("abcdefghijklmnopqrstuvwxyz")
+	ascii_uppercase = pytypes.String("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 	ascii_letters   = ascii_lowercase + ascii_uppercase
-	digits          = python.String("0123456789")
-	hexdigits       = python.String("0123456789abcdefABCDEF")
-	octdigits       = python.String("01234567")
-	punctuation     = python.String("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
-	printable       = python.String("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ \t\n\r\x0b\x0c")
+	digits          = pytypes.String("0123456789")
+	hexdigits       = pytypes.String("0123456789abcdefABCDEF")
+	octdigits       = pytypes.String("01234567")
+	punctuation     = pytypes.String("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
+	printable       = pytypes.String("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ \t\n\r\x0b\x0c")
 )
 
 const capwords_doc = `capwords(s [,sep]) -> string
@@ -60,24 +60,24 @@ runs of whitespace characters are replaced by a single space
 and leading and trailing whitespace are removed, otherwise
 sep is used to split and join the words.`
 
-func capwords(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func capwords(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	var (
-		pystr python.Object
-		pysep python.Object = python.None
+		pystr pytypes.Object
+		pysep pytypes.Object = pytypes.None
 	)
-	err := python.ParseTupleAndKeywords(args, kwargs, "s|z", []string{"s", "sep"}, &pystr, &pysep)
+	err := pytypes.ParseTupleAndKeywords(args, kwargs, "s|z", []string{"s", "sep"}, &pystr, &pysep)
 	if err != nil {
 		return nil, err
 	}
 
-	pystr = python.String(strings.ToLower(string(pystr.(python.String))))
-	pyvs, err := pystr.(python.String).Split(python.Tuple{pysep}, python.StringDict{})
+	pystr = pytypes.String(strings.ToLower(string(pystr.(pytypes.String))))
+	pyvs, err := pystr.(pytypes.String).Split(pytypes.Tuple{pysep}, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
 
 	var (
-		lst   = pyvs.(*python.List).Items
+		lst   = pyvs.(*pytypes.List).Items
 		vs    = make([]string, len(lst))
 		sep   = ""
 		title = func(s string) string {
@@ -89,19 +89,19 @@ func capwords(self python.Object, args python.Tuple, kwargs python.StringDict) (
 	)
 
 	switch pysep {
-	case python.None:
+	case pytypes.None:
 		for i := range vs {
-			v := string(lst[i].(python.String))
+			v := string(lst[i].(pytypes.String))
 			vs[i] = title(strings.Trim(v, string(whitespace)))
 		}
 		sep = " "
 	default:
-		sep = string(pysep.(python.String))
+		sep = string(pysep.(pytypes.String))
 		for i := range vs {
-			v := string(lst[i].(python.String))
+			v := string(lst[i].(pytypes.String))
 			vs[i] = title(v)
 		}
 	}
 
-	return python.String(strings.Join(vs, sep)), nil
+	return pytypes.String(strings.Join(vs, sep)), nil
 }

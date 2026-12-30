@@ -11,7 +11,6 @@ package pyrange
 
 import (
 	"bytes"
-	"github.com/go-python/gpython/internal/python"
 )
 
 func (r *Range) repr() (Object, error) {

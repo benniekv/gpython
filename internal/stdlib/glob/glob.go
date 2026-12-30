@@ -8,17 +8,17 @@ package glob
 import (
 	"path/filepath"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 func init() {
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name: "glob",
 			Doc:  "Filename globbing utility.",
 		},
-		Methods: []*python.Method{
-			python.MustNewMethod("glob", glob, 0, glob_doc),
+		Methods: []*pytypes.Method{
+			pytypes.MustNewMethod("glob", glob, 0, glob_doc),
 		},
 	})
 }
@@ -29,33 +29,33 @@ fnmatch. However, unlike fnmatch, filenames starting with a
 dot are special cases that are not matched by '*' and '?'
 patterns.`
 
-func glob(self python.Object, args python.Tuple) (python.Object, error) {
+func glob(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	var (
-		pypathname python.Object
+		pypathname pytypes.Object
 	)
-	err := python.ParseTuple(args, "s*:glob", &pypathname)
+	err := pytypes.ParseTuple(args, "s*:glob", &pypathname)
 	if err != nil {
 		return nil, err
 	}
 
 	var (
 		pathname string
-		cnv      func(v string) python.Object
+		cnv      func(v string) pytypes.Object
 	)
 	switch n := pypathname.(type) {
-	case python.String:
+	case pytypes.String:
 		pathname = string(n)
-		cnv = func(v string) python.Object { return python.String(v) }
-	case python.Bytes:
+		cnv = func(v string) pytypes.Object { return pytypes.String(v) }
+	case pytypes.Bytes:
 		pathname = string(n)
-		cnv = func(v string) python.Object { return python.Bytes(v) }
+		cnv = func(v string) pytypes.Object { return pytypes.Bytes(v) }
 	}
 	matches, err := filepath.Glob(pathname)
 	if err != nil {
 		return nil, err
 	}
 
-	lst := python.List{Items: make([]python.Object, len(matches))}
+	lst := pytypes.List{Items: make([]pytypes.Object, len(matches))}
 	for i, v := range matches {
 		lst.Items[i] = cnv(v)
 	}

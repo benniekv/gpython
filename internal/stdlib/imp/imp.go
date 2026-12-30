@@ -32,7 +32,7 @@ import (
 	"sync"
 
 	"github.com/go-python/gpython/internal/importbootstrap"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 const (
@@ -57,52 +57,52 @@ var (
 )
 
 // impModule is the _imp ModuleImpl registered at package init.
-var impModule = &python.ModuleImpl{
-	Info: python.ModuleInfo{Name: "_imp", Doc: impDoc},
-	Globals: python.NewStringDictFromItems(
-		python.DictItem{Key: "check_hash_based_pycs", Value: python.String("default")},
-		python.DictItem{Key: "pyc_magic_number_token", Value: python.Int(impPycMagicNumberToken)},
+var impModule = &pytypes.ModuleImpl{
+	Info: pytypes.ModuleInfo{Name: "_imp", Doc: impDoc},
+	Globals: pytypes.NewStringDictFromItems(
+		pytypes.DictItem{Key: "check_hash_based_pycs", Value: pytypes.String("default")},
+		pytypes.DictItem{Key: "pyc_magic_number_token", Value: pytypes.Int(impPycMagicNumberToken)},
 	),
-	Methods: []*python.Method{
-		python.MustNewMethod("extension_suffixes", impExtensionSuffixes, 0,
+	Methods: []*pytypes.Method{
+		pytypes.MustNewMethod("extension_suffixes", impExtensionSuffixes, 0,
 			"Returns the list of file suffixes used to identify extension modules."),
-		python.MustNewMethod("lock_held", impLockHeld, 0,
+		pytypes.MustNewMethod("lock_held", impLockHeld, 0,
 			"Return True if the import lock is currently held, else False."),
-		python.MustNewMethod("acquire_lock", impAcquireLock, 0,
+		pytypes.MustNewMethod("acquire_lock", impAcquireLock, 0,
 			"Acquires the interpreter's import lock for the current thread."),
-		python.MustNewMethod("release_lock", impReleaseLock, 0,
+		pytypes.MustNewMethod("release_lock", impReleaseLock, 0,
 			"Release the interpreter's import lock."),
-		python.MustNewMethod("find_frozen", impFindFrozen, 0,
+		pytypes.MustNewMethod("find_frozen", impFindFrozen, 0,
 			"Return info about the corresponding frozen module (if there is one) or None."),
-		python.MustNewMethod("get_frozen_object", impGetFrozenObject, 0,
+		pytypes.MustNewMethod("get_frozen_object", impGetFrozenObject, 0,
 			"Create a code object for a frozen module."),
-		python.MustNewMethod("is_frozen_package", impIsFrozenPackage, 0,
+		pytypes.MustNewMethod("is_frozen_package", impIsFrozenPackage, 0,
 			"Returns True if the module name is of a frozen package."),
-		python.MustNewMethod("create_builtin", impCreateBuiltin, 0,
+		pytypes.MustNewMethod("create_builtin", impCreateBuiltin, 0,
 			"Create an extension module."),
-		python.MustNewMethod("init_frozen", impInitFrozen, 0,
+		pytypes.MustNewMethod("init_frozen", impInitFrozen, 0,
 			"Initializes a frozen module."),
-		python.MustNewMethod("is_builtin", impIsBuiltin, 0,
+		pytypes.MustNewMethod("is_builtin", impIsBuiltin, 0,
 			"Returns True if the module name corresponds to a built-in module."),
-		python.MustNewMethod("is_frozen", impIsFrozen, 0,
+		pytypes.MustNewMethod("is_frozen", impIsFrozen, 0,
 			"Returns True if the module name corresponds to a frozen module."),
-		python.MustNewMethod("_frozen_module_names", impFrozenModuleNames, 0,
+		pytypes.MustNewMethod("_frozen_module_names", impFrozenModuleNames, 0,
 			"Returns the list of available frozen modules."),
-		python.MustNewMethod("_override_frozen_modules_for_tests", impOverrideFrozenForTests, 0,
+		pytypes.MustNewMethod("_override_frozen_modules_for_tests", impOverrideFrozenForTests, 0,
 			"(internal-only) Override PyConfig.use_frozen_modules."),
-		python.MustNewMethod("_override_multi_interp_extensions_check", impOverrideMultiInterp, 0,
+		pytypes.MustNewMethod("_override_multi_interp_extensions_check", impOverrideMultiInterp, 0,
 			"(internal-only) Override PyInterpreterConfig.check_multi_interp_extensions."),
-		python.MustNewMethod("create_dynamic", impCreateDynamic, 0,
+		pytypes.MustNewMethod("create_dynamic", impCreateDynamic, 0,
 			"Create an extension module."),
-		python.MustNewMethod("exec_dynamic", impExecDynamic, 0,
+		pytypes.MustNewMethod("exec_dynamic", impExecDynamic, 0,
 			"Initialize an extension module."),
-		python.MustNewMethod("exec_builtin", impExecBuiltin, 0,
+		pytypes.MustNewMethod("exec_builtin", impExecBuiltin, 0,
 			"Initialize a built-in module."),
-		python.MustNewMethod("_fix_co_filename", impFixCoFilename, 0,
+		pytypes.MustNewMethod("_fix_co_filename", impFixCoFilename, 0,
 			"Changes code.co_filename to specify the passed-in file path."),
-		python.MustNewMethod("source_hash", impSourceHash, 0,
+		pytypes.MustNewMethod("source_hash", impSourceHash, 0,
 			"Return the hash of source bytes as used in hash-based pyc files."),
-		python.MustNewMethod("_set_lazy_attributes", impSetLazyAttributes, 0,
+		pytypes.MustNewMethod("_set_lazy_attributes", impSetLazyAttributes, 0,
 			"Remove the resolved module name from sys.lazy_modules."),
 	},
 }
@@ -110,32 +110,32 @@ var impModule = &python.ModuleImpl{
 // init registers _imp. The _frozen_importlib shims are registered by
 // internal/stdlib/frozenimportlib's own init.
 func init() {
-	python.RegisterModule(impModule)
+	pytypes.RegisterModule(impModule)
 }
 
 // isNoneObject reports whether o is absent or Python's None. The package
 // keeps its own unexported copy.
-func isNoneObject(o python.Object) bool {
-	return o == nil || o == python.None
+func isNoneObject(o pytypes.Object) bool {
+	return o == nil || o == pytypes.None
 }
 
 // moduleContextOf returns the Context that owns a module object.
-func moduleContextOf(self python.Object) (python.Context, error) {
-	if m, ok := self.(*python.Module); ok && m != nil && m.Context != nil {
+func moduleContextOf(self pytypes.Object) (pytypes.Context, error) {
+	if m, ok := self.(*pytypes.Module); ok && m != nil && m.Context != nil {
 		return m.Context, nil
 	}
-	return nil, python.ExceptionNewf(python.SystemError, "import machine has no context")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "import machine has no context")
 }
 
 // impOneArgString unpacks one string argument with CPython's TypeError text.
-func impOneArgString(name string, args python.Tuple, kwargs python.StringDict, want string) (string, error) {
-	var obj python.Object
-	if err := python.UnpackTuple(args, kwargs, name, 1, 1, &obj); err != nil {
+func impOneArgString(name string, args pytypes.Tuple, kwargs pytypes.StringDict, want string) (string, error) {
+	var obj pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, name, 1, 1, &obj); err != nil {
 		return "", err
 	}
-	str, ok := obj.(python.String)
+	str, ok := obj.(pytypes.String)
 	if !ok {
-		return "", python.ExceptionNewf(python.TypeError, "%s() argument must be str, not %s", name, obj.Type().Name)
+		return "", pytypes.ExceptionNewf(pytypes.TypeError, "%s() argument must be str, not %s", name, obj.Type().Name)
 	}
 	_ = want
 	return string(str), nil
@@ -145,103 +145,103 @@ func impOneArgString(name string, args python.Tuple, kwargs python.StringDict, w
 //
 // Deviation from CPython 3.15: gpython cannot load extension modules, so the
 // list is empty instead of the platform's .so/.pyd suffix list.
-func impExtensionSuffixes(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if err := python.UnpackTuple(args, kwargs, "extension_suffixes", 0, 0); err != nil {
+func impExtensionSuffixes(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "extension_suffixes", 0, 0); err != nil {
 		return nil, err
 	}
-	return python.NewList(), nil
+	return pytypes.NewList(), nil
 }
 
 // impLockHeld implements _imp.lock_held().
-func impLockHeld(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if err := python.UnpackTuple(args, kwargs, "lock_held", 0, 0); err != nil {
+func impLockHeld(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "lock_held", 0, 0); err != nil {
 		return nil, err
 	}
 	impImportLockMu.Lock()
 	held := impImportLockDepth > 0
 	impImportLockMu.Unlock()
-	return python.NewBool(held), nil
+	return pytypes.NewBool(held), nil
 }
 
 // impAcquireLock implements _imp.acquire_lock(), a reentrant increment.
-func impAcquireLock(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if err := python.UnpackTuple(args, kwargs, "acquire_lock", 0, 0); err != nil {
+func impAcquireLock(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "acquire_lock", 0, 0); err != nil {
 		return nil, err
 	}
 	impImportLockMu.Lock()
 	impImportLockDepth++
 	impImportLockMu.Unlock()
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // impReleaseLock implements _imp.release_lock().
-func impReleaseLock(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if err := python.UnpackTuple(args, kwargs, "release_lock", 0, 0); err != nil {
+func impReleaseLock(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "release_lock", 0, 0); err != nil {
 		return nil, err
 	}
 	impImportLockMu.Lock()
 	if impImportLockDepth == 0 {
 		impImportLockMu.Unlock()
-		return nil, python.ExceptionNewf(python.RuntimeError, "%s", "not holding the import lock")
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "%s", "not holding the import lock")
 	}
 	impImportLockDepth--
 	impImportLockMu.Unlock()
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // impIsBuiltin implements _imp.is_builtin(name).
 //
 // Deviation from CPython 3.15: returns 1 for every inittab module; CPython
 // returns -1 for sys and builtins. Both are truthy.
-func impIsBuiltin(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func impIsBuiltin(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	name, err := impOneArgString("is_builtin", args, kwargs, "")
 	if err != nil {
 		return nil, err
 	}
-	if python.LookupInittabImpl(name) != nil {
-		return python.Int(1), nil
+	if pytypes.LookupInittabImpl(name) != nil {
+		return pytypes.Int(1), nil
 	}
-	return python.Int(0), nil
+	return pytypes.Int(0), nil
 }
 
 // impIsFrozen implements _imp.is_frozen(name).
-func impIsFrozen(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func impIsFrozen(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	name, err := impOneArgString("is_frozen", args, kwargs, "")
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := python.LookupFrozenModule(name); ok {
-		return python.True, nil
+	if _, ok := pytypes.LookupFrozenModule(name); ok {
+		return pytypes.True, nil
 	}
-	return python.False, nil
+	return pytypes.False, nil
 }
 
 // impFrozenModuleNames implements _imp._frozen_module_names().
-func impFrozenModuleNames(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if err := python.UnpackTuple(args, kwargs, "_frozen_module_names", 0, 0); err != nil {
+func impFrozenModuleNames(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "_frozen_module_names", 0, 0); err != nil {
 		return nil, err
 	}
-	entries := python.FrozenModules()
+	entries := pytypes.FrozenModules()
 	names := make([]string, len(entries))
 	for i, entry := range entries {
 		names[i] = entry.Name
 	}
-	return python.NewListFromStrings(names), nil
+	return pytypes.NewListFromStrings(names), nil
 }
 
 // impOverrideFrozenForTests implements _imp._override_frozen_modules_for_tests.
 //
 // Deviation from CPython 3.15: the value is validated and ignored, because
 // gpython's frozen table is fixed and cannot be overridden.
-func impOverrideFrozenForTests(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var valueObj python.Object
-	if err := python.UnpackTuple(args, kwargs, "_override_frozen_modules_for_tests", 1, 1, &valueObj); err != nil {
+func impOverrideFrozenForTests(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var valueObj pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "_override_frozen_modules_for_tests", 1, 1, &valueObj); err != nil {
 		return nil, err
 	}
-	if _, err := python.MakeGoInt(valueObj); err != nil {
-		return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", valueObj.Type().Name)
+	if _, err := pytypes.MakeGoInt(valueObj); err != nil {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object cannot be interpreted as an integer", valueObj.Type().Name)
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // impOverrideMultiInterp implements
@@ -249,15 +249,15 @@ func impOverrideFrozenForTests(self python.Object, args python.Tuple, kwargs pyt
 //
 // Deviation from CPython 3.15: gpython has no subinterpreter extension check,
 // so like CPython's main interpreter this always raises RuntimeError.
-func impOverrideMultiInterp(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var valueObj python.Object
-	if err := python.UnpackTuple(args, kwargs, "_override_multi_interp_extensions_check", 1, 1, &valueObj); err != nil {
+func impOverrideMultiInterp(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var valueObj pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "_override_multi_interp_extensions_check", 1, 1, &valueObj); err != nil {
 		return nil, err
 	}
-	if _, err := python.MakeGoInt(valueObj); err != nil {
-		return nil, python.ExceptionNewf(python.TypeError, "'%s' object cannot be interpreted as an integer", valueObj.Type().Name)
+	if _, err := pytypes.MakeGoInt(valueObj); err != nil {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object cannot be interpreted as an integer", valueObj.Type().Name)
 	}
-	return nil, python.ExceptionNewf(python.RuntimeError, "%s",
+	return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "%s",
 		"_imp._override_multi_interp_extensions_check() cannot be used in the main interpreter")
 }
 
@@ -266,12 +266,12 @@ func impOverrideMultiInterp(self python.Object, args python.Tuple, kwargs python
 // Builtin modules are initialised by create_builtin and the Go pipeline, so
 // this returns 0 (CPython's "already initialized" result) for any module and
 // for non-module objects, matching exec_builtin_or_dynamic.
-func impExecBuiltin(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var mod python.Object
-	if err := python.UnpackTuple(args, kwargs, "exec_builtin", 1, 1, &mod); err != nil {
+func impExecBuiltin(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var mod pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "exec_builtin", 1, 1, &mod); err != nil {
 		return nil, err
 	}
-	return python.Int(0), nil
+	return pytypes.Int(0), nil
 }
 
 // impSetLazyAttributes implements _imp._set_lazy_attributes(modobj, name).
@@ -279,14 +279,14 @@ func impExecBuiltin(self python.Object, args python.Tuple, kwargs python.StringD
 // It delegates to importbootstrap.SetLazyAttributes, which owns the lazy
 // clearing logic, matching CPython's _imp._set_lazy_attributes as a thin call
 // into Python/import.c.
-func impSetLazyAttributes(self python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	var modObj, nameObj python.Object
-	if err := python.UnpackTuple(args, kwargs, "_set_lazy_attributes", 2, 2, &modObj, &nameObj); err != nil {
+func impSetLazyAttributes(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	var modObj, nameObj pytypes.Object
+	if err := pytypes.UnpackTuple(args, kwargs, "_set_lazy_attributes", 2, 2, &modObj, &nameObj); err != nil {
 		return nil, err
 	}
-	name, ok := nameObj.(python.String)
+	name, ok := nameObj.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "_set_lazy_attributes() argument 2 must be str, not %s", nameObj.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "_set_lazy_attributes() argument 2 must be str, not %s", nameObj.Type().Name)
 	}
 	ctx, err := moduleContextOf(self)
 	if err != nil {
@@ -295,5 +295,5 @@ func impSetLazyAttributes(self python.Object, args python.Tuple, kwargs python.S
 	if err := importbootstrap.SetLazyAttributes(ctx, modObj, string(name)); err != nil {
 		return nil, err
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }

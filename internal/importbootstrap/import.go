@@ -26,14 +26,14 @@
 //     already in sys.modules is returned even while initializing, which
 //     gives circular imports the same visible partially-initialized
 //     module. FIXME at findAndLoad when a threading model exists.
-//   - The "import" audit event (sys.audit("import", name, python.None, sys.path,
+//   - The "import" audit event (sys.audit("import", name, pytypes.None, sys.path,
 //     sys.meta_path, sys.path_hooks)) is not emitted because gpython has
 //     no sys.audit yet. FIXME at findAndLoad.
 //   - A frozen module has no __file__ in gpython (phase 10 recorded this),
 //     so the IMPORT_FROM error for a gpython frozen module says
 //     "(unknown location)" where CPython 3.15, which sets __file__ on
 //     frozen modules, prints the source path.
-//   - The python.TypeError wording for a bad package/name uses the C fast-path
+//   - The pytypes.TypeError wording for a bad package/name uses the C fast-path
 //     texts measured from python3.15 3.15.3 ("package must be a string",
 //     "__name__ must be a string") rather than the spec's quoted
 //     _sanity_check text ("__package__ not set to a string").
@@ -42,7 +42,7 @@
 //     and the warnings module are not implemented in gpython yet.
 //   - The ImportWarning for an empty sys.meta_path and the warning for a
 //     child attribute that cannot be set on its parent are not emitted.
-//   - The standard-library-shadowing variant of the IMPORT_FROM python.ImportError
+//   - The standard-library-shadowing variant of the IMPORT_FROM pytypes.ImportError
 //     is not implemented: CPython gates it on sys.stdlib_module_names, which
 //     gpython does not define (phase 14 recorded this); the non-stdlib
 //     "consider renaming" variant also depends on CPython's
@@ -51,10 +51,10 @@
 //     fully initialized with an origin) match CPython 3.15 character for
 //     character.
 //   - fromlist is converted eagerly by BuiltinImport, so a non-iterable
-//     fromlist raises python.TypeError even for a non-package module, where
+//     fromlist raises pytypes.TypeError even for a non-package module, where
 //     CPython 3.15's C builtin only iterates it for a package. This keeps
 //     the existing internal/stdlib/builtin test contract.
-//   - _imp is provided by internal/python/imp.go, including _set_lazy_attributes, but the
+//   - _imp is provided by internal/stdlib/imp/imp.go, including _set_lazy_attributes, but the
 //     loader still calls py.SetLazyAttributes directly at the end of
 //     findAndLoadUnlocked, which has the same discard-from-sys.lazy_modules
 //     and clear-pending-submodule behaviour as CPython 3.15.3.
@@ -65,42 +65,42 @@
 //     task specifies, so final results match but intermediate sys.modules and
 //     sys.lazy_modules state differs. CPython's "import" declaration-location
 //     exception cause and ImportCycleError class are not implemented: a
-//     cycle raises python.ImportError with the cycle message. There is no -X
+//     cycle raises pytypes.ImportError with the cycle message. There is no -X
 //     lazy_imports option or PYTHON_LAZY_IMPORTS handling yet.
-//   - sys.modules is a python.StringDict, so its keys are strings only; a
-//     non-python.Module value in a sys.modules entry is refused with python.TypeError
+//   - sys.modules is a pytypes.StringDict, so its keys are strings only; a
+//     non-pytypes.Module value in a sys.modules entry is refused with pytypes.TypeError
 //     rather than returned as CPython's import machinery would.
 //   - For embedded callers gpython keeps the calling module's __file__
-//     directory as a fallback search path after the meta path, so internal/python/tests
+//     directory as a fallback search path after the meta path, so internal/pytypes/tests
 //     can import libtest without putting its directory on sys.path.
 //     CPython searches only sys.path. The script driver puts the script
 //     directory in sys.path[0], so command-line parity holds.
 //   - importlib is carried as CPython 3.15 source (internal/importlib/sources.go) and
-//     loaded through an embedded-source python.ModuleImpl whose virtual __file__ is
+//     loaded through an embedded-source pytypes.ModuleImpl whose virtual __file__ is
 //     /lib/python3.15/importlib/__init__.py, so its spec has a SourceFileLoader
 //     and a real __file__; the shipped package no longer uses the frozen 3.4
 //     blob.
 //   - The meta path finders, path hooks, FileFinder and .pth processing
-//     live in internal/python/finder.go, whose header lists their deviations.
+//     live in internal/importbootstrap/finder.go, whose header lists their deviations.
 //   - A source module from a filesystem mount registered with
 //     RegisterEmbeddedPath reads its source through the FS-backed
-//     SourceFileLoader into python.ModuleImpl.CodeSrc and compiles with the virtual
+//     SourceFileLoader into pytypes.ModuleImpl.CodeSrc and compiles with the virtual
 //     path as the code filename; disk-backed modules keep using
-//     python.Context.ResolveAndCompile unchanged.
+//     pytypes.Context.ResolveAndCompile unchanged.
 package importbootstrap
 
 import (
 	"path/filepath"
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // Import imports the named modules into ctx, raising the pipeline's normal
 // Python exception on failure.
-func Import(ctx python.Context, names ...string) error {
+func Import(ctx pytypes.Context, names ...string) error {
 	for _, name := range names {
-		_, err := ImportModuleLevelObject(ctx, name, python.StringDict{}, python.StringDict{}, nil, 0)
+		_, err := ImportModuleLevelObject(ctx, name, pytypes.StringDict{}, pytypes.StringDict{}, nil, 0)
 		if err != nil {
 			return err
 		}
@@ -117,10 +117,10 @@ type importOptions struct {
 
 // optionsForGlobals derives the caller directory from globals["__file__"].
 // Only a string __file__ is used; anything else is ignored as before.
-func optionsForGlobals(globals python.StringDict) importOptions {
+func optionsForGlobals(globals pytypes.StringDict) importOptions {
 	var opts importOptions
 	if fromFile, ok := globals.Get("__file__"); ok {
-		if fromFileStr, ok := fromFile.(python.String); ok {
+		if fromFileStr, ok := fromFile.(pytypes.String); ok {
 			opts.curDir = filepath.Dir(string(fromFileStr))
 		}
 	}
@@ -139,12 +139,12 @@ func optionsForGlobals(globals python.StringDict) importOptions {
 // The return value follows CPython's rule: an empty fromlist returns the
 // top-level package (the name up to the first dot), and a non-empty
 // fromlist returns the named module itself after _handle_fromlist.
-func ImportModuleLevelObject(ctx python.Context, name string, globals, locals python.StringDict, fromlist python.Tuple, level int) (python.Object, error) {
+func ImportModuleLevelObject(ctx pytypes.Context, name string, globals, locals pytypes.StringDict, fromlist pytypes.Tuple, level int) (pytypes.Object, error) {
 	if level < 0 {
-		return nil, python.ExceptionNewf(python.ValueError, "level must be >= 0")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "level must be >= 0")
 	}
 	opts := optionsForGlobals(globals)
-	var module *python.Module
+	var module *pytypes.Module
 	var err error
 	if level == 0 {
 		// globals is ignored entirely for an absolute import.
@@ -178,7 +178,7 @@ func ImportModuleLevelObject(ctx python.Context, name string, globals, locals py
 		if obj, ok := ctx.Store().LookupSysModule(target); ok && !isNoneObject(obj) {
 			return obj, nil
 		}
-		return nil, python.ExceptionNewf(python.KeyError, "%s", target)
+		return nil, pytypes.ExceptionNewf(pytypes.KeyError, "%s", target)
 	}
 	hasPath, err := moduleHasPath(module)
 	if err != nil {
@@ -195,45 +195,45 @@ func ImportModuleLevelObject(ctx python.Context, name string, globals, locals py
 // It converts the Python objects in CPython's __import__ argument order and
 // delegates to ImportModuleLevelObject so both paths share one pipeline.
 // It is kept for Go callers of the old name.
-func XImportModuleLevelObject(ctx python.Context, nameObj, given_globals, locals, given_fromlist python.Object, level int) (python.Object, error) {
+func XImportModuleLevelObject(ctx pytypes.Context, nameObj, given_globals, locals, given_fromlist pytypes.Object, level int) (pytypes.Object, error) {
 	if nameObj == nil {
-		return nil, python.ExceptionNewf(python.ValueError, "Empty module name")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "Empty module name")
 	}
-	nameStr, ok := nameObj.(python.String)
+	nameStr, ok := nameObj.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "module name must be a string")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "module name must be a string")
 	}
-	globals := python.NewStringDict()
-	if given_globals != nil && given_globals != python.None {
-		d, ok := given_globals.(python.StringDict)
+	globals := pytypes.NewStringDict()
+	if given_globals != nil && given_globals != pytypes.None {
+		d, ok := given_globals.(pytypes.StringDict)
 		if !ok {
 			if level > 0 {
-				return nil, python.ExceptionNewf(python.TypeError, "globals must be a dict")
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "globals must be a dict")
 			}
 		} else {
 			globals = d
 		}
 	}
-	fromlist := python.Tuple{}
-	if given_fromlist != nil && given_fromlist != python.None {
+	fromlist := pytypes.Tuple{}
+	if given_fromlist != nil && given_fromlist != pytypes.None {
 		var err error
-		fromlist, err = python.SequenceTuple(given_fromlist)
+		fromlist, err = pytypes.SequenceTuple(given_fromlist)
 		if err != nil {
 			return nil, err
 		}
 	}
-	return ImportModuleLevelObject(ctx, string(nameStr), globals, python.StringDict{}, fromlist, level)
+	return ImportModuleLevelObject(ctx, string(nameStr), globals, pytypes.StringDict{}, fromlist, level)
 }
 
 // gcdImport is CPython's _gcd_import: sanity check, resolve a relative name,
 // then find and load it.
-func gcdImport(ctx python.Context, name string, package_ python.Object, level int, opts importOptions) (*python.Module, error) {
+func gcdImport(ctx pytypes.Context, name string, package_ pytypes.Object, level int, opts importOptions) (*pytypes.Module, error) {
 	if err := sanityCheck(name, package_, level); err != nil {
 		return nil, err
 	}
 	absName := name
 	if level > 0 {
-		pkg, _ := package_.(python.String)
+		pkg, _ := package_.(pytypes.String)
 		resolved, err := resolveName(name, string(pkg), level)
 		if err != nil {
 			return nil, err
@@ -245,31 +245,31 @@ func gcdImport(ctx python.Context, name string, package_ python.Object, level in
 
 // sanityCheck is CPython's _sanity_check, in its order: negative level,
 // non-string/empty package for a relative import, empty name at level 0.
-func sanityCheck(name string, package_ python.Object, level int) error {
+func sanityCheck(name string, package_ pytypes.Object, level int) error {
 	if level < 0 {
-		return python.ExceptionNewf(python.ValueError, "level must be >= 0")
+		return pytypes.ExceptionNewf(pytypes.ValueError, "level must be >= 0")
 	}
 	if level > 0 {
-		pkg, ok := package_.(python.String)
+		pkg, ok := package_.(pytypes.String)
 		if !ok {
-			return python.ExceptionNewf(python.TypeError, "package must be a string")
+			return pytypes.ExceptionNewf(pytypes.TypeError, "package must be a string")
 		}
 		if pkg == "" {
-			return python.ExceptionNewf(python.ImportError, "attempted relative import with no known parent package")
+			return pytypes.ExceptionNewf(pytypes.ImportError, "attempted relative import with no known parent package")
 		}
 	}
 	if name == "" && level == 0 {
-		return python.ExceptionNewf(python.ValueError, "Empty module name")
+		return pytypes.ExceptionNewf(pytypes.ValueError, "Empty module name")
 	}
 	return nil
 }
 
 // resolveName is CPython's _resolve_name: walk up level-1 dots from package
-// and append name. A level past the top-level package is an python.ImportError.
+// and append name. A level past the top-level package is an pytypes.ImportError.
 func resolveName(name, package_ string, level int) (string, error) {
 	parts := strings.Split(package_, ".")
 	if len(parts) < level {
-		return "", python.ExceptionNewf(python.ImportError, "attempted relative import beyond top-level package")
+		return "", pytypes.ExceptionNewf(pytypes.ImportError, "attempted relative import beyond top-level package")
 	}
 	base := strings.Join(parts[:len(parts)-level+1], ".")
 	if name != "" {
@@ -279,21 +279,21 @@ func resolveName(name, package_ string, level int) (string, error) {
 }
 
 // calcPackage is CPython's _calc___package__: globals["__package__"] wins
-// when it is not python.None, else globals["__spec__"].parent, else __name__ with
+// when it is not pytypes.None, else globals["__spec__"].parent, else __name__ with
 // the last component removed unless globals has a __path__ key.
-func calcPackage(globals python.StringDict) (python.Object, error) {
+func calcPackage(globals pytypes.StringDict) (pytypes.Object, error) {
 	if package_, ok := globals.Get("__package__"); ok && !isNoneObject(package_) {
 		// The __package__ != __spec__.parent DeprecationWarning is not
 		// emitted; see the file comment.
 		return package_, nil
 	}
 	if spec, ok := globals.Get("__spec__"); ok && !isNoneObject(spec) {
-		return python.GetAttrString(spec, "parent")
+		return pytypes.GetAttrString(spec, "parent")
 	}
 	if nameObj, ok := globals.Get("__name__"); ok {
-		name, ok := nameObj.(python.String)
+		name, ok := nameObj.(pytypes.String)
 		if !ok {
-			return nil, python.ExceptionNewf(python.TypeError, "__name__ must be a string")
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__name__ must be a string")
 		}
 		s := string(name)
 		if _, ok := globals.Get("__path__"); !ok {
@@ -303,13 +303,13 @@ func calcPackage(globals python.StringDict) (python.Object, error) {
 				s = ""
 			}
 		}
-		return python.String(s), nil
+		return pytypes.String(s), nil
 	}
-	return nil, python.ExceptionNewf(python.KeyError, "%s", "'__name__' not in globals")
+	return nil, pytypes.ExceptionNewf(pytypes.KeyError, "%s", "'__name__' not in globals")
 }
 
 // findAndLoad is CPython's _find_and_load: the sys.modules cache lookup
-// followed by the unlocked find/load path. A python.None entry in sys.modules is
+// followed by the unlocked find/load path. A pytypes.None entry in sys.modules is
 // the "import halted" error.
 //
 // Deviation from CPython 3.15: _resolve_parents, the per-module lock and
@@ -320,38 +320,38 @@ func calcPackage(globals python.StringDict) (python.Object, error) {
 // threading model; do not invent one before then.
 //
 // Deviation from CPython 3.15: CPython emits the "import" audit event
-// (sys.audit("import", name, python.None, sys.path, sys.meta_path,
+// (sys.audit("import", name, pytypes.None, sys.path, sys.meta_path,
 // sys.path_hooks)) for a first-time import. gpython has no sys.audit yet.
 // FIXME(phase 13): emit the event here once sys.audit exists.
-func findAndLoad(ctx python.Context, name string, opts importOptions) (*python.Module, error) {
+func findAndLoad(ctx pytypes.Context, name string, opts importOptions) (*pytypes.Module, error) {
 	return findAndLoadWithLazySubmodule(ctx, name, opts, false)
 }
 
 // findAndLoadLazySubmodule is CPython 3.15's _find_and_load with
-// lazy_submodule=python.True: a missing specifier (or a parent that is not a
-// package) returns nil with no error instead of raising python.ModuleNotFoundError.
+// lazy_submodule=pytypes.True: a missing specifier (or a parent that is not a
+// package) returns nil with no error instead of raising pytypes.ModuleNotFoundError.
 // It is also the Go entry point behind the frozen bootstrap's
 // _find_and_load_lazy_submodule.
-func findAndLoadLazySubmodule(ctx python.Context, name string, opts importOptions) (*python.Module, error) {
+func findAndLoadLazySubmodule(ctx pytypes.Context, name string, opts importOptions) (*pytypes.Module, error) {
 	return findAndLoadWithLazySubmodule(ctx, name, opts, true)
 }
 
 // findAndLoadWithLazySubmodule is _find_and_load with the lazy_submodule
 // keyword. The sys.modules cache lookup is the same in both modes; only the
 // unlocked find/load path treats a missing specifier as nil.
-func findAndLoadWithLazySubmodule(ctx python.Context, name string, opts importOptions, lazySubmodule bool) (*python.Module, error) {
+func findAndLoadWithLazySubmodule(ctx pytypes.Context, name string, opts importOptions, lazySubmodule bool) (*pytypes.Module, error) {
 	if obj, ok := ctx.Store().LookupSysModule(name); ok {
 		if isNoneObject(obj) {
-			return nil, newImportError(python.ModuleNotFoundError,
+			return nil, newImportError(pytypes.ModuleNotFoundError,
 				"import of "+name+" halted; None in sys.modules", name, nil)
 		}
-		if m, ok := obj.(*python.Module); ok {
+		if m, ok := obj.(*pytypes.Module); ok {
 			// A module already present, including one that is still
 			// initializing, is returned: this is the circular-import
 			// visible partially-initialized module rule.
 			return m, nil
 		}
-		return nil, python.ExceptionNewf(python.TypeError,
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"sys.modules[%s] is not a module", reprName(name))
 	}
 	return findAndLoadUnlocked(ctx, name, opts, lazySubmodule)
@@ -359,15 +359,15 @@ func findAndLoadWithLazySubmodule(ctx python.Context, name string, opts importOp
 
 // findAndLoadUnlocked is CPython's _find_and_load_unlocked. With
 // lazySubmodule true it mirrors _find_and_load_unlocked(name, import_,
-// lazy_submodule=python.True): a parent without __path__ or a missing spec returns
-// nil with no error instead of raising python.ModuleNotFoundError.
-func findAndLoadUnlocked(ctx python.Context, name string, opts importOptions, lazySubmodule bool) (*python.Module, error) {
+// lazy_submodule=pytypes.True): a parent without __path__ or a missing spec returns
+// nil with no error instead of raising pytypes.ModuleNotFoundError.
+func findAndLoadUnlocked(ctx pytypes.Context, name string, opts importOptions, lazySubmodule bool) (*pytypes.Module, error) {
 	store := ctx.Store()
 	parent := parentName(name)
-	var parentModule *python.Module
+	var parentModule *pytypes.Module
 	var parentSpec *ModuleSpec
 	var child string
-	var pathObj python.Object
+	var pathObj pytypes.Object
 
 	if parent != "" {
 		if _, ok := store.LookupSysModule(parent); !ok {
@@ -378,31 +378,31 @@ func findAndLoadUnlocked(ctx python.Context, name string, opts importOptions, la
 		// Crazy side-effects: the parent import may have loaded name.
 		if obj, ok := store.LookupSysModule(name); ok {
 			if isNoneObject(obj) {
-				return nil, newImportError(python.ModuleNotFoundError,
+				return nil, newImportError(pytypes.ModuleNotFoundError,
 					"import of "+name+" halted; None in sys.modules", name, nil)
 			}
-			if m, ok := obj.(*python.Module); ok {
+			if m, ok := obj.(*pytypes.Module); ok {
 				return m, nil
 			}
 		}
 		pobj, ok := store.LookupSysModule(parent)
 		if !ok || isNoneObject(pobj) {
-			return nil, newImportError(python.ModuleNotFoundError,
+			return nil, newImportError(pytypes.ModuleNotFoundError,
 				"No module named "+reprName(parent), parent, nil)
 		}
-		parentModule, ok = pobj.(*python.Module)
+		parentModule, ok = pobj.(*pytypes.Module)
 		if !ok {
-			return nil, newImportError(python.ModuleNotFoundError,
+			return nil, newImportError(pytypes.ModuleNotFoundError,
 				"No module named "+reprName(name)+"; "+reprName(parent)+" is not a package",
 				name, nil)
 		}
-		pathAttr, err := python.GetAttrString(parentModule, "__path__")
+		pathAttr, err := pytypes.GetAttrString(parentModule, "__path__")
 		if err != nil {
-			if python.IsException(python.AttributeError, err) {
+			if pytypes.IsException(pytypes.AttributeError, err) {
 				if lazySubmodule {
 					return nil, nil
 				}
-				return nil, newImportError(python.ModuleNotFoundError,
+				return nil, newImportError(pytypes.ModuleNotFoundError,
 					"No module named "+reprName(name)+"; "+reprName(parent)+" is not a package",
 					name, nil)
 			}
@@ -422,18 +422,18 @@ func findAndLoadUnlocked(ctx python.Context, name string, opts importOptions, la
 			}
 		}
 		if obj, ok := store.LookupSysModule(name); ok {
-			if m, ok := obj.(*python.Module); ok {
+			if m, ok := obj.(*pytypes.Module); ok {
 				return m, nil
 			}
 			if isNoneObject(obj) {
-				return nil, newImportError(python.ModuleNotFoundError,
+				return nil, newImportError(pytypes.ModuleNotFoundError,
 					"import of "+name+" halted; None in sys.modules", name, nil)
 			}
 		}
 		child = leafName(name)
 	}
 
-	spec, err := findSpec(ctx, name, pathObj, python.None, opts)
+	spec, err := findSpec(ctx, name, pathObj, pytypes.None, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -441,11 +441,11 @@ func findAndLoadUnlocked(ctx python.Context, name string, opts importOptions, la
 		if lazySubmodule {
 			return nil, nil
 		}
-		return nil, newImportError(python.ModuleNotFoundError,
+		return nil, newImportError(pytypes.ModuleNotFoundError,
 			"No module named "+reprName(name), name, nil)
 	}
 	if parentSpec != nil && child != "" && parentSpec.UninitializedSubmodules != nil {
-		parentSpec.UninitializedSubmodules.Items = append(parentSpec.UninitializedSubmodules.Items, python.String(child))
+		parentSpec.UninitializedSubmodules.Items = append(parentSpec.UninitializedSubmodules.Items, pytypes.String(child))
 		defer func() {
 			items := parentSpec.UninitializedSubmodules.Items
 			if len(items) > 0 {
@@ -460,13 +460,13 @@ func findAndLoadUnlocked(ctx python.Context, name string, opts importOptions, la
 	if parent != "" {
 		if parentModule == nil {
 			if pobj, ok := store.LookupSysModule(parent); ok {
-				parentModule, _ = pobj.(*python.Module)
+				parentModule, _ = pobj.(*pytypes.Module)
 			}
 		}
 		if parentModule != nil {
 			// ImportWarning for an attribute that cannot be set is not
 			// emitted; a module's dictionary always accepts it here.
-			_, _ = python.SetAttrString(parentModule, child, module)
+			_, _ = pytypes.SetAttrString(parentModule, child, module)
 		}
 	}
 	// CPython's _find_and_load_unlocked calls

@@ -5,15 +5,15 @@
 // Core hooks the import pipeline installs at init.
 package importbootstrap
 
-import "github.com/go-python/gpython/internal/python"
+import "github.com/go-python/gpython/internal/pytypes"
 
 // lazyResolver adapts the pipeline's PEP 810 lazy import helpers to the
-// python.LazyResolver hook the core calls from GetAttrString and
+// pytypes.LazyResolver hook the core calls from GetAttrString and
 // moduleGetattr.
 type lazyResolver struct{}
 
 // IsLazyProxy reports whether o is a PEP 810 LazyImport proxy.
-func (lazyResolver) IsLazyProxy(o python.Object) bool {
+func (lazyResolver) IsLazyProxy(o pytypes.Object) bool {
 	_, ok := o.(*LazyImport)
 	return ok
 }
@@ -22,10 +22,10 @@ func (lazyResolver) IsLazyProxy(o python.Object) bool {
 // namespace still holds that exact proxy. The proxy's own Context wins when it
 // is set, matching the core's pre-hook behaviour; otherwise the module
 // context the core passes is used.
-func (lazyResolver) ReifyLazyImport(ctx python.Context, proxy python.Object, name string, namespace python.StringDict) (python.Object, error) {
+func (lazyResolver) ReifyLazyImport(ctx pytypes.Context, proxy pytypes.Object, name string, namespace pytypes.StringDict) (pytypes.Object, error) {
 	lz, ok := proxy.(*LazyImport)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "%s", "expected a lazy_import object")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s", "expected a lazy_import object")
 	}
 	if lz.Context != nil {
 		ctx = lz.Context
@@ -35,7 +35,7 @@ func (lazyResolver) ReifyLazyImport(ctx python.Context, proxy python.Object, nam
 
 // TryLoadLazySubmodule loads a pending lazy submodule of m named attr when the
 // pipeline has one declared for m's module name.
-func (lazyResolver) TryLoadLazySubmodule(ctx python.Context, m *python.Module, attr string) (python.Object, bool, error) {
+func (lazyResolver) TryLoadLazySubmodule(ctx pytypes.Context, m *pytypes.Module, attr string) (pytypes.Object, bool, error) {
 	if ctx == nil || ctx.Store() == nil {
 		return nil, false, nil
 	}
@@ -44,5 +44,5 @@ func (lazyResolver) TryLoadLazySubmodule(ctx python.Context, m *python.Module, a
 
 // init installs the lazy import resolver hook the core uses.
 func init() {
-	python.LazyResolve = lazyResolver{}
+	pytypes.LazyResolve = lazyResolver{}
 }

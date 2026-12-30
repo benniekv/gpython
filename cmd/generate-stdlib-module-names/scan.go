@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	_ "github.com/go-python/gpython/internal/importlib"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -95,14 +95,14 @@ func scanLib(libDir string) (map[string]bool, error) {
 // registered as carried source.
 //
 // The blank imports of internal/stdlib and internal/importlib in this file
-// run their init() functions so python.Inittab() and python.GetModuleImpl see the
+// run their init() functions so pytypes.Inittab() and pytypes.GetModuleImpl see the
 // entire Go-provided table.
 func goProvidedNames() []string {
 	var names []string
-	for _, entry := range python.Inittab() {
+	for _, entry := range pytypes.Inittab() {
 		names = append(names, entry.Name)
 	}
-	if python.GetModuleImpl("importlib") != nil {
+	if pytypes.GetModuleImpl("importlib") != nil {
 		names = append(names, "importlib")
 	}
 	return names

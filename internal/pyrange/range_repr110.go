@@ -10,18 +10,18 @@
 package pyrange
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"strings"
 )
 
-func (r *Range) repr() (python.Object, error) {
+func (r *Range) repr() (pytypes.Object, error) {
 	var b strings.Builder
 	b.WriteString("range(")
-	start, err := python.ReprAsString(r.Start)
+	start, err := pytypes.ReprAsString(r.Start)
 	if err != nil {
 		return nil, err
 	}
-	stop, err := python.ReprAsString(r.Stop)
+	stop, err := pytypes.ReprAsString(r.Stop)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,7 @@ func (r *Range) repr() (python.Object, error) {
 	b.WriteString(stop)
 
 	if r.Step != 1 {
-		step, err := python.ReprAsString(r.Step)
+		step, err := pytypes.ReprAsString(r.Step)
 		if err != nil {
 			return nil, err
 		}
@@ -39,5 +39,5 @@ func (r *Range) repr() (python.Object, error) {
 	}
 	b.WriteString(")")
 
-	return python.String(b.String()), nil
+	return pytypes.String(b.String()), nil
 }

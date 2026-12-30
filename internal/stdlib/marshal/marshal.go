@@ -13,7 +13,7 @@ import (
 	"math/big"
 	"strconv"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 const (
@@ -62,11 +62,11 @@ const (
 // Represents currently being unmarshalled file
 type rFile struct {
 	r    io.Reader
-	refs []python.Object
+	refs []pytypes.Object
 }
 
 // Reads an object from the input
-func (rfile *rFile) ReadObject() (obj python.Object, err error) {
+func (rfile *rFile) ReadObject() (obj pytypes.Object, err error) {
 	var code byte
 	// defer func() { fmt.Printf("ReadObject(%c) returning %#v with error %v\n", code, obj, err) }()
 	err = binary.Read(rfile.r, binary.LittleEndian, &code)
@@ -78,7 +78,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 	Type := code &^ FLAG_REF
 
 	// Add a reference if required
-	addRef := func(obj python.Object) python.Object {
+	addRef := func(obj pytypes.Object) pytypes.Object {
 		if AddRef {
 			rfile.refs = append(rfile.refs, obj)
 		}
@@ -95,7 +95,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 	}
 
 	// Update a ref if required
-	updateRef := func(i int, obj python.Object) python.Object {
+	updateRef := func(i int, obj pytypes.Object) pytypes.Object {
 		if i >= 0 {
 			rfile.refs[i] = obj
 		}
@@ -110,23 +110,23 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 	case TYPE_NONE:
 		// The Python None object
 		AddRef = false
-		return python.None, nil
+		return pytypes.None, nil
 	case TYPE_FALSE:
 		// The python False object
 		AddRef = false
-		return python.False, nil
+		return pytypes.False, nil
 	case TYPE_TRUE:
 		// The python True object
 		AddRef = false
-		return python.True, nil
+		return pytypes.True, nil
 	case TYPE_STOPITER:
 		// The python StopIteration Exception
 		AddRef = false
-		return python.StopIteration, nil
+		return pytypes.StopIteration, nil
 	case TYPE_ELLIPSIS:
 		// The python elipsis object
 		AddRef = false
-		return python.Ellipsis, nil
+		return pytypes.Ellipsis, nil
 	case TYPE_INT:
 		// 4 bytes of signed integer
 		var n int32
@@ -134,7 +134,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		if err != nil {
 			return
 		}
-		return addRef(python.Int(n)), nil
+		return addRef(pytypes.Int(n)), nil
 	case TYPE_FLOAT:
 		// Floating point number as a string
 		var length uint8
@@ -152,14 +152,14 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		if err != nil {
 			return
 		}
-		return addRef(python.Float(f)), nil
+		return addRef(pytypes.Float(f)), nil
 	case TYPE_BINARY_FLOAT:
 		var f float64
 		err = binary.Read(rfile.r, binary.LittleEndian, &f)
 		if err != nil {
 			return
 		}
-		return addRef(python.Float(f)), nil
+		return addRef(pytypes.Float(f)), nil
 	case TYPE_COMPLEX:
 		// Complex number as a string
 		// FIXME this is using Go conversion not Python conversion which may differ
@@ -178,14 +178,14 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		if err != nil {
 			return
 		}
-		return addRef(python.Complex(c)), nil
+		return addRef(pytypes.Complex(c)), nil
 	case TYPE_BINARY_COMPLEX:
 		var c complex128
 		err = binary.Read(rfile.r, binary.LittleEndian, &c)
 		if err != nil {
 			return
 		}
-		return addRef(python.Complex(c)), nil
+		return addRef(pytypes.Complex(c)), nil
 	case TYPE_LONG:
 		var size int32
 		err = binary.Read(rfile.r, binary.LittleEndian, &size)
@@ -220,7 +220,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 			r.Add(r, t)
 		}
 		// FIXME try to fit into int64 if possible
-		return addRef((*python.BigInt)(r)), nil
+		return addRef((*pytypes.BigInt)(r)), nil
 	case TYPE_STRING, TYPE_INTERNED, TYPE_UNICODE, TYPE_ASCII, TYPE_ASCII_INTERNED:
 		var size int32
 		err = binary.Read(rfile.r, binary.LittleEndian, &size)
@@ -236,7 +236,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 			return
 		}
 		// FIXME do something different for unicode & interned?
-		return addRef(python.String(buf)), nil
+		return addRef(pytypes.String(buf)), nil
 	case TYPE_SHORT_ASCII, TYPE_SHORT_ASCII_INTERNED:
 		var size uint8
 		err = binary.Read(rfile.r, binary.LittleEndian, &size)
@@ -249,7 +249,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 			return
 		}
 		// FIXME do something different for interned?
-		return addRef(python.String(buf)), nil
+		return addRef(pytypes.String(buf)), nil
 	case TYPE_TUPLE, TYPE_LIST, TYPE_SET, TYPE_FROZENSET:
 		var size int32
 		err = binary.Read(rfile.r, binary.LittleEndian, &size)
@@ -259,7 +259,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		if size < 0 || size > SIZE32_MAX {
 			return nil, errors.New("bad marshal data (tuple size out of range)")
 		}
-		tuple := make([]python.Object, int(size))
+		tuple := make([]pytypes.Object, int(size))
 		iref := reserveRef()
 		for i := range tuple {
 			tuple[i], err = rfile.ReadObject()
@@ -269,13 +269,13 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		}
 		switch Type {
 		case TYPE_TUPLE:
-			return updateRef(iref, python.Tuple(tuple)), nil
+			return updateRef(iref, pytypes.Tuple(tuple)), nil
 		case TYPE_LIST:
-			return updateRef(iref, python.NewListFromItems(tuple)), nil
+			return updateRef(iref, pytypes.NewListFromItems(tuple)), nil
 		case TYPE_SET:
-			return updateRef(iref, python.NewSetFromItems(tuple)), nil
+			return updateRef(iref, pytypes.NewSetFromItems(tuple)), nil
 		case TYPE_FROZENSET:
-			return updateRef(iref, python.NewFrozenSetFromItems(tuple)), nil
+			return updateRef(iref, pytypes.NewFrozenSetFromItems(tuple)), nil
 		}
 	case TYPE_SMALL_TUPLE:
 		var size uint8
@@ -283,7 +283,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		if err != nil {
 			return
 		}
-		tuple := make([]python.Object, int(size))
+		tuple := make([]pytypes.Object, int(size))
 		iref := reserveRef()
 		for i := range tuple {
 			tuple[i], err = rfile.ReadObject()
@@ -291,12 +291,12 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 				return
 			}
 		}
-		return updateRef(iref, python.Tuple(tuple)), nil
+		return updateRef(iref, pytypes.Tuple(tuple)), nil
 	case TYPE_DICT:
 		// FIXME should be python.Dict
-		dict := python.NewStringDict()
+		dict := pytypes.NewStringDict()
 		iref := reserveRef()
-		var key, value python.Object
+		var key, value pytypes.Object
 		for {
 			key, err = rfile.ReadObject()
 			if err != nil {
@@ -311,7 +311,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 			}
 			if value != nil {
 				// FIXME should be objects as key
-				dict.Set(string(key.(python.String)), value)
+				dict.Set(string(key.(pytypes.String)), value)
 			}
 		}
 		return updateRef(iref, dict), nil
@@ -325,7 +325,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		if n < 0 || int(n) >= len(rfile.refs) {
 			AddRef = false
 			fmt.Printf("Returning None as %d/%d out of range\n", n, len(rfile.refs))
-			return python.None, nil
+			return pytypes.None, nil
 
 			// return nil, fmt.Errorf("TYPE_REF (out of range) - %d vs %d: %#v", n, len(rfile.refs), rfile.refs)
 		}
@@ -337,16 +337,16 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		var nlocals int32
 		var stacksize int32
 		var flags int32
-		var code python.Object
-		var consts python.Object
-		var names python.Object
-		var varnames python.Object
-		var freevars python.Object
-		var cellvars python.Object
-		var filename python.Object
-		var name python.Object
+		var code pytypes.Object
+		var consts pytypes.Object
+		var names pytypes.Object
+		var varnames pytypes.Object
+		var freevars pytypes.Object
+		var cellvars pytypes.Object
+		var filename pytypes.Object
+		var name pytypes.Object
 		var firstlineno int32
-		var lnotab python.Object
+		var lnotab pytypes.Object
 		iref := reserveRef()
 
 		if err = binary.Read(rfile.r, binary.LittleEndian, &argcount); err != nil {
@@ -411,7 +411,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 		// fmt.Printf("firstlineno = %v\n", firstlineno)
 		// fmt.Printf("lnotab = %x\n", lnotab)
 
-		v := python.NewCode(
+		v := pytypes.NewCode(
 			argcount, kwonlyargcount,
 			nlocals, stacksize, flags,
 			code, consts, names, varnames,
@@ -426,7 +426,7 @@ func (rfile *rFile) ReadObject() (obj python.Object, err error) {
 }
 
 // Reads an object from the input
-func ReadObject(r io.Reader) (obj python.Object, err error) {
+func ReadObject(r io.Reader) (obj pytypes.Object, err error) {
 	rfile := &rFile{r: r}
 	return rfile.ReadObject()
 }
@@ -439,7 +439,7 @@ type PycHeader struct {
 }
 
 // Reads a pyc file
-func ReadPyc(r io.Reader) (obj python.Object, err error) {
+func ReadPyc(r io.Reader) (obj pytypes.Object, err error) {
 	var header PycHeader
 	if err = binary.Read(r, binary.LittleEndian, &header); err != nil {
 		return
@@ -464,7 +464,7 @@ to the file. The object will not be properly read back by load()
 
 The version argument indicates the data format that dump should use.`
 
-func marshal_dump(self python.Object, args python.Tuple) (python.Object, error) {
+func marshal_dump(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	/*
 	   // XXX Quick hack -- need to do this differently
 	   PyObject *x;
@@ -483,7 +483,7 @@ func marshal_dump(self python.Object, args python.Tuple) (python.Object, error) 
 	   Py_DECREF(s);
 	   return res;
 	*/
-	return nil, python.ExceptionNewf(python.SystemError, "dump not implemented")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "dump not implemented")
 }
 
 const load_doc = `load(file)
@@ -497,7 +497,7 @@ The file must be an open file object opened in binary mode ('rb' or
 Note: If an object containing an unsupported type was marshalled with
 dump(), load() will substitute None for the unmarshallable type.`
 
-func marshal_load(self, f python.Object) (python.Object, error) {
+func marshal_load(self, f pytypes.Object) (pytypes.Object, error) {
 	/*
 	   PyObject *data, *result;
 	   _Py_IDENTIFIER(read);
@@ -525,7 +525,7 @@ func marshal_load(self, f python.Object) (python.Object, error) {
 	   Py_DECREF(data);
 	   return result;
 	*/
-	return nil, python.ExceptionNewf(python.SystemError, "load not implemented")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "load not implemented")
 }
 
 const dumps_doc = `dumps(value[, version])
@@ -536,7 +536,7 @@ value has (or contains an object that has) an unsupported type.
 
 The version argument indicates the data format that dumps should use.`
 
-func marshal_dumps(self python.Object, args python.Tuple) (python.Object, error) {
+func marshal_dumps(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	/*
 	   PyObject *x;
 	   int version = Py_MARSHAL_VERSION;
@@ -544,7 +544,7 @@ func marshal_dumps(self python.Object, args python.Tuple) (python.Object, error)
 	       return NULL;
 	   return PyMarshal_WriteObjectToString(x, version);
 	*/
-	return nil, python.ExceptionNewf(python.SystemError, "dumps not implemented")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "dumps not implemented")
 }
 
 const loads_doc = `loads(bytes)
@@ -553,7 +553,7 @@ Convert the bytes object to a value. If no valid value is found, raise
 EOFError, ValueError or TypeError. Extra characters in the input are
 ignored.`
 
-func marshal_loads(self python.Object, args python.Tuple) (python.Object, error) {
+func marshal_loads(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	/*
 	   RFILE rf;
 	   Py_buffer p;
@@ -574,7 +574,7 @@ func marshal_loads(self python.Object, args python.Tuple) (python.Object, error)
 	   PyBuffer_Release(&p);
 	   return result;
 	*/
-	return nil, python.ExceptionNewf(python.SystemError, "loads not implemented")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "loads not implemented")
 }
 
 const module_doc = `This module contains functions that can read and write Python values in
@@ -606,19 +606,19 @@ loads() -- read value from a string`
 
 // Initialise the module
 func init() {
-	methods := []*python.Method{
-		python.MustNewMethod("dump", marshal_dump, 0, dump_doc),
-		python.MustNewMethod("load", marshal_load, 0, load_doc),
-		python.MustNewMethod("dumps", marshal_dumps, 0, dumps_doc),
-		python.MustNewMethod("loads", marshal_loads, 0, loads_doc),
+	methods := []*pytypes.Method{
+		pytypes.MustNewMethod("dump", marshal_dump, 0, dump_doc),
+		pytypes.MustNewMethod("load", marshal_load, 0, load_doc),
+		pytypes.MustNewMethod("dumps", marshal_dumps, 0, dumps_doc),
+		pytypes.MustNewMethod("loads", marshal_loads, 0, loads_doc),
 	}
-	globals := python.NewStringDictFromItems(python.DictItem{Key: "version", Value: python.Int(MARSHAL_VERSION)})
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "version", Value: pytypes.Int(MARSHAL_VERSION)})
 
-	python.RegisterModule(&python.ModuleImpl{
-		Info: python.ModuleInfo{
+	pytypes.RegisterModule(&pytypes.ModuleImpl{
+		Info: pytypes.ModuleInfo{
 			Name:  "marshal",
 			Doc:   module_doc,
-			Flags: python.ShareModule,
+			Flags: pytypes.ShareModule,
 		},
 		Globals: globals,
 		Methods: methods,

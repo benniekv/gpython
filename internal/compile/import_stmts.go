@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/vm"
 )
 
@@ -108,8 +108,8 @@ func (c *compiler) import_(node *ast.Import) {
 	mode := c.importMode(node, node.IsLazy, false, false)
 
 	for _, alias := range node.Names {
-		c.LoadConst(python.Int(0))
-		c.LoadConst(python.None)
+		c.LoadConst(pytypes.Int(0))
+		c.LoadConst(pytypes.None)
 		c.emitImportName(alias.Name, mode)
 
 		if alias.AsName != "" {
@@ -131,11 +131,11 @@ func (c *compiler) import_(node *ast.Import) {
 // remove the imported module. Note that `from a import *` forces mode 2 and
 // that a PEP 810 lazy from-import uses mode 1.
 func (c *compiler) importFrom(node *ast.ImportFrom) {
-	names := make(python.Tuple, len(node.Names))
+	names := make(pytypes.Tuple, len(node.Names))
 
 	/* build up the names */
 	for i, alias := range node.Names {
-		names[i] = python.String(alias.Name)
+		names[i] = pytypes.String(alias.Name)
 	}
 
 	// FIXME if s.lineno > c.c_future.ff_lineno && s.v.ImportFrom.module && !PyUnicode_CompareWithASCIIString(s.v.ImportFrom.module, "__future__") {
@@ -144,7 +144,7 @@ func (c *compiler) importFrom(node *ast.ImportFrom) {
 
 	star := len(node.Names) > 0 && len(node.Names[0].Name) > 0 && node.Names[0].Name[0] == '*'
 	mode := c.importMode(node, node.IsLazy, true, star)
-	c.LoadConst(python.Int(node.Level))
+	c.LoadConst(pytypes.Int(node.Level))
 	c.LoadConst(names)
 	c.emitImportName(node.Module, mode)
 	for i, alias := range node.Names {

@@ -32,7 +32,7 @@ import (
 	"github.com/go-python/gpython/internal/pyformat"
 	"github.com/go-python/gpython/internal/pyintrospect"
 	"github.com/go-python/gpython/internal/pyrange"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 const (
@@ -51,22 +51,22 @@ func debugf(format string, a ...interface{}) {
 }
 
 // Stack operations
-func (vm *Vm) STACK_LEVEL() int                 { return len(vm.frame.Stack) }
-func (vm *Vm) TOP() python.Object               { return vm.frame.Stack[len(vm.frame.Stack)-1] }
-func (vm *Vm) SECOND() python.Object            { return vm.frame.Stack[len(vm.frame.Stack)-2] }
-func (vm *Vm) THIRD() python.Object             { return vm.frame.Stack[len(vm.frame.Stack)-3] }
-func (vm *Vm) FOURTH() python.Object            { return vm.frame.Stack[len(vm.frame.Stack)-4] }
-func (vm *Vm) PEEK(n int) python.Object         { return vm.frame.Stack[len(vm.frame.Stack)-n] }
-func (vm *Vm) SET_TOP(v python.Object)          { vm.frame.Stack[len(vm.frame.Stack)-1] = v }
-func (vm *Vm) SET_SECOND(v python.Object)       { vm.frame.Stack[len(vm.frame.Stack)-2] = v }
-func (vm *Vm) SET_THIRD(v python.Object)        { vm.frame.Stack[len(vm.frame.Stack)-3] = v }
-func (vm *Vm) SET_FOURTH(v python.Object)       { vm.frame.Stack[len(vm.frame.Stack)-4] = v }
-func (vm *Vm) SET_VALUE(n int, v python.Object) { vm.frame.Stack[len(vm.frame.Stack)-(n)] = (v) }
-func (vm *Vm) DROP()                            { vm.frame.Stack = vm.frame.Stack[:len(vm.frame.Stack)-1] }
-func (vm *Vm) DROPN(n int)                      { vm.frame.Stack = vm.frame.Stack[:len(vm.frame.Stack)-n] }
+func (vm *Vm) STACK_LEVEL() int                  { return len(vm.frame.Stack) }
+func (vm *Vm) TOP() pytypes.Object               { return vm.frame.Stack[len(vm.frame.Stack)-1] }
+func (vm *Vm) SECOND() pytypes.Object            { return vm.frame.Stack[len(vm.frame.Stack)-2] }
+func (vm *Vm) THIRD() pytypes.Object             { return vm.frame.Stack[len(vm.frame.Stack)-3] }
+func (vm *Vm) FOURTH() pytypes.Object            { return vm.frame.Stack[len(vm.frame.Stack)-4] }
+func (vm *Vm) PEEK(n int) pytypes.Object         { return vm.frame.Stack[len(vm.frame.Stack)-n] }
+func (vm *Vm) SET_TOP(v pytypes.Object)          { vm.frame.Stack[len(vm.frame.Stack)-1] = v }
+func (vm *Vm) SET_SECOND(v pytypes.Object)       { vm.frame.Stack[len(vm.frame.Stack)-2] = v }
+func (vm *Vm) SET_THIRD(v pytypes.Object)        { vm.frame.Stack[len(vm.frame.Stack)-3] = v }
+func (vm *Vm) SET_FOURTH(v pytypes.Object)       { vm.frame.Stack[len(vm.frame.Stack)-4] = v }
+func (vm *Vm) SET_VALUE(n int, v pytypes.Object) { vm.frame.Stack[len(vm.frame.Stack)-(n)] = (v) }
+func (vm *Vm) DROP()                             { vm.frame.Stack = vm.frame.Stack[:len(vm.frame.Stack)-1] }
+func (vm *Vm) DROPN(n int)                       { vm.frame.Stack = vm.frame.Stack[:len(vm.frame.Stack)-n] }
 
 // Pop from top of vm stack
-func (vm *Vm) POP() python.Object {
+func (vm *Vm) POP() pytypes.Object {
 	// FIXME what if empty?
 	out := vm.frame.Stack[len(vm.frame.Stack)-1]
 	vm.frame.Stack = vm.frame.Stack[:len(vm.frame.Stack)-1]
@@ -74,25 +74,25 @@ func (vm *Vm) POP() python.Object {
 }
 
 // Push to top of vm stack
-func (vm *Vm) PUSH(obj python.Object) {
+func (vm *Vm) PUSH(obj pytypes.Object) {
 	vm.frame.Stack = append(vm.frame.Stack, obj)
 }
 
 // Push items to top of vm stack
-func (vm *Vm) EXTEND(items python.Tuple) {
+func (vm *Vm) EXTEND(items pytypes.Tuple) {
 	vm.frame.Stack = append(vm.frame.Stack, items...)
 }
 
 // Push items to top of vm stack in reverse order
-func (vm *Vm) EXTEND_REVERSED(items python.Tuple) {
+func (vm *Vm) EXTEND_REVERSED(items pytypes.Tuple) {
 	start := len(vm.frame.Stack)
 	vm.frame.Stack = append(vm.frame.Stack, items...)
-	python.Tuple(vm.frame.Stack[start:]).Reverse()
+	pytypes.Tuple(vm.frame.Stack[start:]).Reverse()
 }
 
 // Adds a traceback to the exc passed in for the current vm state
-func (vm *Vm) AddTraceback(exc *python.ExceptionInfo) {
-	exc.Traceback = &python.Traceback{
+func (vm *Vm) AddTraceback(exc *pytypes.ExceptionInfo) {
+	exc.Traceback = &pytypes.Traceback{
 		Next:   exc.Traceback,
 		Frame:  vm.frame,
 		Lasti:  vm.frame.Lasti,
@@ -103,10 +103,10 @@ func (vm *Vm) AddTraceback(exc *python.ExceptionInfo) {
 // Set an exception in the VM
 //
 // The exception must be a valid exception instance (eg as returned by
-// python.MakeException)
+// pytypes.MakeException)
 //
 // It sets vm.curexc.* and sets vm.why to whyException
-func (vm *Vm) SetException(exception python.Object) {
+func (vm *Vm) SetException(exception pytypes.Object) {
 	vm.curexc.Value = exception
 	vm.curexc.Type = exception.Type()
 	vm.curexc.Traceback = nil
@@ -119,7 +119,7 @@ func (vm *Vm) SetException(exception python.Object) {
 // Should be called with the result of recover
 func (vm *Vm) CheckExceptionRecover(r interface{}) {
 	// If what was raised was an ExceptionInfo the stuff this into the current vm
-	if exc, ok := r.(python.ExceptionInfo); ok {
+	if exc, ok := r.(pytypes.ExceptionInfo); ok {
 		vm.curexc = exc
 		vm.AddTraceback(&vm.curexc)
 		vm.why = whyException
@@ -128,7 +128,7 @@ func (vm *Vm) CheckExceptionRecover(r interface{}) {
 		}
 	} else {
 		// Coerce whatever was raised into a *Exception
-		vm.SetException(python.MakeException(r))
+		vm.SetException(pytypes.MakeException(r))
 		if debugging {
 			debugf("*** Exception raised %v\n", r)
 			debug.PrintStack()
@@ -150,7 +150,7 @@ func (vm *Vm) CheckException() {
 
 // Illegal instruction
 func do_ILLEGAL(vm *Vm, arg int32) error {
-	return python.ExceptionNewf(python.SystemError, "Illegal opcode")
+	return pytypes.ExceptionNewf(pytypes.SystemError, "Illegal opcode")
 }
 
 // notImplementedOpcode returns a dispatch handler for a CPython 3.15 opcode
@@ -162,10 +162,10 @@ func do_ILLEGAL(vm *Vm, arg int32) error {
 func notImplementedOpcode(op OpCode, phase int) func(*Vm, int32) error {
 	return func(vm *Vm, arg int32) error {
 		if phase == 0 {
-			return python.ExceptionNewf(python.SystemError,
+			return pytypes.ExceptionNewf(pytypes.SystemError,
 				"opcode %s is not implemented yet (no implementing phase scheduled)", op.String())
 		}
-		return python.ExceptionNewf(python.SystemError,
+		return pytypes.ExceptionNewf(pytypes.SystemError,
 			"opcode %s is not implemented yet (planned for phase %d)", op.String(), phase)
 	}
 }
@@ -188,7 +188,7 @@ func do_POP_TOP(vm *Vm, arg int32) error {
 // iterator.
 func do_END_FOR(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "END_FOR stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "END_FOR stack underflow")
 	}
 	vm.DROP()
 	return nil
@@ -234,7 +234,7 @@ func do_DUP_TOP_TWO(vm *Vm, arg int32) error {
 // and push the result back on the stack.
 
 // Set the Top and return the error
-func (vm *Vm) setTopAndCheckErr(obj python.Object, err error) error {
+func (vm *Vm) setTopAndCheckErr(obj pytypes.Object, err error) error {
 	if err == nil {
 		vm.SET_TOP(obj)
 	}
@@ -243,27 +243,27 @@ func (vm *Vm) setTopAndCheckErr(obj python.Object, err error) error {
 
 // Implements TOS = +TOS.
 func do_UNARY_POSITIVE(vm *Vm, arg int32) error {
-	return vm.setTopAndCheckErr(python.Pos(vm.TOP()))
+	return vm.setTopAndCheckErr(pytypes.Pos(vm.TOP()))
 }
 
 // Implements TOS = -TOS.
 func do_UNARY_NEGATIVE(vm *Vm, arg int32) error {
-	return vm.setTopAndCheckErr(python.Neg(vm.TOP()))
+	return vm.setTopAndCheckErr(pytypes.Neg(vm.TOP()))
 }
 
 // Implements TOS = not TOS.
 func do_UNARY_NOT(vm *Vm, arg int32) error {
-	return vm.setTopAndCheckErr(python.Not(vm.TOP()))
+	return vm.setTopAndCheckErr(pytypes.Not(vm.TOP()))
 }
 
 // Implements TOS = ~TOS.
 func do_UNARY_INVERT(vm *Vm, arg int32) error {
-	return vm.setTopAndCheckErr(python.Invert(vm.TOP()))
+	return vm.setTopAndCheckErr(pytypes.Invert(vm.TOP()))
 }
 
 // Implements TOS = iter(TOS).
 func do_GET_ITER(vm *Vm, arg int32) error {
-	return vm.setTopAndCheckErr(python.Iter(vm.TOP()))
+	return vm.setTopAndCheckErr(pytypes.Iter(vm.TOP()))
 }
 
 // Binary operations remove the top of the stack (TOS) and the second
@@ -274,7 +274,7 @@ func do_GET_ITER(vm *Vm, arg int32) error {
 func do_BINARY_POWER(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Pow(a, b, python.None))
+	return vm.setTopAndCheckErr(pytypes.Pow(a, b, pytypes.None))
 }
 
 // Implements f_locals = TOS, and pops TOS.
@@ -285,9 +285,9 @@ func do_BINARY_POWER(vm *Vm, arg int32) error {
 // without it the VM raised SystemError: 'Illegal opcode' on
 // `import importlib`. gpython's own compiler never emits STORE_LOCALS.
 func do_STORE_LOCALS(vm *Vm, arg int32) error {
-	locals, ok := vm.POP().(python.StringDict)
+	locals, ok := vm.POP().(pytypes.StringDict)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "STORE_LOCALS expects a dict")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "STORE_LOCALS expects a dict")
 	}
 	vm.frame.Locals = locals
 	return nil
@@ -297,14 +297,14 @@ func do_STORE_LOCALS(vm *Vm, arg int32) error {
 func do_BINARY_MULTIPLY(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Mul(a, b))
+	return vm.setTopAndCheckErr(pytypes.Mul(a, b))
 }
 
 // Implements TOS = TOS1 // TOS.
 func do_BINARY_FLOOR_DIVIDE(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.FloorDiv(a, b))
+	return vm.setTopAndCheckErr(pytypes.FloorDiv(a, b))
 }
 
 // Implements TOS = TOS1 / TOS when from __future__ import division is
@@ -312,70 +312,70 @@ func do_BINARY_FLOOR_DIVIDE(vm *Vm, arg int32) error {
 func do_BINARY_TRUE_DIVIDE(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.TrueDiv(a, b))
+	return vm.setTopAndCheckErr(pytypes.TrueDiv(a, b))
 }
 
 // Implements TOS = TOS1 % TOS.
 func do_BINARY_MODULO(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Mod(a, b))
+	return vm.setTopAndCheckErr(pytypes.Mod(a, b))
 }
 
 // Implements TOS = TOS1 + TOS.
 func do_BINARY_ADD(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Add(a, b))
+	return vm.setTopAndCheckErr(pytypes.Add(a, b))
 }
 
 // Implements TOS = TOS1 - TOS.
 func do_BINARY_SUBTRACT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Sub(a, b))
+	return vm.setTopAndCheckErr(pytypes.Sub(a, b))
 }
 
 // Implements TOS = TOS1[TOS].
 func do_BINARY_SUBSCR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.GetItem(a, b))
+	return vm.setTopAndCheckErr(pytypes.GetItem(a, b))
 }
 
 // Implements TOS = TOS1 << TOS.
 func do_BINARY_LSHIFT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Lshift(a, b))
+	return vm.setTopAndCheckErr(pytypes.Lshift(a, b))
 }
 
 // Implements TOS = TOS1 >> TOS.
 func do_BINARY_RSHIFT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Rshift(a, b))
+	return vm.setTopAndCheckErr(pytypes.Rshift(a, b))
 }
 
 // Implements TOS = TOS1 & TOS.
 func do_BINARY_AND(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.And(a, b))
+	return vm.setTopAndCheckErr(pytypes.And(a, b))
 }
 
 // Implements TOS = TOS1 ^ TOS.
 func do_BINARY_XOR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Xor(a, b))
+	return vm.setTopAndCheckErr(pytypes.Xor(a, b))
 }
 
 // Implements TOS = TOS1 | TOS.
 func do_BINARY_OR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Or(a, b))
+	return vm.setTopAndCheckErr(pytypes.Or(a, b))
 }
 
 // In-place operations are like binary operations, in that they remove
@@ -387,21 +387,21 @@ func do_BINARY_OR(vm *Vm, arg int32) error {
 func do_INPLACE_POWER(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IPow(a, b, python.None))
+	return vm.setTopAndCheckErr(pytypes.IPow(a, b, pytypes.None))
 }
 
 // Implements in-place TOS = TOS1 * TOS.
 func do_INPLACE_MULTIPLY(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IMul(a, b))
+	return vm.setTopAndCheckErr(pytypes.IMul(a, b))
 }
 
 // Implements in-place TOS = TOS1 // TOS.
 func do_INPLACE_FLOOR_DIVIDE(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IFloorDiv(a, b))
+	return vm.setTopAndCheckErr(pytypes.IFloorDiv(a, b))
 }
 
 // Implements in-place TOS = TOS1 / TOS when from __future__ import
@@ -409,63 +409,63 @@ func do_INPLACE_FLOOR_DIVIDE(vm *Vm, arg int32) error {
 func do_INPLACE_TRUE_DIVIDE(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.ITrueDiv(a, b))
+	return vm.setTopAndCheckErr(pytypes.ITrueDiv(a, b))
 }
 
 // Implements in-place TOS = TOS1 % TOS.
 func do_INPLACE_MODULO(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.Mod(a, b))
+	return vm.setTopAndCheckErr(pytypes.Mod(a, b))
 }
 
 // Implements in-place TOS = TOS1 + TOS.
 func do_INPLACE_ADD(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IAdd(a, b))
+	return vm.setTopAndCheckErr(pytypes.IAdd(a, b))
 }
 
 // Implements in-place TOS = TOS1 - TOS.
 func do_INPLACE_SUBTRACT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.ISub(a, b))
+	return vm.setTopAndCheckErr(pytypes.ISub(a, b))
 }
 
 // Implements in-place TOS = TOS1 << TOS.
 func do_INPLACE_LSHIFT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.ILshift(a, b))
+	return vm.setTopAndCheckErr(pytypes.ILshift(a, b))
 }
 
 // Implements in-place TOS = TOS1 >> TOS.
 func do_INPLACE_RSHIFT(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IRshift(a, b))
+	return vm.setTopAndCheckErr(pytypes.IRshift(a, b))
 }
 
 // Implements in-place TOS = TOS1 & TOS.
 func do_INPLACE_AND(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IAnd(a, b))
+	return vm.setTopAndCheckErr(pytypes.IAnd(a, b))
 }
 
 // Implements in-place TOS = TOS1 ^ TOS.
 func do_INPLACE_XOR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IXor(a, b))
+	return vm.setTopAndCheckErr(pytypes.IXor(a, b))
 }
 
 // Implements in-place TOS = TOS1 | TOS.
 func do_INPLACE_OR(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	return vm.setTopAndCheckErr(python.IOr(a, b))
+	return vm.setTopAndCheckErr(pytypes.IOr(a, b))
 }
 
 // Implements TOS1[TOS] = TOS2.
@@ -475,7 +475,7 @@ func do_STORE_SUBSCR(vm *Vm, arg int32) error {
 	u := vm.THIRD()
 	vm.DROPN(3)
 	// v[w] = u
-	_, err := python.SetItem(v, w, u)
+	_, err := pytypes.SetItem(v, w, u)
 	if err != nil {
 		return err
 	}
@@ -488,7 +488,7 @@ func do_DELETE_SUBSCR(vm *Vm, arg int32) error {
 	container := vm.SECOND()
 	vm.DROPN(2)
 	/* del v[w] */
-	_, err := python.DelItem(container, sub)
+	_, err := pytypes.DelItem(container, sub)
 	if err != nil {
 		return err
 	}
@@ -513,9 +513,9 @@ func do_PRINT_EXPR(vm *Vm, arg int32) error {
 	// After printing, also assign to '_'
 	// Before, set '_' to None to avoid recursion
 	value := vm.POP()
-	vm.frame.Globals.Set("_", python.None)
-	if value != python.None {
-		repr, err := python.Repr(value)
+	vm.frame.Globals.Set("_", pytypes.None)
+	if value != pytypes.None {
+		repr, err := pytypes.Repr(value)
 		if err != nil {
 			return err
 		}
@@ -534,7 +534,7 @@ func do_BREAK_LOOP(vm *Vm, arg int32) error {
 // Continues a loop due to a continue statement. target is the address
 // to jump to (which should be a FOR_ITER instruction).
 func do_CONTINUE_LOOP(vm *Vm, target int32) error {
-	vm.retval = python.Int(target)
+	vm.retval = pytypes.Int(target)
 	vm.why = whyContinue
 	return nil
 }
@@ -544,16 +544,16 @@ func do_CONTINUE_LOOP(vm *Vm, target int32) error {
 //
 // If argcntafter == -1, do a simple unpack. If it is >= 0, do an unpack
 // with a variable target.
-func unpack_iterable(vm *Vm, v python.Object, argcnt int, argcntafter int, sp int) error {
-	it, err := python.Iter(v)
+func unpack_iterable(vm *Vm, v pytypes.Object, argcnt int, argcntafter int, sp int) error {
+	it, err := pytypes.Iter(v)
 	if err != nil {
 		return err
 	}
 	for i := 0; i < argcnt; i++ {
-		w, err := python.Next(it)
+		w, err := pytypes.Next(it)
 		if err != nil {
 			/* Iterator done, via error or exhaustion. */
-			return python.ExceptionNewf(python.ValueError, "need more than %d value(s) to unpack", i)
+			return pytypes.ExceptionNewf(pytypes.ValueError, "need more than %d value(s) to unpack", i)
 		}
 		sp--
 		vm.frame.Stack[sp] = w
@@ -561,14 +561,14 @@ func unpack_iterable(vm *Vm, v python.Object, argcnt int, argcntafter int, sp in
 
 	if argcntafter == -1 {
 		/* We better have exhausted the iterator now. */
-		_, finished := python.Next(it)
+		_, finished := pytypes.Next(it)
 		if finished != nil {
 			return nil
 		}
-		return python.ExceptionNewf(python.ValueError, "too many values to unpack (expected %d)", argcnt)
+		return pytypes.ExceptionNewf(pytypes.ValueError, "too many values to unpack (expected %d)", argcnt)
 	}
 
-	l, err := python.SequenceList(it)
+	l, err := pytypes.SequenceList(it)
 	if err != nil {
 		return err
 	}
@@ -577,13 +577,13 @@ func unpack_iterable(vm *Vm, v python.Object, argcnt int, argcntafter int, sp in
 
 	ll := l.Len()
 	if ll < argcntafter {
-		return python.ExceptionNewf(python.ValueError, "need more than %d values to unpack", argcnt+ll)
+		return pytypes.ExceptionNewf(pytypes.ValueError, "need more than %d values to unpack", argcnt+ll)
 	}
 
 	/* Pop the "after-variable" args off the list. */
 	for j := argcntafter; j > 0; j-- {
 		sp--
-		vm.frame.Stack[sp], err = l.M__getitem__(python.Int(ll - j))
+		vm.frame.Stack[sp], err = l.M__getitem__(pytypes.Int(ll - j))
 		if err != nil {
 			return err
 		}
@@ -607,7 +607,7 @@ func do_UNPACK_EX(vm *Vm, counts int32) error {
 	totalargs := 1 + before + after
 	seq := vm.POP()
 	sp := vm.STACK_LEVEL()
-	vm.EXTEND(make([]python.Object, totalargs))
+	vm.EXTEND(make([]pytypes.Object, totalargs))
 	return unpack_iterable(vm, seq, before, after, sp+totalargs)
 }
 
@@ -615,7 +615,7 @@ func do_UNPACK_EX(vm *Vm, counts int32) error {
 func do_SET_ADD(vm *Vm, i int32) error {
 	w := vm.POP()
 	v := vm.PEEK(int(i))
-	v.(*python.Set).Add(w)
+	v.(*pytypes.Set).Add(w)
 	return nil
 }
 
@@ -626,7 +626,7 @@ func do_SET_ADD(vm *Vm, i int32) error {
 func do_LIST_APPEND(vm *Vm, i int32) error {
 	w := vm.POP()
 	v := vm.PEEK(int(i))
-	v.(*python.List).Append(w)
+	v.(*pytypes.List).Append(w)
 	return nil
 }
 
@@ -636,7 +636,7 @@ func do_MAP_ADD(vm *Vm, i int32) error {
 	value := vm.SECOND()
 	vm.DROPN(2)
 	dictObj := vm.PEEK(int(i))
-	dict, err := python.DictCheckExact(dictObj)
+	dict, err := pytypes.DictCheckExact(dictObj)
 	if err != nil {
 		return err
 	}
@@ -655,19 +655,19 @@ func do_RETURN_VALUE(vm *Vm, arg int32) error {
 // Pops TOS and delegates to it as a subiterator from a generator.
 func do_YIELD_FROM(vm *Vm, arg int32) error {
 
-	var retval python.Object
+	var retval pytypes.Object
 	var err error
 	u := vm.POP()
 	x := vm.TOP()
 	// send u to x
-	if u == python.None {
-		retval, err = python.Next(x)
+	if u == pytypes.None {
+		retval, err = pytypes.Next(x)
 	} else {
-		retval, err = python.Send(x, u)
+		retval, err = pytypes.Send(x, u)
 
 	}
 	if err != nil {
-		if !python.IsException(python.StopIteration, err) {
+		if !pytypes.IsException(pytypes.StopIteration, err) {
 			return err
 		}
 		return nil
@@ -727,11 +727,11 @@ func do_IMPORT_STAR(vm *Vm, arg int32) error {
 // Deviation from CPython 3.15: gpython's error texts for a non-indexable
 // __all__ come from GetItem ("'NoneType' object is not subscriptable")
 // rather than CPython's "'NoneType' object does not support indexing".
-func importAllFrom(vm *Vm, from python.Object) error {
-	var allObj python.Object
-	all, err := python.GetAttrString(from, "__all__")
+func importAllFrom(vm *Vm, from pytypes.Object) error {
+	var allObj pytypes.Object
+	all, err := pytypes.GetAttrString(from, "__all__")
 	if err != nil {
-		if !python.IsException(python.AttributeError, err) {
+		if !pytypes.IsException(pytypes.AttributeError, err) {
 			return err
 		}
 	} else {
@@ -740,17 +740,17 @@ func importAllFrom(vm *Vm, from python.Object) error {
 	skipUnderscores := false
 	namesObj := allObj
 	if allObj == nil {
-		var dict python.Object
-		if m, ok := from.(*python.Module); ok {
+		var dict pytypes.Object
+		if m, ok := from.(*pytypes.Module); ok {
 			// A gpython module has no __dict__ attribute yet (phase 11),
 			// so its Globals dictionary stands in for CPython's
 			// PyObject_GetOptionalAttr(v, "__dict__") result.
 			dict = m.Globals
 		} else {
-			dict, err = python.GetAttrString(from, "__dict__")
+			dict, err = pytypes.GetAttrString(from, "__dict__")
 			if err != nil {
-				if python.IsException(python.AttributeError, err) {
-					return python.ExceptionNewf(python.ImportError,
+				if pytypes.IsException(pytypes.AttributeError, err) {
+					return pytypes.ExceptionNewf(pytypes.ImportError,
 						"%s", "from-import-* object has no __dict__ and no __all__")
 				}
 				return err
@@ -761,42 +761,42 @@ func importAllFrom(vm *Vm, from python.Object) error {
 			return err
 		}
 		// A Tuple is indexable like CPython's PyMapping_Keys list result.
-		namesObj = python.Tuple(keys)
+		namesObj = pytypes.Tuple(keys)
 		skipUnderscores = true
 	}
 	for pos := 0; ; pos++ {
-		nameObj, err := python.GetItem(namesObj, python.Int(pos))
+		nameObj, err := pytypes.GetItem(namesObj, pytypes.Int(pos))
 		if err != nil {
-			if python.IsException(python.IndexError, err) {
+			if pytypes.IsException(pytypes.IndexError, err) {
 				// CPython stops iteration when PySequence_GetItem raises
 				// IndexError and clears it.
 				break
 			}
 			return err
 		}
-		nameStr, ok := nameObj.(python.String)
+		nameStr, ok := nameObj.(pytypes.String)
 		if !ok {
-			modNameObj, err := python.GetAttrString(from, "__name__")
+			modNameObj, err := pytypes.GetAttrString(from, "__name__")
 			if err != nil {
 				return err
 			}
-			modName, ok := modNameObj.(python.String)
+			modName, ok := modNameObj.(pytypes.String)
 			if !ok {
-				return python.ExceptionNewf(python.TypeError,
+				return pytypes.ExceptionNewf(pytypes.TypeError,
 					"module __name__ must be a string, not %s", modNameObj.Type().Name)
 			}
 			kind, source := "Item", "__all__"
 			if skipUnderscores {
 				kind, source = "Key", "__dict__"
 			}
-			return python.ExceptionNewf(python.TypeError,
+			return pytypes.ExceptionNewf(pytypes.TypeError,
 				"%s in %s.%s must be str, not %s",
 				kind, string(modName), source, nameObj.Type().Name)
 		}
 		if skipUnderscores && strings.HasPrefix(string(nameStr), "_") {
 			continue
 		}
-		value, err := python.GetAttrString(from, string(nameStr))
+		value, err := pytypes.GetAttrString(from, string(nameStr))
 		if err != nil {
 			return err
 		}
@@ -809,28 +809,28 @@ func importAllFrom(vm *Vm, from python.Object) error {
 // __dict__ fallback: a gpython StringDict yields its insertion-ordered keys,
 // and any other mapping is asked for keys() and converted to a sequence.
 // This matches CPython 3.15's PyMapping_Keys.
-func mappingKeys(mapping python.Object) ([]python.Object, error) {
-	if dict, ok := mapping.(python.StringDict); ok {
+func mappingKeys(mapping pytypes.Object) ([]pytypes.Object, error) {
+	if dict, ok := mapping.(pytypes.StringDict); ok {
 		keys := dict.Keys()
-		out := make([]python.Object, len(keys))
+		out := make([]pytypes.Object, len(keys))
 		for i, key := range keys {
-			out[i] = python.String(key)
+			out[i] = pytypes.String(key)
 		}
 		return out, nil
 	}
-	keysMethod, err := python.GetAttrString(mapping, "keys")
+	keysMethod, err := pytypes.GetAttrString(mapping, "keys")
 	if err != nil {
 		return nil, err
 	}
-	res, err := python.Call(keysMethod, python.Tuple{}, python.StringDict{})
+	res, err := pytypes.Call(keysMethod, pytypes.Tuple{}, pytypes.StringDict{})
 	if err != nil {
 		return nil, err
 	}
-	seq, err := python.SequenceTuple(res)
+	seq, err := pytypes.SequenceTuple(res)
 	if err != nil {
 		return nil, err
 	}
-	return []python.Object(seq), nil
+	return []pytypes.Object(seq), nil
 }
 
 // Removes one block from the block stack. Per frame, there is a stack
@@ -849,8 +849,8 @@ func do_POP_EXCEPT(vm *Vm, arg int32) error {
 	frame := vm.frame
 	b := vm.frame.Block
 	frame.PopBlock()
-	if b.Type != python.TryBlockExceptHandler {
-		return python.ExceptionNewf(python.SystemError, "popped block is not an except handler")
+	if b.Type != pytypes.TryBlockExceptHandler {
+		return pytypes.ExceptionNewf(pytypes.SystemError, "popped block is not an except handler")
 	} else {
 		vm.UnwindExceptHandler(frame, b)
 	}
@@ -865,12 +865,12 @@ func do_END_FINALLY(vm *Vm, arg int32) error {
 	if debugging {
 		debugf("END_FINALLY v=%#v\n", v)
 	}
-	if v == python.None {
+	if v == pytypes.None {
 		// None exception
 		if debugging {
 			debugf(" END_FINALLY: None\n")
 		}
-	} else if vInt, ok := v.(python.Int); ok {
+	} else if vInt, ok := v.(pytypes.Int); ok {
 		vm.why = vmStatus(vInt)
 		if debugging {
 			debugf(" END_FINALLY: Int %v\n", vm.why)
@@ -890,25 +890,25 @@ func do_END_FINALLY(vm *Vm, arg int32) error {
 			frame := vm.frame
 			b := vm.frame.Block
 			frame.PopBlock()
-			if b.Type != python.TryBlockExceptHandler {
+			if b.Type != pytypes.TryBlockExceptHandler {
 				panic("vm: Expecting EXCEPT_HANDLER in END_FINALLY")
 			}
 			vm.UnwindExceptHandler(frame, b)
 			vm.why = whyNot
 		}
-	} else if python.ExceptionClassCheck(v) {
+	} else if pytypes.ExceptionClassCheck(v) {
 		w := vm.POP()
 		u := vm.POP()
 		if debugging {
 			debugf(" END_FINALLY: Exc %v, Type %v, Traceback %v\n", v, w, u)
 		}
 		// FIXME PyErr_Restore(v, w, u)
-		vm.curexc.Type, _ = v.(*python.Type)
+		vm.curexc.Type, _ = v.(*pytypes.Type)
 		vm.curexc.Value = w
-		vm.curexc.Traceback, _ = u.(*python.Traceback)
+		vm.curexc.Traceback, _ = u.(*pytypes.Traceback)
 		vm.why = whyException
 	} else {
-		return python.ExceptionNewf(python.SystemError, "'finally' pops bad exception %#v", v)
+		return pytypes.ExceptionNewf(pytypes.SystemError, "'finally' pops bad exception %#v", v)
 	}
 	if debugging {
 		debugf("END_FINALLY: vm.why = %v\n", vm.why)
@@ -919,26 +919,26 @@ func do_END_FINALLY(vm *Vm, arg int32) error {
 // do_CHECK_EG_MATCH implements PEP 654's CHECK_EG_MATCH. The stack holds the
 // current exception on top of the handler type (exc_value, match_type); the
 // opcode pops both, validates the handler type through
-// python.ExceptionGroupMatch, sets the VM's active exception to the match when it
+// pytypes.ExceptionGroupMatch, sets the VM's active exception to the match when it
 // is not None (so a bare raise inside an except* clause reraises the matched
 // part, as CPython's PyErr_SetHandledException does), and pushes rest then
 // match, leaving match on TOS.
 func do_CHECK_EG_MATCH(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "CHECK_EG_MATCH stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CHECK_EG_MATCH stack underflow")
 	}
 	matchType := vm.POP()
 	exc := vm.POP()
-	match, rest, err := python.ExceptionGroupMatch(exc, matchType)
+	match, rest, err := pytypes.ExceptionGroupMatch(exc, matchType)
 	if err != nil {
 		return err
 	}
-	if match != python.None && match != nil {
-		if e, ok := match.(*python.Exception); ok {
+	if match != pytypes.None && match != nil {
+		if e, ok := match.(*pytypes.Exception); ok {
 			vm.exc.Type = e.Type()
 			vm.exc.Value = e
 			vm.exc.Traceback = nil
-			if tb, ok := e.Traceback.(*python.Traceback); ok {
+			if tb, ok := e.Traceback.(*pytypes.Traceback); ok {
 				vm.exc.Traceback = tb
 			}
 		}
@@ -956,23 +956,23 @@ func do_CHECK_EG_MATCH(vm *Vm, arg int32) error {
 // 3.11+ shape and its tests.
 func do_CHECK_EXC_MATCH(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "CHECK_EXC_MATCH stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CHECK_EXC_MATCH stack underflow")
 	}
 	right := vm.POP()
 	left := vm.TOP()
-	valid := func(item python.Object) bool { return python.ExceptionClassCheck(item) }
-	if tuple, ok := right.(python.Tuple); ok {
+	valid := func(item pytypes.Object) bool { return pytypes.ExceptionClassCheck(item) }
+	if tuple, ok := right.(pytypes.Tuple); ok {
 		for _, item := range tuple {
 			if !valid(item) {
-				return python.ExceptionNewf(python.TypeError,
+				return pytypes.ExceptionNewf(pytypes.TypeError,
 					"catching classes that do not inherit from BaseException is not allowed")
 			}
 		}
 	} else if !valid(right) {
-		return python.ExceptionNewf(python.TypeError,
+		return pytypes.ExceptionNewf(pytypes.TypeError,
 			"catching classes that do not inherit from BaseException is not allowed")
 	}
-	vm.PUSH(python.NewBool(python.ExceptionGivenMatches(left, right)))
+	vm.PUSH(pytypes.NewBool(pytypes.ExceptionGivenMatches(left, right)))
 	return nil
 }
 
@@ -985,18 +985,18 @@ func do_CHECK_EXC_MATCH(vm *Vm, arg int32) error {
 // stack instead (recorded as a deviation in IMPLEMENTATION_PLAN.md).
 func do_PUSH_EXC_INFO(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "PUSH_EXC_INFO stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "PUSH_EXC_INFO stack underflow")
 	}
 	exc := vm.POP()
 	prev := vm.exc.Value
 	if prev == nil {
-		prev = python.None
+		prev = pytypes.None
 	}
-	if e, ok := exc.(*python.Exception); ok {
+	if e, ok := exc.(*pytypes.Exception); ok {
 		vm.exc.Type = e.Type()
 		vm.exc.Value = exc
 		vm.exc.Traceback = nil
-		if tb, ok := e.Traceback.(*python.Traceback); ok {
+		if tb, ok := e.Traceback.(*pytypes.Traceback); ok {
 			vm.exc.Traceback = tb
 		}
 	}
@@ -1014,25 +1014,25 @@ func do_PUSH_EXC_INFO(vm *Vm, arg int32) error {
 // implemented for the phase 24 opcode surface, not emitted by the compiler.
 func do_CLEANUP_THROW(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 4) {
-		return python.ExceptionNewf(python.SystemError, "CLEANUP_THROW stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CLEANUP_THROW stack underflow")
 	}
 	excValue := vm.POP()
 	_ = vm.POP() // last_sent_val
 	nullIn := vm.POP()
 	_ = vm.POP() // sub_iter
-	if python.ExceptionGivenMatches(excValue, python.StopIteration) {
-		value := python.Object(python.None)
-		if e, ok := excValue.(*python.Exception); ok {
-			if args, ok := e.Args.(python.Tuple); ok && len(args) > 0 {
+	if pytypes.ExceptionGivenMatches(excValue, pytypes.StopIteration) {
+		value := pytypes.Object(pytypes.None)
+		if e, ok := excValue.(*pytypes.Exception); ok {
+			if args, ok := e.Args.(pytypes.Tuple); ok && len(args) > 0 {
 				value = args[0]
 			}
 		}
-		vm.PUSH(python.None)
+		vm.PUSH(pytypes.None)
 		vm.PUSH(nullIn)
 		vm.PUSH(value)
 		return nil
 	}
-	return python.MakeException(excValue)
+	return pytypes.MakeException(excValue)
 }
 
 // do_RERAISE implements CPython 3.15's RERAISE. It pops the exception on TOS
@@ -1044,7 +1044,7 @@ func do_CLEANUP_THROW(vm *Vm, arg int32) error {
 // only emits RERAISE 0).
 func do_RERAISE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "RERAISE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "RERAISE stack underflow")
 	}
 	exc := vm.POP()
 	if arg > 0 {
@@ -1054,12 +1054,12 @@ func do_RERAISE(vm *Vm, arg int32) error {
 			}
 		}
 	}
-	if exc == nil || exc == python.None {
-		return python.ExceptionNewf(python.SystemError, "RERAISE of None")
+	if exc == nil || exc == pytypes.None {
+		return pytypes.ExceptionNewf(pytypes.SystemError, "RERAISE of None")
 	}
 	// Return the exception as an error so RunFrame sets whyException and
 	// unwinds the surrounding blocks with it.
-	return python.MakeException(exc)
+	return pytypes.MakeException(exc)
 }
 
 // do_WITH_EXCEPT_START implements CPython 3.15's WITH_EXCEPT_START: the stack
@@ -1073,26 +1073,26 @@ func do_RERAISE(vm *Vm, arg int32) error {
 // exit_self is None; a bound method already carries its self.
 func do_WITH_EXCEPT_START(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 5) {
-		return python.ExceptionNewf(python.SystemError, "WITH_EXCEPT_START stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "WITH_EXCEPT_START stack underflow")
 	}
 	val := vm.TOP()
 	_ = vm.SECOND() // unused previous exception
 	_ = vm.THIRD()  // lasti
 	exitSelf := vm.FOURTH()
 	exitFunc := vm.PEEK(5)
-	e, ok := val.(*python.Exception)
+	e, ok := val.(*pytypes.Exception)
 	if !ok {
-		return python.ExceptionNewf(python.TypeError, "WITH_EXCEPT_START expects an exception instance")
+		return pytypes.ExceptionNewf(pytypes.TypeError, "WITH_EXCEPT_START expects an exception instance")
 	}
-	tb := python.Object(python.None)
-	if t, ok := e.Traceback.(*python.Traceback); ok {
+	tb := pytypes.Object(pytypes.None)
+	if t, ok := e.Traceback.(*pytypes.Traceback); ok {
 		tb = t
 	}
-	args := python.Tuple{e.Type(), val, tb}
-	if exitSelf != nil && exitSelf != python.None {
-		args = python.Tuple{exitSelf, e.Type(), val, tb}
+	args := pytypes.Tuple{e.Type(), val, tb}
+	if exitSelf != nil && exitSelf != pytypes.None {
+		args = pytypes.Tuple{exitSelf, e.Type(), val, tb}
 	}
-	res, err := python.Call(exitFunc, args, python.StringDict{})
+	res, err := pytypes.Call(exitFunc, args, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
@@ -1104,7 +1104,7 @@ func do_WITH_EXCEPT_START(vm *Vm, arg int32) error {
 // n positions from the top of the stack (PEEK(n)).
 func do_COPY(vm *Vm, arg int32) error {
 	if arg < 1 || !callStackHas(vm, int(arg)) {
-		return python.ExceptionNewf(python.SystemError, "COPY index %d out of range", arg)
+		return pytypes.ExceptionNewf(pytypes.SystemError, "COPY index %d out of range", arg)
 	}
 	vm.PUSH(vm.PEEK(int(arg)))
 	return nil
@@ -1114,7 +1114,7 @@ func do_COPY(vm *Vm, arg int32) error {
 // positions from the top (PEEK(n)). SWAP 1 is a no-op.
 func do_SWAP(vm *Vm, arg int32) error {
 	if arg < 1 || !callStackHas(vm, int(arg)) {
-		return python.ExceptionNewf(python.SystemError, "SWAP index %d out of range", arg)
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SWAP index %d out of range", arg)
 	}
 	if arg == 1 {
 		return nil
@@ -1136,15 +1136,15 @@ func do_RESUME(vm *Vm, arg int32) error {
 // do_PREP_RERAISE_STAR implements the phase 24 replacement for CPython 3.15's
 // CALL_INTRINSIC_2 INTRINSIC_PREP_RERAISE_STAR: the stack holds the original
 // caught exception below the list of raised/reraised exceptions (list on
-// top). It pops both, calls python.PrepReraiseStar and pushes the exception to
+// top). It pops both, calls pytypes.PrepReraiseStar and pushes the exception to
 // raise or None.
 func do_PREP_RERAISE_STAR(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "PREP_RERAISE_STAR stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "PREP_RERAISE_STAR stack underflow")
 	}
 	excs := vm.POP()
 	orig := vm.POP()
-	result, err := python.PrepReraiseStar(orig, excs)
+	result, err := pytypes.PrepReraiseStar(orig, excs)
 	if err != nil {
 		return err
 	}
@@ -1156,9 +1156,9 @@ func do_PREP_RERAISE_STAR(vm *Vm, arg int32) error {
 // TOS and jumps to the absolute target when it is None.
 func do_POP_JUMP_IF_NONE(vm *Vm, target int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "POP_JUMP_IF_NONE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "POP_JUMP_IF_NONE stack underflow")
 	}
-	if vm.POP() == python.None {
+	if vm.POP() == pytypes.None {
 		vm.frame.Lasti = target
 	}
 	return nil
@@ -1168,9 +1168,9 @@ func do_POP_JUMP_IF_NONE(vm *Vm, target int32) error {
 // pops TOS and jumps to the absolute target when it is not None.
 func do_POP_JUMP_IF_NOT_NONE(vm *Vm, target int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "POP_JUMP_IF_NOT_NONE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "POP_JUMP_IF_NOT_NONE stack underflow")
 	}
-	if vm.POP() != python.None {
+	if vm.POP() != pytypes.None {
 		vm.frame.Lasti = target
 	}
 	return nil
@@ -1195,22 +1195,22 @@ func do_LOAD_BUILD_CLASS(vm *Vm, arg int32) error {
 func do_SETUP_WITH(vm *Vm, delta int32) error {
 	mgr := vm.TOP()
 	// exit := python.ObjectLookupSpecial(mgr, "__exit__")
-	exit, err := python.GetAttrString(mgr, "__exit__")
+	exit, err := pytypes.GetAttrString(mgr, "__exit__")
 	if err != nil {
 		return err
 	}
 	vm.SET_TOP(exit)
 	// enter := python.ObjectLookupSpecial(mgr, "__enter__")
-	enter, err := python.GetAttrString(mgr, "__enter__")
+	enter, err := pytypes.GetAttrString(mgr, "__enter__")
 	if err != nil {
 		return err
 	}
-	res, err := python.Call(enter, nil, python.StringDict{}) // FIXME method for this?
+	res, err := pytypes.Call(enter, nil, pytypes.StringDict{}) // FIXME method for this?
 	if err != nil {
 		return err
 	}
 	// Setup the finally block before pushing the result of __enter__ on the stack.
-	vm.frame.PushBlock(python.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
+	vm.frame.PushBlock(pytypes.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
 	vm.PUSH(res)
 	return nil
 }
@@ -1234,16 +1234,16 @@ func do_SETUP_WITH(vm *Vm, delta int32) error {
 // “zapped”, to prevent END_FINALLY from re-raising the
 // exception. (But non-local gotos should still be resumed.)
 func do_WITH_CLEANUP(vm *Vm, arg int32) error {
-	var exit_func python.Object
+	var exit_func pytypes.Object
 
 	exc := vm.TOP()
-	var val python.Object = python.None
-	var tb python.Object = python.None
-	if exc == python.None {
+	var val pytypes.Object = pytypes.None
+	var tb pytypes.Object = pytypes.None
+	if exc == pytypes.None {
 		vm.DROP()
 		exit_func = vm.TOP()
 		vm.SET_TOP(exc)
-	} else if excInt, ok := exc.(python.Int); ok {
+	} else if excInt, ok := exc.(pytypes.Int); ok {
 		vm.DROP()
 		switch vmStatus(excInt) {
 		case whyReturn, whyContinue:
@@ -1255,7 +1255,7 @@ func do_WITH_CLEANUP(vm *Vm, arg int32) error {
 			exit_func = vm.TOP()
 			vm.SET_TOP(exc)
 		}
-		exc = python.None
+		exc = pytypes.None
 	} else {
 		val = vm.SECOND()
 		tb = vm.THIRD()
@@ -1272,24 +1272,24 @@ func do_WITH_CLEANUP(vm *Vm, arg int32) error {
 		   to tell the except handler block that the
 		   values are lower than it expects. */
 		block := vm.frame.Block
-		if block.Type != python.TryBlockExceptHandler {
+		if block.Type != pytypes.TryBlockExceptHandler {
 			panic("vm: WITH_CLEANUP expecting TryBlockExceptHandler")
 		}
 		block.Level--
 	}
 	/* XXX Not the fastest way to call it... */
-	res, err := python.Call(exit_func, []python.Object{exc, val, tb}, python.StringDict{})
+	res, err := pytypes.Call(exit_func, []pytypes.Object{exc, val, tb}, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
 
 	wasErr := false
-	if exc != python.None {
-		wasErr = res == python.True
+	if exc != pytypes.None {
+		wasErr = res == pytypes.True
 	}
 	if wasErr {
 		/* There was an exception and a True return */
-		vm.PUSH(python.Int(whySilenced))
+		vm.PUSH(pytypes.Int(whySilenced))
 	}
 	return nil
 }
@@ -1312,7 +1312,7 @@ func do_STORE_NAME(vm *Vm, namei int32) error {
 func do_DELETE_NAME(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	if _, ok := vm.frame.Locals.Get(name); !ok {
-		return python.ExceptionNewf(python.NameError, nameErrorMsg, name)
+		return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, name)
 	} else {
 		vm.frame.Locals.Delete(name)
 	}
@@ -1324,13 +1324,13 @@ func do_DELETE_NAME(vm *Vm, namei int32) error {
 func do_UNPACK_SEQUENCE(vm *Vm, count int32) error {
 	it := vm.POP()
 	args := int(count)
-	if tuple, ok := it.(python.Tuple); ok && len(tuple) == args {
+	if tuple, ok := it.(pytypes.Tuple); ok && len(tuple) == args {
 		vm.EXTEND_REVERSED(tuple)
-	} else if list, ok := it.(*python.List); ok && list.Len() == args {
+	} else if list, ok := it.(*pytypes.List); ok && list.Len() == args {
 		vm.EXTEND_REVERSED(list.Items)
 	} else {
 		sp := vm.STACK_LEVEL()
-		vm.EXTEND(make([]python.Object, args))
+		vm.EXTEND(make([]pytypes.Object, args))
 		return unpack_iterable(vm, it, args, -1, sp+args)
 	}
 	return nil
@@ -1343,7 +1343,7 @@ func do_STORE_ATTR(vm *Vm, namei int32) error {
 	v := vm.TOP()
 	u := vm.SECOND()
 	vm.DROPN(2)
-	_, err := python.SetAttrString(v, w, u) /* v.w = u */
+	_, err := pytypes.SetAttrString(v, w, u) /* v.w = u */
 	if err != nil {
 		return err
 	}
@@ -1352,7 +1352,7 @@ func do_STORE_ATTR(vm *Vm, namei int32) error {
 
 // Implements del TOS.name, using namei as index into co_names.
 func do_DELETE_ATTR(vm *Vm, namei int32) error {
-	return python.DeleteAttrString(vm.POP(), vm.frame.Code.Names[namei])
+	return pytypes.DeleteAttrString(vm.POP(), vm.frame.Code.Names[namei])
 }
 
 // Works as STORE_NAME, but stores the name as a global.
@@ -1365,7 +1365,7 @@ func do_STORE_GLOBAL(vm *Vm, namei int32) error {
 func do_DELETE_GLOBAL(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
 	if _, ok := vm.frame.Globals.Get(name); !ok {
-		return python.ExceptionNewf(python.NameError, nameErrorMsg, name)
+		return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, name)
 	} else {
 		vm.frame.Globals.Delete(name)
 	}
@@ -1422,13 +1422,13 @@ func do_LOAD_NAME(vm *Vm, namei int32) error {
 		vm.PUSH(obj)
 		return nil
 	}
-	return python.ExceptionNewf(python.NameError, nameErrorMsg, name)
+	return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, name)
 }
 
 // Creates a tuple consuming count items from the stack, and pushes
 // the resulting tuple onto the stack.
 func do_BUILD_TUPLE(vm *Vm, count int32) error {
-	tuple := make(python.Tuple, count)
+	tuple := make(pytypes.Tuple, count)
 	copy(tuple, vm.frame.Stack[len(vm.frame.Stack)-int(count):])
 	vm.DROPN(int(count))
 	vm.PUSH(tuple)
@@ -1437,7 +1437,7 @@ func do_BUILD_TUPLE(vm *Vm, count int32) error {
 
 // Works as BUILD_TUPLE, but creates a set.
 func do_BUILD_SET(vm *Vm, count int32) error {
-	set := python.NewSetFromItems(vm.frame.Stack[len(vm.frame.Stack)-int(count):])
+	set := pytypes.NewSetFromItems(vm.frame.Stack[len(vm.frame.Stack)-int(count):])
 	vm.DROPN(int(count))
 	vm.PUSH(set)
 	return nil
@@ -1445,7 +1445,7 @@ func do_BUILD_SET(vm *Vm, count int32) error {
 
 // Works as BUILD_TUPLE, but creates a list.
 func do_BUILD_LIST(vm *Vm, count int32) error {
-	list := python.NewListFromItems(vm.frame.Stack[len(vm.frame.Stack)-int(count):])
+	list := pytypes.NewListFromItems(vm.frame.Stack[len(vm.frame.Stack)-int(count):])
 	vm.DROPN(int(count))
 	vm.PUSH(list)
 	return nil
@@ -1454,13 +1454,13 @@ func do_BUILD_LIST(vm *Vm, count int32) error {
 // Pushes a new dictionary object onto the stack. The dictionary is
 // pre-sized to hold count entries.
 func do_BUILD_MAP(vm *Vm, count int32) error {
-	vm.PUSH(python.NewStringDictSized(int(count)))
+	vm.PUSH(pytypes.NewStringDictSized(int(count)))
 	return nil
 }
 
 // Replaces TOS with getattr(TOS, co_names[namei]).
 func do_LOAD_ATTR(vm *Vm, namei int32) error {
-	return vm.setTopAndCheckErr(python.GetAttrString(vm.TOP(), vm.frame.Code.Names[namei]))
+	return vm.setTopAndCheckErr(pytypes.GetAttrString(vm.TOP(), vm.frame.Code.Names[namei]))
 }
 
 // Performs a Boolean operation. The operation name can be found in
@@ -1468,46 +1468,46 @@ func do_LOAD_ATTR(vm *Vm, namei int32) error {
 func do_COMPARE_OP(vm *Vm, opname int32) error {
 	b := vm.POP()
 	a := vm.TOP()
-	var r python.Object
+	var r pytypes.Object
 	var err error
 	switch opname {
 	case PyCmp_LT:
-		r, err = python.Lt(a, b)
+		r, err = pytypes.Lt(a, b)
 	case PyCmp_LE:
-		r, err = python.Le(a, b)
+		r, err = pytypes.Le(a, b)
 	case PyCmp_EQ:
-		r, err = python.Eq(a, b)
+		r, err = pytypes.Eq(a, b)
 	case PyCmp_NE:
-		r, err = python.Ne(a, b)
+		r, err = pytypes.Ne(a, b)
 	case PyCmp_GT:
-		r, err = python.Gt(a, b)
+		r, err = pytypes.Gt(a, b)
 	case PyCmp_GE:
-		r, err = python.Ge(a, b)
+		r, err = pytypes.Ge(a, b)
 	case PyCmp_IN:
 		var in bool
-		in, err = python.SequenceContains(b, a)
-		r = python.NewBool(in)
+		in, err = pytypes.SequenceContains(b, a)
+		r = pytypes.NewBool(in)
 	case PyCmp_NOT_IN:
 		var in bool
-		in, err = python.SequenceContains(b, a)
-		r = python.NewBool(!in)
+		in, err = pytypes.SequenceContains(b, a)
+		r = pytypes.NewBool(!in)
 	case PyCmp_IS:
-		r = python.NewBool(a == b)
+		r = pytypes.NewBool(a == b)
 	case PyCmp_IS_NOT:
-		r = python.NewBool(a != b)
+		r = pytypes.NewBool(a != b)
 	case PyCmp_EXC_MATCH:
-		if bTuple, ok := b.(python.Tuple); ok {
+		if bTuple, ok := b.(pytypes.Tuple); ok {
 			for _, exc := range bTuple {
-				if !python.ExceptionClassCheck(exc) {
-					return python.ExceptionNewf(python.TypeError, cannotCatchMsg, exc.Type().Name)
+				if !pytypes.ExceptionClassCheck(exc) {
+					return pytypes.ExceptionNewf(pytypes.TypeError, cannotCatchMsg, exc.Type().Name)
 				}
 			}
 		} else {
-			if !python.ExceptionClassCheck(b) {
-				return python.ExceptionNewf(python.TypeError, cannotCatchMsg, b.Type().Name)
+			if !pytypes.ExceptionClassCheck(b) {
+				return pytypes.ExceptionNewf(pytypes.TypeError, cannotCatchMsg, b.Type().Name)
 			}
 		}
-		r = python.NewBool(python.ExceptionGivenMatches(a, b))
+		r = pytypes.NewBool(pytypes.ExceptionGivenMatches(a, b))
 	default:
 		panic(fmt.Sprintf("vm: Unknown COMPARE_OP %v", opname))
 	}
@@ -1553,7 +1553,7 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 		fromlistObj := vm.TOP()
 		levelObj := vm.SECOND()
 		levelInt := 0
-		if level, ok := levelObj.(python.Int); ok {
+		if level, ok := levelObj.(pytypes.Int); ok {
 			n, err := level.GoInt()
 			if err != nil {
 				return err
@@ -1575,22 +1575,22 @@ func do_IMPORT_NAME(vm *Vm, namei int32) error {
 	}
 	__import__, ok := vm.frame.Builtins.Get("__import__")
 	if !ok {
-		return python.ExceptionNewf(python.ImportError, "__import__ not found")
+		return pytypes.ExceptionNewf(pytypes.ImportError, "__import__ not found")
 	}
 	v := vm.POP()
 	u := vm.TOP()
-	var locals python.Object = python.None
+	var locals pytypes.Object = pytypes.None
 	if !vm.frame.Locals.IsZero() {
 		locals = vm.frame.Locals
 	}
-	nameObj := python.String(name)
-	var args python.Tuple
-	if _, ok := u.(python.Int); ok {
-		args = python.Tuple{nameObj, vm.frame.Globals, locals, v, u}
+	nameObj := pytypes.String(name)
+	var args pytypes.Tuple
+	if _, ok := u.(pytypes.Int); ok {
+		args = pytypes.Tuple{nameObj, vm.frame.Globals, locals, v, u}
 	} else {
-		args = python.Tuple{nameObj, vm.frame.Globals, locals, v}
+		args = pytypes.Tuple{nameObj, vm.frame.Globals, locals, v}
 	}
-	x, err := callInternal(__import__, args, python.StringDict{}, vm.frame)
+	x, err := callInternal(__import__, args, pytypes.StringDict{}, vm.frame)
 	if err != nil {
 		return err
 	}
@@ -1638,12 +1638,12 @@ func do_IMPORT_FROM(vm *Vm, namei int32) error {
 // binding under the name being loaded; a from-import usually has no module
 // binding in globals, so this is a no-op there and covers the case where the
 // proxy was stored under the module's own name.
-func bindResolvedLazyImport(namespace python.StringDict, lz *importbootstrap.LazyImport, resolved python.Object) {
+func bindResolvedLazyImport(namespace pytypes.StringDict, lz *importbootstrap.LazyImport, resolved pytypes.Object) {
 	if namespace.IsZero() || resolved == nil {
 		return
 	}
 	for _, key := range namespace.Keys() {
-		if value, ok := namespace.Get(key); ok && value == python.Object(lz) {
+		if value, ok := namespace.Get(key); ok && value == pytypes.Object(lz) {
 			namespace.Set(key, resolved)
 		}
 	}
@@ -1657,11 +1657,11 @@ func do_JUMP_FORWARD(vm *Vm, delta int32) error {
 
 // If TOS is true, sets the bytecode counter to target. TOS is popped.
 func do_POP_JUMP_IF_TRUE(vm *Vm, target int32) error {
-	b, err := python.MakeBool(vm.POP())
+	b, err := pytypes.MakeBool(vm.POP())
 	if err != nil {
 		return err
 	}
-	if b.(python.Bool) {
+	if b.(pytypes.Bool) {
 		vm.frame.Lasti = target
 	}
 	return nil
@@ -1669,11 +1669,11 @@ func do_POP_JUMP_IF_TRUE(vm *Vm, target int32) error {
 
 // If TOS is false, sets the bytecode counter to target. TOS is popped.
 func do_POP_JUMP_IF_FALSE(vm *Vm, target int32) error {
-	b, err := python.MakeBool(vm.POP())
+	b, err := pytypes.MakeBool(vm.POP())
 	if err != nil {
 		return err
 	}
-	if !b.(python.Bool) {
+	if !b.(pytypes.Bool) {
 		vm.frame.Lasti = target
 	}
 	return nil
@@ -1682,11 +1682,11 @@ func do_POP_JUMP_IF_FALSE(vm *Vm, target int32) error {
 // If TOS is true, sets the bytecode counter to target and leaves TOS
 // on the stack. Otherwise (TOS is false), TOS is popped.
 func do_JUMP_IF_TRUE_OR_POP(vm *Vm, target int32) error {
-	b, err := python.MakeBool(vm.TOP())
+	b, err := pytypes.MakeBool(vm.TOP())
 	if err != nil {
 		return err
 	}
-	if b.(python.Bool) {
+	if b.(pytypes.Bool) {
 		vm.frame.Lasti = target
 	} else {
 		vm.DROP()
@@ -1697,11 +1697,11 @@ func do_JUMP_IF_TRUE_OR_POP(vm *Vm, target int32) error {
 // If TOS is false, sets the bytecode counter to target and leaves TOS
 // on the stack. Otherwise (TOS is true), TOS is popped.
 func do_JUMP_IF_FALSE_OR_POP(vm *Vm, target int32) error {
-	b, err := python.MakeBool(vm.TOP())
+	b, err := pytypes.MakeBool(vm.TOP())
 	if err != nil {
 		return err
 	}
-	if !b.(python.Bool) {
+	if !b.(pytypes.Bool) {
 		vm.frame.Lasti = target
 	} else {
 		vm.DROP()
@@ -1723,7 +1723,7 @@ func do_JUMP_ABSOLUTE(vm *Vm, target int32) error {
 // (3.15 adds POP_ITER after END_FOR for its virtual iterators; gpython's
 // single iterator slot makes END_FOR the pop of the iterator itself).
 func do_FOR_ITER(vm *Vm, delta int32) error {
-	r, finished := python.Next(vm.TOP())
+	r, finished := pytypes.Next(vm.TOP())
 	if finished != nil {
 		vm.frame.Lasti += delta
 	} else {
@@ -1764,27 +1764,27 @@ func do_LOAD_GLOBAL(vm *Vm, namei int32) error {
 		vm.PUSH(obj)
 		return nil
 	}
-	return python.ExceptionNewf(python.NameError, nameErrorMsg, name)
+	return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, name)
 }
 
 // Pushes a block for a loop onto the block stack. The block spans
 // from the current instruction with a size of delta bytes.
 func do_SETUP_LOOP(vm *Vm, delta int32) error {
-	vm.frame.PushBlock(python.TryBlockSetupLoop, vm.frame.Lasti+delta, vm.STACK_LEVEL())
+	vm.frame.PushBlock(pytypes.TryBlockSetupLoop, vm.frame.Lasti+delta, vm.STACK_LEVEL())
 	return nil
 }
 
 // Pushes a try block from a try-except clause onto the block
 // stack. delta points to the first except block.
 func do_SETUP_EXCEPT(vm *Vm, delta int32) error {
-	vm.frame.PushBlock(python.TryBlockSetupExcept, vm.frame.Lasti+delta, vm.STACK_LEVEL())
+	vm.frame.PushBlock(pytypes.TryBlockSetupExcept, vm.frame.Lasti+delta, vm.STACK_LEVEL())
 	return nil
 }
 
 // Pushes a try block from a try-except clause onto the block
 // stack. delta points to the finally block.
 func do_SETUP_FINALLY(vm *Vm, delta int32) error {
-	vm.frame.PushBlock(python.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
+	vm.frame.PushBlock(pytypes.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
 	return nil
 }
 
@@ -1795,7 +1795,7 @@ func do_STORE_MAP(vm *Vm, arg int32) error {
 	value := vm.SECOND()
 	dictObj := vm.THIRD()
 	vm.DROPN(2)
-	dict, err := python.DictCheckExact(dictObj)
+	dict, err := pytypes.DictCheckExact(dictObj)
 	if err != nil {
 		return err
 	}
@@ -1812,7 +1812,7 @@ func do_STORE_MAP(vm *Vm, arg int32) error {
 // comprehension (phase 23).
 func do_LOAD_FAST_AND_CLEAR(vm *Vm, var_num int32) error {
 	if vm == nil || vm.frame == nil || var_num < 0 || int(var_num) >= len(vm.frame.LocalVars) {
-		return python.ExceptionNewf(python.SystemError, "LOAD_FAST_AND_CLEAR: bad local variable index %d", var_num)
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LOAD_FAST_AND_CLEAR: bad local variable index %d", var_num)
 	}
 	value := vm.frame.LocalVars[var_num]
 	vm.frame.LocalVars[var_num] = nil
@@ -1827,9 +1827,9 @@ func do_LOAD_FAST(vm *Vm, var_num int32) error {
 		vm.PUSH(value)
 	} else {
 		varname := vm.frame.Code.Varnames[var_num]
-		return python.ExceptionNewf(python.NameError, nameErrorMsg, varname)
+		return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, varname)
 		// FIXME ceval.c says this, but it python3.4 returns the above
-		// return python.ExceptionNewf(python.UnboundLocalError, unboundLocalErrorMsg, varname)
+		// return pytypes.ExceptionNewf(pytypes.UnboundLocalError, unboundLocalErrorMsg, varname)
 	}
 	return nil
 }
@@ -1844,8 +1844,8 @@ func do_STORE_FAST(vm *Vm, var_num int32) error {
 func do_DELETE_FAST(vm *Vm, var_num int32) error {
 	if vm.frame.LocalVars[var_num] == nil {
 		varname := vm.frame.Code.Varnames[var_num]
-		return python.ExceptionNewf(python.NameError, nameErrorMsg, varname)
-		// FIXME ceval.c says this return python.ExceptionNewf(python.UnboundLocalError, unboundLocalErrorMsg, varname)
+		return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, varname)
+		// FIXME ceval.c says this return pytypes.ExceptionNewf(pytypes.UnboundLocalError, unboundLocalErrorMsg, varname)
 	} else {
 		vm.frame.LocalVars[var_num] = nil
 	}
@@ -1877,9 +1877,9 @@ func do_LOAD_CLOSURE(vm *Vm, i int32) error {
 func unboundDeref(vm *Vm, i int32) error {
 	varname, free := _var_name(vm, i)
 	if free {
-		return python.ExceptionNewf(python.NameError, unboundFreeErrorMsg, varname)
+		return pytypes.ExceptionNewf(pytypes.NameError, unboundFreeErrorMsg, varname)
 	} else {
-		return python.ExceptionNewf(python.UnboundLocalError, unboundLocalErrorMsg, varname)
+		return pytypes.ExceptionNewf(pytypes.UnboundLocalError, unboundLocalErrorMsg, varname)
 	}
 }
 
@@ -1887,7 +1887,7 @@ func unboundDeref(vm *Vm, i int32) error {
 // storage. Pushes a reference to the object the cell contains on the
 // stack.
 func do_LOAD_DEREF(vm *Vm, i int32) error {
-	res := vm.frame.CellAndFreeVars[i].(*python.Cell).Get()
+	res := vm.frame.CellAndFreeVars[i].(*pytypes.Cell).Get()
 	if res == nil {
 		return unboundDeref(vm, i)
 	}
@@ -1906,7 +1906,7 @@ func do_LOAD_CLASSDEREF(vm *Vm, i int32) error {
 		vm.PUSH(obj)
 	}
 	// If that failed look at the cell
-	res := vm.frame.CellAndFreeVars[i].(*python.Cell).Get()
+	res := vm.frame.CellAndFreeVars[i].(*pytypes.Cell).Get()
 	if res == nil {
 		return unboundDeref(vm, i)
 	} else {
@@ -1918,7 +1918,7 @@ func do_LOAD_CLASSDEREF(vm *Vm, i int32) error {
 // Stores TOS into the cell contained in slot i of the cell and free
 // variable storage.
 func do_STORE_DEREF(vm *Vm, i int32) error {
-	cell := vm.frame.CellAndFreeVars[i].(*python.Cell)
+	cell := vm.frame.CellAndFreeVars[i].(*pytypes.Cell)
 	cell.Set(vm.POP())
 	return nil
 }
@@ -1926,7 +1926,7 @@ func do_STORE_DEREF(vm *Vm, i int32) error {
 // Empties the cell contained in slot i of the cell and free variable
 // storage. Used by the del statement.
 func do_DELETE_DEREF(vm *Vm, i int32) error {
-	cell := vm.frame.CellAndFreeVars[i].(*python.Cell)
+	cell := vm.frame.CellAndFreeVars[i].(*pytypes.Cell)
 	if cell.Get() == nil {
 		return unboundDeref(vm, i)
 	}
@@ -1935,11 +1935,11 @@ func do_DELETE_DEREF(vm *Vm, i int32) error {
 }
 
 // Logic for the raise statement
-func (vm *Vm) raise(exc, cause python.Object) error {
+func (vm *Vm) raise(exc, cause pytypes.Object) error {
 	if exc == nil {
 		// raise (with no parameters == re-raise)
 		if !vm.exc.IsSet() {
-			return python.ExceptionNewf(python.RuntimeError, "No active exception to reraise")
+			return pytypes.ExceptionNewf(pytypes.RuntimeError, "No active exception to reraise")
 		} else {
 			// Resignal the exception
 			vm.curexc = vm.exc
@@ -1950,12 +1950,12 @@ func (vm *Vm) raise(exc, cause python.Object) error {
 	} else {
 		// raise <instance>
 		// raise <type>
-		excException := python.MakeException(exc)
+		excException := pytypes.MakeException(exc)
 		if debugging {
 			debugf("raise: excException = %v\n", excException)
 		}
 		if cause != nil {
-			excException.Cause = python.MakeException(cause)
+			excException.Cause = pytypes.MakeException(cause)
 		}
 		return excException
 	}
@@ -1966,7 +1966,7 @@ func (vm *Vm) raise(exc, cause python.Object) error {
 // raise statement, ranging from 0 to 3. The handler will find the
 // traceback as TOS2, the parameter as TOS1, and the exception as TOS.
 func do_RAISE_VARARGS(vm *Vm, argc int32) error {
-	var cause, exc python.Object
+	var cause, exc pytypes.Object
 	switch argc {
 	case 2:
 		cause = vm.POP()
@@ -1990,7 +1990,7 @@ func do_RAISE_VARARGS(vm *Vm, argc int32) error {
 // function arguments, and the function itself off the stack, and
 // pushes the return value.
 func do_CALL_FUNCTION(vm *Vm, argc int32) error {
-	return vm.Call(argc, nil, python.StringDict{})
+	return vm.Call(argc, nil, pytypes.StringDict{})
 }
 
 // multipleKeywordValuesError formats the TypeError CPython raises when a
@@ -2000,15 +2000,15 @@ func do_CALL_FUNCTION(vm *Vm, argc int32) error {
 // callable's qualname (for example "__main__.f()"); gpython's
 // EvalGetFuncName returns the bare name (or the type name for other
 // callables), matching the existing internal/vm/tests/functions.py expectation.
-func multipleKeywordValuesError(fn python.Object, key string) error {
-	return python.ExceptionNewf(python.TypeError,
+func multipleKeywordValuesError(fn pytypes.Object, key string) error {
+	return pytypes.ExceptionNewf(pytypes.TypeError,
 		"%s%s got multiple values for keyword argument '%s'",
 		EvalGetFuncName(fn), EvalGetFuncDesc(fn), key)
 }
 
 // callFunctionAndPush calls fn with args and kwargs and pushes the result on
 // the stack, leaving the exception unwinding to the VM loop.
-func callFunctionAndPush(vm *Vm, fn python.Object, args python.Tuple, kwargs python.StringDict) error {
+func callFunctionAndPush(vm *Vm, fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) error {
 	obj, err := callInternal(fn, args, kwargs, vm.frame)
 	if err != nil {
 		return err
@@ -2034,40 +2034,40 @@ func callStackHas(vm *Vm, n int) bool {
 // argument is a SystemError like CPython's bad opcode argument check.
 func do_CONVERT_VALUE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "CONVERT_VALUE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CONVERT_VALUE stack underflow")
 	}
 	obj := vm.TOP()
-	var res python.Object
+	var res pytypes.Object
 	var err error
 	switch arg {
 	case 1:
-		res, err = python.Str(obj)
+		res, err = pytypes.Str(obj)
 		if err == nil {
-			if _, ok := res.(python.String); !ok {
-				return python.ExceptionNewf(python.TypeError, "%s.__str__() must return a str, not %s",
+			if _, ok := res.(pytypes.String); !ok {
+				return pytypes.ExceptionNewf(pytypes.TypeError, "%s.__str__() must return a str, not %s",
 					obj.Type().Name, res.Type().Name)
 			}
 		}
 	case 2:
-		res, err = python.Repr(obj)
+		res, err = pytypes.Repr(obj)
 		if err == nil {
-			if _, ok := res.(python.String); !ok {
-				return python.ExceptionNewf(python.TypeError, "%s.__repr__() must return a str, not %s",
+			if _, ok := res.(pytypes.String); !ok {
+				return pytypes.ExceptionNewf(pytypes.TypeError, "%s.__repr__() must return a str, not %s",
 					obj.Type().Name, res.Type().Name)
 			}
 		}
 	case 3:
-		res, err = python.Repr(obj)
+		res, err = pytypes.Repr(obj)
 		if err == nil {
-			repr, ok := res.(python.String)
+			repr, ok := res.(pytypes.String)
 			if !ok {
-				return python.ExceptionNewf(python.TypeError, "%s.__repr__() must return a str, not %s",
+				return pytypes.ExceptionNewf(pytypes.TypeError, "%s.__repr__() must return a str, not %s",
 					obj.Type().Name, res.Type().Name)
 			}
-			res = python.String(python.StringEscape(repr, true))
+			res = pytypes.String(pytypes.StringEscape(repr, true))
 		}
 	default:
-		return python.ExceptionNewf(python.SystemError, "bad CONVERT_VALUE argument %d", arg)
+		return pytypes.ExceptionNewf(pytypes.SystemError, "bad CONVERT_VALUE argument %d", arg)
 	}
 	if err != nil {
 		return err
@@ -2081,9 +2081,9 @@ func do_CONVERT_VALUE(vm *Vm, arg int32) error {
 // defines it and falls back to str() for the builtin types.
 func do_FORMAT_SIMPLE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "FORMAT_SIMPLE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "FORMAT_SIMPLE stack underflow")
 	}
-	res, err := pyformat.Format(vm.TOP(), python.String(""))
+	res, err := pyformat.Format(vm.TOP(), pytypes.String(""))
 	if err != nil {
 		return err
 	}
@@ -2097,7 +2097,7 @@ func do_FORMAT_SIMPLE(vm *Vm, arg int32) error {
 // format() builtin.
 func do_FORMAT_WITH_SPEC(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "FORMAT_WITH_SPEC stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "FORMAT_WITH_SPEC stack underflow")
 	}
 	spec := vm.POP()
 	res, err := pyformat.Format(vm.TOP(), spec)
@@ -2113,25 +2113,25 @@ func do_FORMAT_WITH_SPEC(vm *Vm, arg int32) error {
 // only str values; a non-str raises CPython's str.join item TypeError.
 func do_BUILD_STRING(vm *Vm, count int32) error {
 	if count < 0 || !callStackHas(vm, int(count)) {
-		return python.ExceptionNewf(python.SystemError, "BUILD_STRING stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BUILD_STRING stack underflow")
 	}
 	if count == 0 {
-		vm.PUSH(python.String(""))
+		vm.PUSH(pytypes.String(""))
 		return nil
 	}
 	start := len(vm.frame.Stack) - int(count)
 	var b strings.Builder
 	for i := start; i < len(vm.frame.Stack); i++ {
-		s, ok := vm.frame.Stack[i].(python.String)
+		s, ok := vm.frame.Stack[i].(pytypes.String)
 		if !ok {
-			return python.ExceptionNewf(python.TypeError,
+			return pytypes.ExceptionNewf(pytypes.TypeError,
 				"sequence item %d: expected str instance, %s found",
 				i-start, vm.frame.Stack[i].Type().Name)
 		}
 		b.WriteString(string(s))
 	}
 	vm.DROPN(int(count))
-	vm.PUSH(python.String(b.String()))
+	vm.PUSH(pytypes.String(b.String()))
 	return nil
 }
 
@@ -2146,28 +2146,28 @@ func do_BUILD_STRING(vm *Vm, count int32) error {
 // a non-dict here is an internal SystemError.
 func do_CALL_FUNCTION_EX(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 3) {
-		return python.ExceptionNewf(python.SystemError, "CALL_FUNCTION_EX stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_FUNCTION_EX stack underflow")
 	}
 	kwargsObj := vm.POP()
 	argsObj := vm.POP()
 	fn := vm.POP()
-	var args python.Tuple
+	var args pytypes.Tuple
 	switch a := argsObj.(type) {
-	case python.Tuple:
+	case pytypes.Tuple:
 		args = a
-	case *python.List:
-		args = python.Tuple(append([]python.Object(nil), a.Items...))
+	case *pytypes.List:
+		args = pytypes.Tuple(append([]pytypes.Object(nil), a.Items...))
 	default:
-		return python.ExceptionNewf(python.SystemError, "CALL_FUNCTION_EX positional arguments must be a tuple")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_FUNCTION_EX positional arguments must be a tuple")
 	}
-	var kwargs python.StringDict
+	var kwargs pytypes.StringDict
 	switch k := kwargsObj.(type) {
-	case python.StringDict:
+	case pytypes.StringDict:
 		kwargs = k
-	case python.NoneType:
-		kwargs = python.StringDict{}
+	case pytypes.NoneType:
+		kwargs = pytypes.StringDict{}
 	default:
-		return python.ExceptionNewf(python.SystemError, "CALL_FUNCTION_EX keyword arguments must be a dict")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_FUNCTION_EX keyword arguments must be a dict")
 	}
 	return callFunctionAndPush(vm, fn, args, kwargs)
 }
@@ -2184,30 +2184,30 @@ func do_CALL_FUNCTION_EX(vm *Vm, arg int32) error {
 // below the values.
 func do_CALL_KW(vm *Vm, argc int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "CALL_KW stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_KW stack underflow")
 	}
 	namesObj := vm.POP()
-	names, ok := namesObj.(python.Tuple)
+	names, ok := namesObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "CALL_KW keyword names must be a tuple")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_KW keyword names must be a tuple")
 	}
 	nkw := len(names)
 	npos := int(argc) - nkw
 	if npos < 0 {
-		return python.ExceptionNewf(python.SystemError, "CALL_KW argument count is smaller than the keyword count")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_KW argument count is smaller than the keyword count")
 	}
 	total := npos + nkw
 	if len(vm.frame.Stack) < total+1 {
-		return python.ExceptionNewf(python.SystemError, "CALL_KW stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_KW stack underflow")
 	}
 	start := len(vm.frame.Stack) - total - 1
 	fn := vm.frame.Stack[start]
-	args := python.Tuple(append([]python.Object(nil), vm.frame.Stack[start+1:start+1+npos]...))
-	kwargs := python.NewStringDict()
+	args := pytypes.Tuple(append([]pytypes.Object(nil), vm.frame.Stack[start+1:start+1+npos]...))
+	kwargs := pytypes.NewStringDict()
 	for i, nameObj := range names {
-		name, ok := nameObj.(python.String)
+		name, ok := nameObj.(pytypes.String)
 		if !ok {
-			return python.ExceptionNewf(python.SystemError, "CALL_KW keyword name is not a string")
+			return pytypes.ExceptionNewf(pytypes.SystemError, "CALL_KW keyword name is not a string")
 		}
 		key := string(name)
 		if _, found := kwargs.Get(key); found {
@@ -2227,23 +2227,23 @@ func do_CALL_KW(vm *Vm, argc int32) error {
 // otherwise valid iterable (for example by a generator) is propagated.
 func do_LIST_EXTEND(vm *Vm, i int32) error {
 	if i < 1 || !callStackHas(vm, int(i)+1) {
-		return python.ExceptionNewf(python.SystemError, "LIST_EXTEND stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LIST_EXTEND stack underflow")
 	}
 	source := vm.POP()
-	target, ok := vm.PEEK(int(i)).(*python.List)
+	target, ok := vm.PEEK(int(i)).(*pytypes.List)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "LIST_EXTEND target is not a list")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LIST_EXTEND target is not a list")
 	}
-	iterator, err := python.Iter(source)
+	iterator, err := pytypes.Iter(source)
 	if err != nil {
-		if python.IsException(python.TypeError, err) {
-			return python.ExceptionNewf(python.TypeError, "Value after * must be an iterable, not %s", source.Type().Name)
+		if pytypes.IsException(pytypes.TypeError, err) {
+			return pytypes.ExceptionNewf(pytypes.TypeError, "Value after * must be an iterable, not %s", source.Type().Name)
 		}
 		return err
 	}
 	for {
-		item, err := python.Next(iterator)
-		if err == python.StopIteration || python.IsException(python.StopIteration, err) {
+		item, err := pytypes.Next(iterator)
+		if err == pytypes.StopIteration || pytypes.IsException(pytypes.StopIteration, err) {
 			break
 		}
 		if err != nil {
@@ -2260,13 +2260,13 @@ func do_LIST_EXTEND(vm *Vm, i int32) error {
 // tuple or * app positional argument.
 func do_LIST_TO_TUPLE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "LIST_TO_TUPLE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LIST_TO_TUPLE stack underflow")
 	}
-	list, ok := vm.TOP().(*python.List)
+	list, ok := vm.TOP().(*pytypes.List)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "LIST_TO_TUPLE expects a list")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "LIST_TO_TUPLE expects a list")
 	}
-	tuple := make(python.Tuple, len(list.Items))
+	tuple := make(pytypes.Tuple, len(list.Items))
 	copy(tuple, list.Items)
 	vm.SET_TOP(tuple)
 	return nil
@@ -2275,18 +2275,18 @@ func do_LIST_TO_TUPLE(vm *Vm, arg int32) error {
 // do_SET_UPDATE adds every item of the iterable on TOS to the set at stack
 // position i (PEP 448 set display). The iterable is popped and the set
 // remains on the stack. A non-iterable reports CPython 3.15's "'<type>'
-// object is not iterable" from python.Iter without the "Value after *" wording
+// object is not iterable" from pytypes.Iter without the "Value after *" wording
 // that LIST_EXTEND uses.
 func do_SET_UPDATE(vm *Vm, i int32) error {
 	if i < 1 || !callStackHas(vm, int(i)+1) {
-		return python.ExceptionNewf(python.SystemError, "SET_UPDATE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SET_UPDATE stack underflow")
 	}
 	source := vm.POP()
-	target, ok := vm.PEEK(int(i)).(*python.Set)
+	target, ok := vm.PEEK(int(i)).(*pytypes.Set)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "SET_UPDATE target is not a set")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SET_UPDATE target is not a set")
 	}
-	return python.Iterate(source, func(item python.Object) bool {
+	return pytypes.Iterate(source, func(item pytypes.Object) bool {
 		target.Add(item)
 		return false
 	})
@@ -2296,7 +2296,7 @@ func do_SET_UPDATE(vm *Vm, i int32) error {
 // existing key raises TypeError "got multiple values for keyword argument";
 // in display mode (DICT_UPDATE) it overwrites the earlier value as CPython
 // 3.15 does.
-func (vm *Vm) mergeKeywordItem(target python.StringDict, key string, value python.Object, display bool, callable python.Object) error {
+func (vm *Vm) mergeKeywordItem(target pytypes.StringDict, key string, value pytypes.Object, display bool, callable pytypes.Object) error {
 	if !display {
 		if _, found := target.Get(key); found {
 			return multipleKeywordValuesError(callable, key)
@@ -2319,9 +2319,9 @@ func (vm *Vm) mergeKeywordItem(target python.StringDict, key string, value pytho
 // keyword raises "keywords must be strings" as CPython does; in display mode
 // CPython would store the non-string key, and gpython raises
 // "cannot convert dictionary key of type '<type>' to a string key" (the same
-// limitation recorded at dictStringKey in internal/python/dict.go).
-func (vm *Vm) mergeMappingInto(target python.StringDict, src python.Object, display bool, callable python.Object) error {
-	if other, ok := src.(python.StringDict); ok {
+// limitation recorded at dictStringKey in internal/pytypes/dict.go).
+func (vm *Vm) mergeMappingInto(target pytypes.StringDict, src pytypes.Object, display bool, callable pytypes.Object) error {
+	if other, ok := src.(pytypes.StringDict); ok {
 		for _, item := range other.Items() {
 			if err := vm.mergeKeywordItem(target, item.Key, item.Value, display, callable); err != nil {
 				return err
@@ -2329,43 +2329,43 @@ func (vm *Vm) mergeMappingInto(target python.StringDict, src python.Object, disp
 		}
 		return nil
 	}
-	keysFn, err := python.GetAttrString(src, "keys")
+	keysFn, err := pytypes.GetAttrString(src, "keys")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
+		if pytypes.IsException(pytypes.AttributeError, err) {
 			if display {
-				return python.ExceptionNewf(python.TypeError, "'%s' object is not a mapping", src.Type().Name)
+				return pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object is not a mapping", src.Type().Name)
 			}
-			return python.ExceptionNewf(python.TypeError, "Value after ** must be a mapping, not %s", src.Type().Name)
+			return pytypes.ExceptionNewf(pytypes.TypeError, "Value after ** must be a mapping, not %s", src.Type().Name)
 		}
 		return err
 	}
-	keysObj, err := callInternal(keysFn, python.Tuple{}, python.StringDict{}, vm.frame)
+	keysObj, err := callInternal(keysFn, pytypes.Tuple{}, pytypes.StringDict{}, vm.frame)
 	if err != nil {
 		return err
 	}
-	iterator, err := python.Iter(keysObj)
+	iterator, err := pytypes.Iter(keysObj)
 	if err != nil {
-		if python.IsException(python.TypeError, err) {
-			return python.ExceptionNewf(python.TypeError, "%s.keys() must return an iterable, not %s", src.Type().Name, keysObj.Type().Name)
+		if pytypes.IsException(pytypes.TypeError, err) {
+			return pytypes.ExceptionNewf(pytypes.TypeError, "%s.keys() must return an iterable, not %s", src.Type().Name, keysObj.Type().Name)
 		}
 		return err
 	}
 	for {
-		key, err := python.Next(iterator)
-		if err == python.StopIteration || python.IsException(python.StopIteration, err) {
+		key, err := pytypes.Next(iterator)
+		if err == pytypes.StopIteration || pytypes.IsException(pytypes.StopIteration, err) {
 			break
 		}
 		if err != nil {
 			return err
 		}
-		strKey, ok := key.(python.String)
+		strKey, ok := key.(pytypes.String)
 		if !ok {
 			if display {
-				return python.ExceptionNewf(python.TypeError, "cannot convert dictionary key of type '%s' to a string key", key.Type().Name)
+				return pytypes.ExceptionNewf(pytypes.TypeError, "cannot convert dictionary key of type '%s' to a string key", key.Type().Name)
 			}
-			return python.ExceptionNewf(python.TypeError, "keywords must be strings")
+			return pytypes.ExceptionNewf(pytypes.TypeError, "keywords must be strings")
 		}
-		value, err := python.GetItem(src, key)
+		value, err := pytypes.GetItem(src, key)
 		if err != nil {
 			return err
 		}
@@ -2381,13 +2381,13 @@ func (vm *Vm) mergeMappingInto(target python.StringDict, src python.Object, disp
 // the target dict remains on the stack; later keys overwrite earlier ones.
 func do_DICT_UPDATE(vm *Vm, i int32) error {
 	if i < 1 || !callStackHas(vm, int(i)+1) {
-		return python.ExceptionNewf(python.SystemError, "DICT_UPDATE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "DICT_UPDATE stack underflow")
 	}
 	source := vm.POP()
 	targetObj := vm.PEEK(int(i))
-	target, ok := targetObj.(python.StringDict)
+	target, ok := targetObj.(pytypes.StringDict)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "DICT_UPDATE target is not a dict")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "DICT_UPDATE target is not a dict")
 	}
 	return vm.mergeMappingInto(target, source, true, nil)
 }
@@ -2400,14 +2400,14 @@ func do_DICT_UPDATE(vm *Vm, i int32) error {
 // source is popped. TOS is popped and the target dict remains on the stack.
 func do_DICT_MERGE(vm *Vm, i int32) error {
 	if i < 1 || !callStackHas(vm, int(i)+3) {
-		return python.ExceptionNewf(python.SystemError, "DICT_MERGE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "DICT_MERGE stack underflow")
 	}
 	callable := vm.PEEK(int(i) + 3)
 	source := vm.POP()
 	targetObj := vm.PEEK(int(i))
-	target, ok := targetObj.(python.StringDict)
+	target, ok := targetObj.(pytypes.StringDict)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "DICT_MERGE target is not a dict")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "DICT_MERGE target is not a dict")
 	}
 	return vm.mergeMappingInto(target, source, false, callable)
 }
@@ -2419,15 +2419,15 @@ func _make_function(vm *Vm, argc int32, opcode OpCode) {
 	num_annotations := (argc >> 16) & 0x7fff
 	qualname := vm.POP()
 	code := vm.POP()
-	function := python.NewFunction(vm.context, code.(*python.Code), vm.frame.Globals, string(qualname.(python.String)))
+	function := pytypes.NewFunction(vm.context, code.(*pytypes.Code), vm.frame.Globals, string(qualname.(pytypes.String)))
 
 	if opcode == MAKE_CLOSURE {
-		function.Closure = vm.POP().(python.Tuple)
+		function.Closure = vm.POP().(pytypes.Tuple)
 	}
 
 	if num_annotations > 0 {
-		names := vm.POP().(python.Tuple) // names of args with annotations
-		anns := python.NewStringDict()
+		names := vm.POP().(pytypes.Tuple) // names of args with annotations
+		anns := pytypes.NewStringDict()
 		name_ix := int32(len(names))
 		if num_annotations != name_ix+1 {
 			panic("vm: num_annotations wrong - corrupt bytecode?")
@@ -2441,12 +2441,12 @@ func _make_function(vm *Vm, argc int32, opcode OpCode) {
 		// order. Inserting while popping would reverse every function's
 		// annotations (found by the phase 21 probe: def f(a: int, b: str) ->
 		// bool had keys ['return', 'b', 'a'] instead of ['a', 'b', 'return']).
-		pairs := make([]python.DictItem, name_ix)
+		pairs := make([]pytypes.DictItem, name_ix)
 		for name_ix > 0 {
 			name_ix--
 			name := names[name_ix]
 			value := vm.POP()
-			pairs[name_ix] = python.DictItem{Key: string(name.(python.String)), Value: value}
+			pairs[name_ix] = pytypes.DictItem{Key: string(name.(pytypes.String)), Value: value}
 		}
 		for _, pair := range pairs {
 			anns.Set(pair.Key, pair.Value)
@@ -2455,17 +2455,17 @@ func _make_function(vm *Vm, argc int32, opcode OpCode) {
 	}
 
 	if kwdefaults > 0 {
-		defs := python.NewStringDict()
+		defs := pytypes.NewStringDict()
 		for kwdefaults--; kwdefaults >= 0; kwdefaults-- {
 			v := vm.POP()   // default value
 			key := vm.POP() // kw only arg name
-			defs.Set(string(key.(python.String)), v)
+			defs.Set(string(key.(pytypes.String)), v)
 		}
 		function.KwDefaults = defs
 	}
 
 	if posdefaults > 0 {
-		defs := make(python.Tuple, posdefaults)
+		defs := make(pytypes.Tuple, posdefaults)
 		for posdefaults--; posdefaults >= 0; posdefaults-- {
 			defs[posdefaults] = vm.POP()
 		}
@@ -2499,10 +2499,10 @@ func do_MAKE_CLOSURE(vm *Vm, argc int32) error {
 // 2, slice(TOS1, TOS) is pushed; if it is 3, slice(TOS2, TOS1, TOS)
 // is pushed. See the slice( ) built-in function for more information.
 func do_BUILD_SLICE(vm *Vm, argc int32) error {
-	var step python.Object
+	var step pytypes.Object
 	switch argc {
 	case 2:
-		step = python.None
+		step = pytypes.None
 	case 3:
 		step = vm.POP()
 	default:
@@ -2510,7 +2510,7 @@ func do_BUILD_SLICE(vm *Vm, argc int32) error {
 	}
 	stop := vm.POP()
 	start := vm.TOP()
-	x := python.NewSlice(start, stop, step)
+	x := pytypes.NewSlice(start, stop, step)
 	vm.SET_TOP(x)
 	return nil
 }
@@ -2530,7 +2530,7 @@ func do_EXTENDED_ARG(vm *Vm, ext int32) error {
 // by keyword and positional arguments.
 func do_CALL_FUNCTION_VAR(vm *Vm, argc int32) error {
 	args := vm.POP()
-	return vm.Call(argc, args, python.StringDict{})
+	return vm.Call(argc, args, pytypes.StringDict{})
 }
 
 // Calls a function. argc is interpreted as in CALL_FUNCTION. The top
@@ -2552,11 +2552,11 @@ func do_CALL_FUNCTION_VAR_KW(vm *Vm, argc int32) error {
 }
 
 // EvalGetFuncName returns the name of the function object passed in
-func EvalGetFuncName(fn python.Object) string {
+func EvalGetFuncName(fn pytypes.Object) string {
 	switch x := fn.(type) {
-	case *python.Method:
+	case *pytypes.Method:
 		return x.Name
-	case *python.Function:
+	case *pytypes.Function:
 		return x.Name
 	default:
 		return fn.Type().Name
@@ -2565,74 +2565,74 @@ func EvalGetFuncName(fn python.Object) string {
 
 // EvalGetFuncDesc returns a description of the arguments for the
 // function object
-func EvalGetFuncDesc(fn python.Object) string {
+func EvalGetFuncDesc(fn pytypes.Object) string {
 	switch fn.(type) {
-	case *python.Method:
+	case *pytypes.Method:
 		return "()"
-	case *python.Function:
+	case *pytypes.Function:
 		return "()"
 	default:
 		return " object"
 	}
 }
 
-// As python.Call but takes an interpreter Frame object
+// As pytypes.Call but takes an interpreter Frame object
 //
 // Used to implement some interpreter magic like locals(), globals() etc
-func callInternal(fn python.Object, args python.Tuple, kwargs python.StringDict, f *python.Frame) (python.Object, error) {
-	if method, ok := fn.(*python.Method); ok {
+func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict, f *pytypes.Frame) (pytypes.Object, error) {
+	if method, ok := fn.(*pytypes.Method); ok {
 		switch x := method.Internal(); x {
-		case python.InternalMethodNone:
-		case python.InternalMethodGlobals:
+		case pytypes.InternalMethodNone:
+		case pytypes.InternalMethodGlobals:
 			return f.Globals, nil
-		case python.InternalMethodLocals:
+		case pytypes.InternalMethodLocals:
 			f.FastToLocals()
 			return f.Locals, nil
-		case python.InternalMethodImport:
+		case pytypes.InternalMethodImport:
 			return importbootstrap.BuiltinImport(f.Context, nil, args, kwargs, f.Globals)
-		case python.InternalMethodEval:
+		case pytypes.InternalMethodEval:
 			f.FastToLocals()
 			return builtinEval(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
-		case python.InternalMethodExec:
+		case pytypes.InternalMethodExec:
 			f.FastToLocals()
 			return builtinExec(f.Context, args, kwargs, f.Locals, f.Globals, f.Builtins)
-		case python.InternalMethodVars:
+		case pytypes.InternalMethodVars:
 			if kwargs.Len() > 0 {
-				return nil, python.ExceptionNewf(python.TypeError, "vars() takes no keyword arguments")
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "vars() takes no keyword arguments")
 			}
 			switch len(args) {
 			case 0:
 				f.FastToLocals()
 				return f.Locals, nil
 			case 1:
-				attr, err := python.GetAttrString(args[0], "__dict__")
+				attr, err := pytypes.GetAttrString(args[0], "__dict__")
 				if err != nil {
 					return nil, err
 				}
 				return attr, nil
 			default:
-				return nil, python.ExceptionNewf(python.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
 			}
-		case python.InternalMethodDir:
+		case pytypes.InternalMethodDir:
 			if kwargs.Len() > 0 {
-				return nil, python.ExceptionNewf(python.TypeError, "dir() takes no keyword arguments")
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "dir() takes no keyword arguments")
 			}
 			switch len(args) {
 			case 0:
 				f.FastToLocals()
 				names := f.Locals.Keys()
 				sort.Strings(names)
-				return python.NewListFromStrings(names), nil
+				return pytypes.NewListFromStrings(names), nil
 			case 1:
 				return pyintrospect.Dir(args[0])
 			default:
-				return nil, python.ExceptionNewf(python.TypeError, "dir expected at most 1 argument, got %d", len(args))
+				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "dir expected at most 1 argument, got %d", len(args))
 			}
 		default:
-			return nil, python.ExceptionNewf(python.SystemError, "Internal method %v not found", x)
+			return nil, pytypes.ExceptionNewf(pytypes.SystemError, "Internal method %v not found", x)
 		}
 	}
-	return python.Call(fn, args, kwargs)
+	return pytypes.Call(fn, args, kwargs)
 }
 
 // Implements a function call - see CALL_FUNCTION for a description of
@@ -2641,7 +2641,7 @@ func callInternal(fn python.Object, args python.Tuple, kwargs python.StringDict,
 // # Optionally pass in args and kwargs
 //
 // The result is put on the stack
-func (vm *Vm) Call(argc int32, starArgs python.Object, starKwargs python.Object) error {
+func (vm *Vm) Call(argc int32, starArgs pytypes.Object, starKwargs pytypes.Object) error {
 	// if debugging { debugf("Stack: %v\n", vm.frame.Stack) }
 	// if debugging { debugf("Locals: %v\n", vm.frame.Locals) }
 	// if debugging { debugf("Globals: %v\n", vm.frame.Globals) }
@@ -2652,7 +2652,7 @@ func (vm *Vm) Call(argc int32, starArgs python.Object, starKwargs python.Object)
 	p, q := len(vm.frame.Stack)-2*nkwargs, len(vm.frame.Stack)
 	kwargsTuple := vm.frame.Stack[p:q]
 	p, q = p-nargs, p
-	args := python.Tuple(vm.frame.Stack[p:q])
+	args := pytypes.Tuple(vm.frame.Stack[p:q])
 	p, q = p-1, p
 	fn := vm.frame.Stack[p]
 	// Drop everything off the stack
@@ -2661,22 +2661,22 @@ func (vm *Vm) Call(argc int32, starArgs python.Object, starKwargs python.Object)
 	const multipleValues = "%s%s got multiple values for keyword argument '%s'"
 
 	// if debugging { debugf("Call %T %v with args = %v, kwargsTuple = %v\n", fnObj, fnObj, args, kwargsTuple) }
-	var kwargs python.StringDict
+	var kwargs pytypes.StringDict
 	if len(kwargsTuple) > 0 {
 		// Convert kwargsTuple into dictionary
 		if len(kwargsTuple)%2 != 0 {
 			panic("vm: Odd length kwargsTuple")
 		}
-		kwargs = python.NewStringDict()
+		kwargs = pytypes.NewStringDict()
 		for i := 0; i < len(kwargsTuple); i += 2 {
-			kPy, ok := kwargsTuple[i].(python.String)
+			kPy, ok := kwargsTuple[i].(pytypes.String)
 			if !ok {
-				return python.ExceptionNewf(python.TypeError, "keywords must be strings")
+				return pytypes.ExceptionNewf(pytypes.TypeError, "keywords must be strings")
 			}
 			k := string(kPy)
 			v := kwargsTuple[i+1]
 			if _, ok := kwargs.Get(k); ok {
-				return python.ExceptionNewf(python.TypeError, multipleValues, EvalGetFuncName(fn), EvalGetFuncDesc(fn), k)
+				return pytypes.ExceptionNewf(pytypes.TypeError, multipleValues, EvalGetFuncName(fn), EvalGetFuncDesc(fn), k)
 			}
 			kwargs.Set(k, v)
 		}
@@ -2685,17 +2685,17 @@ func (vm *Vm) Call(argc int32, starArgs python.Object, starKwargs python.Object)
 	// Update with starKwargs if any
 	if starKwargs != nil {
 		if kwargs.IsZero() {
-			kwargs = python.NewStringDict()
+			kwargs = pytypes.NewStringDict()
 		}
 		// FIXME should be some sort of dictionary iterator...
-		starKwargsDict, ok := starKwargs.(python.StringDict)
+		starKwargsDict, ok := starKwargs.(pytypes.StringDict)
 		if !ok {
-			return python.ExceptionNewf(python.SystemError, "FIXME can't use %T as **kwargs", starKwargs)
+			return pytypes.ExceptionNewf(pytypes.SystemError, "FIXME can't use %T as **kwargs", starKwargs)
 		}
 		for _, kwItem := range starKwargsDict.Items() {
 			k, v := kwItem.Key, kwItem.Value
 			if _, ok := kwargs.Get(k); ok {
-				return python.ExceptionNewf(python.TypeError, multipleValues, EvalGetFuncName(fn), EvalGetFuncDesc(fn), k)
+				return pytypes.ExceptionNewf(pytypes.TypeError, multipleValues, EvalGetFuncName(fn), EvalGetFuncDesc(fn), k)
 			}
 			kwargs.Set(k, v)
 		}
@@ -2704,8 +2704,8 @@ func (vm *Vm) Call(argc int32, starArgs python.Object, starKwargs python.Object)
 	// Update with starArgs if any
 	if starArgs != nil {
 		// Copy the args off the stack if there are any
-		args = append([]python.Object(nil), args...)
-		err := python.Iterate(starArgs, func(item python.Object) bool {
+		args = append([]pytypes.Object(nil), args...)
+		err := pytypes.Iterate(starArgs, func(item pytypes.Object) bool {
 			args = append(args, item)
 			return false
 		})
@@ -2725,14 +2725,14 @@ func (vm *Vm) Call(argc int32, starArgs python.Object, starKwargs python.Object)
 }
 
 // Unwinds the stack for a block
-func (vm *Vm) UnwindBlock(frame *python.Frame, block *python.TryBlock) {
+func (vm *Vm) UnwindBlock(frame *pytypes.Frame, block *pytypes.TryBlock) {
 	if vm.STACK_LEVEL() > block.Level {
 		frame.Stack = frame.Stack[:block.Level]
 	}
 }
 
 // Unwinds the stack in the presence of an exception
-func (vm *Vm) UnwindExceptHandler(frame *python.Frame, block *python.TryBlock) {
+func (vm *Vm) UnwindExceptHandler(frame *pytypes.Frame, block *pytypes.TryBlock) {
 	if debugging {
 		debugf("** UnwindExceptHandler stack depth %v\n", vm.STACK_LEVEL())
 	}
@@ -2744,9 +2744,9 @@ func (vm *Vm) UnwindExceptHandler(frame *python.Frame, block *python.TryBlock) {
 	if debugging {
 		debugf("** UnwindExceptHandler stack depth now %v\n", vm.STACK_LEVEL())
 	}
-	vm.exc.Type, _ = vm.POP().(*python.Type)
+	vm.exc.Type, _ = vm.POP().(*pytypes.Type)
 	vm.exc.Value = vm.POP()
-	vm.exc.Traceback, _ = vm.POP().(*python.Traceback)
+	vm.exc.Traceback, _ = vm.POP().(*pytypes.Traceback)
 	if debugging {
 		debugf("** UnwindExceptHandler exc = (type: %v, value: %v, traceback: %v)\n", vm.exc.Type, vm.exc.Value, vm.exc.Traceback)
 	}
@@ -2754,7 +2754,7 @@ func (vm *Vm) UnwindExceptHandler(frame *python.Frame, block *python.TryBlock) {
 
 // unwindBlocks unwinds the frame's block stack for the pending why status.
 // It is shared by the main loop and the start-of-frame PendingException path.
-func (vm *Vm) unwindBlocks(frame *python.Frame) {
+func (vm *Vm) unwindBlocks(frame *pytypes.Frame) {
 	for vm.why != whyNot && frame.Block != nil {
 		// Peek at the current block.
 		b := frame.Block
@@ -2762,9 +2762,9 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 			debugf("*** Unwinding %#v vm %#v\n", b, vm)
 		}
 
-		if b.Type == python.TryBlockSetupLoop && vm.why == whyContinue {
+		if b.Type == pytypes.TryBlockSetupLoop && vm.why == whyContinue {
 			vm.why = whyNot
-			dest := vm.retval.(python.Int)
+			dest := vm.retval.(pytypes.Int)
 			frame.Lasti = int32(dest)
 			return
 		}
@@ -2772,7 +2772,7 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 		// Now we have to pop the block.
 		frame.PopBlock()
 
-		if b.Type == python.TryBlockExceptHandler {
+		if b.Type == pytypes.TryBlockExceptHandler {
 			if debugging {
 				debugf("*** EXCEPT_HANDLER\n")
 			}
@@ -2780,7 +2780,7 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 			continue
 		}
 		vm.UnwindBlock(frame, b)
-		if b.Type == python.TryBlockSetupLoop && vm.why == whyBreak {
+		if b.Type == pytypes.TryBlockSetupLoop && vm.why == whyBreak {
 			if debugging {
 				debugf("*** Loop\n")
 			}
@@ -2788,17 +2788,17 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 			frame.Lasti = b.Handler
 			return
 		}
-		if vm.why == whyException && (b.Type == python.TryBlockSetupExcept || b.Type == python.TryBlockSetupFinally) {
+		if vm.why == whyException && (b.Type == pytypes.TryBlockSetupExcept || b.Type == pytypes.TryBlockSetupFinally) {
 			if debugging {
 				debugf("*** Exception\n")
 			}
 			handler := b.Handler
 			// This invalidates b
-			frame.PushBlock(python.TryBlockExceptHandler, -1, vm.STACK_LEVEL())
+			frame.PushBlock(pytypes.TryBlockExceptHandler, -1, vm.STACK_LEVEL())
 			vm.PUSH(vm.exc.Traceback)
 			vm.PUSH(vm.exc.Value)
 			if vm.exc.Type == nil {
-				vm.PUSH(python.None)
+				vm.PUSH(pytypes.None)
 			} else {
 				vm.PUSH(vm.exc.Type) // can be nil
 			}
@@ -2822,9 +2822,9 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 			// walk __traceback__ (CPython's PyException_SetTraceback FIXME
 			// above). The phase 23 comprehension test uses it to assert that
 			// an inlined comprehension contributes no frame.
-			if excVal, ok := val.(*python.Exception); ok {
+			if excVal, ok := val.(*pytypes.Exception); ok {
 				if tb == nil {
-					excVal.Traceback = python.None
+					excVal.Traceback = pytypes.None
 				} else {
 					excVal.Traceback = tb
 				}
@@ -2832,7 +2832,7 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 			vm.PUSH(tb)
 			vm.PUSH(val)
 			if exc == nil {
-				vm.PUSH(python.None)
+				vm.PUSH(pytypes.None)
 			} else {
 				vm.PUSH(exc)
 			}
@@ -2840,11 +2840,11 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 			frame.Lasti = handler
 			return
 		}
-		if b.Type == python.TryBlockSetupFinally {
+		if b.Type == pytypes.TryBlockSetupFinally {
 			if vm.why == whyReturn || vm.why == whyContinue {
 				vm.PUSH(vm.retval)
 			}
-			vm.PUSH(python.Int(vm.why))
+			vm.PUSH(pytypes.Int(vm.why))
 			vm.why = whyNot
 			frame.Lasti = b.Handler
 			return
@@ -2856,10 +2856,10 @@ func (vm *Vm) unwindBlocks(frame *python.Frame) {
 //
 // FIXME figure out how we are going to signal exceptions!
 //
-// Returns an Object and an error.  The error will be a python.ExceptionInfo
+// Returns an Object and an error.  The error will be a pytypes.ExceptionInfo
 //
 // This is the equivalent of PyEval_EvalFrame
-func RunFrame(frame *python.Frame) (res python.Object, err error) {
+func RunFrame(frame *pytypes.Frame) (res pytypes.Object, err error) {
 	var vm = Vm{
 		frame:   frame,
 		context: frame.Context,
@@ -2887,18 +2887,18 @@ func RunFrame(frame *python.Frame) (res python.Object, err error) {
 		pending := frame.PendingException
 		frame.PendingException = nil
 		switch p := pending.(type) {
-		case *python.Exception:
+		case *pytypes.Exception:
 			vm.curexc.Type = p.Type()
 			vm.curexc.Value = p
 			vm.curexc.Traceback = nil
 			vm.AddTraceback(&vm.curexc)
 			vm.why = whyException
-		case python.ExceptionInfo:
+		case pytypes.ExceptionInfo:
 			vm.curexc = p
 			vm.AddTraceback(&vm.curexc)
 			vm.why = whyException
 		default:
-			vm.SetException(python.MakeException(pending))
+			vm.SetException(pytypes.MakeException(pending))
 		}
 		vm.unwindBlocks(frame)
 	}
@@ -2909,7 +2909,7 @@ func RunFrame(frame *python.Frame) (res python.Object, err error) {
 	for {
 		if vm.why == whyNot {
 			if int(frame.Lasti) >= len(opcodes) {
-				return nil, python.ExceptionNewf(python.SystemError, "vm: instruction out of range - code most likely finished already")
+				return nil, pytypes.ExceptionNewf(pytypes.SystemError, "vm: instruction out of range - code most likely finished already")
 			}
 			if debugging {
 				debugf("* %4d:", frame.Lasti)
@@ -2936,18 +2936,18 @@ func RunFrame(frame *python.Frame) (res python.Object, err error) {
 			err = jumpTable[opcode](&vm, arg)
 			if err != nil {
 				// FIXME shouldn't be doing this - just use err?
-				if errExcInfo, ok := err.(python.ExceptionInfo); ok {
+				if errExcInfo, ok := err.(pytypes.ExceptionInfo); ok {
 					vm.curexc = errExcInfo
 					vm.AddTraceback(&vm.curexc)
 					vm.why = whyException
 				} else {
-					vm.SetException(python.MakeException(err))
+					vm.SetException(pytypes.MakeException(err))
 				}
 			}
 			if debugging {
 				debugf("* Stack = %#v\n", frame.Stack)
 				// if len(frame.Stack) > 0 {
-				// 	if t, ok := vm.TOP().(*python.Type); ok {
+				// 	if t, ok := vm.TOP().(*pytypes.Type); ok {
 				// 		if debugging { debugf(" * TOP = %#v\n", t) }
 				// 	}
 				// }
@@ -3028,7 +3028,7 @@ func pluralSuffix(plural bool) string {
 // parameters of co, that is, one of the first Posonlyargcount entries of
 // Varnames. It backs the PEP 570 error when such a name is passed as a
 // keyword without a **kwargs parameter to absorb it.
-func isPosonlyParam(co *python.Code, name string) bool {
+func isPosonlyParam(co *pytypes.Code, name string) bool {
 	for i := int32(0); i < co.Posonlyargcount && int(i) < len(co.Varnames); i++ {
 		if co.Varnames[i] == name {
 			return true
@@ -3038,7 +3038,7 @@ func isPosonlyParam(co *python.Code, name string) bool {
 }
 
 // Format and error for missing arguments
-func formatMissing(kind string, co *python.Code, names []string) error {
+func formatMissing(kind string, co *pytypes.Code, names []string) error {
 	var name_str string
 	/* Deal with the joys of natural language. */
 	switch len(names) {
@@ -3053,7 +3053,7 @@ func formatMissing(kind string, co *python.Code, names []string) error {
 		// Stitch everything up into a nice comma-separated list.
 		name_str = "'" + strings.Join(names[:len(names)-2], "', '") + "'" + tail
 	}
-	return python.ExceptionNewf(python.TypeError,
+	return pytypes.ExceptionNewf(pytypes.TypeError,
 		"%s() missing %d required %s argument%s: %s",
 		co.Name,
 		len(names),
@@ -3063,7 +3063,7 @@ func formatMissing(kind string, co *python.Code, names []string) error {
 }
 
 // Format an error for missing arguments
-func missingArguments(co *python.Code, missing, defcount int, fastlocals []python.Object) error {
+func missingArguments(co *pytypes.Code, missing, defcount int, fastlocals []pytypes.Object) error {
 	positional := defcount != -1
 	kind := chooseString(positional, "positional", "keyword-only")
 	var missing_names []string
@@ -3087,7 +3087,7 @@ func missingArguments(co *python.Code, missing, defcount int, fastlocals []pytho
 }
 
 // Format an error for too many positional arguments
-func tooManyPositional(co *python.Code, given, defcount int, fastlocals []python.Object) error {
+func tooManyPositional(co *pytypes.Code, given, defcount int, fastlocals []pytypes.Object) error {
 	kwonly_given := 0
 
 	//assert((co.Flags & CO_VARARGS) == 0)
@@ -3111,7 +3111,7 @@ func tooManyPositional(co *python.Code, given, defcount int, fastlocals []python
 	if kwonly_given != 0 {
 		kwonly_sig = fmt.Sprintf(" positional argument%s (and %d keyword-only argument%s)", pluralSuffix(given != 1), kwonly_given, pluralSuffix(kwonly_given != 1))
 	}
-	return python.ExceptionNewf(python.TypeError,
+	return pytypes.ExceptionNewf(pytypes.TypeError,
 		"%s() takes %s positional argument%s but %d%s %s given",
 		co.Name,
 		sig,
@@ -3125,31 +3125,31 @@ func tooManyPositional(co *python.Code, given, defcount int, fastlocals []python
 //
 // # Any parameters are expected to have been decoded into locals
 //
-// Returns an Object and an error.  The error will be a python.ExceptionInfo
+// Returns an Object and an error.  The error will be a pytypes.ExceptionInfo
 //
 // This is the equivalent of PyEval_EvalCode with closure support
-func EvalCode(ctx python.Context, co *python.Code, globals, locals python.StringDict, args []python.Object, kws python.StringDict, defs []python.Object, kwdefs python.StringDict, closure python.Tuple) (retval python.Object, err error) {
+func EvalCode(ctx pytypes.Context, co *pytypes.Code, globals, locals pytypes.StringDict, args []pytypes.Object, kws pytypes.StringDict, defs []pytypes.Object, kwdefs pytypes.StringDict, closure pytypes.Tuple) (retval pytypes.Object, err error) {
 	total_args := int(co.Argcount + co.Kwonlyargcount)
 	n := len(args)
-	var kwdict python.StringDict
+	var kwdict pytypes.StringDict
 
 	if globals.IsZero() {
-		return nil, python.ExceptionNewf(python.SystemError, "PyEval_EvalCodeEx: nil globals")
+		return nil, pytypes.ExceptionNewf(pytypes.SystemError, "PyEval_EvalCodeEx: nil globals")
 	}
 
 	//assert(tstate != nil)
 	//assert(globals != nil)
 	// f = PyFrame_New(tstate, co, globals, locals)
-	f := python.NewFrame(ctx, globals, locals, co, closure) // FIXME extra closure parameter?
+	f := pytypes.NewFrame(ctx, globals, locals, co, closure) // FIXME extra closure parameter?
 
 	fastlocals := f.Localsplus
 	freevars := f.CellAndFreeVars
 
 	/* Parse arguments. */
-	if co.Flags&python.CO_VARKEYWORDS != 0 {
-		kwdict = python.NewStringDict()
+	if co.Flags&pytypes.CO_VARKEYWORDS != 0 {
+		kwdict = pytypes.NewStringDict()
 		i := total_args
-		if co.Flags&python.CO_VARARGS != 0 {
+		if co.Flags&pytypes.CO_VARARGS != 0 {
 			i++
 		}
 		fastlocals[i] = kwdict
@@ -3160,8 +3160,8 @@ func EvalCode(ctx python.Context, co *python.Code, globals, locals python.String
 	for i := 0; i < n; i++ {
 		fastlocals[i] = args[i]
 	}
-	if co.Flags&python.CO_VARARGS != 0 {
-		u := make(python.Tuple, len(args)-n)
+	if co.Flags&pytypes.CO_VARARGS != 0 {
+		u := make(pytypes.Tuple, len(args)-n)
 		fastlocals[total_args] = u
 		for i := n; i < len(args); i++ {
 			u[i-n] = args[i]
@@ -3207,7 +3207,7 @@ func EvalCode(ctx python.Context, co *python.Code, globals, locals python.String
 		continue
 	kw_found:
 		if fastlocals[j] != nil {
-			return nil, python.ExceptionNewf(python.TypeError, "%s() got multiple values for argument '%s'", co.Name, keyword)
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s() got multiple values for argument '%s'", co.Name, keyword)
 		}
 		fastlocals[j] = value
 	}
@@ -3218,14 +3218,14 @@ func EvalCode(ctx python.Context, co *python.Code, globals, locals python.String
 				names = append(names, co.Varnames[i])
 			}
 		}
-		return nil, python.ExceptionNewf(python.TypeError,
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"%s() got some positional-only arguments passed as keyword arguments: '%s'",
 			co.Name, strings.Join(names, ", "))
 	}
 	if hasUnexpectedKeyword {
-		return nil, python.ExceptionNewf(python.TypeError, "%s() got an unexpected keyword argument '%s'", co.Name, unexpectedKeyword)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s() got an unexpected keyword argument '%s'", co.Name, unexpectedKeyword)
 	}
-	if len(args) > int(co.Argcount) && co.Flags&python.CO_VARARGS == 0 {
+	if len(args) > int(co.Argcount) && co.Flags&pytypes.CO_VARARGS == 0 {
 		return nil, tooManyPositional(co, len(args), len(defs), fastlocals)
 	}
 	if len(args) < int(co.Argcount) {
@@ -3273,13 +3273,13 @@ func EvalCode(ctx python.Context, co *python.Code, globals, locals python.String
 	   vars into frame. */
 	for i := 0; i < len(co.Cellvars); i++ {
 		/* Possibly account for the cell variable being an argument. */
-		var c *python.Cell
-		if co.Cell2arg != nil && co.Cell2arg[i] != python.CO_CELL_NOT_AN_ARG {
-			c = python.NewCell(fastlocals[co.Cell2arg[i]])
+		var c *pytypes.Cell
+		if co.Cell2arg != nil && co.Cell2arg[i] != pytypes.CO_CELL_NOT_AN_ARG {
+			c = pytypes.NewCell(fastlocals[co.Cell2arg[i]])
 			/* Clear the local copy. */
 			fastlocals[co.Cell2arg[i]] = nil
 		} else {
-			c = python.NewCell(nil)
+			c = pytypes.NewCell(nil)
 		}
 		fastlocals[int(co.Nlocals)+i] = c
 		//freevars[i] = c
@@ -3288,17 +3288,17 @@ func EvalCode(ctx python.Context, co *python.Code, globals, locals python.String
 		freevars[len(co.Cellvars)+i] = closure[i]
 	}
 
-	if co.Flags&python.CO_ASYNC_GENERATOR != 0 {
+	if co.Flags&pytypes.CO_ASYNC_GENERATOR != 0 {
 		/* Create a new async generator that owns the ready to run frame
 		 * and return that as the value (PEP 525). */
 		return pyexec.NewAsyncGenerator(f), nil
 	}
-	if co.Flags&python.CO_COROUTINE != 0 {
+	if co.Flags&pytypes.CO_COROUTINE != 0 {
 		/* Create a new coroutine that owns the ready to run frame and
 		 * return that as the value (PEP 492). */
 		return pyexec.NewCoroutine(f), nil
 	}
-	if co.Flags&python.CO_GENERATOR != 0 {
+	if co.Flags&pytypes.CO_GENERATOR != 0 {
 		/* Create a new generator that owns the ready to run frame
 		 * and return that as the value. */
 		return pyexec.NewGenerator(f), nil
@@ -3309,8 +3309,8 @@ func EvalCode(ctx python.Context, co *python.Code, globals, locals python.String
 
 // isIteratorObject reports whether obj supports the iterator protocol, the
 // check GET_AWAITABLE performs on the result of __await__().
-func isIteratorObject(obj python.Object) bool {
-	if _, ok := obj.(python.I__next__); ok {
+func isIteratorObject(obj pytypes.Object) bool {
+	if _, ok := obj.(pytypes.I__next__); ok {
 		return true
 	}
 	return obj.Type().GetAttrOrNil("__next__") != nil
@@ -3324,37 +3324,37 @@ func isIteratorObject(obj python.Object) bool {
 // __aenter__/__aexit__ awaits of async with (1/2).
 func do_GET_AWAITABLE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "GET_AWAITABLE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "GET_AWAITABLE stack underflow")
 	}
 	obj := vm.TOP()
 	if coro, ok := obj.(*pyexec.Coroutine); ok {
 		vm.SET_TOP(coro)
 		return nil
 	}
-	awaitMethod, err := python.GetAttrString(obj, "__await__")
+	awaitMethod, err := pytypes.GetAttrString(obj, "__await__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
+		if pytypes.IsException(pytypes.AttributeError, err) {
 			switch arg {
 			case 1:
-				return python.ExceptionNewf(python.TypeError,
+				return pytypes.ExceptionNewf(pytypes.TypeError,
 					"'async with' received an object from __aenter__ that does not implement __await__: %s",
 					obj.Type().Name)
 			case 2:
-				return python.ExceptionNewf(python.TypeError,
+				return pytypes.ExceptionNewf(pytypes.TypeError,
 					"'async with' received an object from __aexit__ that does not implement __await__: %s",
 					obj.Type().Name)
 			default:
-				return python.ExceptionNewf(python.TypeError, "'%s' object can't be awaited", obj.Type().Name)
+				return pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object can't be awaited", obj.Type().Name)
 			}
 		}
 		return err
 	}
-	it, err := python.Call(awaitMethod, nil, python.StringDict{})
+	it, err := pytypes.Call(awaitMethod, nil, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
 	if !isIteratorObject(it) {
-		return python.ExceptionNewf(python.TypeError, "%s.__await__() must return an iterator, not %s",
+		return pytypes.ExceptionNewf(pytypes.TypeError, "%s.__await__() must return an iterator, not %s",
 			obj.Type().Name, it.Type().Name)
 	}
 	vm.SET_TOP(it)
@@ -3362,13 +3362,13 @@ func do_GET_AWAITABLE(vm *Vm, arg int32) error {
 }
 
 // hasAnExt reports whether obj has an __anext__ attribute.
-func hasAnExt(obj python.Object) bool {
+func hasAnExt(obj pytypes.Object) bool {
 	if _, ok := obj.(interface {
-		M__anext__() (python.Object, error)
+		M__anext__() (pytypes.Object, error)
 	}); ok {
 		return true
 	}
-	_, err := python.GetAttrString(obj, "__anext__")
+	_, err := pytypes.GetAttrString(obj, "__anext__")
 	return err == nil
 }
 
@@ -3377,23 +3377,23 @@ func hasAnExt(obj python.Object) bool {
 // __anext__ with CPython 3.15's `async for` TypeErrors.
 func do_GET_AITER(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "GET_AITER stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "GET_AITER stack underflow")
 	}
 	obj := vm.TOP()
-	aiterMethod, err := python.GetAttrString(obj, "__aiter__")
+	aiterMethod, err := pytypes.GetAttrString(obj, "__aiter__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return python.ExceptionNewf(python.TypeError,
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return pytypes.ExceptionNewf(pytypes.TypeError,
 				"'async for' requires an object with __aiter__ method, got %s", obj.Type().Name)
 		}
 		return err
 	}
-	it, err := python.Call(aiterMethod, nil, python.StringDict{})
+	it, err := pytypes.Call(aiterMethod, nil, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
 	if !hasAnExt(it) {
-		return python.ExceptionNewf(python.TypeError,
+		return pytypes.ExceptionNewf(pytypes.TypeError,
 			"'async for' received an object from __aiter__ that does not implement __anext__: %s",
 			it.Type().Name)
 	}
@@ -3405,19 +3405,19 @@ func do_GET_AITER(vm *Vm, arg int32) error {
 // pushes the awaitable returned by calling its __anext__() method.
 func do_GET_ANEXT(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "GET_ANEXT stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "GET_ANEXT stack underflow")
 	}
 	it := vm.TOP()
-	anextMethod, err := python.GetAttrString(it, "__anext__")
+	anextMethod, err := pytypes.GetAttrString(it, "__anext__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return python.ExceptionNewf(python.TypeError,
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return pytypes.ExceptionNewf(pytypes.TypeError,
 				"'async for' received an object from __aiter__ that does not implement __anext__: %s",
 				it.Type().Name)
 		}
 		return err
 	}
-	aw, err := python.Call(anextMethod, nil, python.StringDict{})
+	aw, err := pytypes.Call(anextMethod, nil, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
@@ -3432,31 +3432,31 @@ func do_GET_ANEXT(vm *Vm, arg int32) error {
 // exception is re-raised so the loop does not swallow it.
 func do_END_ASYNC_FOR(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 6) {
-		return python.ExceptionNewf(python.SystemError, "END_ASYNC_FOR stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "END_ASYNC_FOR stack underflow")
 	}
 	excType := vm.TOP()
-	if !python.IsException(python.StopAsyncIteration, excType) {
+	if !pytypes.IsException(pytypes.StopAsyncIteration, excType) {
 		if vm.exc.Value != nil {
-			if ex, ok := vm.exc.Value.(*python.Exception); ok {
+			if ex, ok := vm.exc.Value.(*pytypes.Exception); ok {
 				return ex
 			}
 		}
-		if excType != nil && excType != python.None {
-			return python.MakeException(excType)
+		if excType != nil && excType != pytypes.None {
+			return pytypes.MakeException(excType)
 		}
-		return python.ExceptionNewf(python.SystemError, "END_ASYNC_FOR: non-StopAsyncIteration exception")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "END_ASYNC_FOR: non-StopAsyncIteration exception")
 	}
 	vm.DROPN(3)
 	block := vm.frame.Block
-	if block == nil || block.Type != python.TryBlockExceptHandler {
-		return python.ExceptionNewf(python.SystemError, "END_ASYNC_FOR: expected exception handler block")
+	if block == nil || block.Type != pytypes.TryBlockExceptHandler {
+		return pytypes.ExceptionNewf(pytypes.SystemError, "END_ASYNC_FOR: expected exception handler block")
 	}
 	vm.frame.PopBlock()
 	vm.UnwindExceptHandler(vm.frame, block)
 	// Pop the async iterator that sat below the exception handler's
 	// three-value exception state.
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "END_ASYNC_FOR: missing async iterator")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "END_ASYNC_FOR: missing async iterator")
 	}
 	vm.DROP()
 	return nil
@@ -3468,28 +3468,28 @@ func do_END_ASYNC_FOR(vm *Vm, arg int32) error {
 // replaces the manager with [__aexit__, __aenter__() awaitable].
 func do_BEFORE_ASYNC_WITH(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "BEFORE_ASYNC_WITH stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "BEFORE_ASYNC_WITH stack underflow")
 	}
 	mgr := vm.TOP()
-	exitMethod, err := python.GetAttrString(mgr, "__aexit__")
+	exitMethod, err := pytypes.GetAttrString(mgr, "__aexit__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return python.ExceptionNewf(python.TypeError,
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return pytypes.ExceptionNewf(pytypes.TypeError,
 				"'%s' object does not support the asynchronous context manager protocol (missed __aexit__ method)",
 				mgr.Type().Name)
 		}
 		return err
 	}
-	enterMethod, err := python.GetAttrString(mgr, "__aenter__")
+	enterMethod, err := pytypes.GetAttrString(mgr, "__aenter__")
 	if err != nil {
-		if python.IsException(python.AttributeError, err) {
-			return python.ExceptionNewf(python.TypeError,
+		if pytypes.IsException(pytypes.AttributeError, err) {
+			return pytypes.ExceptionNewf(pytypes.TypeError,
 				"'%s' object does not support the asynchronous context manager protocol (missed __aenter__ method)",
 				mgr.Type().Name)
 		}
 		return err
 	}
-	aw, err := python.Call(enterMethod, nil, python.StringDict{})
+	aw, err := pytypes.Call(enterMethod, nil, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
@@ -3501,7 +3501,7 @@ func do_BEFORE_ASYNC_WITH(vm *Vm, arg int32) error {
 // do_SETUP_ASYNC_WITH implements SETUP_ASYNC_WITH: it pushes a finally block
 // like SETUP_FINALLY, used by async with to run its awaiting cleanup.
 func do_SETUP_ASYNC_WITH(vm *Vm, delta int32) error {
-	vm.frame.PushBlock(python.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
+	vm.frame.PushBlock(pytypes.TryBlockSetupFinally, vm.frame.Lasti+delta, vm.STACK_LEVEL())
 	return nil
 }
 
@@ -3513,7 +3513,7 @@ func do_SETUP_ASYNC_WITH(vm *Vm, delta int32) error {
 // the active iterator for cr_await/ag_await and throw delegation.
 func do_SEND(vm *Vm, target int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "SEND stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "SEND stack underflow")
 	}
 	sendVal := vm.POP()
 	iterator := vm.TOP()
@@ -3539,7 +3539,7 @@ func do_SEND(vm *Vm, target int32) error {
 // the await result left by SEND on StopIteration.
 func do_END_SEND(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "END_SEND stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "END_SEND stack underflow")
 	}
 	result := vm.POP()
 	vm.DROP()
@@ -3552,7 +3552,7 @@ func do_END_SEND(vm *Vm, arg int32) error {
 // yielded by the async generator's own yield statement.
 func do_ASYNC_GEN_WRAP(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "ASYNC_GEN_WRAP stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "ASYNC_GEN_WRAP stack underflow")
 	}
 	vm.SET_TOP(pyexec.WrapAsyncGenYield(vm.TOP()))
 	return nil
@@ -3565,18 +3565,18 @@ func do_ASYNC_GEN_WRAP(vm *Vm, arg int32) error {
 // await loop and ASYNC_WITH_CLEANUP_FINISH.
 func do_ASYNC_WITH_CLEANUP(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "ASYNC_WITH_CLEANUP stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "ASYNC_WITH_CLEANUP stack underflow")
 	}
-	var exitFunc python.Object
+	var exitFunc pytypes.Object
 	excArg := vm.TOP()
-	var val python.Object = python.None
-	var tb python.Object = python.None
+	var val pytypes.Object = pytypes.None
+	var tb pytypes.Object = pytypes.None
 	wasErr := false
-	if excArg == python.None {
+	if excArg == pytypes.None {
 		vm.DROP()
 		exitFunc = vm.TOP()
 		vm.SET_TOP(excArg)
-	} else if excInt, ok := excArg.(python.Int); ok {
+	} else if excInt, ok := excArg.(pytypes.Int); ok {
 		vm.DROP()
 		switch vmStatus(excInt) {
 		case whyReturn, whyContinue:
@@ -3587,7 +3587,7 @@ func do_ASYNC_WITH_CLEANUP(vm *Vm, arg int32) error {
 			exitFunc = vm.TOP()
 			vm.SET_TOP(excArg)
 		}
-		excArg = python.None
+		excArg = pytypes.None
 	} else {
 		val = vm.SECOND()
 		tb = vm.THIRD()
@@ -3600,19 +3600,19 @@ func do_ASYNC_WITH_CLEANUP(vm *Vm, arg int32) error {
 		vm.SET_VALUE(5, tp2)
 		vm.SET_FOURTH(nil)
 		block := vm.frame.Block
-		if block == nil || block.Type != python.TryBlockExceptHandler {
-			return python.ExceptionNewf(python.SystemError, "ASYNC_WITH_CLEANUP expecting TryBlockExceptHandler")
+		if block == nil || block.Type != pytypes.TryBlockExceptHandler {
+			return pytypes.ExceptionNewf(pytypes.SystemError, "ASYNC_WITH_CLEANUP expecting TryBlockExceptHandler")
 		}
 		block.Level--
 		wasErr = true
 	}
-	aw, err := python.Call(exitFunc, []python.Object{excArg, val, tb}, python.StringDict{})
+	aw, err := pytypes.Call(exitFunc, []pytypes.Object{excArg, val, tb}, pytypes.StringDict{})
 	if err != nil {
 		return err
 	}
-	flag := python.Int(0)
+	flag := pytypes.Int(0)
 	if wasErr {
-		flag = python.Int(1)
+		flag = pytypes.Int(1)
 	}
 	vm.PUSH(flag)
 	vm.PUSH(aw)
@@ -3625,18 +3625,18 @@ func do_ASYNC_WITH_CLEANUP(vm *Vm, arg int32) error {
 // __aexit__ returned true.
 func do_ASYNC_WITH_CLEANUP_FINISH(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "ASYNC_WITH_CLEANUP_FINISH stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "ASYNC_WITH_CLEANUP_FINISH stack underflow")
 	}
 	result := vm.POP()
 	flagObj := vm.POP()
-	flag, _ := flagObj.(python.Int)
+	flag, _ := flagObj.(pytypes.Int)
 	if flag != 0 {
-		truth, err := python.ObjectIsTrue(result)
+		truth, err := pytypes.ObjectIsTrue(result)
 		if err != nil {
 			return err
 		}
 		if truth {
-			vm.PUSH(python.Int(whySilenced))
+			vm.PUSH(pytypes.Int(whySilenced))
 		}
 	}
 	return nil
@@ -3644,8 +3644,8 @@ func do_ASYNC_WITH_CLEANUP_FINISH(vm *Vm, arg int32) error {
 
 // Write the py global to avoid circular import
 func init() {
-	python.VmEvalCode = EvalCode
-	python.VmRunFrame = RunFrame
+	pytypes.VmEvalCode = EvalCode
+	pytypes.VmRunFrame = RunFrame
 }
 
 // do_MATCH_MAPPING implements CPython 3.15's MATCH_MAPPING: it peeks TOS and
@@ -3655,9 +3655,9 @@ func init() {
 // collections.abc.Mapping virtual subclass flag does not exist in gpython).
 func do_MATCH_MAPPING(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "MATCH_MAPPING stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_MAPPING stack underflow")
 	}
-	vm.PUSH(python.NewBool(matchMappingObject(vm.TOP())))
+	vm.PUSH(pytypes.NewBool(matchMappingObject(vm.TOP())))
 	return nil
 }
 
@@ -3668,9 +3668,9 @@ func do_MATCH_MAPPING(vm *Vm, arg int32) error {
 // range and list/tuple subclasses.
 func do_MATCH_SEQUENCE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "MATCH_SEQUENCE stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_SEQUENCE stack underflow")
 	}
-	vm.PUSH(python.NewBool(matchSequenceObject(vm.TOP())))
+	vm.PUSH(pytypes.NewBool(matchSequenceObject(vm.TOP())))
 	return nil
 }
 
@@ -3678,9 +3678,9 @@ func do_MATCH_SEQUENCE(vm *Vm, arg int32) error {
 // len(TOS), leaving TOS below. Errors from __len__ propagate.
 func do_GET_LEN(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
-		return python.ExceptionNewf(python.SystemError, "GET_LEN stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "GET_LEN stack underflow")
 	}
-	length, err := python.Len(vm.TOP())
+	length, err := pytypes.Len(vm.TOP())
 	if err != nil {
 		return err
 	}
@@ -3695,20 +3695,20 @@ func do_GET_LEN(vm *Vm, arg int32) error {
 // propagates.
 func do_MATCH_KEYS(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 2) {
-		return python.ExceptionNewf(python.SystemError, "MATCH_KEYS stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_KEYS stack underflow")
 	}
 	keysObj := vm.TOP()
 	subject := vm.SECOND()
-	keys, ok := keysObj.(python.Tuple)
+	keys, ok := keysObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "MATCH_KEYS keys must be a tuple")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_KEYS keys must be a tuple")
 	}
-	values := make(python.Tuple, 0, len(keys))
+	values := make(pytypes.Tuple, 0, len(keys))
 	for _, key := range keys {
-		value, err := python.GetItem(subject, key)
+		value, err := pytypes.GetItem(subject, key)
 		if err != nil {
-			if python.IsException(python.KeyError, err) {
-				vm.PUSH(python.None)
+			if pytypes.IsException(pytypes.KeyError, err) {
+				vm.PUSH(pytypes.None)
 				return nil
 			}
 			return err
@@ -3730,38 +3730,38 @@ func do_MATCH_KEYS(vm *Vm, arg int32) error {
 // positional patterns are reproduced exactly.
 func do_MATCH_CLASS(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 3) {
-		return python.ExceptionNewf(python.SystemError, "MATCH_CLASS stack underflow")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_CLASS stack underflow")
 	}
 	kwdAttrsObj := vm.POP()
 	clsObj := vm.POP()
 	subject := vm.POP()
 
-	kwdAttrs, ok := kwdAttrsObj.(python.Tuple)
+	kwdAttrs, ok := kwdAttrsObj.(pytypes.Tuple)
 	if !ok {
-		return python.ExceptionNewf(python.SystemError, "MATCH_CLASS keyword names must be a tuple")
+		return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_CLASS keyword names must be a tuple")
 	}
-	cls, ok := clsObj.(*python.Type)
+	cls, ok := clsObj.(*pytypes.Type)
 	if !ok {
-		return python.ExceptionNewf(python.TypeError, "class pattern must refer to a class")
+		return pytypes.ExceptionNewf(pytypes.TypeError, "class pattern must refer to a class")
 	}
 	if !subject.Type().IsSubtype(cls) {
-		vm.PUSH(python.None)
+		vm.PUSH(pytypes.None)
 		return nil
 	}
 
 	var positional []string
 	if arg > 0 {
 		// Read __match_args__ through the class's own dictionary and MRO
-		// (CPython's type_getattro lookup). python.GetAttrString on the class
+		// (CPython's type_getattro lookup). pytypes.GetAttrString on the class
 		// object would check the class's instance-level __getattribute__
 		// method, which describes its instances, not the class object.
 		matchArgsObj := cls.GetAttrOrNil("__match_args__")
 		if matchArgsObj == nil {
 			return matchClassAcceptsError(cls.Name, 0, int(arg))
 		}
-		matchArgs, ok := matchArgsObj.(python.Tuple)
+		matchArgs, ok := matchArgsObj.(pytypes.Tuple)
 		if !ok {
-			return python.ExceptionNewf(python.TypeError, "%s.__match_args__ must be a tuple (got %s)",
+			return pytypes.ExceptionNewf(pytypes.TypeError, "%s.__match_args__ must be a tuple (got %s)",
 				cls.Name, matchArgsObj.Type().Name)
 		}
 		if int(arg) > len(matchArgs) {
@@ -3769,9 +3769,9 @@ func do_MATCH_CLASS(vm *Vm, arg int32) error {
 		}
 		positional = make([]string, int(arg))
 		for i := 0; i < int(arg); i++ {
-			name, ok := matchArgs[i].(python.String)
+			name, ok := matchArgs[i].(pytypes.String)
 			if !ok {
-				return python.ExceptionNewf(python.TypeError,
+				return pytypes.ExceptionNewf(pytypes.TypeError,
 					"__match_args__ elements must be strings (got %s)", matchArgs[i].Type().Name)
 			}
 			positional[i] = string(name)
@@ -3781,19 +3781,19 @@ func do_MATCH_CLASS(vm *Vm, arg int32) error {
 	names := make([]string, 0, len(positional)+len(kwdAttrs))
 	names = append(names, positional...)
 	for _, attr := range kwdAttrs {
-		name, ok := attr.(python.String)
+		name, ok := attr.(pytypes.String)
 		if !ok {
-			return python.ExceptionNewf(python.SystemError, "MATCH_CLASS keyword name is not a string")
+			return pytypes.ExceptionNewf(pytypes.SystemError, "MATCH_CLASS keyword name is not a string")
 		}
 		names = append(names, string(name))
 	}
 
-	values := make(python.Tuple, 0, len(names))
+	values := make(pytypes.Tuple, 0, len(names))
 	for _, name := range names {
-		value, err := python.GetAttrString(subject, name)
+		value, err := pytypes.GetAttrString(subject, name)
 		if err != nil {
-			if python.IsException(python.AttributeError, err) {
-				vm.PUSH(python.None)
+			if pytypes.IsException(pytypes.AttributeError, err) {
+				vm.PUSH(pytypes.None)
 				return nil
 			}
 			return err
@@ -3812,27 +3812,27 @@ func matchClassAcceptsError(clsName string, accepted, given int) error {
 	if accepted == 1 {
 		plural = "sub-pattern"
 	}
-	return python.ExceptionNewf(python.TypeError, "%s() accepts %d positional %s (%d given)",
+	return pytypes.ExceptionNewf(pytypes.TypeError, "%s() accepts %d positional %s (%d given)",
 		clsName, accepted, plural, given)
 }
 
 // matchMappingObject reports whether obj is a dict or a dict subclass, the
 // mapping test MATCH_MAPPING needs.
-func matchMappingObject(obj python.Object) bool {
-	if _, ok := obj.(python.StringDict); ok {
+func matchMappingObject(obj pytypes.Object) bool {
+	if _, ok := obj.(pytypes.StringDict); ok {
 		return true
 	}
-	return obj.Type().Flags&python.TPFLAGS_DICT_SUBCLASS != 0
+	return obj.Type().Flags&pytypes.TPFLAGS_DICT_SUBCLASS != 0
 }
 
 // matchSequenceObject reports whether obj is a sequence match target: a
 // list, tuple, range or a list/tuple subclass, and never str or bytes.
-func matchSequenceObject(obj python.Object) bool {
+func matchSequenceObject(obj pytypes.Object) bool {
 	switch obj.(type) {
-	case python.String, python.Bytes:
+	case pytypes.String, pytypes.Bytes:
 		return false
-	case python.Tuple, *python.List, *pyrange.Range:
+	case pytypes.Tuple, *pytypes.List, *pyrange.Range:
 		return true
 	}
-	return obj.Type().Flags&(python.TPFLAGS_LIST_SUBCLASS|python.TPFLAGS_TUPLE_SUBCLASS) != 0
+	return obj.Type().Flags&(pytypes.TPFLAGS_LIST_SUBCLASS|pytypes.TPFLAGS_TUPLE_SUBCLASS) != 0
 }

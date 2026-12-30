@@ -11,7 +11,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/stdlib/marshal"
 )
 
@@ -30,7 +30,7 @@ import (
 // the effects of any future statements in effect in the code calling
 // compile; if absent or zero these statements do influence the compilation,
 // in addition to any features explicitly specified.
-func LegacyCompile(str, filename, mode string, flags int, dont_inherit bool) python.Object {
+func LegacyCompile(str, filename, mode string, flags int, dont_inherit bool) pytypes.Object {
 	dont_inherit_str := "False"
 	if dont_inherit {
 		dont_inherit_str = "True"

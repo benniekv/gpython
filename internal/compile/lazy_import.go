@@ -30,7 +30,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-python/gpython/ast"
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // validateLazyImport rejects a PEP 810 lazy import outside module scope or
@@ -65,13 +65,13 @@ func (c *compiler) validateLazyImport(node ast.Ast, isFrom bool) {
 // starts at the statement's first character (1-based offset) and ends after
 // its last token, with end_lineno and end_offset in the exception dictionary.
 func (c *compiler) panicLazySyntaxError(node ast.Ast, msg string) {
-	err := python.ExceptionNewf(python.SyntaxError, "%s", msg)
+	err := pytypes.ExceptionNewf(pytypes.SyntaxError, "%s", msg)
 	startLine := node.GetLineno()
 	startCol := node.GetColOffset() + 1
 	endLine, endCol := c.lazyStmtEnd(node)
-	err = python.MakeSyntaxError(err, c.Filename, startLine, startCol, "")
-	err.Dict.Set("end_lineno", python.Int(endLine))
-	err.Dict.Set("end_offset", python.Int(endCol))
+	err = pytypes.MakeSyntaxError(err, c.Filename, startLine, startCol, "")
+	err.Dict.Set("end_lineno", pytypes.Int(endLine))
+	err.Dict.Set("end_offset", pytypes.Int(endCol))
 	panic(err)
 }
 

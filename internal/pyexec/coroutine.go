@@ -27,7 +27,7 @@
 package pyexec
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // CoroutineState is the lifecycle state of a coroutine or async generator.
@@ -44,17 +44,17 @@ const (
 // Coroutine is a Python coroutine object. Frame is nil once the coroutine is
 // closed or has finished.
 type Coroutine struct {
-	Frame *python.Frame
-	Code  *python.Code
+	Frame *pytypes.Frame
+	Code  *pytypes.Code
 	State CoroutineState
 }
 
 // CoroutineType is the Python type of native coroutine objects: "coroutine".
-var CoroutineType = python.NewType("coroutine", "coroutine object")
+var CoroutineType = pytypes.NewType("coroutine", "coroutine object")
 
 // CoroutineWrapperType is the Python type of the iterator returned by
 // coroutine.__await__(): "coroutine_wrapper".
-var CoroutineWrapperType = python.NewType("coroutine_wrapper", "coroutine_wrapper object")
+var CoroutineWrapperType = pytypes.NewType("coroutine_wrapper", "coroutine_wrapper object")
 
 // CoroutineWrapper is the iterator a coroutine's __await__ returns. It
 // delegates send/throw/close to the wrapped coroutine.
@@ -64,24 +64,24 @@ type CoroutineWrapper struct {
 
 // AsyncGenerator is a Python asynchronous generator object (PEP 525).
 type AsyncGenerator struct {
-	Frame *python.Frame
-	Code  *python.Code
+	Frame *pytypes.Frame
+	Code  *pytypes.Code
 	State CoroutineState
 }
 
 // AsyncGeneratorType is the Python type of async generator objects:
 // "async_generator".
-var AsyncGeneratorType = python.NewType("async_generator", "async_generator object")
+var AsyncGeneratorType = pytypes.NewType("async_generator", "async_generator object")
 
 // AsyncGenAsendType is the Python type of the awaitable returned by
 // async_generator.__anext__() and async_generator.asend():
 // "async_generator_asend".
-var AsyncGenAsendType = python.NewType("async_generator_asend", "async_generator_asend object")
+var AsyncGenAsendType = pytypes.NewType("async_generator_asend", "async_generator_asend object")
 
 // AsyncGenAthrowType is the Python type of the awaitable returned by
 // async_generator.athrow() and async_generator.aclose():
 // "async_generator_athrow".
-var AsyncGenAthrowType = python.NewType("async_generator_athrow", "async_generator_athrow object")
+var AsyncGenAthrowType = pytypes.NewType("async_generator_athrow", "async_generator_athrow object")
 
 // AsyncNextDefaultType is the Python type of the awaitable returned by
 // anext(iter, default) when a default is supplied.
@@ -90,27 +90,27 @@ var AsyncGenAthrowType = python.NewType("async_generator_athrow", "async_generat
 // __anext__ unchanged or an internal default-handling wrapper; gpython wraps
 // the awaitable in this type so a StopAsyncIteration from the inner awaitable
 // is replaced by the default.
-var AsyncNextDefaultType = python.NewType("async_generator_asend_default", "awaitable with a default value")
+var AsyncNextDefaultType = pytypes.NewType("async_generator_asend_default", "awaitable with a default value")
 
 // asyncGenYielded marks a value yielded by an async generator's own `yield`
 // statement (wrapped by the ASYNC_GEN_WRAP opcode), distinguishing it from a
 // value yielded by an await suspension inside the generator.
 type asyncGenYielded struct {
-	value python.Object
+	value pytypes.Object
 }
 
 // Type of the asyncGenYielded marker (it never escapes to Python).
-func (o *asyncGenYielded) Type() *python.Type { return python.ObjectType }
+func (o *asyncGenYielded) Type() *pytypes.Type { return pytypes.ObjectType }
 
 // WrapAsyncGenYield wraps a value yielded by an async generator's yield
 // statement with the internal marker ASYNC_GEN_WRAP uses.
-func WrapAsyncGenYield(value python.Object) python.Object {
+func WrapAsyncGenYield(value pytypes.Object) pytypes.Object {
 	return &asyncGenYielded{value: value}
 }
 
 // UnwrapAsyncGenYield reports whether obj is a wrapped async generator yield
 // value and returns the wrapped value.
-func UnwrapAsyncGenYield(obj python.Object) (python.Object, bool) {
+func UnwrapAsyncGenYield(obj pytypes.Object) (pytypes.Object, bool) {
 	if w, ok := obj.(*asyncGenYielded); ok {
 		return w.value, true
 	}
@@ -118,7 +118,7 @@ func UnwrapAsyncGenYield(obj python.Object) (python.Object, bool) {
 }
 
 // NewCoroutine creates a coroutine object that owns the ready-to-run frame.
-func NewCoroutine(frame *python.Frame) *Coroutine {
+func NewCoroutine(frame *pytypes.Frame) *Coroutine {
 	return &Coroutine{
 		Frame: frame,
 		Code:  frame.Code,
@@ -128,7 +128,7 @@ func NewCoroutine(frame *python.Frame) *Coroutine {
 
 // NewAsyncGenerator creates an async generator object that owns the
 // ready-to-run frame.
-func NewAsyncGenerator(frame *python.Frame) *AsyncGenerator {
+func NewAsyncGenerator(frame *pytypes.Frame) *AsyncGenerator {
 	return &AsyncGenerator{
 		Frame: frame,
 		Code:  frame.Code,
@@ -137,52 +137,52 @@ func NewAsyncGenerator(frame *python.Frame) *AsyncGenerator {
 }
 
 // stopIterationInstance builds a StopIteration exception carrying value.
-func stopIterationInstance(value python.Object) *python.Exception {
-	args := python.Tuple{}
-	if value != nil && value != python.None {
-		args = python.Tuple{value}
+func stopIterationInstance(value pytypes.Object) *pytypes.Exception {
+	args := pytypes.Tuple{}
+	if value != nil && value != pytypes.None {
+		args = pytypes.Tuple{value}
 	}
-	return &python.Exception{Base: python.StopIteration, Args: args, Dict: python.NewStringDict()}
+	return &pytypes.Exception{Base: pytypes.StopIteration, Args: args, Dict: pytypes.NewStringDict()}
 }
 
 // stopAsyncIterationInstance builds a StopAsyncIteration exception.
-func stopAsyncIterationInstance() *python.Exception {
-	return &python.Exception{Base: python.StopAsyncIteration, Args: python.Tuple{}, Dict: python.NewStringDict()}
+func stopAsyncIterationInstance() *pytypes.Exception {
+	return &pytypes.Exception{Base: pytypes.StopAsyncIteration, Args: pytypes.Tuple{}, Dict: pytypes.NewStringDict()}
 }
 
 // StopIterationValue returns the value carried by a StopIteration error and
 // whether err is a StopIteration. The value is None when no argument was
 // given or when err is the bare StopIteration type used by gpython's older
 // generator paths.
-func StopIterationValue(err error) (python.Object, bool) {
-	if err == nil || !python.IsException(python.StopIteration, err) {
+func StopIterationValue(err error) (pytypes.Object, bool) {
+	if err == nil || !pytypes.IsException(pytypes.StopIteration, err) {
 		return nil, false
 	}
 	switch x := err.(type) {
-	case *python.Exception:
-		if args, ok := x.Args.(python.Tuple); ok && len(args) > 0 {
+	case *pytypes.Exception:
+		if args, ok := x.Args.(pytypes.Tuple); ok && len(args) > 0 {
 			return args[0], true
 		}
 		if v, ok := x.Dict.Get("value"); ok {
 			return v, true
 		}
-	case python.ExceptionInfo:
-		if ex, ok := x.Value.(*python.Exception); ok {
-			if args, ok := ex.Args.(python.Tuple); ok && len(args) > 0 {
+	case pytypes.ExceptionInfo:
+		if ex, ok := x.Value.(*pytypes.Exception); ok {
+			if args, ok := ex.Args.(pytypes.Tuple); ok && len(args) > 0 {
 				return args[0], true
 			}
 		}
 	}
-	return python.None, true
+	return pytypes.None, true
 }
 
 // exceptionFromThrowArgs builds the exception instance for coroutine.throw,
 // generator.throw and athrow from CPython's accepted forms: throw(exc),
 // throw(type), throw(type, value) and the deprecated throw(type, value, tb).
-func exceptionFromThrowArgs(args python.Tuple, kwargs python.StringDict) (*python.Exception, error) {
+func exceptionFromThrowArgs(args pytypes.Tuple, kwargs pytypes.StringDict) (*pytypes.Exception, error) {
 	if kwargs.Len() > 0 {
 		// Accept typ/val/tb keywords the way CPython's argument clinic does.
-		var collected python.Tuple
+		var collected pytypes.Tuple
 		for _, name := range []string{"typ", "val", "tb"} {
 			if v, ok := kwargs.Get(name); ok {
 				collected = append(collected, v)
@@ -193,63 +193,63 @@ func exceptionFromThrowArgs(args python.Tuple, kwargs python.StringDict) (*pytho
 		}
 	}
 	if len(args) == 0 || len(args) > 3 {
-		return nil, python.ExceptionNewf(python.TypeError, "throw() takes 1 to 3 arguments (%d given)", len(args))
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "throw() takes 1 to 3 arguments (%d given)", len(args))
 	}
 	switch first := args[0].(type) {
-	case *python.Exception:
+	case *pytypes.Exception:
 		return first, nil
-	case *python.Type:
-		if first.Flags&python.TPFLAGS_BASE_EXC_SUBCLASS == 0 {
-			return nil, python.ExceptionNewf(python.TypeError, "exceptions must derive from BaseException")
+	case *pytypes.Type:
+		if first.Flags&pytypes.TPFLAGS_BASE_EXC_SUBCLASS == 0 {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "exceptions must derive from BaseException")
 		}
-		var callArgs python.Tuple
-		if len(args) >= 2 && args[1] != python.None {
-			if ex, ok := args[1].(*python.Exception); ok && python.IsException(first, ex) {
+		var callArgs pytypes.Tuple
+		if len(args) >= 2 && args[1] != pytypes.None {
+			if ex, ok := args[1].(*pytypes.Exception); ok && pytypes.IsException(first, ex) {
 				return ex, nil
 			}
-			if tup, ok := args[1].(python.Tuple); ok {
+			if tup, ok := args[1].(pytypes.Tuple); ok {
 				callArgs = tup
 			} else {
-				callArgs = python.Tuple{args[1]}
+				callArgs = pytypes.Tuple{args[1]}
 			}
 		}
-		obj, err := python.Call(first, callArgs, python.StringDict{})
+		obj, err := pytypes.Call(first, callArgs, pytypes.StringDict{})
 		if err != nil {
 			return nil, err
 		}
-		if ex, ok := obj.(*python.Exception); ok {
+		if ex, ok := obj.(*pytypes.Exception); ok {
 			return ex, nil
 		}
-		return nil, python.ExceptionNewf(python.TypeError, "exception type returned a non-exception instance")
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "exception type returned a non-exception instance")
 	}
-	return nil, python.ExceptionNewf(python.TypeError, "exceptions must derive from BaseException")
+	return nil, pytypes.ExceptionNewf(pytypes.TypeError, "exceptions must derive from BaseException")
 }
 
 // throwIterator throws args into an awaitable iterator. Native gpython
 // coroutines and async generator awaitables implement I_throw directly; a
 // Python object's throw method is looked up and called with the raw args.
-func throwIterator(iter python.Object, args python.Tuple, kwargs python.StringDict) (python.Object, error) {
-	if t, ok := iter.(python.I_throw); ok {
+func throwIterator(iter pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if t, ok := iter.(pytypes.I_throw); ok {
 		return t.Throw(args, kwargs)
 	}
-	method, err := python.GetAttrString(iter, "throw")
+	method, err := pytypes.GetAttrString(iter, "throw")
 	if err != nil {
 		return nil, err
 	}
-	return python.Call(method, args, kwargs)
+	return pytypes.Call(method, args, kwargs)
 }
 
 // SendAwait drives an awaitable iterator one step: it calls next(iterator)
 // for a None value and send(iterator, value) otherwise. A native coroutine is
 // driven through Coroutine.Send because it is not itself an iterator.
-func SendAwait(iterator python.Object, value python.Object) (python.Object, error) {
+func SendAwait(iterator pytypes.Object, value pytypes.Object) (pytypes.Object, error) {
 	if coro, ok := iterator.(*Coroutine); ok {
 		return coro.Send(value)
 	}
-	if value == nil || value == python.None {
-		return python.Next(iterator)
+	if value == nil || value == pytypes.None {
+		return pytypes.Next(iterator)
 	}
-	return python.Send(iterator, value)
+	return pytypes.Send(iterator, value)
 }
 
 // frameThrowResume raises an exception into a suspended frame. When the frame
@@ -259,7 +259,7 @@ func SendAwait(iterator python.Object, value python.Object) (python.Object, erro
 // raised at the frame's current position. It reports whether the caller must
 // run the frame; a delegated throw that yields a value returns that value
 // without running the frame.
-func frameThrowResume(frame *python.Frame, rawArgs python.Tuple, rawKwargs python.StringDict, directExc *python.Exception) (python.Object, bool, error) {
+func frameThrowResume(frame *pytypes.Frame, rawArgs pytypes.Tuple, rawKwargs pytypes.StringDict, directExc *pytypes.Exception) (pytypes.Object, bool, error) {
 	if directExc == nil && len(rawArgs) > 0 && frame.SendIter != nil {
 		res, err := throwIterator(frame.SendIter, rawArgs, rawKwargs)
 		if err == nil {
@@ -292,17 +292,17 @@ func frameThrowResume(frame *python.Frame, rawArgs python.Tuple, rawKwargs pytho
 }
 
 // Type of a coroutine object.
-func (c *Coroutine) Type() *python.Type {
+func (c *Coroutine) Type() *pytypes.Type {
 	return CoroutineType
 }
 
 // M__repr__ returns the coroutine repr.
-func (c *Coroutine) M__repr__() (python.Object, error) {
-	return python.String("<coroutine object " + c.Code.Name + ">"), nil
+func (c *Coroutine) M__repr__() (pytypes.Object, error) {
+	return pytypes.String("<coroutine object " + c.Code.Name + ">"), nil
 }
 
 // M__str__ returns the coroutine repr.
-func (c *Coroutine) M__str__() (python.Object, error) {
+func (c *Coroutine) M__str__() (pytypes.Object, error) {
 	return c.M__repr__()
 }
 
@@ -311,37 +311,37 @@ func (c *Coroutine) M__str__() (python.Object, error) {
 // type(coroutine).__name__ still returns the type's name: gpython's attribute
 // lookup reads a type object's own dictionary before its metatype's
 // properties.
-func (c *Coroutine) M__getattr__(name string) (python.Object, error) {
+func (c *Coroutine) M__getattr__(name string) (pytypes.Object, error) {
 	switch name {
 	case "__name__":
-		return python.String(c.Code.Name), nil
+		return pytypes.String(c.Code.Name), nil
 	case "__qualname__":
 		// Deviation from CPython 3.15: gpython's Code does not retain the
 		// qualname MAKE_FUNCTION was given, so a nested coroutine reports
 		// its code name here.
-		return python.String(c.Code.Name), nil
+		return pytypes.String(c.Code.Name), nil
 	case "__doc__":
 		return coroutineDoc(c.Code), nil
 	}
-	return nil, python.ExceptionNewf(python.AttributeError, "'coroutine' object has no attribute '%s'", name)
+	return nil, pytypes.ExceptionNewf(pytypes.AttributeError, "'coroutine' object has no attribute '%s'", name)
 }
 
 // M__await__ returns a coroutine_wrapper iterator for c.
-func (c *Coroutine) M__await__() (python.Object, error) {
+func (c *Coroutine) M__await__() (pytypes.Object, error) {
 	return &CoroutineWrapper{coro: c}, nil
 }
 
 // Send resumes the coroutine with value, returning the next yielded value or
 // raising StopIteration with the return value when it finishes.
-func (c *Coroutine) Send(value python.Object) (python.Object, error) {
+func (c *Coroutine) Send(value pytypes.Object) (pytypes.Object, error) {
 	switch c.State {
 	case CoroClosed:
-		return nil, python.ExceptionNewf(python.RuntimeError, "cannot reuse already awaited coroutine")
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "cannot reuse already awaited coroutine")
 	case CoroRunning:
-		return nil, python.ExceptionNewf(python.ValueError, "coroutine already executing")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "coroutine already executing")
 	case CoroCreated:
-		if value != nil && value != python.None {
-			return nil, python.ExceptionNewf(python.TypeError, "can't send non-None value to a just-started coroutine")
+		if value != nil && value != pytypes.None {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "can't send non-None value to a just-started coroutine")
 		}
 		c.State = CoroRunning
 	case CoroSuspended:
@@ -352,18 +352,18 @@ func (c *Coroutine) Send(value python.Object) (python.Object, error) {
 }
 
 // runFrame evaluates the coroutine frame once and updates its state.
-func (c *Coroutine) runFrame() (python.Object, error) {
+func (c *Coroutine) runFrame() (pytypes.Object, error) {
 	frame := c.Frame
 	if frame == nil {
 		c.State = CoroClosed
-		return nil, python.ExceptionNewf(python.RuntimeError, "cannot reuse already awaited coroutine")
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "cannot reuse already awaited coroutine")
 	}
 	frame.Yielded = false
-	res, err := python.VmRunFrame(frame)
+	res, err := pytypes.VmRunFrame(frame)
 	if err != nil {
 		c.release()
-		if python.IsException(python.StopIteration, err) {
-			return nil, python.ExceptionNewf(python.RuntimeError, "coroutine raised StopIteration")
+		if pytypes.IsException(pytypes.StopIteration, err) {
+			return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "coroutine raised StopIteration")
 		}
 		return nil, err
 	}
@@ -382,12 +382,12 @@ func (c *Coroutine) release() {
 }
 
 // Throw raises args into the coroutine at its current suspension point.
-func (c *Coroutine) Throw(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func (c *Coroutine) Throw(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	switch c.State {
 	case CoroClosed:
-		return nil, python.ExceptionNewf(python.RuntimeError, "cannot reuse already awaited coroutine")
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "cannot reuse already awaited coroutine")
 	case CoroRunning:
-		return nil, python.ExceptionNewf(python.ValueError, "coroutine already executing")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "coroutine already executing")
 	case CoroCreated:
 		exc, err := exceptionFromThrowArgs(args, kwargs)
 		if err != nil {
@@ -407,33 +407,33 @@ func (c *Coroutine) Throw(args python.Tuple, kwargs python.StringDict) (python.O
 		c.State = CoroRunning
 		return c.runFrame()
 	}
-	return nil, python.ExceptionNewf(python.SystemError, "coroutine: unknown state")
+	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "coroutine: unknown state")
 }
 
 // Close closes the coroutine by raising GeneratorExit at its suspension point.
-func (c *Coroutine) Close() (python.Object, error) {
+func (c *Coroutine) Close() (pytypes.Object, error) {
 	switch c.State {
 	case CoroClosed:
-		return python.None, nil
+		return pytypes.None, nil
 	case CoroRunning:
-		return nil, python.ExceptionNewf(python.ValueError, "coroutine already executing")
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "coroutine already executing")
 	case CoroCreated:
 		c.release()
-		return python.None, nil
+		return pytypes.None, nil
 	case CoroSuspended:
-		exc := &python.Exception{Base: python.GeneratorExit, Args: python.Tuple{}, Dict: python.NewStringDict()}
+		exc := &pytypes.Exception{Base: pytypes.GeneratorExit, Args: pytypes.Tuple{}, Dict: pytypes.NewStringDict()}
 		c.State = CoroRunning
 		c.Frame.PendingException = exc
 		c.Frame.SendIter = nil
 		c.Frame.Yielded = false
-		res, err := python.VmRunFrame(c.Frame)
+		res, err := pytypes.VmRunFrame(c.Frame)
 		if err != nil {
 			c.release()
-			if python.IsException(python.GeneratorExit, err) {
-				return python.None, nil
+			if pytypes.IsException(pytypes.GeneratorExit, err) {
+				return pytypes.None, nil
 			}
-			if python.IsException(python.StopIteration, err) {
-				return nil, python.ExceptionNewf(python.RuntimeError, "coroutine raised StopIteration")
+			if pytypes.IsException(pytypes.StopIteration, err) {
+				return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "coroutine raised StopIteration")
 			}
 			return nil, err
 		}
@@ -441,51 +441,51 @@ func (c *Coroutine) Close() (python.Object, error) {
 			// CPython leaves the coroutine suspended (and cr_frame set) when
 			// close() is ignored by a yield; only the RuntimeError is raised.
 			c.State = CoroSuspended
-			return nil, python.ExceptionNewf(python.RuntimeError, "coroutine ignored GeneratorExit")
+			return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "coroutine ignored GeneratorExit")
 		}
 		c.release()
 		return res, nil
 	}
-	return python.None, nil
+	return pytypes.None, nil
 }
 
 // Type of a coroutine wrapper iterator.
-func (w *CoroutineWrapper) Type() *python.Type {
+func (w *CoroutineWrapper) Type() *pytypes.Type {
 	return CoroutineWrapperType
 }
 
 // M__repr__ returns the coroutine_wrapper repr.
-func (w *CoroutineWrapper) M__repr__() (python.Object, error) {
-	return python.String("<coroutine_wrapper object>"), nil
+func (w *CoroutineWrapper) M__repr__() (pytypes.Object, error) {
+	return pytypes.String("<coroutine_wrapper object>"), nil
 }
 
 // M__iter__ returns the wrapper as its own iterator.
-func (w *CoroutineWrapper) M__iter__() (python.Object, error) {
+func (w *CoroutineWrapper) M__iter__() (pytypes.Object, error) {
 	return w, nil
 }
 
 // M__next__ resumes the wrapped coroutine with None.
-func (w *CoroutineWrapper) M__next__() (python.Object, error) {
-	return w.coro.Send(python.None)
+func (w *CoroutineWrapper) M__next__() (pytypes.Object, error) {
+	return w.coro.Send(pytypes.None)
 }
 
 // M__await__ returns the wrapper itself, which is awaitable.
-func (w *CoroutineWrapper) M__await__() (python.Object, error) {
+func (w *CoroutineWrapper) M__await__() (pytypes.Object, error) {
 	return w, nil
 }
 
 // Send delegates to the wrapped coroutine's Send.
-func (w *CoroutineWrapper) Send(value python.Object) (python.Object, error) {
+func (w *CoroutineWrapper) Send(value pytypes.Object) (pytypes.Object, error) {
 	return w.coro.Send(value)
 }
 
 // Throw delegates to the wrapped coroutine's Throw.
-func (w *CoroutineWrapper) Throw(args python.Tuple, kwargs python.StringDict) (python.Object, error) {
+func (w *CoroutineWrapper) Throw(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	return w.coro.Throw(args, kwargs)
 }
 
 // Close delegates to the wrapped coroutine's Close.
-func (w *CoroutineWrapper) Close() (python.Object, error) {
+func (w *CoroutineWrapper) Close() (pytypes.Object, error) {
 	return w.coro.Close()
 }
 

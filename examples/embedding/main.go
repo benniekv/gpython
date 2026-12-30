@@ -14,6 +14,7 @@ import (
 
 	// Commonly consumed gpython
 	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 	"github.com/go-python/gpython/internal/repl"
 	"github.com/go-python/gpython/internal/repl/cli"
 )
@@ -37,17 +38,17 @@ func runWithFile(pyFile string) error {
 
 		fmt.Print("\n=======  Entering REPL mode, press Ctrl+D to exit  =======\n")
 
-		_, err = python.RunFile(ctx, "lib/REPL-startup.py", python.CompileOpts{}, replCtx.Module)
+		_, err = python.RunFile(ctx, "lib/REPL-startup.py", pytypes.CompileOpts{}, replCtx.Module)
 		if err == nil {
 			cli.RunREPL(replCtx)
 		}
 
 	} else {
-		_, err = python.RunFile(ctx, pyFile, python.CompileOpts{}, nil)
+		_, err = python.RunFile(ctx, pyFile, pytypes.CompileOpts{}, nil)
 	}
 
 	if err != nil {
-		python.TracebackDump(err)
+		pytypes.TracebackDump(err)
 	}
 
 	return err

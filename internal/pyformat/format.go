@@ -6,7 +6,7 @@
 package pyformat
 
 import (
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // Format implements CPython 3.15's format(value, format_spec): it converts
@@ -25,51 +25,51 @@ import (
 // use this function so they get CPython's TypeError. A Go type implementing
 // I__format__ is also accepted, with the CPython message when it returns a
 // non-string.
-func Format(value python.Object, formatSpec python.Object) (python.Object, error) {
-	spec, ok := formatSpec.(python.String)
+func Format(value pytypes.Object, formatSpec pytypes.Object) (pytypes.Object, error) {
+	spec, ok := formatSpec.(pytypes.String)
 	if !ok {
-		return nil, python.ExceptionNewf(python.TypeError, "format() argument 2 must be str, not %s", formatSpec.Type().Name)
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "format() argument 2 must be str, not %s", formatSpec.Type().Name)
 	}
-	if I, ok := value.(python.I__format__); ok {
+	if I, ok := value.(pytypes.I__format__); ok {
 		res, err := I.M__format__(spec)
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := res.(python.String); !ok {
-			return nil, python.ExceptionNewf(python.TypeError, "%s.__format__() must return a str, not %s",
+		if _, ok := res.(pytypes.String); !ok {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s.__format__() must return a str, not %s",
 				value.Type().Name, res.Type().Name)
 		}
 		return res, nil
 	}
 	// Python-defined __format__ on a class instance.
-	if res, ok, err := python.TypeCall1(value, "__format__", spec); ok {
+	if res, ok, err := pytypes.TypeCall1(value, "__format__", spec); ok {
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := res.(python.String); !ok {
-			return nil, python.ExceptionNewf(python.TypeError, "%s.__format__() must return a str, not %s",
+		if _, ok := res.(pytypes.String); !ok {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s.__format__() must return a str, not %s",
 				value.Type().Name, res.Type().Name)
 		}
 		return res, nil
 	}
 	switch value.(type) {
-	case python.String, python.Bool, python.Int, *python.BigInt, python.Float:
-		out, err := python.FormatStrValue(value, string(spec))
+	case pytypes.String, pytypes.Bool, pytypes.Int, *pytypes.BigInt, pytypes.Float:
+		out, err := pytypes.FormatStrValue(value, string(spec))
 		if err != nil {
 			return nil, err
 		}
-		return python.String(out), nil
+		return pytypes.String(out), nil
 	}
 	if string(spec) == "" {
-		res, err := python.Str(value)
+		res, err := pytypes.Str(value)
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := res.(python.String); !ok {
-			return nil, python.ExceptionNewf(python.TypeError, "%s.__str__() must return a str, not %s",
+		if _, ok := res.(pytypes.String); !ok {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "%s.__str__() must return a str, not %s",
 				value.Type().Name, res.Type().Name)
 		}
 		return res, nil
 	}
-	return nil, python.ExceptionNewf(python.TypeError, "unsupported format string passed to %s.__format__", value.Type().Name)
+	return nil, pytypes.ExceptionNewf(pytypes.TypeError, "unsupported format string passed to %s.__format__", value.Type().Name)
 }

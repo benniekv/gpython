@@ -12,14 +12,14 @@
 
 package builtin
 
-import "github.com/go-python/gpython/internal/python"
+import "github.com/go-python/gpython/internal/pytypes"
 
 // init adds frozendict to the builtins module globals. Its __doc__ comes from
-// python.FrozenDictType's type doc string.
+// pytypes.FrozenDictType's type doc string.
 func init() {
-	impl := python.GetModuleImpl("builtins")
+	impl := pytypes.GetModuleImpl("builtins")
 	if impl == nil {
 		panic("builtin: builtins module was not registered before frozendict")
 	}
-	impl.Globals.Set("frozendict", python.FrozenDictType)
+	impl.Globals.Set("frozendict", pytypes.FrozenDictType)
 }

@@ -310,14 +310,14 @@ def main():
 package symtable
 
 import (
-"github.com/go-python/gpython/internal/python"
+"github.com/go-python/gpython/internal/pytypes"
 )
 
 var symtableTestData = []struct {
 in   string
 mode string // exec, eval or single
 out  *SymTable
-exceptionType *python.Type
+exceptionType *pytypes.Type
 errString string
 }{"""]
     for x in inp:
@@ -332,7 +332,7 @@ errString string
                 raise ValueError("Expecting exception %s" % exc)
             dumped_symtable = "nil"
             gostring = "nil"
-            exc_name = "python.%s" % exc.__name__
+            exc_name = "pytypes.%s" % exc.__name__
         else:
             table = symtable(source, "<string>", mode)
             exc_name = "nil"

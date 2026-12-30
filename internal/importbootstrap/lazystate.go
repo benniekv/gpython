@@ -9,36 +9,36 @@ package importbootstrap
 import (
 	"strings"
 
-	"github.com/go-python/gpython/internal/python"
+	"github.com/go-python/gpython/internal/pytypes"
 )
 
 // importStateOf returns store's ImportState, creating one when the store was
-// built without python.NewModuleStore.
-func importStateOf(store *python.ModuleStore) *python.ImportState {
+// built without pytypes.NewModuleStore.
+func importStateOf(store *pytypes.ModuleStore) *pytypes.ImportState {
 	if store.Import == nil {
-		store.Import = python.NewImportState()
+		store.Import = pytypes.NewImportState()
 	}
 	return store.Import
 }
 
 // discardLazyModule removes name from sys.lazy_modules.
-func discardLazyModule(store *python.ModuleStore, name string) {
+func discardLazyModule(store *pytypes.ModuleStore, name string) {
 	state := importStateOf(store)
 	if state.LazyModules == nil {
 		return
 	}
-	state.LazyModules.Discard(python.String(name))
+	state.LazyModules.Discard(pytypes.String(name))
 }
 
 // lazyModuleLoaded reports whether name is already in sys.modules as a fully
 // initialized module, which is lazy_modules_add's condition for skipping the
 // registration.
-func lazyModuleLoaded(store *python.ModuleStore, name string) bool {
+func lazyModuleLoaded(store *pytypes.ModuleStore, name string) bool {
 	obj, ok := store.LookupSysModule(name)
 	if !ok || isNoneObject(obj) {
 		return false
 	}
-	m, ok := obj.(*python.Module)
+	m, ok := obj.(*pytypes.Module)
 	if !ok {
 		return false
 	}
@@ -54,21 +54,21 @@ func lazyModuleLoaded(store *python.ModuleStore, name string) bool {
 
 // lazyModulesAdd adds name to sys.lazy_modules unless it is already fully
 // imported, matching CPython 3.15's lazy_modules_add.
-func lazyModulesAdd(store *python.ModuleStore, name string) {
+func lazyModulesAdd(store *pytypes.ModuleStore, name string) {
 	if lazyModuleLoaded(store, name) {
 		return
 	}
-	store.LazyModules().Add(python.String(name))
+	store.LazyModules().Add(pytypes.String(name))
 }
 
 // registerLazyOnParent records the parent/child pending relationship for a
 // lazy import name. source is the root proxy for a plain import, or nil for a
 // from-import alias (CPython's Py_None source). The loop walks every dotted
 // prefix from the last dot outward, recording the immediate child component.
-func registerLazyOnParent(store *python.ModuleStore, name string, source python.Object) {
+func registerLazyOnParent(store *pytypes.ModuleStore, name string, source pytypes.Object) {
 	state := importStateOf(store)
 	if state.LazyPending == nil {
-		state.LazyPending = make(map[string]map[string]python.Object)
+		state.LazyPending = make(map[string]map[string]pytypes.Object)
 	}
 	end := len(name)
 	for {
@@ -80,7 +80,7 @@ func registerLazyOnParent(store *python.ModuleStore, name string, source python.
 		child := name[dot+1 : end]
 		sub := state.LazyPending[parent]
 		if sub == nil {
-			sub = make(map[string]python.Object)
+			sub = make(map[string]pytypes.Object)
 			state.LazyPending[parent] = sub
 		}
 		if source != nil {
@@ -96,7 +96,7 @@ func registerLazyOnParent(store *python.ModuleStore, name string, source python.
 // registers a from-import name "absName.from" in sys.lazy_modules and its
 // parent pending map, unless the already imported module has the attribute in
 // its dictionary.
-func registerFromLazyOnParent(store *python.ModuleStore, existing *python.Module, absName, from string) {
+func registerFromLazyOnParent(store *pytypes.ModuleStore, existing *pytypes.Module, absName, from string) {
 	if existing != nil {
 		if _, ok := existing.Globals.Get(from); ok {
 			return
@@ -109,15 +109,15 @@ func registerFromLazyOnParent(store *python.ModuleStore, existing *python.Module
 
 // registerLazyOnParentForNewProxy registers the root proxy's pending
 // submodule declarations and its own sys.lazy_modules entry.
-func registerLazyProxy(store *python.ModuleStore, lz *LazyImport) {
+func registerLazyProxy(store *pytypes.ModuleStore, lz *LazyImport) {
 	lazyModulesAdd(store, lz.AbsName)
 	if len(lz.Fromlist) > 0 {
-		var existing *python.Module
+		var existing *pytypes.Module
 		if obj, ok := store.LookupSysModule(lz.AbsName); ok {
-			existing, _ = obj.(*python.Module)
+			existing, _ = obj.(*pytypes.Module)
 		}
 		for _, item := range lz.Fromlist {
-			attr, ok := item.(python.String)
+			attr, ok := item.(pytypes.String)
 			if !ok {
 				continue
 			}
@@ -131,11 +131,11 @@ func registerLazyProxy(store *python.ModuleStore, lz *LazyImport) {
 // tryLoadLazySubmodule implements CPython's _PyImport_TryLoadLazySubmodule
 // for a module attribute lookup. It returns the loaded child and handled true
 // when a pending declaration was resolved and bound into module.Globals. A
-// missing child found through a python.None source stays pending and returns
-// handled false so the module falls through to __getattr__/python.AttributeError; a
+// missing child found through a pytypes.None source stays pending and returns
+// handled false so the module falls through to __getattr__/pytypes.AttributeError; a
 // missing child declared from a root proxy propagates the import error, as
 // CPython does.
-func tryLoadLazySubmodule(store *python.ModuleStore, ctx python.Context, m *python.Module, attr string) (python.Object, bool, error) {
+func tryLoadLazySubmodule(store *pytypes.ModuleStore, ctx pytypes.Context, m *pytypes.Module, attr string) (pytypes.Object, bool, error) {
 	state := importStateOf(store)
 	modName, ok := moduleNameOf(m)
 	if !ok {
@@ -157,7 +157,7 @@ func tryLoadLazySubmodule(store *python.ModuleStore, ctx python.Context, m *pyth
 	}
 	fullName := modName + "." + attr
 	opts := optionsForGlobals(m.Globals)
-	var mod *python.Module
+	var mod *pytypes.Module
 	var err error
 	if source != nil {
 		mod, err = findAndLoad(ctx, fullName, opts)
@@ -188,7 +188,7 @@ func tryLoadLazySubmodule(store *python.ModuleStore, ctx python.Context, m *pyth
 // clearLazySubmodule is CPython's _PyImport_ClearLazySubmodule with bind
 // false: remove a completed parent/child pending declaration unless the child
 // module is still initializing.
-func clearLazySubmodule(store *python.ModuleStore, name string) {
+func clearLazySubmodule(store *pytypes.ModuleStore, name string) {
 	state := importStateOf(store)
 	if len(state.LazyPending) == 0 {
 		return
@@ -207,7 +207,7 @@ func clearLazySubmodule(store *python.ModuleStore, name string) {
 		return
 	}
 	if obj, ok := store.LookupSysModule(name); ok {
-		if m, ok := obj.(*python.Module); ok && moduleIsInitializing(m) {
+		if m, ok := obj.(*pytypes.Module); ok && moduleIsInitializing(m) {
 			return
 		}
 	}
@@ -226,7 +226,7 @@ func clearLazySubmodule(store *python.ModuleStore, name string) {
 // pipeline calls this directly. The module argument is kept for signature
 // parity with _imp._set_lazy_attributes; CPython's implementation also only
 // uses the name.
-func SetLazyAttributes(ctx python.Context, module python.Object, name string) error {
+func SetLazyAttributes(ctx pytypes.Context, module pytypes.Object, name string) error {
 	// CPython's _imp._set_lazy_attributes implementation ignores the module
 	// object beyond signature checking; gpython has no Python-visible _imp to
 	// validate it, so module is intentionally unused after this note.
