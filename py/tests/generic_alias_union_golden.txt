@@ -1,0 +1,195 @@
+GA_name => 'GenericAlias'
+GA_module => 'types'
+GA_qualname => 'GenericAlias'
+GA_doc_first => 'Represent a PEP 585 generic type'
+list_alias_type => <class 'types.GenericAlias'>
+list_alias_type_name => 'GenericAlias'
+list_alias_type_module => 'types'
+list_alias_isinstance_GA => True
+list_int => list[int]
+list_int_repr => 'list[int]'
+list_int_str => 'list[int]'
+list_int_origin => <class 'list'>
+list_int_args => (<class 'int'>,)
+list_int_params => ()
+dict_args => (<class 'str'>, <class 'int'>)
+dict_repr => 'dict[str, int]'
+nested => list[dict[str, int]]
+nested_args => (dict[str, int],)
+tuple_ellipsis => tuple[int, ...]
+tuple_ellipsis_args => (<class 'int'>, Ellipsis)
+tuple_empty => tuple[()]
+tuple_empty_args => ()
+list_tuple_one => list[int]
+list_tuple_one_args => (<class 'int'>,)
+set_int => set[int]
+frozenset_int => frozenset[int]
+type_int => type[int]
+type_int_args => (<class 'int'>,)
+subscript_list => list[int]
+subscript_dict => dict[int]
+subscript_set => set[int]
+subscript_frozenset => frozenset[int]
+subscript_tuple => tuple[int]
+subscript_type => type[int]
+int_subscript !! TypeError | type 'int' is not subscriptable
+str_subscript !! TypeError | type 'str' is not subscriptable
+list_cgi_call => list[int]
+has_type_cgi => False
+has_int_cgi => False
+has_list_cgi => True
+user_C_subscript !! TypeError | type 'C' is not subscriptable
+user_C_alias => demo.C[int]
+user_C_alias_origin => True
+user_C_alias_args => (<class 'int'>,)
+user_C_alias_repr => 'demo.C[int]'
+alias_eq => True
+alias_eq_other => False
+alias_eq_type => False
+alias_hash_eq => True
+alias_hash_diff => False
+alias_subscript !! TypeError | list[int] is not a generic class
+alias_call_list => [1]
+alias_call_dict => {'a': 1}
+alias_call_tuple => (1, 2)
+alias_call_set => {1}
+alias_forward_append => True
+alias_forward_value => 42
+alias_forward_doc => True
+alias_forward_name => True
+alias_forward_qualname => True
+alias_forward_module => 'builtins'
+alias_attr_bad !! AttributeError | type object 'list' has no attribute 'nope'
+alias_C_attr_bad !! AttributeError | type object 'C' has no attribute 'nope'
+alias_getitem_slot !! TypeError | list[int] is not a generic class
+alias_type_subscript !! TypeError | type 'types.GenericAlias' is not subscriptable
+alias_direct => list[int]
+alias_direct_args => (<class 'int'>, <class 'str'>)
+alias_direct_repr => 'list[int, str]'
+alias_direct_one_tuple => (<class 'int'>,)
+alias_direct_params => ()
+alias_direct_empty => tuple[()]
+alias_direct_eq_sub => True
+alias_direct_is_sub => False
+alias_direct_hash_eq => True
+alias_direct_bad_origin => 1[int]
+alias_direct_bad_args => list[1]
+alias_direct_noncallable !! TypeError | 'int' object is not callable
+alias_direct_origin_alias => list[int][str]
+alias_direct_list_empty_tuple => list[()]
+alias_direct_list_empty_args => ()
+alias_repr_none_origin => 'None[int]'
+UT => <class 'typing.Union'>
+UT_name => 'Union'
+UT_module => 'typing'
+UT_qualname => 'Union'
+UT_doc => 'Represent a union type\n\nE.g. for int | str'
+UT_is_union => True
+union_type => <class 'typing.Union'>
+union_type_name => 'Union'
+union_type_module => 'typing'
+union_isinstance_UT => True
+int_or_str => int | str
+int_or_str_repr => 'int | str'
+int_or_str_str => 'int | str'
+int_or_str_args => (<class 'int'>, <class 'str'>)
+int_or_str_origin => True
+int_or_str_params => ()
+union_instance_name => 'Union'
+union_instance_qualname => 'Union'
+union_instance_module => 'typing'
+int_or_none => int | None
+int_or_none_args => (<class 'int'>, <class 'NoneType'>)
+int_or_none_repr => 'int | None'
+int_or_type_none_repr => 'int | None'
+int_or_type_none_args => (<class 'int'>, <class 'NoneType'>)
+int_or_int_is => True
+int_or_int_type => <class 'type'>
+union_flatten => (<class 'int'>, <class 'str'>, <class 'float'>)
+union_flatten_repr => 'int | str | list'
+union_flatten_repr2 => 'int | str | list'
+union_dedup => (<class 'int'>, <class 'str'>)
+union_dedup_eq => True
+union_order_eq => True
+union_order_hash => True
+union_order_repr => 'str | int'
+union_or_type => int | str | list
+union_or_union => int | str | list | float
+union_ror_type => list | int | str
+union_or_none => int | str | None
+union_or_alias => int | list[str]
+alias_or_int => list[str] | int
+alias_or_alias => list[int] | list[str]
+union_or_alias2 => int | str | list[int]
+union_or_bad !! TypeError | unsupported operand type(s) for |: 'type' and 'str'
+alias_or_bad !! TypeError | unsupported operand type(s) for |: 'types.GenericAlias' and 'str'
+union_or_bad_rev !! TypeError | unsupported operand type(s) for |: 'str' and 'type'
+type_or_bad !! TypeError | unsupported operand type(s) for |: 'type' and 'int'
+union_or_int => int | str | 1
+union_or_int_repr => 'int | str | 1'
+none_or_int => None | int
+none_or_none !! TypeError | unsupported operand type(s) for |: 'NoneType' and 'NoneType'
+union_eq_other => False
+union_ne => False
+union_none_dup => 'int | None'
+union_none_dup2 => 'int | None'
+union_repr_alias => 'int | list[int] | dict[str, int]'
+union_type_or_int => <class 'typing.Union'> | int
+union_type_class_call !! TypeError | cannot create 'typing.Union' instances
+union_type_class_call_args !! TypeError | cannot create 'typing.Union' instances
+union_class_call !! TypeError | 'typing.Union' object is not callable
+union_attr !! AttributeError | 'typing.Union' object has no attribute 'nope'
+union_instance_getitem_call !! TypeError | int | str is not a generic class
+union_cgi_int => <class 'int'>
+union_cgi_int_str => int | str
+union_cgi_int_int => <class 'int'>
+union_cgi_str_int => str | int
+union_cgi_tuple => int | str
+union_cgi_three => int | str | float
+union_cgi_dup_order => int | str
+union_cgi_none => int | None
+union_cgi_alias => list[int] | int
+union_cgi_one_alias => list[int]
+union_cgi_empty !! TypeError | Cannot take a Union of no types.
+type_or_call => int | str
+type_ror_call => int | str
+type_or_none => int | None
+type_ror_none => None | int
+type_or_notimpl => True
+type_ror_notimpl => True
+type_or_bad_self !! TypeError | descriptor '__or__' requires a 'type' object but received a 'typing.Union'
+ga_or_notimpl => True
+ga_ror_notimpl => True
+union_or_method => int | str | list
+union_ror_method => list | int | str
+isinstance_union => True
+isinstance_union2 => False
+isinstance_union_none => True
+isinstance_union_type => True
+isinstance_none_union => True
+isinstance_none_union2 => True
+isinstance_alias !! TypeError | isinstance() argument 2 cannot be a parameterized generic
+isinstance_alias_dict !! TypeError | isinstance() argument 2 cannot be a parameterized generic
+isinstance_union_alias !! TypeError | isinstance() argument 2 cannot be a parameterized generic
+isinstance_union_nested => True
+isinstance_union_self => True
+isinstance_union_class => False
+isinstance_arg2_str !! TypeError | isinstance() arg 2 must be a type, a tuple of types, or a union
+isinstance_union_badtype !! TypeError | unsupported operand type(s) for |: 'type' and 'str'
+issubclass_union => True
+issubclass_union2 => False
+issubclass_union_none => True
+issubclass_union_object => True
+issubclass_alias !! TypeError | issubclass() argument 2 cannot be a parameterized generic
+issubclass_union_self => False
+issubclass_union_type !! TypeError | issubclass() arg 1 must be a class
+issubclass_bad_arg1 !! TypeError | issubclass() arg 1 must be a class
+issubclass_bad_arg2 !! TypeError | issubclass() arg 2 must be a class, a tuple of classes, or a union
+issubclass_bad_arg2_num !! TypeError | issubclass() arg 2 must be a class, a tuple of classes, or a union
+issubclass_arg2_union_bad !! TypeError | unsupported operand type(s) for |: 'type' and 'int'
+class_ann => {'x': list[int]}
+class_ann_val => 'list[int]'
+func_ann_keys => ['return', 'x']
+func_ann_item => 'int | str'
+func_ann_return => 'list[int]'
+module_names => (1, {})
