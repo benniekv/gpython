@@ -557,11 +557,14 @@ is no hard-coded user home path. Resolution order:
 3. Non-empty `PYTHONPATH` entries in order, split with `filepath.SplitList`;
    empty entries are skipped. This is the environment override for individual
    entries; there is no second `GPYTHONPATH` variable.
-4. The discovered carried `Lib` directory, when it exists (step 2 above can
-   shadow a carried module, and the carried tree precedes the host library).
-   It follows the embedded marker and `PYTHONPATH`, so a checkout's `Lib/`
-   no longer wins over the embedded tree (changed 2026-12-30 by user
-   decision; see `14-lib-embed.md` "Change 2026-12-30").
+4. The discovered carried `Lib` directory, when it exists, except while an
+   embedded mount is registered and `GPYTHON_LIB` is unset: the mount already
+   serves the carried tree, so the checkout's `Lib` is not put on the module
+   path a second time (changed 2026-12-30 by user decision; see
+   `14-lib-embed.md` "Change 2026-12-30"). `GPYTHON_LIB` stays authoritative
+   and is added as given. Without a mount the directory is added as before
+   (step 2 above can shadow a carried module, and the carried tree precedes
+   the host library).
 5. `DefaultAuxSysPaths` unchanged (`/usr/lib/python3.15`,
    `/usr/local/lib/python3.15/dist-packages`,
    `/usr/lib/python3/dist-packages`); the carried tree therefore wins over a

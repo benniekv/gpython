@@ -2262,6 +2262,12 @@ Academy article. `parser/grammar.y` remains the build path until phase 92.
   mechanically.  The embedded standard library is the first `sys.path` entry,
   spelled with the marker `"..."` (`py.EmbeddedLibMarker`; there is no
   GPYTHONPATH), so `bin/gpython` probes import `importlib` through that entry.
+  The internal standard library is on the path once: while the mount is
+  registered and `GPYTHON_LIB` is unset, `DefaultContextOpts` does not add
+  the checkout's on-disk `Lib` a second time (a `PYTHONPATH` entry spelled
+  `...` is skipped as a duplicate; `GPYTHON_LIB` stays authoritative), so
+  `bin/gpython` from source has
+  `sys.path = [scriptDir, '...', 'lib', aux..., site...]`.
 - Test outcomes after the switch (compared with the baseline of the same
   date): `go test -tags=ci ./internal/parser/... ./internal/compile/...
   ./internal/symtable/... ./internal/vm/... ./py/ ./cmd/gpython/...

@@ -919,8 +919,12 @@ is not an environment-variable token.
   `py.EmbeddedLibPath`, the marker is `sys.path[0]`; then the core paths
   (`.`, `lib`), non-empty `PYTHONPATH`, the on-disk carried `Lib`
   (`FindCarriedLib`), `DefaultAuxSysPaths` and the user site-packages
-  directory. Without a mount the marker is absent and the order is the phase
-  93 order.
+  directory. The internal standard library appears once: while the mount is
+  registered and `GPYTHON_LIB` is unset, the discovered on-disk carried `Lib`
+  (the same tree in a source checkout) is not added a second time, and a
+  `PYTHONPATH` or `DefaultCoreSysPaths` entry spelled `...` is skipped as a
+  duplicate. `GPYTHON_LIB` stays authoritative and is added as given; without
+  a mount (embedless host, `go test` binary) the phase 93 order is unchanged.
 - `DefaultContextOptsForScript`: the absolute script directory stays at
   `sys.path[0]` and the core `.` entry is dropped, so script mode yields
   `[scriptDir, "...", "lib", ...]` with a mount and `[scriptDir, "lib", ...]`
@@ -933,18 +937,23 @@ is not an environment-variable token.
   mount the marker is refused like any non-directory (`ImportError: only
   directories are supported`).
 - Measured `bin/gpython` (built from HEAD `abbad46` plus this change, with
-  `GPYTHON_LIB=`, script in a scratch directory):
-  `sys.path = [scriptDir, '...', 'lib', '<repo>/Lib', '/usr/lib/python3.15',
+  `GPYTHON_LIB=` and the script in a scratch directory, run from the source
+  checkout):
+  `sys.path = [scriptDir, '...', 'lib', '/usr/lib/python3.15',
   '/usr/local/lib/python3.15/dist-packages', '/usr/lib/python3/dist-packages',
-  '<home>/.local/lib/python3.15/site-packages']`.
+  '<home>/.local/lib/python3.15/site-packages']` — the internal standard
+  library is on the path once, through the marker; the checkout's `Lib` is
+  not listed a second time.
 - Tests: `TestDefaultContextOptsEmbeddedMountOrder` and
   `TestDefaultContextOptsForScriptEmbeddedMount` (py/embedfs_internal_test.go)
   assert the marker position, that `EmbeddedLibPath` is not repeated, and that
-  the marker disappears with the mount; new `TestEmbeddedMarkerPathHook`
-  asserts the path-hook resolution, the canonical module/package origins and
-  the no-mount `ImportError`. `TestOnDiskLibPrecedesEmbeddedMount` uses an
-  explicit `sys.path` and is unaffected; an explicit on-disk directory before
-  the marker still wins.
+  the marker disappears with the mount; `TestEmbeddedMarkerNotInsertedTwiceFromSource`
+  asserts one marker with `PYTHONPATH=":"-joined "..."`, no second on-disk
+  checkout `Lib` while the mount serves it, and that `GPYTHON_LIB` is still
+  added; `TestEmbeddedMarkerPathHook` asserts the path-hook resolution, the
+  canonical module/package origins and the no-mount `ImportError`.
+  `TestOnDiskLibPrecedesEmbeddedMount` uses an explicit `sys.path` and is
+  unaffected; an explicit on-disk directory before the marker still wins.
 
 ### Deviations and limitations (phase 94)
 
