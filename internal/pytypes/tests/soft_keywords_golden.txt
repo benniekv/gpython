@@ -1,0 +1,127 @@
+type_builtin int
+type_shadow 42
+type_after_shadow int
+id_match_assign 1
+id_match_def 2
+id_case_lazy 3 4
+id_class_type type 5
+id_type_rebind 42
+id_attr 10 20 30
+id_params 6
+id_kwargs 12
+id_comp [0, 1, 2] [0, 2, 4] [0, 1]
+match_kw zero guard ('seq', 2, 3) ('map', 4) ('str', 's') ('capture', 9)
+match_wildcard wild
+match_captures ('case_capture', 7) ('type_capture', 8) ('lazy_capture', 9)
+match_body_names 100 200
+match_shadow_then_stmt 3
+type_alias Alias
+type_generic Generic
+type_in_func Inner
+before_lazy_import 5
+lazy_import 4.0
+lazy_from 3.0
+lazy_as 5.0
+after_lazy 5
+id_match_assign OK
+id_match_print OK
+id_match_def OK
+id_class_type OK
+id_type_assign OK
+id_attr OK
+id_kwarg OK
+id_params OK
+id_case_in_match OK
+id_lazy_before_import OK
+id_module_type OK
+id_from_module_type OK
+id_module_lazy OK
+id_from_module_lazy OK
+id_comp_match OK
+id_comp_case OK
+id_comp_type OK
+id_comp_lazy OK
+id_match_var_after OK
+id_case_assign OK
+id_lazy_assign OK
+id_lambda OK
+id_global OK
+id_nonlocal OK
+id_operator OK
+id_in OK
+id_tuple_assign OK
+id_walrus OK
+id_fstring OK
+id_tstring OK
+kw_match_case OK
+kw_match_guard OK
+kw_match_wild OK
+kw_case_match OK
+kw_case_case OK
+kw_case_type OK
+kw_case_lazy OK
+kw_type_alias OK
+kw_type_generic OK
+kw_type_bound OK
+kw_type_default OK
+kw_type_star OK
+kw_type_union OK
+kw_type_keyword_name OK
+kw_lazy_import OK
+kw_lazy_from OK
+kw_lazy_import_as OK
+kw_lazy_from_as OK
+kw_match_in_if OK
+kw_type_in_if OK
+kw_lazy_in_if OK
+kw_match_in_async OK
+kw_type_in_async OK
+kw_match_backslash OK
+kw_match_multiline OK
+kw_match_semicolon OK
+kw_match_tab OK
+err_case_assign_in_match ERR 'invalid syntax' 2 10 2 11
+err_match_no_colon ERR "expected ':'" 1 8 1 9
+err_case_top ERR 'case statement must be inside match statement' 1 1 1 8
+err_case_in_if ERR 'case statement must be inside match statement' 2 5 2 12
+err_case_in_def ERR 'case statement must be inside match statement' 2 5 2 12
+err_case_in_class ERR 'case statement must be inside match statement' 2 5 2 12
+err_case_nested ERR 'case statement must be inside match statement' 3 9 3 16
+err_case_dedent ERR 'case statement must be inside match statement' 4 1 4 8
+err_case_no_colon ERR "expected ':'" 2 11 2 12
+err_case_no_body ERR "expected an indented block after 'case' statement on line 2" 2 12 2 -1
+err_case_empty ERR 'invalid syntax' 2 9 2 10
+err_case_guard_empty ERR 'invalid syntax' 2 14 2 15
+err_match_no_case ERR 'invalid syntax' 2 5 2 9
+err_match_expr ERR 'invalid syntax' 2 5 2 6
+err_match_no_indent ERR "expected an indented block after 'match' statement on line 1" 2 1 2 5
+err_match_assign ERR "invalid syntax. Maybe you meant '==' or ':=' instead of '='?" 1 7 1 12
+err_type_no_equals ERR 'invalid syntax' 1 8 1 11
+err_type_no_name ERR 'invalid syntax' 1 8 1 9
+err_type_end_of_line ERR 'invalid syntax' 1 7 1 8
+err_lazy_in_function ERR 'lazy import not allowed inside functions' 2 5 2 19
+err_lazy_in_async ERR 'lazy import not allowed inside functions' 2 5 2 19
+err_lazy_in_class ERR 'lazy import not allowed inside classes' 2 5 2 19
+err_lazy_in_try ERR 'lazy import not allowed inside try/except blocks' 2 5 2 19
+err_lazy_from_function ERR 'lazy from ... import not allowed inside functions' 2 5 2 29
+err_lazy_star ERR 'lazy from ... import * is not allowed' 1 1 1 22
+err_lazy_import_keyword ERR 'invalid syntax' 1 13 1 16
+err_lazy_lazy ERR 'invalid syntax' 1 6 1 10
+ok_typeparam_type OK
+ok_typeparam_match OK
+ok_typeparam_case OK
+ok_typeparam_lazy OK
+ok_typeparam_class OK
+ok_case_pattern_capture OK
+ok_match_pattern_class OK
+ok_match_guard_name OK
+ok_type_in_function OK
+ok_type_in_class OK
+ok_type_annotation OK
+ok_lazy_dotted_name OK
+ok_lazy_as_lazy OK
+ok_lazy_from_lazy OK
+ok_underscore_assign OK
+ok_underscore_param OK
+ok_underscore_attr OK
+ok_underscore_wild OK
