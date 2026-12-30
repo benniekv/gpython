@@ -283,7 +283,7 @@ D must be done, and the language features its modules need must be present.
 | 31 | t-strings (PEP 750) | 20 | Done (code 82bc4c1, tests b4ab4f2) |
 | 32 | `lazy import` syntax (PEP 810) | 15, 17 | Done (code 3feac34, aaaeb12, c8b6d45; tests 5777baf, cf90ad5) |
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Done (code 3180032, b5a1651, 55a781f, af4c725; tests 51cf9c6, 07145ef) |
-| 34 | frozendict (PEP 814) | 2 | Not started |
+| 34 | frozendict (PEP 814) | 2 | Done (code 4e37140, 1033c83; tests 01909d4) |
 | 35 | sentinel (PEP 661) | 0 | Not started |
 | 36 | Frame and class introspection (PEP 667, 699) | 17 | Not started |
 | 37 | Small grammar additions | 17 | In progress (PEP 614 in phase 16, PEP 696 in phase 28) |
@@ -3451,6 +3451,164 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
 - Touches: new `py/frozendict.go`, `py/builtin.go`.
 - Exit: the PEP 814 probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` Layer 7.
+- State: Done (code 4e37140, 1033c83; tests 01909d4).
+- Implementation: `internal/python/frozendict.go` defines `python.FrozenDictType`
+  (`frozendict`, module builtins, `TPFLAGS_BASETYPE`, `Mro` `[frozendict,
+  object]`, `__class_getitem__` returning `types.GenericAlias`),
+  `python.FrozenDict` (backing insertion-ordered `StringDict` plus cached
+  hash), `python.FrozenDictNew` and `python.NewFrozenDict`.
+  `internal/python/frozendict_methods.go` holds the methods and dunder
+  behaviour: construction from no argument, a dict, a frozendict (identity
+  when the exact type is called with no keywords), an object with `keys()`
+  and `__getitem__`, an iterable of pairs (including list and two-character
+  string pairs and general iterables) and keywords; repr
+  `frozendict({...})` and `frozendict()`; `get`/`copy`/`fromkeys`;
+  `__getitem__`/`__contains__`/`__iter__`/`__reversed__`/`__len__`;
+  equality with dict and frozendict in both directions; cached commutative
+  hash; `__or__` returning a frozendict and `__ror__` returning a plain dict
+  for a dict operand and a frozendict for a frozendict operand;
+  `__getnewargs__`, `__getstate__`, `__sizeof__`, `__reduce__`; the measured
+  immutability TypeErrors. `internal/python/frozendict_view.go` defines the
+  `dict_keys`, `dict_items` and `dict_values` views with len, iteration,
+  membership and repr. `internal/stdlib/builtin/frozendict.go` registers the
+  name in the builtins module globals from a sibling init so the oversized
+  `builtin.go` did not grow. `internal/python/dict.go` gained the frozendict
+  cases in `DictNew` and `dictUpdateFrom`, with the Python-facing dict
+  methods split into `internal/python/dict_methods.go` to keep both files
+  under 500 lines; `dict(frozendict)`, `{**frozendict}`,
+  `dict.update(frozendict)` and `dict |= frozendict` work.
+- Oracle measurements (2026-12-30, target 3.15.2 and host 3.15.3 agree on
+  every probe except raw string hash values): `frozendict` is in
+  `__builtins__`, `type(frozendict).__name__` `type`, `__name__` and
+  `__qualname__` `frozendict`, `__module__` `builtins`, public `dir` names
+  exactly `copy`, `fromkeys`, `get`, `items`, `keys`, `values`; docs match
+  the measured strings; `frozendict.__doc__` starts
+  `frozendict() -> new empty immutable dictionary`. Construction rejects two
+  positional arguments with `TypeError: frozendict expected at most 1
+  argument, got 2`, `"nope"` with `ValueError: dictionary update sequence
+  element #0 has length 1; 2 is required`, `5` with `TypeError: 'int' object
+  is not iterable`, `True` with `'bool' object is not iterable`, `[1]` with
+  `TypeError: object is not iterable`, a short or long pair with
+  `ValueError: dictionary update sequence element #N has length L; 2 is
+  required`, and a non-iterable mapping `keys()` result with
+  `TypeError: <mapping>.keys() must return an iterable, not <type>`. The
+  brief recorded `frozendict({[1]: 2})` as `cannot use 'list' as a dict
+  key`; that message comes from the dict literal failing before the call,
+  while `frozendict([([1], 2)])` and `[1] in fd` raise `TypeError: cannot
+  use 'list' as a frozendict key (unhashable type: 'list')`, which is what
+  is implemented. `hash(frozendict({'a': [1]}))` raises `TypeError:
+  unhashable type: 'list'`; equal contents hash equal across insertion
+  orders and nesting. `fd['z']` raises KeyError `'z'`; `1 in fd` is False;
+  `fd.get(1, 9)` is 9; `list(fd.__reversed__())` is `['b', 'a']`; views
+  report types `dict_keys`/`dict_items`/`dict_values`, reprs
+  `dict_keys(['a', 'b'])`, `dict_items([('a', 1), ('b', 2)])` and
+  `dict_values([1, 2])`. The method argument errors match exactly
+  (`frozendict.keys() takes no arguments (1 given)`, `frozendict.keys()
+  takes no keyword arguments`, `get expected at least 1 argument, got 0`,
+  `get expected at most 2 arguments, got 3`, `frozendict.get() takes no
+  keyword arguments`, `unbound method frozendict.copy() needs an argument`,
+  `descriptor 'keys' for 'frozendict' objects doesn't apply to a 'int'
+  object`, `fromkeys expected at least 1 argument, got 0`, `fromkeys
+  expected at most 2 arguments, got 3`, `frozendict.fromkeys() takes no
+  keyword arguments`). Item assignment and deletion raise `TypeError:
+  'frozendict' object does not support item assignment` and `'frozendict'
+  object does not support item deletion`; `x |= {'b': 2}` rebinds to
+  `frozendict({'a': 1, 'b': 2})`; `fd.copy() is fd`, `frozendict(fd) is fd`.
+  `frozendict[int]` is a `GenericAlias` with origin `frozendict` and can be
+  called. `dict(fd)` and `{**fd}` give `{'a': 1, 'b': 2}`, `{'z': 0} | fd`
+  is a plain dict `{'z': 0, 'a': 1, 'b': 2}` and `fd | {'c': 3}` is a
+  frozendict. `__getnewargs__` is `({'a': 1, 'b': 2},)`, `__getstate__` is
+  None and `__reduce__` raises `TypeError: cannot pickle 'frozendict'
+  object`.
+- Tests: `internal/python/frozendict_test.go`,
+  `internal/python/frozendict_methods_test.go`,
+  `internal/python/frozendict_protocol_test.go`,
+  `internal/python/frozendict_script_test.go`,
+  `internal/stdlib/builtin/frozendict_test.go`, and
+  `internal/python/tests/frozendict.py` with
+  `internal/python/tests/frozendict_golden.txt` (152 lines generated from
+  CPython 3.15.2, byte-identical under CPython 3.15.3 and `bin/gpython`,
+  sha256 `4523b1dd8ffe553ca4ba56fb577b2a44c5543cf220b6a96615a456ddc582ace4`;
+  run by `TestFrozenDictScript`). The golden script avoids the recorded
+  gpython gaps listed under deviations. Go unit tests cover the type
+  metadata, constructor forms and errors, generic mapping update and error
+  paths, mapping protocol, views and their error paths, method argument and
+  keyword errors, unbound calls, fromkeys, immutability, equality/hash,
+  union operators, dunder helpers and dict integration.
+- Coverage (`go test -tags=ci -cover`): `internal/python` 79.5% -> 80.1%;
+  new frozendict files 323 of 325 statements covered (99.4%). The two
+  uncovered statements are unreachable defensive error branches: hashing a
+  `String` key cannot fail in `M__hash__`, and `String` repr cannot fail in
+  `dictKeysView.M__repr__`. `internal/stdlib/builtin` 68.2% -> 68.2%
+  (rounded; its new `frozendict.go` init is 3 of 4 statements, the uncovered
+  one the unreachable nil-module panic).
+- Smoke (2026-12-30): `go build ./...` and `go vet ./...` clean;
+  `gofmt -l -s .` at baseline (`cmd/tokcmp/corpus.go` only); staticcheck on
+  `internal/python` and `internal/stdlib/builtin` at baseline findings only
+  (`internal/python/lazy_import.go` SA4023, `internal/python/string.go`
+  SA4006). `go generate -run pegen ./internal/parser/ ./internal/pegen/`
+  left `parser_gen.go` and `metagrammar_gen.go` byte-identical (`git status
+  --short` empty). `make build` succeeds. `make test`: 48 top-level `---
+  FAIL:` lines (same names as the baseline), 548 subtest FAIL lines and 542
+  `gpytest.go:187:` lines, identical to the baseline. `make difftest`: 74
+  test files, 67 pass on both, 0 fail on both, 1 disagreement
+  (`internal/vm/tests/decorators.py`), 6 oracle failures (was 73/66/0/1/6;
+  the +1/+1 is `internal/python/tests/frozendict.py`). Comparator corpus
+  counts because of the new test file: `TestPegASTComparator` files=97
+  compared=89 equal=89 classifiedDeviations=0 unexpected=8 rejectedBoth=0
+  (was files=96 compared=88 equal=88 unexpected=8); `TestPegStructuralComparator`
+  files=97 acceptedBoth=89 rejectedBoth=0 disagreements=9 tokenSpans=89
+  ruleSpans=1616493 rulePositionsOK=1616493 astStarts=60933
+  astStartsMissing=0 (was files=96 acceptedBoth=88 disagreements=8
+  tokenSpans=88 ruleSpans=1539110 astStarts=58185);
+  `TestParseBenchCorpusMatchesComparator` corpus 97 vs pin 85 (was 96).
+  Comparator tests and pins stay unedited per hard rule 3.
+  `./bin/gpython internal/python/tests/frozendict.py` matches the golden
+  byte for byte, and a live probe matches the measured oracle on repr,
+  methods, errors and operators.
+- Deviations left/owned elsewhere: keys are strings only because the backing
+  `StringDict` is string-keyed, so a hashable non-string key raises
+  `TypeError: cannot convert dictionary key of type '<type>' to a string
+  key` (for example `frozendict([(1, 2)])` and `frozendict.fromkeys([1],
+  0)`, where CPython accepts `frozendict({1: 2})`); unhashable keys match
+  CPython's message. The generic gpython attribute error omits `object`
+  (`'frozendict' has no attribute 'update'` against CPython's `'frozendict'
+  object has no attribute 'update'`; the same pre-existing wording is
+  pinned by `internal/stdlib/builtin/tests/builtin.py` for `int`), while the
+  missing methods are AttributeError and `hasattr` is False. `bool(fd)` is
+  blocked by the pre-existing missing `bool()` constructor (`TypeError:
+  cannot create 'bool' instances`, noted in `internal/python/tests/type_params.py`);
+  truthiness through `if fd` matches (empty false, non-empty true). The
+  `reversed()` builtin is still missing from gpython (Gap 4);
+  `fd.__reversed__()` works, `reversed(fd)` is a NameError. Types have no
+  `__mro__` attribute in gpython; the Go test checks `FrozenDictType.Mro`.
+  A heap subclass `class Sub(frozendict)` is constructed through `ObjectNew`
+  as for other builtins, so `type(Sub(...)).__name__` is `Sub` and
+  `issubclass`/`isinstance` hold, but its repr is the generic
+  `<Sub object at 0x...>` and instance method calls report `unbound method
+  frozendict.copy() needs an argument` instead of CPython's real subclass
+  instance. The `dict_keys`/`dict_items`/`dict_values` views implement len,
+  iteration, membership and repr with CPython's type names and reprs, but
+  `dict_keys` set operations and equality are absent (`fd.keys() & {'a'}`
+  and `fd.keys() == fd.keys()` raise TypeError against CPython's set
+  result and True). `__reduce_ex__` is absent (AttributeError) because
+  gpython has no pickle/copyreg, `__reduce__` raises the measured TypeError;
+  `__sizeof__` returns 56 plus 8 per item, so 56 for empty (matching
+  CPython) and 72 for two items against CPython's 176. KeyError `str()` for
+  a non-string key renders `'1'` instead of `1` (the pre-existing
+  `ExceptionNewf(KeyError, "%v", ...)` formatting that dict shares); the
+  golden script does not print that text. Raw hash values differ from
+  CPython's randomised string hashes (gpython keeps deterministic FNV), but
+  equal frozendicts hash equal across orders and nesting. No new opcode was
+  added (next free opcode remains 203). Phase 35 starts from clean code with
+  the new exported identifiers `python.FrozenDictType`,
+  `python.FrozenDict`, `python.FrozenDictNew`, `python.NewFrozenDict` and
+  `python.FrozenDict.Items`; phase 34 did not touch `Grammar/`, `Lib/`,
+  `parser_gen.go` or `metagrammar_gen.go`. Later phases still owe the
+  missing `bool()` constructor and `reversed()` builtin, `__reduce_ex__`
+  (pickle/copyreg), dict_keys set operations and equality, generic
+  heap-subclass construction for builtin types, and
+  `collections.abc.Mapping` (phase 55).
 
 ### Phase 35 - sentinel (PEP 661)
 
