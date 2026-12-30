@@ -2796,25 +2796,9 @@ func (c *compiler) comprehensionGenerator(generators []ast.Comprehension, gen_in
 			/* comprehension specific code */
 			switch Ast.(type) {
 			case *ast.GeneratorExp:
-				c.Expr(elt)
-				if c.SymTable.Coroutine {
-					c.Op(vm.ASYNC_GEN_WRAP)
-				}
-				c.Op(vm.YIELD_VALUE)
-				c.Op(vm.POP_TOP)
-			case *ast.ListComp:
-				c.Expr(elt)
-				c.OpArg(vm.LIST_APPEND, uint32(gen_index+1))
-			case *ast.SetComp:
-				c.Expr(elt)
-				c.OpArg(vm.SET_ADD, uint32(gen_index+1))
-			case *ast.DictComp:
-				// With 'd[k] = v', v is evaluated before k, so we do the same.
-				c.Expr(val)
-				c.Expr(elt)
-				c.OpArg(vm.MAP_ADD, uint32(gen_index+1))
+				c.emitGeneratorExpYield(elt)
 			default:
-				panic(fmt.Sprintf("unknown comprehension %v", Ast))
+				c.emitLegacyComprehensionItem(Ast, elt, val, uint32(gen_index+1))
 			}
 			c.Label(skip)
 		}
@@ -2842,25 +2826,9 @@ func (c *compiler) comprehensionGenerator(generators []ast.Comprehension, gen_in
 		/* comprehension specific code */
 		switch Ast.(type) {
 		case *ast.GeneratorExp:
-			c.Expr(elt)
-			if c.SymTable.Coroutine {
-				c.Op(vm.ASYNC_GEN_WRAP)
-			}
-			c.Op(vm.YIELD_VALUE)
-			c.Op(vm.POP_TOP)
-		case *ast.ListComp:
-			c.Expr(elt)
-			c.OpArg(vm.LIST_APPEND, uint32(gen_index+1))
-		case *ast.SetComp:
-			c.Expr(elt)
-			c.OpArg(vm.SET_ADD, uint32(gen_index+1))
-		case *ast.DictComp:
-			// With 'd[k] = v', v is evaluated before k, so we do the same.
-			c.Expr(val)
-			c.Expr(elt)
-			c.OpArg(vm.MAP_ADD, uint32(gen_index+1))
+			c.emitGeneratorExpYield(elt)
 		default:
-			panic(fmt.Sprintf("unknown comprehension %v", Ast))
+			c.emitLegacyComprehensionItem(Ast, elt, val, uint32(gen_index+1))
 		}
 		c.Label(skip)
 	}
@@ -3072,21 +3040,7 @@ func (c *compiler) comprehensionGeneratorInline(generators []ast.Comprehension, 
 			c.comprehensionGeneratorInline(generators, next, elt, val, kind)
 		}
 		if next >= len(generators) {
-			switch kind {
-			case compList:
-				c.Expr(elt)
-				c.OpArg(vm.LIST_APPEND, uint32(next+1))
-			case compSet:
-				c.Expr(elt)
-				c.OpArg(vm.SET_ADD, uint32(next+1))
-			case compDict:
-				// With 'd[k] = v', v is evaluated before k, as CPython 3.15 does.
-				c.Expr(val)
-				c.Expr(elt)
-				c.OpArg(vm.MAP_ADD, uint32(next+1))
-			default:
-				panic("compile: unknown comprehension kind")
-			}
+			c.emitComprehensionItem(kind, elt, val, uint32(next+1))
 		}
 		c.Jump(vm.JUMP_ABSOLUTE, start)
 		c.Label(handler)
@@ -3105,21 +3059,7 @@ func (c *compiler) comprehensionGeneratorInline(generators []ast.Comprehension, 
 		c.comprehensionGeneratorInline(generators, next, elt, val, kind)
 	}
 	if next >= len(generators) {
-		switch kind {
-		case compList:
-			c.Expr(elt)
-			c.OpArg(vm.LIST_APPEND, uint32(next+1))
-		case compSet:
-			c.Expr(elt)
-			c.OpArg(vm.SET_ADD, uint32(next+1))
-		case compDict:
-			// With 'd[k] = v', v is evaluated before k, as CPython 3.15 does.
-			c.Expr(val)
-			c.Expr(elt)
-			c.OpArg(vm.MAP_ADD, uint32(next+1))
-		default:
-			panic("compile: unknown comprehension kind")
-		}
+		c.emitComprehensionItem(kind, elt, val, uint32(next+1))
 	}
 	c.Jump(vm.JUMP_ABSOLUTE, start)
 	c.Label(anchor)
