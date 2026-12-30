@@ -359,7 +359,7 @@ D must be done, and the language features its modules need must be present.
 | 33 | UTF-8 default encoding (PEP 686) | 16 | Done (code 3180032, b5a1651, 55a781f, af4c725; tests 51cf9c6, 07145ef) |
 | 34 | frozendict (PEP 814) | 2 | Done (code 4e37140, 1033c83; tests 01909d4) |
 | 35 | sentinel (PEP 661) | 0 | Done (code 7323971; tests 506f828) |
-| 36 | Frame and class introspection (PEP 667; Python 3.13 class attributes) | 17 | Done (code 0155938; tests ad74d95, 725e1c1) |
+| 36 | Frame and class introspection (PEP 667; Python 3.13 class attributes) | 17 | Done (code 0155938; tests ad74d95, 725e1c1, 7ddab58) |
 | 37 | Small grammar additions | 17 | In progress (PEP 614 in phase 16, PEP 696 in phase 28) |
 
 ### Part E - Hand-written parser (the 13 steps, folded in)
@@ -3817,7 +3817,7 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
   `internal/vm/eval.go`, `internal/vm/builtin.go`.
 - Exit: the PEP 667 and class attribute probes match CPython 3.15.2.
 - Spec: `02-gpython-work-plan.md` Layer 7.
-- State: done on 2026-12-30 (code 0155938; tests ad74d95, 725e1c1).
+- State: done on 2026-12-30 (code 0155938; tests ad74d95, 725e1c1, 7ddab58).
   - Implementation: PEP 667 `locals()` and `vars()` return a fresh
     independent snapshot in optimized scopes (`Frame.BuiltinLocals` /
     `Frame.LocalsSnapshot`) and the live namespace dict in module/class
@@ -3859,7 +3859,10 @@ are the `internal/parser` scanner and actions with `internal/pegen`;
     `internal/pytypes/introspection_pep667_test.go` plus
     `internal/pytypes/tests/introspection_pep667.py` and its CPython
     3.15.2 golden (byte-identical under 3.15.3 and bin/gpython);
-    `TestPy` and `make difftest` run the new script.
+    `TestPy` and `make difftest` run the new script. The script creates
+    `type('D', (), {})` without `__module__`, so restoring the removed
+    type() debug Printf makes the golden output differ (revert proof for
+    the smoke fix).
   - Gates (2026-12-30): `go build ./...`, `go vet ./...` clean;
     `gofmt -l -s .` lists only baseline `cmd/tokcmp/corpus.go`; staticcheck
     on `internal/pytypes`, `internal/compile`, `internal/vm` reports only
