@@ -159,6 +159,11 @@ var definedOpcodes = []opcodeName{
 	{RESUME, "RESUME"},
 	{SET_FUNCTION_ATTRIBUTE, "SET_FUNCTION_ATTRIBUTE"},
 	{CONVERT_VALUE, "CONVERT_VALUE"},
+	// Phase 24 additions (mechanical opcode-list entries for the three
+	// opcodes appended above the phase 17 block).
+	{PREP_RERAISE_STAR, "PREP_RERAISE_STAR"},
+	{POP_JUMP_IF_NONE, "POP_JUMP_IF_NONE"},
+	{POP_JUMP_IF_NOT_NONE, "POP_JUMP_IF_NOT_NONE"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -228,9 +233,10 @@ func TestOpcodeHasArg(t *testing.T) {
 		PUSH_EXC_INFO:     true,
 		CLEANUP_THROW:     true,
 		WITH_EXCEPT_START: true,
+		PREP_RERAISE_STAR: true,
 	}
-	if len(arglessNew) != 10 {
-		t.Fatalf("test table has %d argless new opcodes, want 10", len(arglessNew))
+	if len(arglessNew) != 11 {
+		t.Fatalf("test table has %d argless new opcodes, want 11", len(arglessNew))
 	}
 	for _, entry := range definedOpcodes {
 		want := entry.op >= HAVE_ARGUMENT

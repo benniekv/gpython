@@ -1,0 +1,84 @@
+str: m (3 sub-exceptions)
+repr: ExceptionGroup('m', [ValueError(1), TypeError(2), KeyError(3)])
+args0: m
+args1: list 3
+message: m
+exceptions: tuple 3
+tuple-arg repr: ExceptionGroup('m', (ValueError(1),))
+quote repr: ExceptionGroup("a'b\n", [ValueError(1)])
+nested repr: ExceptionGroup('m', [ExceptionGroup('inner', [ValueError(1), TypeError(2)])])
+nested str: m (1 sub-exception)
+sub V: ExceptionGroup('m', [ValueError(1), ExceptionGroup('inner', [ValueError(3)])])
+sub T: ExceptionGroup('m', [TypeError(2)])
+sub K: ExceptionGroup('m', [ExceptionGroup('inner', [KeyError(4)])])
+sub Z is None: True
+sub tuple: ExceptionGroup('m', [ValueError(1), ExceptionGroup('inner', [ValueError(3), KeyError(4)])])
+sub empty tuple is None: True
+split match: ExceptionGroup('m', [ValueError(1), ExceptionGroup('inner', [ValueError(3)])])
+split rest: ExceptionGroup('m', [TypeError(2), ExceptionGroup('inner', [KeyError(4)])])
+split none match: True
+split none rest: ExceptionGroup('m', [ValueError(1), TypeError(2), ExceptionGroup('inner', [ValueError(3), KeyError(4)])])
+derive: ExceptionGroup('m', [ValueError(9)])
+derive type: ExceptionGroup
+pred yes: ExceptionGroup('m', [ValueError(1), ExceptionGroup('inner', [ValueError(3)])])
+pred no is None: True
+pred list truth: ExceptionGroup('m', [ExceptionGroup('inner', [KeyError(4)])])
+bg type: BaseExceptionGroup BaseExceptionGroup('b', [KeyboardInterrupt(), ValueError(1)])
+bg sub KI: BaseExceptionGroup BaseExceptionGroup('b', [KeyboardInterrupt()])
+bg sub V: ExceptionGroup ExceptionGroup('b', [ValueError(1)])
+downcast: ExceptionGroup ExceptionGroup('b', [ValueError(1)])
+derive downcast: ExceptionGroup ExceptionGroup('b', [ValueError(1)])
+derive base stays: BaseExceptionGroup
+subclass: MyEG MyEG('mm', [ValueError(1)])
+subclass derive: ExceptionGroup ExceptionGroup('mm', [ValueError(1)])
+subclass subgroup: ExceptionGroup ExceptionGroup('mm', [ValueError(1)])
+readonly set message : readonly attribute
+readonly del message : readonly attribute
+readonly set exceptions : readonly attribute
+readonly del exceptions : readonly attribute
+construct error: ValueError Item 0 of second argument (exceptions) is not an exception
+construct error: ValueError second argument (exceptions) must be a non-empty sequence
+construct error: TypeError BaseExceptionGroup.__new__() argument 1 must be str, not int
+construct error: TypeError second argument (exceptions) must be a sequence
+matcher error: int expected an exception type, a tuple of exception types, or a callable (other than a class)
+matcher error: tuple expected an exception type, a tuple of exception types, or a callable (other than a class)
+matcher error: type expected an exception type, a tuple of exception types, or a callable (other than a class)
+matcher error: ValueError expected an exception type, a tuple of exception types, or a callable (other than a class)
+method error: BaseExceptionGroup.subgroup() takes exactly one argument (0 given)
+method error: BaseExceptionGroup.subgroup() takes exactly one argument (2 given)
+method error: BaseExceptionGroup.subgroup() takes no keyword arguments
+method error: BaseExceptionGroup.split() takes exactly one argument (0 given)
+method error: BaseExceptionGroup.derive() takes exactly one argument (0 given)
+method error: BaseExceptionGroup.derive() takes exactly one argument (2 given)
+derive error: ValueError second argument (exceptions) must be a non-empty sequence
+derive error: ValueError Item 0 of second argument (exceptions) is not an exception
+derive error: TypeError second argument (exceptions) must be a sequence
+split error: BadSplit.split must return a tuple, not int
+split error: ShortSplit.split must return a 2-tuple, got tuple of size 1
+nested clauses: [('V', "ExceptionGroup('outer', [ExceptionGroup('inner', [ValueError(1)])])"), ('T', "ExceptionGroup('outer', [ExceptionGroup('inner', [TypeError(2)])])"), ('K', "ExceptionGroup('outer', [KeyError(3)])")]
+matched V: ExceptionGroup('m', [ValueError(1)])
+remainder: ExceptionGroup ExceptionGroup('m', [TypeError(2)])
+naked match: [('ExceptionGroup', "ExceptionGroup('', (ValueError(5),))", '', 1)]
+naked remainder: ValueError ValueError(5)
+handler raise: ExceptionGroup ExceptionGroup('', [KeyError('k'), ExceptionGroup('m', [TypeError(2)])])
+bare raise: ExceptionGroup ExceptionGroup('m', [ValueError(1), TypeError(2)])
+raise e: ExceptionGroup ExceptionGroup('', [ExceptionGroup('m', [ValueError(1)]), ExceptionGroup('m', [TypeError(2)])])
+partial reraise: [('V', "ExceptionGroup('m', [ValueError(1)])"), ('T', "ExceptionGroup('m', [TypeError(3)])"), ('caught', "ExceptionGroup('m', [ValueError(1), KeyError(2)])")]
+two raises: ExceptionGroup ExceptionGroup('', [IndexError('i'), RuntimeError('r'), ExceptionGroup('m', [KeyError(3)])])
+else/finally handler: ['try', 'handler', 'finally']
+else/finally no exception: ['try', 'else', 'finally']
+finally then remainder: ['V', 'F', ('caught', "ExceptionGroup('m', [TypeError(2)])")]
+handler name cleared: True
+nested loop: [2]
+syntax bare : SyntaxError
+syntax mixing1 : SyntaxError
+syntax mixing2 : SyntaxError
+syntax return : SyntaxError
+syntax break : SyntaxError
+syntax continue : SyntaxError
+syntax nested break : SyntaxError
+syntax comma as : SyntaxError
+valid nested compiles: ok
+runtime match error: catching ExceptionGroup with except* is not allowed. Use except instead.
+runtime match error: catching classes that do not inherit from BaseException is not allowed
+runtime match error: catching ExceptionGroup with except* is not allowed. Use except instead.
