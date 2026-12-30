@@ -191,7 +191,7 @@ D must be done, and the language features its modules need must be present.
 | 23 | Comprehension inlining (PEP 709) | 17 | Done |
 | 24 | Exception groups and `except*` (PEP 654) | 3, 17 | Done |
 | 25 | Pattern matching (PEP 634) | 22, 23, 24 | Done |
-| 26 | Async and await (PEP 492) | 3, 17 | Not started |
+| 26 | Async and await (PEP 492) | 3, 17 | Done |
 | 27 | GenericAlias and UnionType (PEP 585, 604) | 3 | Not started |
 | 28 | Type parameters and the `type` statement (PEP 695) | 21, 27 | Not started |
 | 29 | f-string formalisation (PEP 701) | 20 | Not started |
@@ -1777,6 +1777,221 @@ tests comes from CPython 3.15.2.
 - Exit: the async probes match CPython 3.15.2 at the language level (the
   event loop is `asyncio`, phase 72).
 - Spec: `02-gpython-work-plan.md` step 9.
+- Oracle measurements (python3.15.2 3.15.2 and 3.15.3; results identical):
+  `ast.dump` field names are `AsyncFunctionDef(name,args,body,decorator_list,
+  returns)`, `AsyncFor(target,iter,body,orelse)`, `AsyncWith(items,body)`,
+  `Await(value)`, and `comprehension(..., is_async=0/1)`. Code flags are
+  `CO_COROUTINE=0x80` (coroutine `co_flags=0x83`) and
+  `CO_ASYNC_GENERATOR=0x200` (async generator `0x203`); `CO_GENERATOR=0x20`
+  stays for ordinary generators. CPython 3.15 bytecode uses
+  `RETURN_GENERATOR`, `RESUME`, `GET_AWAITABLE` (arg 0 ordinary, 1 `__aenter__`,
+  2 `__aexit__`), `PUSH_NULL`, `SEND`/`YIELD_VALUE`/`END_SEND`,
+  `GET_AITER`/`GET_ANEXT`/`END_ASYNC_FOR`, `LOAD_SPECIAL __aenter__/__aexit__`,
+  `CALL_INTRINSIC_1 INTRINSIC_ASYNC_GEN_WRAP` and exception tables
+  (`CLEANUP_THROW`); gpython has no intrinsic opcodes, no `RETURN_GENERATOR`
+  and no exception tables, so the shape is adapted (below). Measured runtime
+  contracts: coroutine states created/suspended/running/closed, `cr_frame`
+  None after completion/close, `cr_await` exposes the active awaitable
+  (a coroutine reports the inner coroutine, not its wrapper), `__await__`
+  returns `coroutine_wrapper`; `send(non-None)` on a fresh coroutine is
+  `TypeError can't send non-None value to a just-started coroutine`, re-send
+  after completion/close is `RuntimeError cannot reuse already awaited
+  coroutine`, reentrant send is `ValueError coroutine already executing`;
+  `throw` delegates to the active awaitable's `throw` (its `StopIteration`
+  value resumes after the await), `close` raises `GeneratorExit`, returns the
+  handler's return value when caught, raises `RuntimeError coroutine ignored
+  GeneratorExit` on a yield and leaves `cr_frame` set; awaiting a non-object
+  is `TypeError 'int' object can't be awaited`, a bad `__await__` result is
+  `TypeError X.__await__() must return an iterator, not int`. Async generators
+  have type `async_generator` (asend/anext awaitables
+  `async_generator_asend`, athrow/aclose `async_generator_athrow`), `ag_frame`
+  None when exhausted, `ag_running` true while stepping, asend/anext reuse
+  `RuntimeError cannot reuse already awaited __anext__()/asend()`,
+  athrow/aclose reuse `RuntimeError cannot reuse already awaited
+  aclose()/athrow()`, asend non-None fresh `TypeError can't send non-None value
+  to a just-started async generator`, reentrance `RuntimeError
+  anext()/athrow()/aclose(): asynchronous generator is already running`,
+  `aclose` completes with `StopIteration(None)` and yields-during-close raises
+  `RuntimeError async generator ignored GeneratorExit`. Syntax/compile errors
+  reproduced: `'await' outside function`, `'await' outside async function`,
+  `'async for' outside async function`, `'async with' outside async function`,
+  `'yield from' inside async function`, `'return' with value in async
+  generator`, `asynchronous comprehension outside of an asynchronous function`
+  (async genexprs are allowed in a sync def; async list/set/dict comps are
+  not). Runtime async protocol errors: `'async for' requires an object with
+  __aiter__ method, got int`, `'async for' received an object from __aiter__
+  that does not implement __anext__: int`, `'X' object does not support the
+  asynchronous context manager protocol (missed __aexit__/__aenter__ method)`,
+  `'async with' received an object from __aenter__ that does not implement
+  __await__: int`, and `aiter`/`anext` validation messages. PEP 479:
+  `RuntimeError coroutine raised StopIteration`, `async generator raised
+  StopIteration`, `async generator raised StopAsyncIteration`.
+- AST (`ast/ast.go`, `ast/walk.go`, `ast/dump.go`): added `AsyncFunctionDef`
+  (mirrors `FunctionDef`, `type_params` deferred to phase 28), `AsyncFor`,
+  `AsyncWith`, `Await` with `ASTType`/`Type()`/Walk/Dump and axis type names;
+  `Comprehension.IsAsync` (1 for PEP 530 clauses). Dump maps `isasync` to
+  `is_async` and omits `is_async` when 0, the same golden-preserving deviation
+  as `Arguments.Posonlyargs`, so the CPython 3.4 grammar golden data for
+  synchronous comprehensions is unchanged.
+- Parser actions (`internal/parser/pegen_actions.go`): `FunctionDefRaw2`
+  builds `AsyncFunctionDef` (the phase 90 `FunctionDef` fallback is gone),
+  `FunctionDef0` applies decorators to `AsyncFunctionDef` too, `ForStmt2` ->
+  `AsyncFor`, `WithStmt3/4` -> `AsyncWith`, `AwaitPrimary0` -> `Await`,
+  `ForIfClause0` sets `IsAsync=1`. No `Grammar/*` edit and no generator edit:
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` leaves
+  `parser_gen.go` byte-identical. Parser-level malformed syntax such as
+  `await = 1` matches CPython's `invalid syntax` at line 2 offset 11.
+- Symtable (`internal/symtable/symtable.go`): new `SymTable.Coroutine` flag
+  and `returnValueNode`; `AsyncFunctionDef` creates a coroutine function
+  child (decorators/arguments/return annotation in the enclosing scope);
+  `Yield` still sets `Generator`, so Coroutine+Generator is an async
+  generator; `YieldFrom` in a coroutine raises `'yield from' inside async
+  function`; a first return-with-value is rejected after the body parse when
+  the scope became an async generator; `Await`/`AsyncFor`/`AsyncWith` validate
+  their enclosing scope with the CPython texts; a comprehension with an async
+  clause requires a coroutine scope for inline list/set/dict comprehensions
+  (`asynchronous comprehension outside of an asynchronous function`) while an
+  async generator expression creates a `Coroutine`+`Generator` FunctionBlock
+  anywhere; an inlined comprehension inherits the enclosing scope's
+  `Coroutine` flag. Detached inlined scopes are still merged without a child
+  symtable (PEP 709).
+- Compile (`internal/compile/compile.go`, `instructions.go`): `codeFlags`
+  maps Coroutine/Generator to `CO_COROUTINE`/`CO_ASYNC_GENERATOR`/
+  `CO_GENERATOR`; `compileAst` handles `AsyncFunctionDef` like `FunctionDef`;
+  `Await` emits `GET_AWAITABLE arg; LOAD_CONST None; loop: SEND target;
+  YIELD_VALUE; JUMP_ABSOLUTE loop; target: END_SEND`; a coroutine `Yield`
+  emits `ASYNC_GEN_WRAP` before `YIELD_VALUE`; `async for` emits
+  `SETUP_LOOP`, `GET_AITER`, per-iteration `SETUP_EXCEPT`, `GET_ANEXT`, await
+  loop, `POP_BLOCK`, body, `JUMP_ABSOLUTE`, handler `END_ASYNC_FOR`, loop
+  `POP_BLOCK`, `orelse`; `async with` emits `BEFORE_ASYNC_WITH`, await
+  (GET_AWAITABLE 1), target binding, `SETUP_ASYNC_WITH`, recursive items,
+  `POP_BLOCK`, `LOAD_CONST None`, `ASYNC_WITH_CLEANUP`, await (GET_AWAITABLE
+  2), `ASYNC_WITH_CLEANUP_FINISH`, `END_FINALLY`; inlined comprehensions use
+  GET_AITER/GET_ANEXT/SETUP_EXCEPT/END_ASYNC_FOR per async clause and async
+  genexprs pass the raw async iterable into the nested frame (GET_AITER inside
+  the genexpr frame). `Jump` treats `SEND` as absolute and `SETUP_ASYNC_WITH`
+  as relative; stack effects updated for all 11 opcodes.
+- New opcodes (gpython-owned numbers above phase 25's 183): 184
+  `GET_AWAITABLE` (arg 0/1/2), 185 `GET_AITER`, 186 `GET_ANEXT`, 187
+  `END_ASYNC_FOR`, 188 `BEFORE_ASYNC_WITH`, 189 `SETUP_ASYNC_WITH`, 190
+  `SEND` (absolute target), 191 `END_SEND`, 192 `ASYNC_GEN_WRAP`, 193
+  `ASYNC_WITH_CLEANUP`, 194 `ASYNC_WITH_CLEANUP_FINISH`. `hasArgExcept` adds
+  the eight argless ones; `internal/vm/stringer.go` regenerated with
+  `make generate-stringer` (the only generated file changed). Mechanical
+  test-only additions: `internal/vm/opcodes_test.go` gains the 11 entries in
+  `definedOpcodes` and the eight argless entries (count 15 -> 23).
+- VM (`internal/vm/eval.go`, `jumptable.go`): `EvalCode` returns
+  `*py.Coroutine` for `CO_COROUTINE` and `*py.AsyncGenerator` for
+  `CO_ASYNC_GENERATOR` before the `CO_GENERATOR` branch. `py.Frame` gains
+  `SendIter`, `SendTarget` and `PendingException`; `RunFrame` handles a
+  pending exception from the start of a frame (wrapping the existing unwind
+  loop into `unwindBlocks`) so throw/close can inject at a suspension point.
+  `SEND` drives `py.SendAwait` (`Coroutine.Send` directly, `Next`/`Send` for
+  iterators), leaves `[iterator, result]` and jumps to its target on
+  StopIteration, records `SendIter`/`SendTarget` on yield; `END_SEND` removes
+  the iterator; `GET_AWAITABLE` reuses the arg's CPython error wording and
+  validates `__await__` returns an iterator; `GET_AITER`/`GET_ANEXT`/`END_ASYNC_FOR`
+  implement the `async for` protocol with the handler's 3-value exception
+  state; `BEFORE_ASYNC_WITH` resolves the two methods and calls `__aenter__`;
+  `ASYNC_WITH_CLEANUP`/`FINISH` mirror `WITH_CLEANUP`'s stack analysis, call
+  then await `__aexit__`, and turn a true result during exception handling into
+  `whySilenced`; `ASYNC_GEN_WRAP` marks a user yield.
+- Py (`py/coroutine.go` new; `py/code.go`, `py/frame.go`, `py/exception.go`):
+  `CoroutineState` (`CoroCreated`, `CoroSuspended`, `CoroRunning`,
+  `CoroClosed`), `Coroutine` and `CoroutineWrapper` types (`coroutine`,
+  `coroutine_wrapper`) with state checks, send/throw/close, `__await__`,
+  `cr_frame`/`cr_code`/`cr_running`/`cr_await`, `__name__`/`__qualname__`/
+  `__doc__` via `M__getattr__` (keeps `type(c).__name__` working);
+  `AsyncGenerator` (`async_generator`) with `__aiter__`/`__anext__`/`asend`/
+  `athrow`/`aclose`, `ag_frame`/`ag_code`/`ag_running`/`ag_await`; awaitables
+  `AsyncGenAwait` (`async_generator_asend`/`async_generator_athrow`) with
+  reuse/reentrant errors, `StopIteration(value)`/`StopAsyncIteration`
+  completion, user-yield marker vs await suspension, throw delegation and
+  close; `AsyncNextDefault` (`async_generator_asend_default`) backing
+  `anext(iter, default)`; `SendAwait`, `frameThrowResume` and
+  `StopIterationValue` helpers. `StopIteration.value` property added; code
+  flags `CO_COROUTINE`, `CO_ITERABLE_COROUTINE`, `CO_ASYNC_GENERATOR` added.
+  `internal/stdlib/builtin/builtin.go`: `aiter` validates the `__aiter__`
+  result is an async iterator, `anext` wraps the awaitable when a default is
+  given.
+- Tests: `ast/async_test.go` (node shape/type/Dump/Walk/IsAsync);
+  `internal/parser/async_test.go` (all async grammar forms, decorators,
+  components, await nesting, comprehension flags, syntax error);
+  `internal/symtable/async_test.go` (flags, scoping, all SyntaxErrors, allowed
+  edge cases); `internal/compile/async_test.go` (code flags, coroutine/async
+  gen/async for/async with/comprehension opcode shapes, SyntaxErrors);
+  `internal/vm/async_opcodes_test.go` (all 11 handlers, stack effects, error
+  texts); `internal/vm/async_runtime_test.go` (Go hand-written send/throw/
+  close driver on coroutines and async generators plus a Python program
+  asserting async for/with/comprehensions/aiter/anext); `py/coroutine_test.go`
+  (object types, states, properties, awaitables, StopIteration.value,
+  AsyncNextDefault); `py/tests/async_await.py` +
+  `py/tests/async_await_golden.txt` + `py/async_await_test.go` (171-line
+  differential output: coroutines, await chains, custom awaitable suspension,
+  throw/close, GeneratorExit, async generators, async for/with,
+  async comprehensions, async genexprs, aiter/anext, PEP 479, all async misuse
+  SyntaxErrors; generated by CPython 3.15.2, verified byte-identical under
+  3.15.3 and `bin/gpython`; also runs under `gpytest`).
+- Coverage (`go test -tags=ci -cover` per touched package): ast 69.3%,
+  parser 75.9%, symtable 91.7%, compile 92.2%, vm 85.4%, py 76.9%, builtin
+  76.2%.
+- Outcomes: `go build ./...`, `go vet ./...` clean; `gofmt -l -s .` lists
+  only baseline `cmd/tokcmp/corpus.go`; staticcheck on touched packages reports
+  only baseline `py/lazy_import.go` SA4023 and `py/string.go` SA4006;
+  `go generate -run pegen ./internal/parser/ ./internal/pegen/` exit 0 and
+  byte-identical. Touched tests: all new tests pass; baseline failures remain
+  `TestGrammar`, `TestScannerTokens` (4), `TestParserGeneratorIsReproducible`,
+  parser comparator set now with the new corpus file `py/tests/async_await.py`
+  (`TestPegASTComparator`: files=89 compared=86 equal=86 classified=0
+  unexpected=3 first `async_await.py`; `TestPegStructuralComparator`:
+  files=89 acceptedBoth=86 rejectedBoth=0 disagreements=3 tokenSpans=86
+  ruleSpans=1489337 rulePositionsOK=1489337 astStarts=56263
+  astStartsMissing=0; `TestParseBenchCorpusMatchesComparator`: comparator
+  corpus has 89 files, want 85; `TestPegErrorComparator` unchanged:
+  probes=338 matches=318 classifiedDeviations=20 unexpected=0 vs want 28),
+  `TestSymTable`, `TestCompile` (+ 31 code differs unchanged),
+  `TestWalrusCompileComprehension*`, `TestNewOpcodeStubs`, `TestVm/decorators.py`,
+  `TestImportPipelineErrorTexts`, `TestREPL`. `make test` has unchanged 555
+  gpytest failing detail lines; **one new changed existing-test outcome**:
+  `internal/stdlib/builtin.TestPhase4Aiter` now fails because its old
+  expectation (`aiter` returns an unvalidated `__aiter__` result `"sentinel"`)
+  contradicted CPython 3.15's validation required by the phase-4 FIXME; the
+  test is left unedited per hard rule 3. `make difftest` is 66 files: 59 pass
+  on both, 0 fail on both, 1 disagree (vm/tests/decorators.py baseline), 6
+  oracle failures (baseline after phase 25 was 65 files/58 pass; the new
+  async_await.py passes on both with no warnings). `bin/gpython` matches
+  python3.15 byte-for-byte on py/tests/async_await.py; importing the carried
+  `Lib/test/test_importlib` -> `Lib/test/support/__init__.py` now parses the
+  line 1102 `async def wrapper(...)` and fails later at
+  `Lib/annotationlib.py` -> `Lib/ast.py` -> missing `_ast` (unrelated later
+  phase), recorded without editing Lib.
+- Deviations: no event loop (asyncio phase 72); gpython has no
+  `RETURN_GENERATOR`/`RESUME` semantics/exception tables/inline caches, so
+  return is a normal `RETURN_VALUE` wrapped by the calling protocol,
+  `RESUME` stays a no-op, `async for`/`async with` use the existing blockstack
+  and new opcodes; `ASYNC_GEN_WRAP` replaces `CALL_INTRINSIC_1
+  INTRINSIC_ASYNC_GEN_WRAP`; `BEFORE_ASYNC_WITH` replaces the `LOAD_SPECIAL`
+  lookup pair (no GET_AENTER/GET_AEXIT opcodes); `ASYNC_WITH_CLEANUP` is
+  split into prepare and finish opcodes because await needs bytecode;
+  `AsyncNextDefaultType` is gpython's own type name for `anext(iter,
+  default)`; `Coroutine.__qualname__`/`AsyncGenerator.__qualname__` return the
+  code name because Code does not retain the MAKE_FUNCTION qualname; Dump
+  omits `is_async=0`; CPython's RuntimeWarning for an unawaited coroutine is
+  not emitted (script avoids the condition); async dict comprehensions with
+  non-string keys still hit `py.StringDict`'s existing string-key limitation
+  (FIXME in `py/dict.go`, outside this phase; the differential script uses
+  string keys); legacy `Generator.Throw`/`Close` remain NotImplemented, while
+  coroutines/async generators implement throw/close fully.
+- What phase 27 starts from: `ast.AsyncFunctionDef`/`AsyncFor`/`AsyncWith`/
+  `Await` exist with actions, symtable/compile/VM and coroutine/async
+  generator runtime working; `py/code.go` carries the 3.5+ code flags; opcodes
+  184-194 are implemented and the next free gpython opcode number is 195;
+  `GenericAlias`/`UnionType` can now build on `py/` and the VM without
+  touching the async layer; `FunctionDef`/`ClassDef` still lack `type_params`
+  (phase 28), `BaseException`/`types` surface still lacks GenericAlias/
+  UnionType (phase 27), and `asyncio` remains phase 72. The carried
+  `Lib/test/support` async syntax now parses; its remaining blocker is the
+  missing `_ast` module.
 
 ### Phase 27 - GenericAlias and UnionType (PEP 585, 604)
 
