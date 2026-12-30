@@ -47,9 +47,12 @@ type GenericAlias struct {
 	// has an empty Args and list[(int,)] has Args (int,).
 	Args Tuple
 	// Parameters holds the type variables appearing in Args, in first-seen
-	// order without duplicates. It is computed at construction; gpython has
-	// no typing.TypeVar yet, so ordinary aliases have an empty tuple.
+	// order without duplicates. It is computed at construction.
 	Parameters Tuple
+	// Unpacked is true for the starred generic alias CPython creates for a
+	// PEP 696 TypeVarTuple default such as *tuple[int, ...]; its repr is
+	// prefixed with '*' and __unpacked__ reports true.
+	Unpacked bool
 }
 
 // init installs GenericAliasType's constructor and attributes. Module is set
@@ -153,6 +156,9 @@ func (a *GenericAlias) M__repr__() (Object, error) {
 		text += "()"
 	}
 	text += "]"
+	if a.Unpacked {
+		text = "*" + text
+	}
 	return String(text), nil
 }
 
@@ -328,7 +334,7 @@ func (a *GenericAlias) M__getattribute__(name string) (Object, error) {
 		case "__parameters__":
 			return a.Parameters, nil
 		case "__unpacked__":
-			return False, nil
+			return NewBool(a.Unpacked), nil
 		case "__typing_unpacked_tuple_args__":
 			return None, nil
 		case "__mro_entries__":
@@ -443,9 +449,9 @@ func collectTypeParameters(items Tuple, add func(Object)) error {
 }
 
 // isTypeParameterObject reports whether item looks like a type variable.
-// CPython checks for __typing_subst__; gpython has no typing module yet, so a
-// type named TypeVar, ParamSpec or TypeVarTuple is also accepted for the
-// phase 28/57 machinery.
+// CPython checks for __typing_subst__; gpython's real TypeVar, ParamSpec and
+// TypeVarTuple types (py/typeparam.go) are recognised by type name here so
+// the parameter machinery works before the full typing module (phase 57).
 func isTypeParameterObject(item Object) bool {
 	t := item.Type()
 	if t != nil {
@@ -589,6 +595,15 @@ func typingTypeRepr(obj Object) (string, error) {
 	}
 	if t, ok := obj.(*Type); ok && t == NoneTypeType {
 		return "None", nil
+	}
+	if a, ok := obj.(*TypeAliasType); ok {
+		// CPython 3.15 qualifies a type alias origin with its defining module
+		// unless the module is absent or builtins: mymod.R[int], R[int] for
+		// an alias defined without __name__, and B[int] for builtins.
+		if mod, isString := a.Module.(String); isString && mod != "" && mod != "builtins" {
+			return string(mod) + "." + a.Qualname, nil
+		}
+		return a.Qualname, nil
 	}
 	switch obj.(type) {
 	case *GenericAlias, *UnionType:

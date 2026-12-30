@@ -355,6 +355,15 @@ func builtin___build_class__(self py.Object, args py.Tuple, kwargs py.StringDict
 		return nil, py.ExceptionNewf(py.TypeError, "__build_class__: name is not a string")
 	}
 	bases := args[2:]
+	// PEP 560: a base that is not a type can supply __mro_entries__(bases)
+	// to replace itself with the real base classes. PEP 585 GenericAlias and
+	// PEP 604 unions use it, so `class C(list[int])` and a generic base such
+	// as `class C[T](Base[T])` resolve to list and Base. When every base is
+	// already a type the original slice is left untouched.
+	bases, err = builtinResolveMroEntries(bases)
+	if err != nil {
+		return nil, err
+	}
 
 	if !kwargs.IsZero() {
 		mkw = kwargs.Copy()             // Don't modify kwds passed in!
@@ -435,6 +444,51 @@ func builtin___build_class__(self py.Object, args py.Tuple, kwargs py.StringDict
 	}
 	// fmt.Printf("Globals = %v, Locals = %v\n", fn.Globals, ns)
 	return cls, nil
+}
+
+// builtinResolveMroEntries implements the PEP 560 __mro_entries__ protocol
+// for class bases that are not types. CPython passes the tuple of original
+// bases to each non-type base's __mro_entries__ and replaces it with the
+// returned tuple; gpython's GenericAlias returns its origin, so a generic
+// base such as Base[T] resolves to Base.
+func builtinResolveMroEntries(bases py.Tuple) (py.Tuple, error) {
+	needs := false
+	for _, base := range bases {
+		if _, ok := base.(*py.Type); !ok {
+			needs = true
+			break
+		}
+	}
+	if !needs {
+		return bases, nil
+	}
+	resolved := make(py.Tuple, 0, len(bases))
+	for _, base := range bases {
+		if _, ok := base.(*py.Type); ok {
+			resolved = append(resolved, base)
+			continue
+		}
+		attr, err := py.GetAttrString(base, "__mro_entries__")
+		if err != nil {
+			if py.IsException(py.AttributeError, err) {
+				// Leave the base in place so the existing best_base check
+				// reports "bases must be types".
+				resolved = append(resolved, base)
+				continue
+			}
+			return nil, err
+		}
+		entriesObj, err := py.Call(attr, py.Tuple{bases}, py.NewStringDict())
+		if err != nil {
+			return nil, err
+		}
+		entries, ok := entriesObj.(py.Tuple)
+		if !ok {
+			return nil, py.ExceptionNewf(py.TypeError, "__mro_entries__ must return a tuple")
+		}
+		resolved = append(resolved, entries...)
+	}
+	return resolved, nil
 }
 
 const next_doc = `next(iterator[, default])

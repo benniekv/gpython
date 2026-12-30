@@ -73,7 +73,7 @@ func dump(ast interface{}, name string) string {
 		fieldValue := astValue.Field(i)
 		fname := strings.ToLower(fieldType.Name)
 		switch fname {
-		case "stmtbase", "exprbase", "modbase", "slicebase", "patternbase", "pos":
+		case "stmtbase", "exprbase", "modbase", "slicebase", "patternbase", "typeparambase", "pos":
 			continue
 		case "exprtype":
 			fname = "type"
@@ -93,6 +93,10 @@ func dump(ast interface{}, name string) string {
 			fname = "kwd_patterns"
 		case "isasync":
 			fname = "is_async"
+		case "defaultvalue":
+			fname = "default_value"
+		case "typeparams":
+			fname = "type_params"
 		}
 		// Omitting an empty posonlyargs keeps the CPython 3.4 grammar
 		// golden data, whose arguments nodes predate PEP 570, byte-for-byte
@@ -104,6 +108,13 @@ func dump(ast interface{}, name string) string {
 		// byte-for-byte unchanged; CPython 3.15's ast.dump includes
 		// is_async=0 (documented deviation, like posonlyargs).
 		if fname == "is_async" && fieldValue.Kind() == reflect.Int && fieldValue.Int() == 0 {
+			continue
+		}
+		// Omit an empty type_params so the CPython 3.4 grammar golden data
+		// for functions and classes without PEP 695 type parameters stays
+		// byte-for-byte unchanged; CPython 3.15's ast.dump(show_empty=False)
+		// also omits it.
+		if fname == "type_params" && fieldValue.Kind() == reflect.Slice && fieldValue.Len() == 0 {
 			continue
 		}
 		if fieldValue.Kind() == reflect.Slice && fieldValue.Type().Elem().Kind() != reflect.Uint8 {

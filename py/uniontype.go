@@ -38,8 +38,8 @@ type UnionType struct {
 	// Args are the union members in first-seen order, with None stored as
 	// NoneType and nested unions flattened.
 	Args Tuple
-	// Parameters holds the type variables appearing in Args; gpython has no
-	// typing.TypeVar yet, so normal unions have an empty tuple.
+	// Parameters holds the type variables appearing in Args, including the
+	// PEP 695 TypeVar/ParamSpec/TypeVarTuple objects created by phase 28.
 	Parameters Tuple
 }
 
@@ -281,7 +281,7 @@ func isUnionable(obj Object) bool {
 	case NoneType, *Type, *GenericAlias, *UnionType:
 		return true
 	}
-	return false
+	return typeParamCommonOf(obj) != nil
 }
 
 // buildUnionUnchecked builds a union without type-checking non-unionable

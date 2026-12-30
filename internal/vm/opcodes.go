@@ -357,6 +357,36 @@ const (
 	// flag pushed by ASYNC_WITH_CLEANUP, turning a true result during
 	// exception handling into whySilenced for END_FINALLY.
 	ASYNC_WITH_CLEANUP_FINISH OpCode = 194
+
+	// PEP 695 type parameters and the type statement (phase 28), appended
+	// above the phase 26 block. gpython bytecode is not CPython 3.15's:
+	// CPython builds type parameters, type aliases and generic bases through
+	// CALL_INTRINSIC_1/2 with INTRINSIC_TYPEVAR, INTRINSIC_TYPEALIAS and
+	// friends; gpython has no intrinsic opcodes, so each runtime operation is
+	// its own opcode. The argument-less ones are listed in hasArgExcept.
+	//
+	// LOAD_LOCALS pushes the current frame's class namespace (the mapping
+	// CPython 3.15's LOAD_LOCALS loads) so a class body can store it in the
+	// hidden __classdict__ cell used by PEP 695 annotation scopes.
+	LOAD_LOCALS OpCode = 195
+	// LOAD_FROM_DICT_OR_GLOBALS looks name (its argument is a co_names index)
+	// up in the mapping on TOS and falls back to globals/builtins, popping
+	// the mapping. It is CPython 3.15's opcode of the same name, used by
+	// annotation scopes inside a class to see the class namespace.
+	LOAD_FROM_DICT_OR_GLOBALS OpCode = 196
+	// BUILD_TYPE_PARAM builds a TypeVar, TypeVarTuple or ParamSpec from the
+	// name, bound thunk and default thunk on the stack. Its argument is the
+	// kind: 0 TypeVar, 1 TypeVarTuple, 2 ParamSpec (py.TypeParamKind*).
+	BUILD_TYPE_PARAM OpCode = 197
+	// MAKE_TYPE_ALIAS builds a typing.TypeAliasType from the type parameter
+	// tuple, lazy value thunk, name and qualname on the stack.
+	MAKE_TYPE_ALIAS OpCode = 198
+	// SET_FUNCTION_TYPE_PARAMS pops a function and its __type_params__ tuple
+	// and pushes the function back after setting the attribute.
+	SET_FUNCTION_TYPE_PARAMS OpCode = 199
+	// UNPACKED_ALIAS replaces TOS with the starred GenericAlias CPython
+	// creates for a TypeVarTuple default like *tuple[int, ...].
+	UNPACKED_ALIAS OpCode = 200
 )
 
 // Rich comparison opcodes
@@ -403,7 +433,9 @@ func hasArgExcept(op OpCode) bool {
 		MATCH_MAPPING, MATCH_SEQUENCE, MATCH_KEYS, GET_LEN,
 		GET_AITER, GET_ANEXT, END_ASYNC_FOR, BEFORE_ASYNC_WITH,
 		END_SEND, ASYNC_GEN_WRAP, ASYNC_WITH_CLEANUP,
-		ASYNC_WITH_CLEANUP_FINISH:
+		ASYNC_WITH_CLEANUP_FINISH,
+		LOAD_LOCALS, MAKE_TYPE_ALIAS, SET_FUNCTION_TYPE_PARAMS,
+		UNPACKED_ALIAS:
 		return true
 	default:
 		return false

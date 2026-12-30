@@ -296,6 +296,24 @@ func opcodeStackEffect(opcode vm.OpCode, oparg uint32) int {
 	case vm.CONVERT_VALUE:
 		// Replaces TOS with its str/repr/ascii conversion.
 		return 0
+	case vm.LOAD_LOCALS:
+		// Pushes the current frame's locals mapping.
+		return 1
+	case vm.LOAD_FROM_DICT_OR_GLOBALS:
+		// Pops the mapping, pushes the looked-up value.
+		return 0
+	case vm.BUILD_TYPE_PARAM:
+		// Pops name, bound thunk and default thunk, pushes the type parameter.
+		return -2
+	case vm.MAKE_TYPE_ALIAS:
+		// Pops type params, value thunk, name and qualname, pushes the alias.
+		return -3
+	case vm.SET_FUNCTION_TYPE_PARAMS:
+		// Pops the type params tuple and the function, pushes the function.
+		return -1
+	case vm.UNPACKED_ALIAS:
+		// Replaces TOS with its starred alias wrapper.
+		return 0
 	case vm.FORMAT_SIMPLE:
 		// Replaces TOS with format(TOS, "").
 		return 0

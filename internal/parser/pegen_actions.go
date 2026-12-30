@@ -190,6 +190,30 @@ func actComprehensionList(v any) []ast.Comprehension {
 	return out
 }
 
+// actTypeParamList normalises a type parameter sequence binding.
+func actTypeParamList(v any) []ast.TypeParam {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []ast.TypeParam:
+		return x
+	case []any:
+		out := make([]ast.TypeParam, 0, len(x))
+		for _, e := range x {
+			if tp, ok := e.(ast.TypeParam); ok && !actIsNil(tp) {
+				out = append(out, tp)
+			}
+		}
+		return out
+	case ast.TypeParam:
+		if actIsNil(x) {
+			return nil
+		}
+		return []ast.TypeParam{x}
+	}
+	return nil
+}
+
 // actIdentifiers maps a list of NAME tokens or names to identifiers.
 func actIdentifiers(v any) []ast.Identifier {
 	var out []ast.Identifier
@@ -486,12 +510,47 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	case "ClassDefRaw1":
 		bases, keywords := actCallArgs(actArg(args, 3))
 		return &ast.ClassDef{
-			StmtBase: ast.StmtBase{Pos: pos},
-			Name:     ast.Identifier(actToken(args, 1).Text),
-			Bases:    bases,
-			Keywords: keywords,
-			Body:     actStmts(actArg(args, 5)),
+			StmtBase:   ast.StmtBase{Pos: pos},
+			Name:       ast.Identifier(actToken(args, 1).Text),
+			Bases:      bases,
+			Keywords:   keywords,
+			Body:       actStmts(actArg(args, 5)),
+			TypeParams: actTypeParamList(actArg(args, 2)),
 		}
+	case "TypeAlias0":
+		nameTok := actToken(args, 1)
+		return &ast.TypeAlias{
+			StmtBase:   ast.StmtBase{Pos: pos},
+			Name:       &ast.Name{ExprBase: ast.ExprBase{Pos: actTokenPos(nameTok)}, Id: ast.Identifier(nameTok.Text), Ctx: ast.Store},
+			TypeParams: actTypeParamList(actArg(args, 2)),
+			Value:      actExpr(actArg(args, 4)),
+		}
+	case "TypeParams1":
+		return actTypeParamList(actArg(args, 1))
+	case "TypeParam0":
+		tok := actToken(args, 0)
+		return &ast.TypeVar{
+			TypeParamBase: ast.TypeParamBase{Pos: actTokenPos(tok)},
+			Name:          ast.Identifier(tok.Text),
+			Bound:         actOptExpr(actArg(args, 1)),
+			DefaultValue:  actOptExpr(actArg(args, 2)),
+		}
+	case "TypeParam2":
+		tok := actToken(args, 1)
+		return &ast.TypeVarTuple{
+			TypeParamBase: ast.TypeParamBase{Pos: actTokenPos(tok)},
+			Name:          ast.Identifier(tok.Text),
+			DefaultValue:  actOptExpr(actArg(args, 2)),
+		}
+	case "TypeParam3":
+		tok := actToken(args, 1)
+		return &ast.ParamSpec{
+			TypeParamBase: ast.TypeParamBase{Pos: actTokenPos(tok)},
+			Name:          ast.Identifier(tok.Text),
+			DefaultValue:  actOptExpr(actArg(args, 2)),
+		}
+	case "TypeParamDefault0", "TypeParamStarredDefault0":
+		return actExpr(actArg(args, 1))
 	case "FunctionDef0":
 		switch fn := actArg(args, 1).(type) {
 		case *ast.FunctionDef:
@@ -508,11 +567,12 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			params = actEmptyArguments()
 		}
 		return &ast.FunctionDef{
-			StmtBase: ast.StmtBase{Pos: pos},
-			Name:     ast.Identifier(actToken(args, 1).Text),
-			Args:     params,
-			Body:     actStmts(actArg(args, 9)),
-			Returns:  actOptExpr(actArg(args, 6)),
+			StmtBase:   ast.StmtBase{Pos: pos},
+			Name:       ast.Identifier(actToken(args, 1).Text),
+			Args:       params,
+			Body:       actStmts(actArg(args, 9)),
+			Returns:    actOptExpr(actArg(args, 6)),
+			TypeParams: actTypeParamList(actArg(args, 2)),
 		}
 	case "FunctionDefRaw2":
 		params, _ := actArg(args, 5).(*ast.Arguments)
@@ -520,11 +580,12 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 			params = actEmptyArguments()
 		}
 		return &ast.AsyncFunctionDef{
-			StmtBase: ast.StmtBase{Pos: pos},
-			Name:     ast.Identifier(actToken(args, 2).Text),
-			Args:     params,
-			Body:     actStmts(actArg(args, 10)),
-			Returns:  actOptExpr(actArg(args, 7)),
+			StmtBase:   ast.StmtBase{Pos: pos},
+			Name:       ast.Identifier(actToken(args, 2).Text),
+			Args:       params,
+			Body:       actStmts(actArg(args, 10)),
+			Returns:    actOptExpr(actArg(args, 7)),
+			TypeParams: actTypeParamList(actArg(args, 3)),
 		}
 
 	case "Parameters0":

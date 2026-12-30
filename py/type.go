@@ -1958,6 +1958,22 @@ func init() {
 		},
 		Fset: typeAttrSetter("__doc__", false),
 	})
+	// __type_params__ is a property on type: a generic class stores its PEP
+	// 695 tuple in its own dictionary (returned before this getter by
+	// GetAttrString), and every other class reports the empty tuple as
+	// CPython 3.15 does.
+	TypeType.Dict.Set("__type_params__", &Property{
+		Fget: func(self Object) (Object, error) {
+			t, ok := self.(*Type)
+			if !ok {
+				return nil, ExceptionNewf(TypeError, "descriptor '__type_params__' for 'type' objects doesn't apply to a '%s' object", self.Type().Name)
+			}
+			if tp, inDict := t.Dict.Get("__type_params__"); inDict {
+				return tp, nil
+			}
+			return Tuple{}, nil
+		},
+	})
 	// __annotations__ is a property on TypeType (PEP 526/649). CPython 3.15
 	// returns an empty dict for a heap class and raises AttributeError for a
 	// builtin type; measured with python3.15 3.15.3:

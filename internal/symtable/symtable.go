@@ -43,7 +43,7 @@ const (
 type Scopes map[string]Scope
 
 // Def-use flag information
-type DefUseFlags uint8
+type DefUseFlags uint16
 
 // Flags for def-use information
 const (
@@ -55,6 +55,7 @@ const (
 	DefFree                              // name used but not defined in nested block
 	DefFreeClass                         // free variable from class's method
 	DefImport                            // assignment occurred via import
+	DefTypeParam                         // PEP 695 type parameter
 
 	DefBound = (DefLocal | DefParam | DefImport)
 
@@ -72,6 +73,18 @@ const (
 	FunctionBlock BlockType = iota
 	ClassBlock
 	ModuleBlock
+	// AnnotationBlock is a PEP 649 annotation scope. Phase 28 defines the
+	// block type for the PEP 695 annotation scopes; phase 30 adds the
+	// synthesized __annotate__ scopes.
+	AnnotationBlock
+	// TypeAliasBlock is the lazy value scope of a PEP 695 `type` statement.
+	TypeAliasBlock
+	// TypeParamsBlock is the PEP 695 type parameter scope wrapping a generic
+	// function, class or type alias.
+	TypeParamsBlock
+	// TypeVariableBlock is the lazy bound or default scope of one PEP 695
+	// type parameter (CPython's "type variable" block).
+	TypeVariableBlock
 )
 
 // OptType for SymTable
@@ -170,6 +183,21 @@ type SymTable struct {
 	// positive is rejected with CPython 3.15's "assignment expression cannot
 	// be used in a comprehension iterable expression" error.
 	iterExprDepth int
+	// TypeParamScopes maps a PEP 695 type parameter node to its annotation
+	// scopes in source order: the bound scope (when a bound is present) then
+	// the default scope (when a default is present). It is set on the
+	// TypeParamsBlock scope for every parameter that has a bound or default.
+	TypeParamScopes map[ast.Ast][]*SymTable
+	// NeedsClassDict is true for a ClassBlock that has a PEP 695 annotation
+	// scope descendant needing the class namespace (CPython's
+	// __classdict__). The compiler creates the hidden cell and the annotation
+	// scopes resolve implicit globals through it.
+	NeedsClassDict bool
+	// ClassDictScope is true for a PEP 695 annotation scope (and the scopes
+	// nested in one) that resolves implicit global names by looking them up
+	// in the enclosing class namespace before module globals, matching
+	// CPython's LOAD_FROM_DICT_OR_GLOBALS.
+	ClassDictScope bool
 }
 
 // Make a new top symbol table from the ast supplied
@@ -214,8 +242,185 @@ func newSymTableBlock(Ast ast.Ast, Type BlockType, Name string, parent *SymTable
 	stNew := newSymTable(Type, Name, parent)
 	parent.Children = append(parent.Children, stNew)
 	parent.LookupChild[Ast] = stNew
+	if parent.ClassDictScope && Type == FunctionBlock {
+		// A lambda or generator expression written inside a class-namespace
+		// annotation scope still sees the class namespace through the
+		// enclosing scope's __classdict__ cell.
+		stNew.ClassDictScope = true
+		stNew.AddDef(Ast, "__classdict__", DefUse)
+	}
 	// FIXME set stNew.Lineno
 	return stNew
+}
+
+// newClassDictScope makes a PEP 695 annotation scope child of parent. When
+// parent is a class block or another class-namespace annotation scope, the
+// new scope is marked ClassDictScope and references the hidden
+// __classdict__ name, and a class parent is marked NeedsClassDict.
+func newClassDictScope(Ast ast.Ast, Type BlockType, Name string, parent *SymTable) *SymTable {
+	stNew := newSymTableBlock(Ast, Type, Name, parent)
+	if parent.Type == ClassBlock {
+		parent.NeedsClassDict = true
+	}
+	if parent.Type == ClassBlock || parent.ClassDictScope {
+		stNew.ClassDictScope = true
+		stNew.AddDef(Ast, "__classdict__", DefUse)
+	}
+	return stNew
+}
+
+// clearClassDictInheritance removes the __classdict__ use newSymTableBlock
+// adds to a FunctionBlock created inside a class-namespace type parameter
+// scope. The function body of a generic def is not an annotation scope and
+// must not see the enclosing class namespace, matching CPython's method
+// scope rules.
+func clearClassDictInheritance(st *SymTable) {
+	if !st.ClassDictScope {
+		return
+	}
+	st.ClassDictScope = false
+	if sym, ok := st.Symbols["__classdict__"]; ok && sym.Flags == DefUse {
+		delete(st.Symbols, "__classdict__")
+	}
+}
+
+// typeParamNameAndNode returns the identifier name of a PEP 695 type
+// parameter and the AST node carrying its position.
+func typeParamNameAndNode(p ast.TypeParam) (string, ast.Ast) {
+	switch x := p.(type) {
+	case *ast.TypeVar:
+		return string(x.Name), x
+	case *ast.TypeVarTuple:
+		return string(x.Name), x
+	case *ast.ParamSpec:
+		return string(x.Name), x
+	}
+	return "", nil
+}
+
+// typeParamBound returns the bound expression of a type parameter, or nil
+// for ParamSpec and TypeVarTuple (which have no bound).
+func typeParamBound(p ast.TypeParam) ast.Expr {
+	if x, ok := p.(*ast.TypeVar); ok {
+		return x.Bound
+	}
+	return nil
+}
+
+// typeParamDefault returns the default expression of a type parameter, or
+// nil when it has no default (PEP 696).
+func typeParamDefault(p ast.TypeParam) ast.Expr {
+	switch x := p.(type) {
+	case *ast.TypeVar:
+		return x.DefaultValue
+	case *ast.TypeVarTuple:
+		return x.DefaultValue
+	case *ast.ParamSpec:
+		return x.DefaultValue
+	}
+	return nil
+}
+
+// parseTypeParamList builds the PEP 695 type parameter scope for owner (a
+// FunctionDef, AsyncFunctionDef, ClassDef or TypeAlias). It checks duplicate
+// parameter names at parse time with CPython 3.15's message, binds every type
+// parameter in the new TypeParamsBlock and parses each bound and default in
+// its own lazy TypeVariableBlock scope. The scope is keyed under owner in st's
+// LookupChild so the compiler can find it.
+func (st *SymTable) parseTypeParamList(owner ast.Ast, ownerName string, params []ast.TypeParam) *SymTable {
+	seen := make(map[string]struct{}, len(params))
+	for _, p := range params {
+		name, node := typeParamNameAndNode(p)
+		if _, duplicate := seen[name]; duplicate {
+			st.panicSyntaxErrorLinenof(node.GetLineno(), node.GetColOffset()+1, "duplicate type parameter '%s'", name)
+		}
+		seen[name] = struct{}{}
+	}
+	tp := newClassDictScope(owner, TypeParamsBlock, ownerName, st)
+	tp.TypeParamScopes = make(map[ast.Ast][]*SymTable)
+	for _, p := range params {
+		name, node := typeParamNameAndNode(p)
+		tp.AddDef(node, ast.Identifier(name), DefLocal|DefTypeParam)
+	}
+	for _, p := range params {
+		name, _ := typeParamNameAndNode(p)
+		if bound := typeParamBound(p); bound != nil {
+			scope := newClassDictScope(p, TypeVariableBlock, name, tp)
+			tp.TypeParamScopes[p] = append(tp.TypeParamScopes[p], scope)
+			scope.Parse(bound)
+		}
+		if def := typeParamDefault(p); def != nil {
+			scope := newClassDictScope(p, TypeVariableBlock, name, tp)
+			tp.TypeParamScopes[p] = append(tp.TypeParamScopes[p], scope)
+			scope.Parse(def)
+		}
+	}
+	return tp
+}
+
+// parseArgumentDefaults parses a generic function's default expressions in
+// the enclosing scope: PEP 695 evaluates default values outside the type
+// parameter scope, so they cannot see the type parameters.
+func (st *SymTable) parseArgumentDefaults(args *ast.Arguments) {
+	if args == nil {
+		return
+	}
+	for _, def := range args.Defaults {
+		st.Parse(def)
+	}
+	for _, def := range args.KwDefaults {
+		if def != nil {
+			st.Parse(def)
+		}
+	}
+}
+
+// parseArgumentAnnotations parses a generic function's parameter annotations
+// in the given scope (the type parameter scope).
+func (st *SymTable) parseArgumentAnnotations(args *ast.Arguments) {
+	if args == nil {
+		return
+	}
+	parseArgAnnotation := func(arg *ast.Arg) {
+		if arg != nil && arg.Annotation != nil {
+			st.Parse(arg.Annotation)
+		}
+	}
+	for _, arg := range args.Posonlyargs {
+		parseArgAnnotation(arg)
+	}
+	for _, arg := range args.Args {
+		parseArgAnnotation(arg)
+	}
+	parseArgAnnotation(args.Vararg)
+	for _, arg := range args.Kwonlyargs {
+		parseArgAnnotation(arg)
+	}
+	parseArgAnnotation(args.Kwarg)
+}
+
+// hasNonNilKwDefault reports whether any keyword-only parameter has a
+// default value.
+func hasNonNilKwDefault(args *ast.Arguments) bool {
+	if args == nil {
+		return false
+	}
+	for _, def := range args.KwDefaults {
+		if def != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// isAnnotationBlock reports whether t is one of the PEP 695 annotation
+// scope block types. Function-like scope rules apply to them.
+func isAnnotationBlock(t BlockType) bool {
+	switch t {
+	case AnnotationBlock, TypeAliasBlock, TypeParamsBlock, TypeVariableBlock:
+		return true
+	}
+	return false
 }
 
 // Panics abount a syntax error at this line and col
@@ -279,6 +484,20 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 		switch node := Ast.(type) {
 		case *ast.Nonlocal:
 			for _, name := range node.Names {
+				// CPython rejects a nonlocal declaration that would bind a
+				// PEP 695 type parameter.
+				for scope := st.Parent; scope != nil; scope = scope.Parent {
+					sym, ok := scope.Symbols[string(name)]
+					if !ok {
+						continue
+					}
+					if sym.Flags&DefTypeParam != 0 {
+						st.panicSyntaxErrorLinenof(node.GetLineno(), node.GetColOffset()+1, "nonlocal binding not allowed for type parameter '%s'", name)
+					}
+					if sym.Flags&DefBound != 0 {
+						break
+					}
+				}
 				cur, ok := st.Symbols[string(name)]
 				if ok {
 					if (cur.Flags & DefLocal) != 0 {
@@ -325,6 +544,31 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			st.AddDef(node, node.Name, DefLocal)
 			name := string(node.Name)
 
+			if len(node.TypeParams) > 0 {
+				// PEP 695 generic function: decorators and default values
+				// evaluate in the enclosing scope; annotations, the type
+				// parameters and the body's closure live in the type
+				// parameter scope.
+				for _, expr := range node.DecoratorList {
+					st.Parse(expr)
+				}
+				st.parseArgumentDefaults(node.Args)
+				tp := st.parseTypeParamList(node, name, node.TypeParams)
+				tp.parseArgumentAnnotations(node.Args)
+				tp.Parse(node.Returns)
+				tp.AddDef(node, ".defaults", DefParam)
+				if hasNonNilKwDefault(node.Args) {
+					tp.AddDef(node, ".kwdefaults", DefParam)
+				}
+				stNew := newSymTableBlock(node, FunctionBlock, name, tp)
+				clearClassDictInheritance(stNew)
+				stNew.addArgumentsToSymbolTable(node.Args)
+				for _, stmt := range node.Body {
+					stNew.Parse(stmt)
+				}
+				return false
+			}
+
 			// Walk these things in original symbol table
 			if node.Args != nil {
 				st.Parse(node.Args)
@@ -354,6 +598,30 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 			// like a plain function definition.
 			st.AddDef(node, node.Name, DefLocal)
 			name := string(node.Name)
+			if len(node.TypeParams) > 0 {
+				for _, expr := range node.DecoratorList {
+					st.Parse(expr)
+				}
+				st.parseArgumentDefaults(node.Args)
+				tp := st.parseTypeParamList(node, name, node.TypeParams)
+				tp.parseArgumentAnnotations(node.Args)
+				tp.Parse(node.Returns)
+				tp.AddDef(node, ".defaults", DefParam)
+				if hasNonNilKwDefault(node.Args) {
+					tp.AddDef(node, ".kwdefaults", DefParam)
+				}
+				stNew := newSymTableBlock(node, FunctionBlock, name, tp)
+				clearClassDictInheritance(stNew)
+				stNew.Coroutine = true
+				stNew.addArgumentsToSymbolTable(node.Args)
+				for _, stmt := range node.Body {
+					stNew.Parse(stmt)
+				}
+				if stNew.Generator && stNew.returnValueNode != nil {
+					stNew.panicSyntaxErrorf(stNew.returnValueNode, "'return' with value in async generator")
+				}
+				return false
+			}
 			if node.Args != nil {
 				st.Parse(node.Args)
 			}
@@ -374,6 +642,28 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 		case *ast.ClassDef:
 			st.AddDef(node, node.Name, DefLocal)
 			name := string(node.Name)
+			if len(node.TypeParams) > 0 {
+				for _, expr := range node.DecoratorList {
+					st.Parse(expr)
+				}
+				tp := st.parseTypeParamList(node, name, node.TypeParams)
+				tp.AddDef(node, ".type_params", DefLocal)
+				for _, expr := range node.Bases {
+					tp.Parse(expr)
+				}
+				for _, keyword := range node.Keywords {
+					tp.Parse(keyword)
+				}
+				stNew := newSymTableBlock(node, ClassBlock, name, tp)
+				stNew.Private = name
+				stNew.AddDef(node, "__type_params__", DefLocal)
+				stNew.AddDef(node, "__parameters__", DefLocal)
+				stNew.AddDef(node, ".type_params", DefUse)
+				for _, stmt := range node.Body {
+					stNew.Parse(stmt)
+				}
+				return false
+			}
 			// Parse in the original symtable
 			for _, expr := range node.Bases {
 				st.Parse(expr)
@@ -392,6 +682,20 @@ func (st *SymTable) Parse(Ast ast.Ast) {
 				stNew.Parse(stmt)
 			}
 			// return false to stop the parse
+			return false
+		case *ast.TypeAlias:
+			// The alias name binds in the enclosing scope; the value
+			// expression is parsed in its own lazy annotation scope.
+			name := string(node.Name.Id)
+			st.AddDef(node, node.Name.Id, DefLocal)
+			if len(node.TypeParams) > 0 {
+				tp := st.parseTypeParamList(node, name, node.TypeParams)
+				aliasScope := newClassDictScope(node, TypeAliasBlock, name, tp)
+				aliasScope.Parse(node.Value)
+			} else {
+				aliasScope := newClassDictScope(node, TypeAliasBlock, name, st)
+				aliasScope.Parse(node.Value)
+			}
 			return false
 		case *ast.Lambda:
 			// Parse in the original symtable
@@ -1140,7 +1444,7 @@ func (st *SymTable) AnalyzeBlock(bound, free, global StringSet) {
 	/* Populate global and bound sets to be passed to children. */
 	if st.Type != ClassBlock {
 		/* Add function locals to bound set */
-		if st.Type == FunctionBlock {
+		if st.Type == FunctionBlock || isAnnotationBlock(st.Type) {
 			newbound.Update(local)
 		}
 		/* Pass down previously bound symbols */
@@ -1150,6 +1454,11 @@ func (st *SymTable) AnalyzeBlock(bound, free, global StringSet) {
 	} else {
 		/* Special-case __class__ */
 		newbound.Add("__class__")
+		/* PEP 695 annotation scopes inside a class see its namespace through
+		   an implicit __classdict__ cell. */
+		if st.NeedsClassDict {
+			newbound.Add("__classdict__")
+		}
 	}
 
 	/* Recursively call analyze_child_block() on each child block.
@@ -1170,7 +1479,7 @@ func (st *SymTable) AnalyzeBlock(bound, free, global StringSet) {
 	newfree.Update(allfree)
 
 	/* Check if any local variables must be converted to cell variables */
-	if st.Type == FunctionBlock {
+	if st.Type == FunctionBlock || isAnnotationBlock(st.Type) {
 		AnalyzeCells(scopes, newfree)
 	} else if st.Type == ClassBlock {
 		st.DropClassFree(newfree)

@@ -49,6 +49,13 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		}
 	}
 
+	// walkTypeParams walks all the PEP 695 type parameters in the slice passed in
+	walkTypeParams := func(typeParams []TypeParam) {
+		for _, tp := range typeParams {
+			walk(tp)
+		}
+	}
+
 	// walkPatterns walks all the patterns in the slice passed in
 	walkPatterns := func(patterns []Pattern) {
 		for _, pattern := range patterns {
@@ -84,12 +91,14 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		// Body          []Stmt
 		// DecoratorList []Expr
 		// Returns       Expr
+		// TypeParams    []TypeParam
 		if node.Args != nil {
 			walk(node.Args)
 		}
 		walkStmts(node.Body)
 		walkExprs(node.DecoratorList)
 		walk(node.Returns)
+		walkTypeParams(node.TypeParams)
 
 	case *AsyncFunctionDef:
 		// Name          Identifier
@@ -97,12 +106,14 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		// Body          []Stmt
 		// DecoratorList []Expr
 		// Returns       Expr
+		// TypeParams    []TypeParam
 		if node.Args != nil {
 			walk(node.Args)
 		}
 		walkStmts(node.Body)
 		walkExprs(node.DecoratorList)
 		walk(node.Returns)
+		walkTypeParams(node.TypeParams)
 
 	case *ClassDef:
 		// Name          Identifier
@@ -110,12 +121,41 @@ func Walk(ast Ast, Visit func(Ast) bool) {
 		// Keywords      []*Keyword
 		// Body          []Stmt
 		// DecoratorList []Expr
+		// TypeParams    []TypeParam
 		walkExprs(node.Bases)
 		for _, k := range node.Keywords {
 			walk(k)
 		}
 		walkStmts(node.Body)
 		walkExprs(node.DecoratorList)
+		walkTypeParams(node.TypeParams)
+
+	case *TypeAlias:
+		// Name       *Name
+		// TypeParams []TypeParam
+		// Value      Expr
+		walk(node.Name)
+		walkTypeParams(node.TypeParams)
+		walk(node.Value)
+
+	// Type parameter nodes (PEP 695)
+
+	case *TypeVar:
+		// Name         Identifier
+		// Bound        Expr
+		// DefaultValue Expr
+		walk(node.Bound)
+		walk(node.DefaultValue)
+
+	case *TypeVarTuple:
+		// Name         Identifier
+		// DefaultValue Expr
+		walk(node.DefaultValue)
+
+	case *ParamSpec:
+		// Name         Identifier
+		// DefaultValue Expr
+		walk(node.DefaultValue)
 
 	case *Return:
 		// Value Expr

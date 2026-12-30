@@ -215,6 +215,14 @@ func typeGetItem(ty *Type, key Object) (Object, error) {
 	}
 	attr := ty.NativeGetAttrOrNil("__class_getitem__")
 	if attr == nil {
+		// A PEP 695 generic class is subscriptable through the implicit
+		// Generic base CPython gives it; gpython records the type parameters
+		// in the class namespace instead and builds a GenericAlias here.
+		if tp, ok := ty.Dict.Get("__type_params__"); ok {
+			if tuple, isTuple := tp.(Tuple); isTuple && len(tuple) > 0 {
+				return NewGenericAlias(ty, key), nil
+			}
+		}
 		// Heap classes report their plain tp_name in this error even when
 		// __module__ is set ("type 'C' is not subscriptable"), while static
 		// types use the module-qualified name ("types.GenericAlias").
@@ -392,6 +400,25 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		return I.M__getattr__(key)
 	} else if res, ok, err = TypeCall1(self, "__getattr__", Object(String(key))); ok {
 		return res, err
+	}
+
+	// A PEP 695 generic class is subscriptable through the implicit Generic
+	// base CPython gives it; gpython records the type parameters in the class
+	// dictionary instead, so synthesize the inherited __class_getitem__ here
+	// (the subscription itself is handled in typeGetItem).
+	if key == "__class_getitem__" {
+		if ty, ok := self.(*Type); ok && ty.ObjectType == TypeType {
+			if tp, ok := ty.Dict.Get("__type_params__"); ok {
+				if tuple, isTuple := tp.(Tuple); isTuple && len(tuple) > 0 {
+					return newBoundMethod("__class_getitem__", func(args Tuple) (Object, error) {
+						if len(args) != 1 {
+							return nil, ExceptionNewf(TypeError, "__class_getitem__() takes exactly one argument (%d given)", len(args))
+						}
+						return NewGenericAlias(ty, args[0]), nil
+					})
+				}
+			}
+		}
 	}
 
 	// Not found - return nil

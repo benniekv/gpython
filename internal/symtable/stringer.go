@@ -38,11 +38,15 @@ func _() {
 	_ = x[FunctionBlock-0]
 	_ = x[ClassBlock-1]
 	_ = x[ModuleBlock-2]
+	_ = x[AnnotationBlock-3]
+	_ = x[TypeAliasBlock-4]
+	_ = x[TypeParamsBlock-5]
+	_ = x[TypeVariableBlock-6]
 }
 
-const _BlockType_name = "FunctionBlockClassBlockModuleBlock"
+const _BlockType_name = "FunctionBlockClassBlockModuleBlockAnnotationBlockTypeAliasBlockTypeParamsBlockTypeVariableBlock"
 
-var _BlockType_index = [...]uint8{0, 13, 23, 34}
+var _BlockType_index = [...]uint8{0, 13, 23, 34, 49, 63, 78, 95}
 
 func (i BlockType) String() string {
 	idx := int(i) - 0

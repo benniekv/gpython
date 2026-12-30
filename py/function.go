@@ -29,6 +29,9 @@ type Function struct {
 	Weakreflist List       // List of weak references
 	Annotations StringDict // Annotations, a dict or NULL
 	Qualname    string     // The qualified name
+	// TypeParams is the PEP 695 __type_params__ tuple set by the compiler's
+	// SET_FUNCTION_TYPE_PARAMS opcode; empty for an ordinary function.
+	TypeParams Tuple
 }
 
 var FunctionType = NewType("function", "A python function")
@@ -242,6 +245,15 @@ func init() {
 			}
 			f.Qualname = string(qualname)
 			return nil
+		},
+	})
+	FunctionType.Dict.Set("__type_params__", &Property{
+		Fget: func(self Object) (Object, error) {
+			f := self.(*Function)
+			if f.TypeParams == nil {
+				return Tuple{}, nil
+			}
+			return f.TypeParams, nil
 		},
 	})
 }

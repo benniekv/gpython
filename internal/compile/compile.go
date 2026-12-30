@@ -70,6 +70,11 @@ const (
 	compilerScopeFunction
 	compilerScopeLambda
 	compilerScopeComprehension
+	// compilerScopeTypeParams is the scope of a generated PEP 695 type
+	// parameter wrapper, type alias value thunk or type parameter bound/default
+	// thunk. Qualnames under it are transparent (no <locals> segment is added),
+	// matching CPython's annotation-scope naming.
+	compilerScopeTypeParams
 )
 
 // State for the compiler
@@ -165,6 +170,50 @@ func (c *compiler) panicSyntaxErrorf(Ast ast.Ast, format string, a ...interface{
 	panic(err)
 }
 
+// panicSyntaxErrorLinenof reports a syntax error at an explicit line and
+// 1-based offset, as CPython's symtable/compiler errors do for PEP 695 type
+// parameters.
+func (c *compiler) panicSyntaxErrorLinenof(lineno, offset int, format string, a ...interface{}) {
+	err := py.ExceptionNewf(py.SyntaxError, format, a...)
+	err = py.MakeSyntaxError(err, c.Filename, lineno, offset, "")
+	panic(err)
+}
+
+// isFunctionLikeBlock reports whether t is a block whose code object uses
+// fast locals, cells and globals like a function. The PEP 695 annotation
+// scopes compile to ordinary function code objects in gpython.
+func isFunctionLikeBlock(t symtable.BlockType) bool {
+	switch t {
+	case symtable.FunctionBlock, symtable.AnnotationBlock,
+		symtable.TypeAliasBlock, symtable.TypeParamsBlock,
+		symtable.TypeVariableBlock:
+		return true
+	}
+	return false
+}
+
+// qualnamePrefix returns the prefix for names defined in the current scope:
+// an enclosing function contributes ".<locals>", a class or module uses its
+// qualname directly. It gives PEP 695 wrapper scopes the transparent
+// qualname CPython's annotation scopes have.
+func (c *compiler) qualnamePrefix() string {
+	if c.scopeType == compilerScopeFunction || c.scopeType == compilerScopeLambda {
+		return c.qualname + ".<locals>"
+	}
+	return c.qualname
+}
+
+// aliasQualname returns the qualified name of a `type` statement declared in
+// the current scope: X at module level, outer.<locals>.X inside a function,
+// K.X inside a class.
+func (c *compiler) aliasQualname(name string) string {
+	prefix := c.qualnamePrefix()
+	if prefix == "" {
+		return name
+	}
+	return prefix + "." + name
+}
+
 // Sets Lineno from an ast node
 func (c *compiler) SetLineno(node ast.Ast) {
 	c.Lineno = node.GetLineno()
@@ -209,6 +258,14 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 	code.Filename = filename
 	code.Varnames = append(code.Varnames, SymTable.Varnames...)
 	code.Cellvars = append(code.Cellvars, SymTable.Find(symtable.ScopeCell, 0)...)
+	// A class with a PEP 695 annotation-scope descendant owns a hidden
+	// __classdict__ cell holding its namespace dict. It is not a symbol in
+	// SymTable (matching CPython's symtable output), so add it to Cellvars
+	// here before compiling the body; getRefType maps the name to ScopeCell.
+	if SymTable.Type == symtable.ClassBlock && SymTable.NeedsClassDict &&
+		c.FindId("__classdict__", code.Cellvars) < 0 {
+		code.Cellvars = append(code.Cellvars, "__classdict__")
+	}
 	code.Freevars = append(code.Freevars, SymTable.Find(symtable.ScopeFree, symtable.DefFreeClass)...)
 	code.Flags = c.codeFlags(SymTable) | int32(futureFlags&py.CO_COMPILER_FLAGS_MASK)
 	valueOnStack := false
@@ -278,6 +335,30 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 		c.LoadConst(py.String(c.qualname))
 		c.NameOp("__qualname__", ast.Store)
 
+		// A class with a PEP 695 annotation-scope descendant captures its
+		// namespace dict in the hidden __classdict__ cell at body start, as
+		// CPython 3.15 does with LOAD_LOCALS; STORE_DEREF. The cell is in
+		// code.Cellvars (setup in compileAst).
+		if SymTable.NeedsClassDict {
+			i := c.FindId("__classdict__", code.Cellvars)
+			if i < 0 {
+				panic("__classdict__ cellvar missing")
+			}
+			c.Op(vm.LOAD_LOCALS)
+			c.OpArg(vm.STORE_DEREF, uint32(i))
+		}
+
+		// A generic class stores its PEP 695 type parameter tuple (built in
+		// the wrapping type parameter scope and captured as the .type_params
+		// free variable) as __type_params__ and __parameters__, matching
+		// CPython's class namespace entries.
+		if len(node.TypeParams) > 0 {
+			c.NameOp(".type_params", ast.Load)
+			c.NameOp("__type_params__", ast.Store)
+			c.NameOp(".type_params", ast.Load)
+			c.NameOp("__parameters__", ast.Store)
+		}
+
 		// A class body with a simple annotation creates its __annotations__
 		// dict in the class namespace at body start, as CPython 3.6-3.13's
 		// annotation setup does. A class without annotations gets the empty
@@ -298,9 +379,9 @@ func (c *compiler) compileAst(Ast ast.Ast, filename string, futureFlags int, don
 			/* Return the cell where to store __class__ */
 			c.OpArg(vm.LOAD_CLOSURE, uint32(i))
 		} else {
-			if len(code.Cellvars) != 0 {
-				panic("Can't have cellvars without closure")
-			}
+			// A class body may still own cell variables captured by closures
+			// created in it (the PEP 695 __classdict__ cell); no cell is
+			// returned to __build_class__, so return None.
 			/* This happens when nobody references the cell. Return None. */
 			c.LoadConst(py.None)
 		}
@@ -495,6 +576,11 @@ func (c *compiler) getRefType(name string) symtable.Scope {
 	if c.scopeType == compilerScopeClass && name == "__class__" {
 		return symtable.ScopeCell
 	}
+	// A class with a PEP 695 annotation-scope descendant owns the hidden
+	// __classdict__ cell holding its namespace dict.
+	if c.SymTable.Type == symtable.ClassBlock && name == "__classdict__" && c.SymTable.NeedsClassDict {
+		return symtable.ScopeCell
+	}
 	scope := c.SymTable.GetScope(name)
 	// An inlined comprehension's lexical scope has no symbol for a name that
 	// only a nested closure (lambda or generator expression) created inside it
@@ -553,7 +639,7 @@ func (c *compiler) makeClosure(code *py.Code, args uint32, child *compiler, qual
 
 // Compute the flags for the current Code
 func (c *compiler) codeFlags(st *symtable.SymTable) (flags int32) {
-	if st.Type == symtable.FunctionBlock {
+	if isFunctionLikeBlock(st.Type) {
 		flags |= py.CO_NEWLOCALS
 		if st.Unoptimized == 0 {
 			flags |= py.CO_OPTIMIZED
@@ -701,6 +787,333 @@ func (c *compiler) compileFunc(compilerScope compilerScopeType, Ast ast.Ast, Arg
 	for range DecoratorList {
 		c.OpArg(vm.CALL_FUNCTION, 1) // 1 positional, 0 keyword pair
 	}
+}
+
+// newGeneratedScopeCompiler creates a compiler for a generated PEP 695
+// scope (type parameter wrapper or annotation thunk) whose code object is not
+// produced by compileAst from a module-like AST node. It mirrors the setup
+// compileAst performs for Varnames, Cellvars, Freevars and Flags.
+func (c *compiler) newGeneratedScopeCompiler(sym *symtable.SymTable, name, qualname string) *compiler {
+	gen := newCompiler(c, compilerScopeTypeParams)
+	gen.Filename = c.Filename
+	gen.SymTable = sym
+	gen.Code.Name = name
+	gen.Code.Filename = c.Code.Filename
+	gen.qualname = qualname
+	gen.Code.Varnames = append(gen.Code.Varnames, sym.Varnames...)
+	gen.Code.Cellvars = append(gen.Code.Cellvars, sym.Find(symtable.ScopeCell, 0)...)
+	gen.Code.Freevars = append(gen.Code.Freevars, sym.Find(symtable.ScopeFree, symtable.DefFreeClass)...)
+	gen.Code.Flags = gen.codeFlags(sym)
+	return gen
+}
+
+// finishGeneratedCode assembles a generated scope's code object after its
+// body has been emitted. The body must already end with RETURN_VALUE.
+func (c *compiler) finishGeneratedCode() {
+	if !c.OpCodes.EndsWithReturn() {
+		c.LoadConst(py.None)
+		c.Op(vm.RETURN_VALUE)
+	}
+	code := c.Code
+	code.Code = c.OpCodes.Assemble()
+	code.Stacksize = int32(c.OpCodes.StackDepth())
+	code.Nlocals = int32(len(code.Varnames))
+	code.Lnotab = string(c.OpCodes.Lnotab())
+	code.InitCell2arg()
+}
+
+// compileAnnotationThunk compiles expr into a zero-argument annotation-scope
+// function closing over the variables its SymTable scope sees. name is the
+// code object name CPython uses (the type parameter or alias name) and
+// unpacked wraps the result with UNPACKED_ALIAS for a TypeVarTuple default.
+func (c *compiler) compileAnnotationThunk(sym *symtable.SymTable, expr ast.Expr, name, qualname string, unpacked bool) *compiler {
+	thunk := c.newGeneratedScopeCompiler(sym, name, qualname)
+	thunk.Lineno = c.Lineno
+	if unpacked {
+		if star, ok := expr.(*ast.Starred); ok {
+			thunk.Expr(star.Value)
+			thunk.Op(vm.UNPACKED_ALIAS)
+		} else {
+			thunk.Expr(expr)
+		}
+	} else {
+		thunk.Expr(expr)
+	}
+	thunk.Op(vm.RETURN_VALUE)
+	thunk.finishGeneratedCode()
+	return thunk
+}
+
+// typeParamParts returns the name, BUILD_TYPE_PARAM kind and optional bound
+// and default expressions of a PEP 695 type parameter node.
+func typeParamParts(p ast.TypeParam) (name string, kind int, bound, def ast.Expr) {
+	switch x := p.(type) {
+	case *ast.TypeVar:
+		return string(x.Name), py.TypeParamKindTypeVar, x.Bound, x.DefaultValue
+	case *ast.TypeVarTuple:
+		return string(x.Name), py.TypeParamKindTypeVarTuple, nil, x.DefaultValue
+	case *ast.ParamSpec:
+		return string(x.Name), py.TypeParamKindParamSpec, nil, x.DefaultValue
+	}
+	panic(fmt.Sprintf("compile: unknown type parameter node %T", p))
+}
+
+// compileTypeParamDeclarations emits the construction of every PEP 695 type
+// parameter in the current generated scope. It also enforces the PEP 696
+// rule that a non-default type parameter may not follow a default one, with
+// CPython 3.15's message and position (the compiler check, as CPython does;
+// the symtable accepts it).
+func (c *compiler) compileTypeParamDeclarations(node ast.Ast, params []ast.TypeParam, tpSym *symtable.SymTable) {
+	seenDefault := false
+	for _, p := range params {
+		name, kind, boundExpr, defExpr := typeParamParts(p)
+		if defExpr == nil && seenDefault {
+			c.panicSyntaxErrorLinenof(p.GetLineno(), p.GetColOffset()+1,
+				"non-default type parameter '%s' follows default type parameter", name)
+		}
+		if defExpr != nil {
+			seenDefault = true
+		}
+		c.LoadConst(py.String(name))
+		scopes := tpSym.TypeParamScopes[p]
+		scopeIdx := 0
+		if boundExpr != nil {
+			if scopeIdx >= len(scopes) {
+				panic(fmt.Sprintf("compile: missing bound scope for type parameter %q", name))
+			}
+			thunk := c.compileAnnotationThunk(scopes[scopeIdx], boundExpr, name, c.qualname, false)
+			scopeIdx++
+			c.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
+		} else {
+			c.LoadConst(py.None)
+		}
+		if defExpr != nil {
+			if scopeIdx >= len(scopes) {
+				panic(fmt.Sprintf("compile: missing default scope for type parameter %q", name))
+			}
+			thunk := c.compileAnnotationThunk(scopes[scopeIdx], defExpr, name, c.qualname,
+				kind == py.TypeParamKindTypeVarTuple)
+			c.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
+		} else {
+			c.LoadConst(py.None)
+		}
+		c.OpArg(vm.BUILD_TYPE_PARAM, uint32(kind))
+		c.NameOp(name, ast.Store)
+	}
+}
+
+// compileGenericFunc compiles a PEP 695 generic function or async function:
+// decorators and parameter defaults evaluate in the enclosing scope, while a
+// wrapping type parameter scope builds the type parameters and annotations,
+// creates the function and sets __type_params__.
+func (c *compiler) compileGenericFunc(node ast.Ast, name ast.Identifier, args *ast.Arguments, decorators []ast.Expr, returns ast.Expr, params []ast.TypeParam) {
+	// Decorators are evaluated in the enclosing scope and applied after the
+	// wrapper returns the function.
+	c.Exprs(decorators)
+
+	tpSym := c.SymTable.FindChild(node)
+	if tpSym == nil || tpSym.Type != symtable.TypeParamsBlock {
+		panic(fmt.Sprintf("compile: missing type parameter scope for %s", name))
+	}
+	prefix := c.qualnamePrefix()
+	wrapper := c.newGeneratedScopeCompiler(tpSym, "<generic parameters of "+string(name)+">", prefix)
+	wrapper.Code.Argcount = int32(len(tpSym.Varnames))
+	wrapper.Code.Posonlyargcount = 0
+	wrapper.Code.Kwonlyargcount = 0
+	wrapper.Lineno = node.GetLineno()
+	wrapper.compileTypeParamDeclarations(node, params, tpSym)
+
+	// Build the __type_params__ tuple and keep it on the stack below the
+	// function MAKE_FUNCTION will push.
+	for _, p := range params {
+		pname, _, _, _ := typeParamParts(p)
+		wrapper.NameOp(pname, ast.Load)
+	}
+	wrapper.OpArg(vm.BUILD_TUPLE, uint32(len(params)))
+
+	// Compile the function body (child of the wrapper scope for closures and
+	// qualname computation).
+	bodyC := wrapper.newCompilerScope(compilerScopeFunction, node, "")
+
+	// Positional defaults were evaluated in the enclosing scope and passed
+	// in the .defaults tuple parameter.
+	for i := range args.Defaults {
+		wrapper.NameOp(".defaults", ast.Load)
+		wrapper.LoadConst(py.Int(i))
+		wrapper.Op(vm.BINARY_SUBSCR)
+	}
+
+	// Keyword-only defaults were passed in the .kwdefaults dict parameter.
+	kwdefaultsCount := 0
+	for i, def := range args.KwDefaults {
+		if def == nil {
+			continue
+		}
+		kwName := args.Kwonlyargs[i].Arg
+		wrapper.LoadConst(py.String(kwName))
+		wrapper.NameOp(".kwdefaults", ast.Load)
+		wrapper.LoadConst(py.String(kwName))
+		wrapper.Op(vm.BINARY_SUBSCR)
+		kwdefaultsCount++
+	}
+
+	// Annotations are evaluated in the type parameter scope so they see the
+	// type parameters.
+	annotations := py.Tuple{}
+	addAnnotation := func(argList ...*ast.Arg) {
+		for _, arg := range argList {
+			if arg != nil && arg.Annotation != nil {
+				wrapper.Expr(arg.Annotation)
+				annotations = append(annotations, py.String(arg.Arg))
+			}
+		}
+	}
+	addAnnotation(args.Posonlyargs...)
+	addAnnotation(args.Args...)
+	addAnnotation(args.Vararg)
+	addAnnotation(args.Kwonlyargs...)
+	addAnnotation(args.Kwarg)
+	if returns != nil {
+		wrapper.Expr(returns)
+		annotations = append(annotations, py.String("return"))
+	}
+	numAnnotations := uint32(len(annotations))
+	if numAnnotations > 0 {
+		numAnnotations++ // include the names tuple
+		wrapper.LoadConst(annotations)
+	}
+
+	posdefaults := uint32(len(args.Defaults))
+	kwdefaults := uint32(kwdefaultsCount)
+	makeArgs := uint32(posdefaults + (kwdefaults << 8) + (numAnnotations << 16))
+	wrapper.makeClosure(bodyC.Code, makeArgs, bodyC, bodyC.qualname)
+	wrapper.Op(vm.SET_FUNCTION_TYPE_PARAMS)
+	wrapper.Op(vm.RETURN_VALUE)
+	wrapper.finishGeneratedCode()
+
+	// The wrapper function itself, then its .defaults and optional
+	// .kwdefaults arguments.
+	c.makeClosure(wrapper.Code, 0, wrapper, prefix)
+	c.Exprs(args.Defaults)
+	c.OpArg(vm.BUILD_TUPLE, uint32(len(args.Defaults)))
+	if len(tpSym.Varnames) > 1 {
+		kwCount := 0
+		for _, def := range args.KwDefaults {
+			if def != nil {
+				kwCount++
+			}
+		}
+		c.OpArg(vm.BUILD_MAP, uint32(kwCount))
+		for i, def := range args.KwDefaults {
+			if def == nil {
+				continue
+			}
+			c.Expr(def)
+			c.LoadConst(py.String(args.Kwonlyargs[i].Arg))
+			c.Op(vm.STORE_MAP)
+		}
+	}
+	c.OpArg(vm.CALL_FUNCTION, uint32(len(tpSym.Varnames)))
+	for range decorators {
+		c.OpArg(vm.CALL_FUNCTION, 1)
+	}
+}
+
+// compileGenericClass compiles a PEP 695 generic class: decorators evaluate
+// in the enclosing scope, a wrapping type parameter scope builds the type
+// parameters and class bases, and the class body stores __type_params__ and
+// __parameters__.
+func (c *compiler) compileGenericClass(node *ast.ClassDef) {
+	c.Exprs(node.DecoratorList)
+	tpSym := c.SymTable.FindChild(node)
+	if tpSym == nil || tpSym.Type != symtable.TypeParamsBlock {
+		panic(fmt.Sprintf("compile: missing type parameter scope for class %s", node.Name))
+	}
+	prefix := c.qualnamePrefix()
+	wrapper := c.newGeneratedScopeCompiler(tpSym, "<generic parameters of "+string(node.Name)+">", prefix)
+	wrapper.Lineno = node.GetLineno()
+	wrapper.compileTypeParamDeclarations(node, node.TypeParams, tpSym)
+
+	for _, p := range node.TypeParams {
+		pname, _, _, _ := typeParamParts(p)
+		wrapper.NameOp(pname, ast.Load)
+	}
+	wrapper.OpArg(vm.BUILD_TUPLE, uint32(len(node.TypeParams)))
+	wrapper.NameOp(".type_params", ast.Store)
+
+	// Compile the class body as a child of the wrapper scope so it closes
+	// over the type parameter cells and .type_params.
+	classC := wrapper.newCompilerScope(compilerScopeClass, node, string(node.Name))
+
+	wrapper.Op(vm.LOAD_BUILD_CLASS)
+	wrapper.makeClosure(classC.Code, 0, classC, string(node.Name))
+	wrapper.LoadConst(py.String(node.Name))
+	wrapper.callHelper(2, node.Bases, node.Keywords)
+	wrapper.Op(vm.RETURN_VALUE)
+	wrapper.finishGeneratedCode()
+
+	c.makeClosure(wrapper.Code, 0, wrapper, prefix)
+	c.OpArg(vm.CALL_FUNCTION, 0)
+	for range node.DecoratorList {
+		c.OpArg(vm.CALL_FUNCTION, 1)
+	}
+}
+
+// compileTypeAlias compiles a PEP 695 `type X[T] = value` statement. The
+// value expression becomes a zero-argument lazy thunk closed over the
+// enclosing scope (and type parameters) and is wrapped in a TypeAliasType;
+// the thunk runs on the first __value__ access.
+func (c *compiler) compileTypeAlias(node *ast.TypeAlias) {
+	name := string(node.Name.Id)
+	qualname := c.aliasQualname(name)
+	child := c.SymTable.FindChild(node)
+	if child == nil {
+		panic(fmt.Sprintf("compile: missing type alias scope for %s", name))
+	}
+	// A non-generic alias's direct child is the lazy TypeAliasBlock scope; a
+	// generic alias's direct child is the TypeParamsBlock wrapper, whose own
+	// child is the TypeAliasBlock scope.
+	var aliasSym, tpSym *symtable.SymTable
+	if child.Type == symtable.TypeParamsBlock {
+		tpSym = child
+		aliasSym = tpSym.FindChild(node)
+	} else {
+		aliasSym = child
+	}
+	if aliasSym == nil || aliasSym.Type != symtable.TypeAliasBlock {
+		panic(fmt.Sprintf("compile: type alias %s has no type alias scope", name))
+	}
+	if len(node.TypeParams) == 0 {
+		thunk := c.compileAnnotationThunk(aliasSym, node.Value, name, qualname, false)
+		c.OpArg(vm.BUILD_TUPLE, 0)
+		c.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
+		c.LoadConst(py.String(name))
+		c.LoadConst(py.String(qualname))
+		c.Op(vm.MAKE_TYPE_ALIAS)
+		return
+	}
+	if tpSym == nil {
+		panic(fmt.Sprintf("compile: missing type parameter scope for type alias %s", name))
+	}
+	prefix := c.qualnamePrefix()
+	wrapper := c.newGeneratedScopeCompiler(tpSym, "<generic parameters of "+name+">", prefix)
+	wrapper.Lineno = node.GetLineno()
+	wrapper.compileTypeParamDeclarations(node, node.TypeParams, tpSym)
+	for _, p := range node.TypeParams {
+		pname, _, _, _ := typeParamParts(p)
+		wrapper.NameOp(pname, ast.Load)
+	}
+	wrapper.OpArg(vm.BUILD_TUPLE, uint32(len(node.TypeParams)))
+	thunk := wrapper.compileAnnotationThunk(aliasSym, node.Value, name, qualname, false)
+	wrapper.makeClosure(thunk.Code, 0, thunk, thunk.qualname)
+	wrapper.LoadConst(py.String(name))
+	wrapper.LoadConst(py.String(qualname))
+	wrapper.Op(vm.MAKE_TYPE_ALIAS)
+	wrapper.Op(vm.RETURN_VALUE)
+	wrapper.finishGeneratedCode()
+
+	c.makeClosure(wrapper.Code, 0, wrapper, prefix)
+	c.OpArg(vm.CALL_FUNCTION, 0)
 }
 
 // Compile class definition
@@ -1552,7 +1965,12 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		// Body          []Stmt
 		// DecoratorList []Expr
 		// Returns       Expr
-		c.compileFunc(compilerScopeFunction, stmt, node.Args, node.DecoratorList, node.Returns)
+		// TypeParams    []TypeParam
+		if len(node.TypeParams) > 0 {
+			c.compileGenericFunc(stmt, node.Name, node.Args, node.DecoratorList, node.Returns, node.TypeParams)
+		} else {
+			c.compileFunc(compilerScopeFunction, stmt, node.Args, node.DecoratorList, node.Returns)
+		}
 		c.NameOp(string(node.Name), ast.Store)
 
 	case *ast.AsyncFunctionDef:
@@ -1561,7 +1979,12 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		// Body          []Stmt
 		// DecoratorList []Expr
 		// Returns       Expr
-		c.compileFunc(compilerScopeFunction, stmt, node.Args, node.DecoratorList, node.Returns)
+		// TypeParams    []TypeParam
+		if len(node.TypeParams) > 0 {
+			c.compileGenericFunc(stmt, node.Name, node.Args, node.DecoratorList, node.Returns, node.TypeParams)
+		} else {
+			c.compileFunc(compilerScopeFunction, stmt, node.Args, node.DecoratorList, node.Returns)
+		}
 		c.NameOp(string(node.Name), ast.Store)
 
 	case *ast.ClassDef:
@@ -1570,7 +1993,19 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 		// Keywords      []*Keyword (empty Arg is a **kw unpacking)
 		// Body          []Stmt
 		// DecoratorList []Expr
-		c.class(stmt, node)
+		// TypeParams    []TypeParam
+		if len(node.TypeParams) > 0 {
+			c.compileGenericClass(node)
+			c.NameOp(string(node.Name), ast.Store)
+		} else {
+			c.class(stmt, node)
+		}
+	case *ast.TypeAlias:
+		// Name       *Name
+		// TypeParams []TypeParam
+		// Value      Expr
+		c.compileTypeAlias(node)
+		c.NameOp(string(node.Name.Id), ast.Store)
 	case *ast.Return:
 		// Value Expr
 		if c.SymTable.Type != symtable.FunctionBlock {
@@ -1872,12 +2307,20 @@ func (c *compiler) NameOp(name string, ctx ast.ExprContext) {
 		dict = &c.Code.Cellvars
 		optype = OP_DEREF
 	case symtable.ScopeLocal:
-		if c.SymTable.Type == symtable.FunctionBlock {
+		if isFunctionLikeBlock(c.SymTable.Type) {
 			optype = OP_FAST
 		}
 	case symtable.ScopeGlobalImplicit:
-		if c.SymTable.Type == symtable.FunctionBlock && c.SymTable.Unoptimized == 0 {
+		if isFunctionLikeBlock(c.SymTable.Type) && c.SymTable.Unoptimized == 0 {
 			optype = OP_GLOBAL
+		}
+		// A PEP 695 annotation scope nested in a class sees the class
+		// namespace before module globals (CPython 3.15
+		// LOAD_FROM_DICT_OR_GLOBALS).
+		if c.SymTable.ClassDictScope && ctx == ast.Load {
+			c.NameOp("__classdict__", ast.Load)
+			c.OpArg(vm.LOAD_FROM_DICT_OR_GLOBALS, c.Name(ast.Identifier(mangled)))
+			return
 		}
 	case symtable.ScopeGlobalExplicit:
 		optype = OP_GLOBAL

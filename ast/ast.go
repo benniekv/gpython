@@ -274,6 +274,9 @@ type StmtBase struct {
 
 func (o *StmtBase) stmtNode() {}
 
+// FunctionDef is a function definition. TypeParams is the PEP 695 type
+// parameter list (`def f[T](x: T)`), nil for an ordinary function, matching
+// CPython 3.15's FunctionDef(type_params) field.
 type FunctionDef struct {
 	StmtBase
 	Name          Identifier
@@ -281,12 +284,13 @@ type FunctionDef struct {
 	Body          []Stmt
 	DecoratorList []Expr
 	Returns       Expr
+	TypeParams    []TypeParam
 }
 
 // AsyncFunctionDef is an `async def` definition (PEP 492). It mirrors
 // FunctionDef and CPython 3.15's AsyncFunctionDef(name, args, body,
-// decorator_list, returns, type_comment, type_params) node with the
-// type_params field omitted until phase 28 (PEP 695).
+// decorator_list, returns, type_comment, type_params) node; TypeParams holds
+// the PEP 695 type parameters, nil for an ordinary async function.
 type AsyncFunctionDef struct {
 	StmtBase
 	Name          Identifier
@@ -294,6 +298,7 @@ type AsyncFunctionDef struct {
 	Body          []Stmt
 	DecoratorList []Expr
 	Returns       Expr
+	TypeParams    []TypeParam
 }
 
 // ClassDef is a class definition. Bases and Keywords follow CPython 3.15's
@@ -311,6 +316,18 @@ type ClassDef struct {
 	Keywords      []*Keyword
 	Body          []Stmt
 	DecoratorList []Expr
+	TypeParams    []TypeParam
+}
+
+// TypeAlias is the PEP 695 `type` statement: `type X[T] = value`. Name is
+// the alias target in Store context, TypeParams is the optional type
+// parameter list and Value is the lazily evaluated alias expression,
+// matching CPython 3.15's TypeAlias(name, type_params, value) node.
+type TypeAlias struct {
+	StmtBase
+	Name       *Name
+	TypeParams []TypeParam
+	Value      Expr
 }
 
 type Return struct {
@@ -837,6 +854,49 @@ type MatchOr struct {
 }
 
 // ------------------------------------------------------------
+// Type parameter nodes (PEP 695)
+// ------------------------------------------------------------
+
+// All type parameter nodes implement the TypeParam interface
+type TypeParam interface {
+	Ast
+	typeParamNode()
+}
+
+// TypeParamBase is the common position of the PEP 695 type parameter nodes
+type TypeParamBase struct {
+	Pos
+}
+
+func (o *TypeParamBase) typeParamNode() {}
+
+// TypeVar is a PEP 695 type variable `T`, `T: bound` or `T = default`.
+// Bound and DefaultValue are nil when absent, matching CPython 3.15's
+// TypeVar(name, bound, default_value) node (PEP 696 added default_value).
+type TypeVar struct {
+	TypeParamBase
+	Name         Identifier
+	Bound        Expr
+	DefaultValue Expr
+}
+
+// TypeVarTuple is a PEP 695 variadic type parameter `*Ts` or `*Ts = default`.
+// DefaultValue is nil when absent, matching CPython 3.15's TypeVarTuple node.
+type TypeVarTuple struct {
+	TypeParamBase
+	Name         Identifier
+	DefaultValue Expr
+}
+
+// ParamSpec is a PEP 695 parameter specification `**P` or `**P = default`.
+// DefaultValue is nil when absent, matching CPython 3.15's ParamSpec node.
+type ParamSpec struct {
+	TypeParamBase
+	Name         Identifier
+	DefaultValue Expr
+}
+
+// ------------------------------------------------------------
 // Slicer nodes
 // ------------------------------------------------------------
 
@@ -959,6 +1019,7 @@ var _ Stmt = (*Delete)(nil)
 var _ Stmt = (*Assign)(nil)
 var _ Stmt = (*AugAssign)(nil)
 var _ Stmt = (*AnnAssign)(nil)
+var _ Stmt = (*TypeAlias)(nil)
 var _ Stmt = (*For)(nil)
 var _ Stmt = (*AsyncFor)(nil)
 var _ Stmt = (*While)(nil)
@@ -1029,6 +1090,12 @@ var _ Pattern = (*MatchStar)(nil)
 var _ Pattern = (*MatchAs)(nil)
 var _ Pattern = (*MatchOr)(nil)
 
+// TypeParam
+var _ TypeParam = (*TypeParamBase)(nil)
+var _ TypeParam = (*TypeVar)(nil)
+var _ TypeParam = (*TypeVarTuple)(nil)
+var _ TypeParam = (*ParamSpec)(nil)
+
 // Misc
 var _ Ast = (*MatchCase)(nil)
 var _ Ast = (*ExceptHandler)(nil)
@@ -1073,6 +1140,9 @@ var AsyncWithType = StmtBaseType.NewType("AsyncWith", "AsyncWith Node", nil, nil
 var RaiseType = StmtBaseType.NewType("Raise", "Raise Node", nil, nil)
 var TryType = StmtBaseType.NewType("Try", "Try Node", nil, nil)
 var TryStarType = StmtBaseType.NewType("TryStar", "TryStar Node", nil, nil)
+
+// TypeAliasType is the Python type object of the PEP 695 `type` statement node.
+var TypeAliasType = StmtBaseType.NewType("TypeAlias", "TypeAlias Node", nil, nil)
 
 // MatchType is the Python type object of the Match statement node.
 var MatchType = StmtBaseType.NewType("Match", "Match Node", nil, nil)
@@ -1144,6 +1214,18 @@ var MatchStarType = PatternBaseType.NewType("MatchStar", "MatchStar Node", nil, 
 var MatchAsType = PatternBaseType.NewType("MatchAs", "MatchAs Node", nil, nil)
 var MatchOrType = PatternBaseType.NewType("MatchOr", "MatchOr Node", nil, nil)
 
+// TypeParam
+// TypeParamBaseType is the base Python type object of the PEP 695 type
+// parameter nodes; TypeVarType, TypeVarTupleType and ParamSpecType derive
+// from it.
+var TypeParamBaseType = ASTType.NewType("type_param", "type_param Node", nil, nil)
+
+// TypeVarType, TypeVarTupleType and ParamSpecType are the Python type objects
+// of the PEP 695 type parameter nodes.
+var TypeVarType = TypeParamBaseType.NewType("TypeVar", "TypeVar Node", nil, nil)
+var TypeVarTupleType = TypeParamBaseType.NewType("TypeVarTuple", "TypeVarTuple Node", nil, nil)
+var ParamSpecType = TypeParamBaseType.NewType("ParamSpec", "ParamSpec Node", nil, nil)
+
 // Misc
 // MatchCaseType is the Python type object of the match_case node.
 var MatchCaseType = ASTType.NewType("match_case", "match_case Node", nil, nil)
@@ -1185,6 +1267,7 @@ func (o *AsyncWith) Type() *py.Type    { return AsyncWithType }
 func (o *Raise) Type() *py.Type        { return RaiseType }
 func (o *Try) Type() *py.Type          { return TryType }
 func (o *TryStar) Type() *py.Type      { return TryStarType }
+func (o *TypeAlias) Type() *py.Type    { return TypeAliasType }
 func (o *Match) Type() *py.Type        { return MatchType }
 func (o *MatchCase) Type() *py.Type    { return MatchCaseType }
 func (o *Assert) Type() *py.Type       { return AssertType }
@@ -1242,6 +1325,10 @@ func (o *MatchClass) Type() *py.Type     { return MatchClassType }
 func (o *MatchStar) Type() *py.Type      { return MatchStarType }
 func (o *MatchAs) Type() *py.Type        { return MatchAsType }
 func (o *MatchOr) Type() *py.Type        { return MatchOrType }
+func (o *TypeParamBase) Type() *py.Type  { return TypeParamBaseType }
+func (o *TypeVar) Type() *py.Type        { return TypeVarType }
+func (o *TypeVarTuple) Type() *py.Type   { return TypeVarTupleType }
+func (o *ParamSpec) Type() *py.Type      { return ParamSpecType }
 func (o *ExceptHandler) Type() *py.Type  { return ExceptHandlerType }
 func (o *Arguments) Type() *py.Type      { return ArgumentsType }
 func (o *Arg) Type() *py.Type            { return ArgType }

@@ -14,8 +14,10 @@
 // machinery.py, abc.py, _abc.py, readers.py, simple.py, resources/*) is
 // compiled by gpython's own parser and compiler from embedded CodeSrc.
 //
-// The shims also register two minimal stdlib modules the 3.15 importlib
-// source imports: abc (ABCMeta, abstractmethod) and types (ModuleType et al).
+// The shims also register the minimal stdlib modules the 3.15 importlib and
+// the PEP 695 runtime objects need: abc (ABCMeta, abstractmethod), types
+// (ModuleType et al) and typing (TypeAliasType, TypeVar, ParamSpec,
+// TypeVarTuple and NoDefault; the full typing module is phase 57).
 //
 // Recorded deviations from CPython 3.15:
 //   - _frozen_importlib and _frozen_importlib_external are Go builtins, not
@@ -39,6 +41,11 @@
 //   - types is a minimal builtin shim exposing ModuleType, FunctionType,
 //     CodeType, MethodType, NoneType, GenericAlias (phase 27) and UnionType
 //     (phase 27, CPython 3.15's typing.Union type object).
+//   - typing is a minimal builtin shim exposing the PEP 695 runtime objects
+//     phase 28 creates: TypeAliasType, TypeVar, ParamSpec, TypeVarTuple and
+//     NoDefault. It shadows Lib/typing.py until the full typing module is
+//     phase 57; Generic, is_typevar and the rest of typing are not provided
+//     here.
 //   - The shim modules are added to sys.builtin_module_names by
 //     BuiltinModuleNames; CPython's frozen modules are not in that tuple.
 //   - importlib.abc.InspectLoader.source_to_code calls
@@ -958,6 +965,24 @@ func registerImportlibShims() {
 			DictItem{Key: "NoneType", Value: None.Type()},
 			DictItem{Key: "GenericAlias", Value: GenericAliasType},
 			DictItem{Key: "UnionType", Value: UnionTypeType},
+		),
+	})
+
+	// Minimal typing shim for the PEP 695 runtime objects phase 28 creates.
+	// The full typing module is phase 57; this shim only exposes the four
+	// runtime classes and NoDefault so Python code can inspect and construct
+	// them under their measured typing names and module.
+	RegisterModule(&ModuleImpl{
+		Info: ModuleInfo{
+			Name: "typing",
+			Doc:  "Minimal typing shim exposing the PEP 695 runtime objects; the full module is phase 57.",
+		},
+		Globals: NewStringDictFromItems(
+			DictItem{Key: "TypeAliasType", Value: TypeAliasTypeType},
+			DictItem{Key: "TypeVar", Value: TypeVarType},
+			DictItem{Key: "ParamSpec", Value: ParamSpecType},
+			DictItem{Key: "TypeVarTuple", Value: TypeVarTupleType},
+			DictItem{Key: "NoDefault", Value: NoDefault},
 		),
 	})
 }
