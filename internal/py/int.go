@@ -211,7 +211,7 @@ var (
 )
 
 // Constructs a TypeError
-func cantConvert(a Object, to string) (Object, error) {
+func CantConvert(a Object, to string) (Object, error) {
 	return nil, ExceptionNewf(TypeError, "cant convert %s to %s", a.Type().Name, to)
 }
 
@@ -615,14 +615,14 @@ func (a Int) M__float__() (Object, error) {
 	if r, ok := convertToFloat(a); ok {
 		return r, nil
 	}
-	return cantConvert(a, "float")
+	return CantConvert(a, "float")
 }
 
 func (a Int) M__complex__() (Object, error) {
 	if r, ok := convertToComplex(a); ok {
 		return r, nil
 	}
-	return cantConvert(a, "complex")
+	return CantConvert(a, "complex")
 }
 
 func (a Int) M__round__(digits Object) (Object, error) {
@@ -652,7 +652,7 @@ func (a Int) M__round__(digits Object) (Object, error) {
 		}
 		return r, nil
 	}
-	return cantConvert(digits, "int")
+	return CantConvert(digits, "int")
 }
 
 // Rich comparison
@@ -910,10 +910,10 @@ func intAttrOwnerName(self Object) string {
 	return self.Type().Name
 }
 
-// readOnlyAttrSetter returns the Property setter that raises CPython 3.15's
+// ReadOnlyAttrSetter returns the Property setter that raises CPython 3.15's
 // "attribute '<name>' of '<type>' objects is not writable" AttributeError.
 // owner maps the receiver to the type name CPython reports.
-func readOnlyAttrSetter(name string, owner func(Object) string) func(self, value Object) error {
+func ReadOnlyAttrSetter(name string, owner func(Object) string) func(self, value Object) error {
 	return func(self, value Object) error {
 		return ExceptionNewf(AttributeError, "attribute '%s' of '%s' objects is not writable", name, owner(self))
 	}
@@ -932,7 +932,7 @@ func intSelfProperty(name string) *Property {
 		Fget: func(self Object) (Object, error) {
 			return intReceiver(name, self)
 		},
-		Fset: readOnlyAttrSetter(name, intAttrOwnerName),
+		Fset: ReadOnlyAttrSetter(name, intAttrOwnerName),
 	}
 }
 
@@ -946,7 +946,7 @@ func intConstantProperty(name string, value Int) *Property {
 			}
 			return value, nil
 		},
-		Fset: readOnlyAttrSetter(name, intAttrOwnerName),
+		Fset: ReadOnlyAttrSetter(name, intAttrOwnerName),
 	}
 }
 

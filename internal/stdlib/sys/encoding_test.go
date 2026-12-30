@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
 )
 
 // sysTestResetMode restores the cached UTF-8 mode after the test.
 func sysTestResetMode(t *testing.T) {
 	t.Helper()
-	was := py.UTF8Mode()
-	t.Cleanup(func() { py.SetUTF8Mode(was) })
+	was := pycodec.UTF8Mode()
+	t.Cleanup(func() { pycodec.SetUTF8Mode(was) })
 }
 
 // TestSysEncodingQueries checks sys.getdefaultencoding,
@@ -24,7 +25,7 @@ func TestSysEncodingQueries(t *testing.T) {
 	sysTestResetMode(t)
 	t.Setenv("LC_ALL", "C")
 
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	got, err := sys_getdefaultencoding(nil)
 	if err != nil || got != py.Object(py.String("utf-8")) {
 		t.Errorf("getdefaultencoding(utf8 on) = %#v, %v; want utf-8", got, err)
@@ -34,7 +35,7 @@ func TestSysEncodingQueries(t *testing.T) {
 		t.Errorf("getfilesystemencoding(utf8 on) = %#v, %v; want utf-8", got, err)
 	}
 
-	py.SetUTF8Mode(false)
+	pycodec.SetUTF8Mode(false)
 	got, err = sys_getdefaultencoding(nil)
 	if err != nil || got != py.Object(py.String("utf-8")) {
 		t.Errorf("getdefaultencoding(utf8 off) = %#v, %v; want utf-8", got, err)
@@ -59,7 +60,7 @@ func TestSysEncodingQueries(t *testing.T) {
 // dependency on the runtime mode, the repr and the unknown-attribute error.
 func TestFlagsAttributes(t *testing.T) {
 	sysTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	flags := &Flags{}
 	if flags.Type() != FlagsType {
 		t.Error("Flags.Type() != FlagsType")
@@ -106,7 +107,7 @@ func TestFlagsAttributes(t *testing.T) {
 		}
 	}
 
-	py.SetUTF8Mode(false)
+	pycodec.SetUTF8Mode(false)
 	got, err := py.GetAttrString(flags, "utf8_mode")
 	if err != nil || got != py.Object(py.Int(0)) {
 		t.Errorf("sys.flags.utf8_mode with UTF-8 mode off = %#v, %v; want 0", got, err)
@@ -140,7 +141,7 @@ func TestFlagsAttributes(t *testing.T) {
 func TestSysModuleGlobals(t *testing.T) {
 	sysTestResetMode(t)
 	t.Setenv("LC_ALL", "C")
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	impl := py.GetModuleImpl("sys")
 	if impl == nil {
 		t.Fatal("sys module is not registered")
@@ -185,7 +186,7 @@ func TestSysModuleGlobals(t *testing.T) {
 			t.Errorf("sys.%s.errors = %#v, %v; want %s", tc.name, errs, err, tc.errors)
 		}
 	}
-	py.SetUTF8Mode(false)
+	pycodec.SetUTF8Mode(false)
 	obj, _ := module.Globals.Get("stdout")
 	enc, err := py.GetAttrString(obj, "encoding")
 	if err != nil || enc != py.Object(py.String("ascii")) {

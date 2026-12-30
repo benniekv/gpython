@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyformat"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -262,17 +263,17 @@ r = f"{BadFmt()}"
 	}
 }
 
-// TestFStringPyFormatDirect checks py.Format's argument validation and
+// TestFStringPyFormatDirect checks pyformat.Format's argument validation and
 // unsupported-type error directly, the paths the VM handlers call.
 func TestFStringPyFormatDirect(t *testing.T) {
-	_, err := py.Format(py.Int(5), py.Int(3))
+	_, err := pyformat.Format(py.Int(5), py.Int(3))
 	if err == nil {
 		t.Fatal("Format(5, 3) succeeded, want TypeError")
 	}
 	if text, strErr := py.StrAsString(err.(*py.Exception)); strErr != nil || text != "format() argument 2 must be str, not int" {
 		t.Errorf("Format(5, 3) error = %q (%v), want %q", text, strErr, "format() argument 2 must be str, not int")
 	}
-	_, err = py.Format(py.None, py.String(">10"))
+	_, err = pyformat.Format(py.None, py.String(">10"))
 	if err == nil {
 		t.Fatal("Format(None, '>10') succeeded, want TypeError")
 	}

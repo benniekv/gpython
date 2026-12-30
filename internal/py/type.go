@@ -290,10 +290,10 @@ func NewTypeX(Name string, Doc string, New NewFunc, Init InitFunc) *Type {
 	return t
 }
 
-// newTypeInModule makes a Go type whose __module__ attribute is module. It
+// NewTypeInModule makes a Go type whose __module__ attribute is module. It
 // exists so package-level type variables can set Module before TypeMakeReady
 // runs, unlike setting the field in an init function that may come after it.
-func newTypeInModule(name, module, doc string) *Type {
+func NewTypeInModule(name, module, doc string) *Type {
 	t := NewType(name, doc)
 	t.Module = module
 	return t
@@ -1799,15 +1799,15 @@ func (ty *Type) M__repr__() (Object, error) {
 		// FIXME not a good way to tell objects from classes!
 		return String(fmt.Sprintf("<%s object at %p>", ty.Type().Name, ty)), nil
 	}
-	name := ty.displayName()
+	name := ty.DisplayName()
 	return String(fmt.Sprintf("<class '%s'>", name)), nil
 }
 
-// displayName returns the name CPython's type repr and TypeError messages use:
+// DisplayName returns the name CPython's type repr and TypeError messages use:
 // the module-qualified tp_name when Module is set to a non-builtins module,
 // otherwise the plain Name. Builtin type names (and _frozen_importlib types
 // whose Name already carries the dotted path) stay unchanged.
-func (ty *Type) displayName() string {
+func (ty *Type) DisplayName() string {
 	if ty.Module != "" && ty.Module != "builtins" {
 		return ty.Module + "." + ty.Name
 	}

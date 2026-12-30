@@ -896,7 +896,7 @@ func (a Bytes) Decode(args Tuple, kwargs StringDict) (Object, error) {
 		}
 		errorsHandler = string(s)
 	}
-	codec, err := resolveEncodingName(encodingName)
+	codec, err := ResolveEncodingName(encodingName)
 	if err != nil {
 		return nil, err
 	}
@@ -905,7 +905,7 @@ func (a Bytes) Decode(args Tuple, kwargs StringDict) (Object, error) {
 	handler := ""
 	resolveHandler := func() (string, error) {
 		if handler == "" {
-			h, err := resolveErrorHandlerName(errorsHandler)
+			h, err := ResolveErrorHandlerName(errorsHandler)
 			if err != nil {
 				return "", err
 			}

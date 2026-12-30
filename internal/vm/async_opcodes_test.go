@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyexec"
 )
 
 // asyncTestType makes a fresh type object for an opcode-test Go object.
@@ -194,7 +195,7 @@ func TestGetAwaitableOpcode(t *testing.T) {
 
 	// Native coroutine is returned unchanged (CPython cr_await reports the
 	// coroutine itself rather than its coroutine_wrapper).
-	coro := py.NewCoroutine(&py.Frame{Code: &py.Code{Name: "c"}})
+	coro := pyexec.NewCoroutine(&py.Frame{Code: &py.Code{Name: "c"}})
 	vm = newOpcodeTestVm(nil, nil)
 	vm.PUSH(coro)
 	if err := do_GET_AWAITABLE(vm, 0); err != nil {
@@ -483,7 +484,7 @@ func TestEndSendAndAsyncGenWrapOpcodes(t *testing.T) {
 	if err := do_ASYNC_GEN_WRAP(vm, 0); err != nil {
 		t.Fatalf("ASYNC_GEN_WRAP failed: %v", err)
 	}
-	value, ok := py.UnwrapAsyncGenYield(vm.TOP())
+	value, ok := pyexec.UnwrapAsyncGenYield(vm.TOP())
 	if !ok || value != py.String("value") {
 		t.Errorf("wrapped value = %#v (ok %v), want 'value'", value, ok)
 	}

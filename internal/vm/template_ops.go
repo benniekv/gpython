@@ -10,7 +10,10 @@
 // BUILD_INTERPOLATION argument packing.
 package vm
 
-import "github.com/go-python/gpython/internal/py"
+import (
+	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/stdlib/templatelib"
+)
 
 // do_BUILD_INTERPOLATION builds the string.templatelib.Interpolation for one
 // replacement field.  The stack holds the value, the expression source
@@ -34,7 +37,7 @@ func do_BUILD_INTERPOLATION(vm *Vm, arg int32) error {
 	}
 	expression := vm.POP()
 	value := vm.POP()
-	interpolation, err := py.BuildInterpolation(value, expression, conversion, format)
+	interpolation, err := templatelib.BuildInterpolation(value, expression, conversion, format)
 	if err != nil {
 		return err
 	}
@@ -62,6 +65,6 @@ func do_BUILD_TEMPLATE(vm *Vm, arg int32) error {
 		return py.ExceptionNewf(py.SystemError, "BUILD_TEMPLATE strings must be a tuple, not %s",
 			stringsObj.Type().Name)
 	}
-	vm.PUSH(py.BuildTemplate(stringsTuple, interpolations))
+	vm.PUSH(templatelib.BuildTemplate(stringsTuple, interpolations))
 	return nil
 }

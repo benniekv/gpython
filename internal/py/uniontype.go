@@ -29,7 +29,7 @@ package py
 // UnionTypeType is types.UnionType (whose CPython 3.15 __name__ is "Union"
 // and __module__ is "typing"). Its instances are PEP 604 unions such as
 // int | str.
-var UnionTypeType = newTypeInModule("Union", "typing",
+var UnionTypeType = NewTypeInModule("Union", "typing",
 	"Represent a union type\n\nE.g. for int | str")
 
 // UnionType is the runtime value of int | str and similar PEP 604 unions. It

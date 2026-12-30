@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyexec"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -97,16 +98,16 @@ func asyncErrText(err error) string {
 }
 
 // asyncAnext calls obj.__anext__() and returns its awaitable.
-func asyncAnext(t *testing.T, obj py.Object) *py.AsyncGenAwait {
+func asyncAnext(t *testing.T, obj py.Object) *pyexec.AsyncGenAwait {
 	t.Helper()
 	method := asyncAttr(t, obj, "__anext__")
 	awObj, err := py.Call(method, nil, py.StringDict{})
 	if err != nil {
 		t.Fatalf("__anext__() failed: %v", err)
 	}
-	aw, ok := awObj.(*py.AsyncGenAwait)
+	aw, ok := awObj.(*pyexec.AsyncGenAwait)
 	if !ok {
-		t.Fatalf("__anext__() = %T, want *py.AsyncGenAwait", awObj)
+		t.Fatalf("__anext__() = %T, want *pyexec.AsyncGenAwait", awObj)
 	}
 	return aw
 }
@@ -192,25 +193,25 @@ func TestCoroutineRuntimeGoDriver(t *testing.T) {
 
 	// outer -> inner -> return 5 completes on the first send.
 	obj := asyncCall(t, asyncGlobalFunction(t, globals, "outer"))
-	coro, ok := obj.(*py.Coroutine)
+	coro, ok := obj.(*pyexec.Coroutine)
 	if !ok {
-		t.Fatalf("outer() = %T, want *py.Coroutine", obj)
+		t.Fatalf("outer() = %T, want *pyexec.Coroutine", obj)
 	}
-	if coro.State != py.CoroCreated || coro.Frame == nil || coro.Code.Name != "outer" {
+	if coro.State != pyexec.CoroCreated || coro.Frame == nil || coro.Code.Name != "outer" {
 		t.Errorf("new coroutine state=%v frame=%v code=%q", coro.State, coro.Frame, coro.Code.Name)
 	}
 	if _, err := coro.Send(py.Int(1)); err == nil || asyncErrText(err) != "can't send non-None value to a just-started coroutine" {
 		t.Errorf("fresh Send(1) error = %v", err)
 	}
-	if coro.State != py.CoroCreated {
+	if coro.State != pyexec.CoroCreated {
 		t.Errorf("state after rejected send = %v, want Created", coro.State)
 	}
 	if _, err := coro.Send(py.None); err == nil {
 		t.Fatal("Send(None) succeeded, want StopIteration")
-	} else if val, isStop := py.StopIterationValue(err); !isStop || val != py.Int(5) {
+	} else if val, isStop := pyexec.StopIterationValue(err); !isStop || val != py.Int(5) {
 		t.Errorf("Send(None) error = %v (stop %v value %v), want StopIteration(5)", err, isStop, val)
 	}
-	if coro.State != py.CoroClosed || coro.Frame != nil {
+	if coro.State != pyexec.CoroClosed || coro.Frame != nil {
 		t.Errorf("completed coroutine state=%v frame=%v, want Closed/nil", coro.State, coro.Frame)
 	}
 	if _, err := coro.Send(py.None); err == nil || asyncErrText(err) != "cannot reuse already awaited coroutine" {
@@ -222,31 +223,31 @@ func TestCoroutineRuntimeGoDriver(t *testing.T) {
 
 	// awaits_tick yields Tick's value and Throw delegates to Tick.throw.
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "awaits_tick"))
-	coro = obj.(*py.Coroutine)
+	coro = obj.(*pyexec.Coroutine)
 	v, err := coro.Send(py.None)
 	if err != nil || v != py.Int(1) {
 		t.Fatalf("awaits_tick Send(None) = %v, %v; want 1", v, err)
 	}
-	if coro.State != py.CoroSuspended || coro.Frame.SendIter == nil {
+	if coro.State != pyexec.CoroSuspended || coro.Frame.SendIter == nil {
 		t.Errorf("suspended state=%v SendIter=%v", coro.State, coro.Frame.SendIter)
 	}
 	exc := &py.Exception{Base: py.ValueError, Args: py.Tuple{py.String("boom")}, Dict: py.NewStringDict()}
 	if _, err := coro.Throw(py.Tuple{exc}, py.StringDict{}); err == nil || !py.IsException(py.ValueError, err) {
 		t.Errorf("awaits_tick Throw error = %v, want ValueError", err)
 	}
-	if coro.State != py.CoroClosed || coro.Frame != nil {
+	if coro.State != pyexec.CoroClosed || coro.Frame != nil {
 		t.Errorf("failed coroutine state=%v frame=%v, want Closed/nil", coro.State, coro.Frame)
 	}
 
 	// catcher catches the delegated throw and returns the caught message.
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "catcher"))
-	coro = obj.(*py.Coroutine)
+	coro = obj.(*pyexec.Coroutine)
 	if _, err := coro.Send(py.None); err != nil {
 		t.Fatalf("catcher first Send = %v", err)
 	}
 	exc = &py.Exception{Base: py.ValueError, Args: py.Tuple{py.String("boom")}, Dict: py.NewStringDict()}
 	_, err = coro.Throw(py.Tuple{exc}, py.StringDict{})
-	val, isStop := py.StopIterationValue(err)
+	val, isStop := pyexec.StopIterationValue(err)
 	if !isStop || val != py.String("caught:boom") {
 		t.Fatalf("catcher Throw = %v (stop %v value %v), want StopIteration('caught:boom')", err, isStop, val)
 	}
@@ -258,14 +259,14 @@ func TestCoroutineRuntimeGoDriver(t *testing.T) {
 
 	// closer handles GeneratorExit and close returns None.
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "closer"))
-	coro = obj.(*py.Coroutine)
+	coro = obj.(*pyexec.Coroutine)
 	if _, err := coro.Send(py.None); err != nil {
 		t.Fatalf("closer first Send = %v", err)
 	}
 	if res, err := coro.Close(); err != nil || res != py.None {
 		t.Errorf("closer Close = %v, %v; want None", res, err)
 	}
-	if coro.State != py.CoroClosed || coro.Frame != nil {
+	if coro.State != pyexec.CoroClosed || coro.Frame != nil {
 		t.Errorf("closer state=%v frame=%v, want Closed/nil", coro.State, coro.Frame)
 	}
 	items = asyncAttr(t, globals, "log").(*py.List)
@@ -276,14 +277,14 @@ func TestCoroutineRuntimeGoDriver(t *testing.T) {
 	// closer_ignore awaits again inside the GeneratorExit handler: close
 	// raises RuntimeError and leaves the coroutine suspended with a frame.
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "closer_ignore"))
-	coro = obj.(*py.Coroutine)
+	coro = obj.(*pyexec.Coroutine)
 	if _, err := coro.Send(py.None); err != nil {
 		t.Fatalf("closer_ignore first Send = %v", err)
 	}
 	if _, err := coro.Close(); err == nil || asyncErrText(err) != "coroutine ignored GeneratorExit" {
 		t.Errorf("closer_ignore Close error = %v", err)
 	}
-	if coro.State != py.CoroSuspended || coro.Frame == nil {
+	if coro.State != pyexec.CoroSuspended || coro.Frame == nil {
 		t.Errorf("closer_ignore after ignored close state=%v frame=%v, want Suspended/non-nil", coro.State, coro.Frame)
 	}
 }
@@ -294,11 +295,11 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 	globals := runAsyncProgram(t, asyncRuntimeSource)
 
 	obj := asyncCall(t, asyncGlobalFunction(t, globals, "agen"))
-	ag, ok := obj.(*py.AsyncGenerator)
+	ag, ok := obj.(*pyexec.AsyncGenerator)
 	if !ok {
-		t.Fatalf("agen() = %T, want *py.AsyncGenerator", obj)
+		t.Fatalf("agen() = %T, want *pyexec.AsyncGenerator", obj)
 	}
-	if ag.State != py.CoroCreated || ag.Frame == nil || ag.Code.Name != "agen" {
+	if ag.State != pyexec.CoroCreated || ag.Frame == nil || ag.Code.Name != "agen" {
 		t.Errorf("new async generator state=%v frame=%v code=%q", ag.State, ag.Frame, ag.Code.Name)
 	}
 	if asyncAttr(t, ag, "ag_frame") == py.None || asyncAttr(t, ag, "ag_running") != py.False {
@@ -307,7 +308,7 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 
 	aw1Obj := asyncAnext(t, ag)
 	_, err := aw1Obj.Send(py.None)
-	val, isStop := py.StopIterationValue(err)
+	val, isStop := pyexec.StopIterationValue(err)
 	if !isStop || val != py.Int(1) {
 		t.Fatalf("first __anext__ = %v (stop %v value %v), want StopIteration(1)", err, isStop, val)
 	}
@@ -321,12 +322,12 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("asend(10) call failed: %v", err)
 	}
-	aw2, ok := awObj.(*py.AsyncGenAwait)
+	aw2, ok := awObj.(*pyexec.AsyncGenAwait)
 	if !ok {
-		t.Fatalf("asend(10) = %T, want *py.AsyncGenAwait", awObj)
+		t.Fatalf("asend(10) = %T, want *pyexec.AsyncGenAwait", awObj)
 	}
 	_, err = aw2.Send(py.None)
-	val, isStop = py.StopIterationValue(err)
+	val, isStop = pyexec.StopIterationValue(err)
 	if !isStop || val != py.Int(11) {
 		t.Fatalf("asend(10) = %v (stop %v value %v), want StopIteration(11)", err, isStop, val)
 	}
@@ -336,13 +337,13 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 	if _, err := aw3.Send(py.None); err == nil || !py.IsException(py.StopAsyncIteration, err) {
 		t.Errorf("exhausted __anext__ error = %v, want StopAsyncIteration", err)
 	}
-	if ag.State != py.CoroClosed || ag.Frame != nil || asyncAttr(t, ag, "ag_frame") != py.None {
+	if ag.State != pyexec.CoroClosed || ag.Frame != nil || asyncAttr(t, ag, "ag_frame") != py.None {
 		t.Errorf("closed async generator state=%v frame=%v ag_frame=%v", ag.State, ag.Frame, asyncAttr(t, ag, "ag_frame"))
 	}
 
 	// aclose after a yield succeeds with StopIteration(None).
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "agclose"))
-	ag = obj.(*py.AsyncGenerator)
+	ag = obj.(*pyexec.AsyncGenerator)
 	aw4 := asyncAnext(t, ag)
 	if _, err := aw4.Send(py.None); err == nil {
 		t.Fatal("agclose first __anext__ succeeded")
@@ -352,16 +353,16 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("aclose call failed: %v", err)
 	}
-	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil {
+	if _, err := awObj.(*pyexec.AsyncGenAwait).Send(py.None); err == nil {
 		t.Fatal("aclose succeeded without StopIteration")
-	} else if val, isStop := py.StopIterationValue(err); !isStop || val != py.None {
+	} else if val, isStop := pyexec.StopIterationValue(err); !isStop || val != py.None {
 		t.Errorf("aclose error = %v (stop %v value %v), want StopIteration(None)", err, isStop, val)
 	}
 
 	// aclose on a generator that yields during GeneratorExit raises
 	// RuntimeError("async generator ignored GeneratorExit").
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "agignore"))
-	ag = obj.(*py.AsyncGenerator)
+	ag = obj.(*pyexec.AsyncGenerator)
 	aw5 := asyncAnext(t, ag)
 	if _, err := aw5.Send(py.None); err == nil {
 		t.Fatal("agignore first __anext__ succeeded")
@@ -370,22 +371,22 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("agignore aclose call failed: %v", err)
 	}
-	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil || asyncErrText(err) != "async generator ignored GeneratorExit" {
+	if _, err := awObj.(*pyexec.AsyncGenAwait).Send(py.None); err == nil || asyncErrText(err) != "async generator ignored GeneratorExit" {
 		t.Errorf("agignore aclose error = %v", err)
 	}
 
 	// Fresh asend with a non-None value is rejected, and athrow on a fresh
 	// generator raises the thrown exception.
 	obj = asyncCall(t, asyncGlobalFunction(t, globals, "agclose"))
-	ag = obj.(*py.AsyncGenerator)
+	ag = obj.(*pyexec.AsyncGenerator)
 	awObj, err = py.Call(asyncAttr(t, ag, "asend"), py.Tuple{py.Int(5)}, py.StringDict{})
 	if err != nil {
 		t.Fatalf("fresh asend(5) call failed: %v", err)
 	}
-	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil || asyncErrText(err) != "can't send non-None value to a just-started async generator" {
+	if _, err := awObj.(*pyexec.AsyncGenAwait).Send(py.None); err == nil || asyncErrText(err) != "can't send non-None value to a just-started async generator" {
 		t.Errorf("fresh asend(5) error = %v", err)
 	}
-	if ag.State != py.CoroCreated {
+	if ag.State != pyexec.CoroCreated {
 		t.Errorf("state after rejected fresh asend = %v, want Created", ag.State)
 	}
 	exc := &py.Exception{Base: py.ValueError, Args: py.Tuple{py.String("fresh")}, Dict: py.NewStringDict()}
@@ -393,7 +394,7 @@ func TestAsyncGeneratorRuntimeGoDriver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fresh athrow call failed: %v", err)
 	}
-	if _, err := awObj.(*py.AsyncGenAwait).Send(py.None); err == nil || !py.IsException(py.ValueError, err) {
+	if _, err := awObj.(*pyexec.AsyncGenAwait).Send(py.None); err == nil || !py.IsException(py.ValueError, err) {
 		t.Errorf("fresh athrow error = %v, want ValueError", err)
 	}
 }

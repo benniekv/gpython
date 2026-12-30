@@ -20,6 +20,7 @@ import (
 	"github.com/go-python/gpython/internal/py"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/go-python/gpython/internal/pyio"
 	_ "github.com/go-python/gpython/internal/stdlib"
 )
 
@@ -240,8 +241,8 @@ func (task *Task) run() error {
 	}
 	defer out.Close()
 
-	sys.Globals.Set("stdout", py.NewTextFile(out, py.FileWrite, "surrogateescape"))
-	sys.Globals.Set("stderr", py.NewTextFile(out, py.FileWrite, "backslashreplace"))
+	sys.Globals.Set("stdout", pyio.NewTextFile(out, pyio.FileWrite, "surrogateescape"))
+	sys.Globals.Set("stderr", pyio.NewTextFile(out, pyio.FileWrite, "backslashreplace"))
 
 	if task.PyFile != "" {
 		_, err := py.RunFile(ctx, task.PyFile, py.CompileOpts{}, nil)

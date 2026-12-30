@@ -28,6 +28,10 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyexec"
+	"github.com/go-python/gpython/internal/pyformat"
+	"github.com/go-python/gpython/internal/pyintrospect"
+	"github.com/go-python/gpython/internal/pyrange"
 )
 
 const (
@@ -2078,7 +2082,7 @@ func do_FORMAT_SIMPLE(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
 		return py.ExceptionNewf(py.SystemError, "FORMAT_SIMPLE stack underflow")
 	}
-	res, err := py.Format(vm.TOP(), py.String(""))
+	res, err := pyformat.Format(vm.TOP(), py.String(""))
 	if err != nil {
 		return err
 	}
@@ -2095,7 +2099,7 @@ func do_FORMAT_WITH_SPEC(vm *Vm, arg int32) error {
 		return py.ExceptionNewf(py.SystemError, "FORMAT_WITH_SPEC stack underflow")
 	}
 	spec := vm.POP()
-	res, err := py.Format(vm.TOP(), spec)
+	res, err := pyformat.Format(vm.TOP(), spec)
 	if err != nil {
 		return err
 	}
@@ -2619,7 +2623,7 @@ func callInternal(fn py.Object, args py.Tuple, kwargs py.StringDict, f *py.Frame
 				sort.Strings(names)
 				return py.NewListFromStrings(names), nil
 			case 1:
-				return py.Dir(args[0])
+				return pyintrospect.Dir(args[0])
 			default:
 				return nil, py.ExceptionNewf(py.TypeError, "dir expected at most 1 argument, got %d", len(args))
 			}
@@ -3286,17 +3290,17 @@ func EvalCode(ctx py.Context, co *py.Code, globals, locals py.StringDict, args [
 	if co.Flags&py.CO_ASYNC_GENERATOR != 0 {
 		/* Create a new async generator that owns the ready to run frame
 		 * and return that as the value (PEP 525). */
-		return py.NewAsyncGenerator(f), nil
+		return pyexec.NewAsyncGenerator(f), nil
 	}
 	if co.Flags&py.CO_COROUTINE != 0 {
 		/* Create a new coroutine that owns the ready to run frame and
 		 * return that as the value (PEP 492). */
-		return py.NewCoroutine(f), nil
+		return pyexec.NewCoroutine(f), nil
 	}
 	if co.Flags&py.CO_GENERATOR != 0 {
 		/* Create a new generator that owns the ready to run frame
 		 * and return that as the value. */
-		return py.NewGenerator(f), nil
+		return pyexec.NewGenerator(f), nil
 	}
 
 	return RunFrame(f)
@@ -3322,7 +3326,7 @@ func do_GET_AWAITABLE(vm *Vm, arg int32) error {
 		return py.ExceptionNewf(py.SystemError, "GET_AWAITABLE stack underflow")
 	}
 	obj := vm.TOP()
-	if coro, ok := obj.(*py.Coroutine); ok {
+	if coro, ok := obj.(*pyexec.Coroutine); ok {
 		vm.SET_TOP(coro)
 		return nil
 	}
@@ -3512,9 +3516,9 @@ func do_SEND(vm *Vm, target int32) error {
 	}
 	sendVal := vm.POP()
 	iterator := vm.TOP()
-	res, err := py.SendAwait(iterator, sendVal)
+	res, err := pyexec.SendAwait(iterator, sendVal)
 	if err != nil {
-		if val, isStop := py.StopIterationValue(err); isStop {
+		if val, isStop := pyexec.StopIterationValue(err); isStop {
 			vm.PUSH(val)
 			vm.frame.SendIter = nil
 			vm.frame.SendTarget = target
@@ -3549,7 +3553,7 @@ func do_ASYNC_GEN_WRAP(vm *Vm, arg int32) error {
 	if !callStackHas(vm, 1) {
 		return py.ExceptionNewf(py.SystemError, "ASYNC_GEN_WRAP stack underflow")
 	}
-	vm.SET_TOP(py.WrapAsyncGenYield(vm.TOP()))
+	vm.SET_TOP(pyexec.WrapAsyncGenYield(vm.TOP()))
 	return nil
 }
 
@@ -3826,7 +3830,7 @@ func matchSequenceObject(obj py.Object) bool {
 	switch obj.(type) {
 	case py.String, py.Bytes:
 		return false
-	case py.Tuple, *py.List, *py.Range:
+	case py.Tuple, *py.List, *pyrange.Range:
 		return true
 	}
 	return obj.Type().Flags&(py.TPFLAGS_LIST_SUBCLASS|py.TPFLAGS_TUPLE_SUBCLASS) != 0

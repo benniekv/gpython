@@ -28,19 +28,19 @@ import (
 )
 
 // TypeAliasTypeType is typing.TypeAliasType.
-var TypeAliasTypeType = newTypeInModule("TypeAliasType", "typing",
+var TypeAliasTypeType = NewTypeInModule("TypeAliasType", "typing",
 	"Type alias.\n\nType alias objects are created by the type statement or by TypeAliasType(). Their value is evaluated lazily on first access to __value__.")
 
 // TypeVarType is typing.TypeVar.
-var TypeVarType = newTypeInModule("TypeVar", "typing",
+var TypeVarType = NewTypeInModule("TypeVar", "typing",
 	"Type variable.")
 
 // ParamSpecType is typing.ParamSpec.
-var ParamSpecType = newTypeInModule("ParamSpec", "typing",
+var ParamSpecType = NewTypeInModule("ParamSpec", "typing",
 	"Parameter specification variable.")
 
 // TypeVarTupleType is typing.TypeVarTuple.
-var TypeVarTupleType = newTypeInModule("TypeVarTuple", "typing",
+var TypeVarTupleType = NewTypeInModule("TypeVarTuple", "typing",
 	"Type variable tuple.")
 
 // NoDefaultType is the type of typing.NoDefault. CPython reports its

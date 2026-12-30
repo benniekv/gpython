@@ -10,13 +10,15 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
+	"github.com/go-python/gpython/internal/pyio"
 )
 
 // openTestResetMode restores the cached UTF-8 mode after the test.
 func openTestResetMode(t *testing.T) {
 	t.Helper()
-	was := py.UTF8Mode()
-	t.Cleanup(func() { py.SetUTF8Mode(was) })
+	was := pycodec.UTF8Mode()
+	t.Cleanup(func() { pycodec.SetUTF8Mode(was) })
 }
 
 // openTestCall invokes builtin_open with positional args and keyword items.
@@ -64,7 +66,7 @@ func TestOpenDefaultEncoding(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "t.txt")
 
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	t.Setenv("LC_ALL", "C")
 	obj, err := openTestCall(t, py.Tuple{py.String(path), py.String("w")})
 	if err != nil {
@@ -76,10 +78,10 @@ func TestOpenDefaultEncoding(t *testing.T) {
 	if got := openTestAttr(t, obj, "errors"); got != "strict" {
 		t.Errorf("open(w).errors = %q, want strict", got)
 	}
-	if _, err := obj.(*py.File).Write(py.String("caf\u00e9 \u20ac")); err != nil {
+	if _, err := obj.(*pyio.File).Write(py.String("caf\u00e9 \u20ac")); err != nil {
 		t.Errorf("Write failed: %v", err)
 	}
-	if _, err := obj.(*py.File).Close(); err != nil {
+	if _, err := obj.(*pyio.File).Close(); err != nil {
 		t.Fatalf("Close failed: %v", err)
 	}
 	raw, err := os.ReadFile(path)
@@ -90,7 +92,7 @@ func TestOpenDefaultEncoding(t *testing.T) {
 		t.Errorf("written bytes = %q, want UTF-8", raw)
 	}
 
-	py.SetUTF8Mode(false)
+	pycodec.SetUTF8Mode(false)
 	obj, err = openTestCall(t, py.Tuple{py.String(path), py.String("w")})
 	if err != nil {
 		t.Fatalf("open(w) utf8 off failed: %v", err)
@@ -98,12 +100,12 @@ func TestOpenDefaultEncoding(t *testing.T) {
 	if got := openTestAttr(t, obj, "encoding"); got != "ANSI_X3.4-1968" {
 		t.Errorf("open(w).encoding in C locale utf8 off = %q, want ANSI_X3.4-1968", got)
 	}
-	if _, err := obj.(*py.File).Write(py.String("caf\u00e9")); err == nil {
+	if _, err := obj.(*pyio.File).Write(py.String("caf\u00e9")); err == nil {
 		t.Fatal("Write non-ASCII under ascii locale succeeded, want UnicodeEncodeError")
 	} else if got := openTestCallError(t, err); got != "'ascii' codec can't encode character '\\xe9' in position 3: ordinal not in range(128)" {
 		t.Errorf("ascii encode error = %q", got)
 	}
-	if _, err := obj.(*py.File).Close(); err != nil {
+	if _, err := obj.(*pyio.File).Close(); err != nil {
 		t.Errorf("Close failed: %v", err)
 	}
 
@@ -118,7 +120,7 @@ func TestOpenDefaultEncoding(t *testing.T) {
 	if got := openTestAttr(t, obj, "encoding"); got != "UTF-8" {
 		t.Errorf("open(w).encoding with UTF-8 mode off outside C locale = %q, want UTF-8", got)
 	}
-	if _, err := obj.(*py.File).Close(); err != nil {
+	if _, err := obj.(*pyio.File).Close(); err != nil {
 		t.Errorf("Close failed: %v", err)
 	}
 }
@@ -127,7 +129,7 @@ func TestOpenDefaultEncoding(t *testing.T) {
 // unknown and empty encoding errors, the exact .encoding report and raw bytes.
 func TestOpenExplicitEncodings(t *testing.T) {
 	openTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	path := filepath.Join(t.TempDir(), "t.txt")
 
 	for _, enc := range []string{"utf-8", "utf8", "UTF-8", "ascii", "latin-1", "iso-8859-1"} {
@@ -140,7 +142,7 @@ func TestOpenExplicitEncodings(t *testing.T) {
 		if got := openTestAttr(t, obj, "encoding"); got != enc {
 			t.Errorf("open(encoding=%q).encoding = %q", enc, got)
 		}
-		if _, err := obj.(*py.File).Close(); err != nil {
+		if _, err := obj.(*pyio.File).Close(); err != nil {
 			t.Fatalf("Close failed: %v", err)
 		}
 	}
@@ -151,10 +153,10 @@ func TestOpenExplicitEncodings(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open(latin-1) failed: %v", err)
 	}
-	if _, err := f.(*py.File).Write(py.String("caf\u00e9")); err != nil {
+	if _, err := f.(*pyio.File).Write(py.String("caf\u00e9")); err != nil {
 		t.Fatalf("Write(latin-1) failed: %v", err)
 	}
-	if _, err := f.(*py.File).Close(); err != nil {
+	if _, err := f.(*pyio.File).Close(); err != nil {
 		t.Fatalf("Close failed: %v", err)
 	}
 	raw, err := os.ReadFile(path)
@@ -182,7 +184,7 @@ func TestOpenExplicitEncodings(t *testing.T) {
 // TestOpenInvalidMode checks FileModeFrom errors are returned from open().
 func TestOpenInvalidMode(t *testing.T) {
 	openTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	path := filepath.Join(t.TempDir(), "t.txt")
 	if _, err := openTestCall(t, py.Tuple{py.String(path), py.String("rw")}); err == nil {
 		t.Fatal("open(rw) succeeded, want ValueError")
@@ -195,7 +197,7 @@ func TestOpenInvalidMode(t *testing.T) {
 // text-layer keyword arguments in binary mode.
 func TestOpenBinaryModeArguments(t *testing.T) {
 	openTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	path := filepath.Join(t.TempDir(), "t.bin")
 	cases := []struct {
 		name string
@@ -229,7 +231,7 @@ func TestOpenBinaryModeArguments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open(wb, None args) failed: %v", err)
 	}
-	if _, err := obj.(*py.File).Close(); err != nil {
+	if _, err := obj.(*pyio.File).Close(); err != nil {
 		t.Fatalf("Close failed: %v", err)
 	}
 }
@@ -238,7 +240,7 @@ func TestOpenBinaryModeArguments(t *testing.T) {
 // measured illegal newline ValueError.
 func TestOpenNewlineValidation(t *testing.T) {
 	openTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	path := filepath.Join(t.TempDir(), "t.txt")
 	for _, nl := range []string{"", "\n", "\r", "\r\n"} {
 		obj, err := openTestCall(t, py.Tuple{py.String(path), py.String("w")},
@@ -246,7 +248,7 @@ func TestOpenNewlineValidation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("open(newline=%q) failed: %v", nl, err)
 		}
-		if _, err := obj.(*py.File).Close(); err != nil {
+		if _, err := obj.(*pyio.File).Close(); err != nil {
 			t.Fatalf("Close failed: %v", err)
 		}
 	}
@@ -261,7 +263,7 @@ func TestOpenNewlineValidation(t *testing.T) {
 // handlers on write and the unknown-handler LookupError on an actual error.
 func TestOpenErrorsHandlers(t *testing.T) {
 	openTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	path := filepath.Join(t.TempDir(), "t.txt")
 
 	cases := []struct {
@@ -281,7 +283,7 @@ func TestOpenErrorsHandlers(t *testing.T) {
 			if err != nil {
 				t.Fatalf("open failed: %v", err)
 			}
-			f := obj.(*py.File)
+			f := obj.(*pyio.File)
 			if got := openTestAttr(t, f, "errors"); got != tc.handler {
 				t.Errorf("errors = %q, want %q", got, tc.handler)
 			}
@@ -308,7 +310,7 @@ func TestOpenErrorsHandlers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open(errors=empty) failed: %v", err)
 	}
-	emptyFile := emptyObj.(*py.File)
+	emptyFile := emptyObj.(*pyio.File)
 	if got := openTestAttr(t, emptyFile, "errors"); got != "" {
 		t.Errorf("errors = %q, want empty", got)
 	}
@@ -328,7 +330,7 @@ func TestOpenErrorsHandlers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open(errors=bogus) failed: %v", err)
 	}
-	f := obj.(*py.File)
+	f := obj.(*pyio.File)
 	if _, err := f.Write(py.String("abc")); err != nil {
 		t.Errorf("Write ASCII with errors=bogus failed: %v", err)
 	}
@@ -341,7 +343,7 @@ func TestOpenErrorsHandlers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open(errors=bogus) failed: %v", err)
 	}
-	f = obj.(*py.File)
+	f = obj.(*pyio.File)
 	if _, err := f.Write(py.String("caf\u00e9")); err == nil {
 		t.Fatal("Write non-ASCII with errors=bogus succeeded, want LookupError")
 	} else if got := openTestCallError(t, err); got != "unknown error handler name 'bogus'" {
@@ -355,7 +357,7 @@ func TestOpenErrorsHandlers(t *testing.T) {
 // TestOpenOpenerNotImplemented checks the pre-existing opener error is kept.
 func TestOpenOpenerNotImplemented(t *testing.T) {
 	openTestResetMode(t)
-	py.SetUTF8Mode(true)
+	pycodec.SetUTF8Mode(true)
 	path := filepath.Join(t.TempDir(), "t.txt")
 	_, err := openTestCall(t, py.Tuple{py.String(path), py.String("w")},
 		py.DictItem{Key: "opener", Value: py.None})

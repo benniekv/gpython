@@ -14,14 +14,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
 )
 
-// encodingTestRestoreMode restores py's cached UTF-8 mode after a test.
+// encodingTestRestoreMode restores pycodec's cached UTF-8 mode after a test.
 func encodingTestRestoreMode(t *testing.T) {
 	t.Helper()
-	was := py.UTF8Mode()
-	t.Cleanup(func() { py.SetUTF8Mode(was) })
+	was := pycodec.UTF8Mode()
+	t.Cleanup(func() { pycodec.SetUTF8Mode(was) })
 }
 
 // TestXOptionList checks the flag.Value wrapper appends every -X value and
@@ -91,17 +91,17 @@ func TestApplyXOptions(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			py.SetUTF8Mode(tc.initial)
+			pycodec.SetUTF8Mode(tc.initial)
 			if err := applyXOptions(tc.options); err != nil {
 				t.Fatalf("applyXOptions(%q) failed: %v", tc.options, err)
 			}
-			if got := py.UTF8Mode(); got != tc.want {
+			if got := pycodec.UTF8Mode(); got != tc.want {
 				t.Errorf("UTF8Mode() after %q = %v, want %v", tc.options, got, tc.want)
 			}
 		})
 	}
 	for _, bad := range []string{"utf8=yes", "utf8=", "utf8=2", "utf8=false"} {
-		py.SetUTF8Mode(true)
+		pycodec.SetUTF8Mode(true)
 		err := applyXOptions([]string{bad})
 		if err == nil {
 			t.Errorf("applyXOptions(%q) = nil, want fatal error", bad)

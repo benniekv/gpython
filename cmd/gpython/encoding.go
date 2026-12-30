@@ -12,7 +12,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
 )
 
 // The two CPython 3.15 fatal preconfiguration messages measured from
@@ -82,13 +82,13 @@ func applyXOptions(options []string) error {
 	for _, option := range options {
 		switch {
 		case option == "utf8":
-			py.SetUTF8Mode(true)
+			pycodec.SetUTF8Mode(true)
 		case strings.HasPrefix(option, "utf8="):
 			switch strings.TrimPrefix(option, "utf8=") {
 			case "0":
-				py.SetUTF8Mode(false)
+				pycodec.SetUTF8Mode(false)
 			case "1":
-				py.SetUTF8Mode(true)
+				pycodec.SetUTF8Mode(true)
 			default:
 				return fatalEncodingError{msg: invalidUTF8XOptFatal}
 			}

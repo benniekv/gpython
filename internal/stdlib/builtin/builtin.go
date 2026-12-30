@@ -17,6 +17,8 @@ import (
 
 	"github.com/go-python/gpython/internal/compile"
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyexec"
+	"github.com/go-python/gpython/internal/pyrange"
 )
 
 const builtin_doc = `Built-in functions, exceptions, and other objects.
@@ -82,14 +84,14 @@ func init() {
 		// "memoryview":     py.MemoryViewType,
 		// "bytearray":      py.ByteArrayType,
 		Key: "bytes", Value: py.BytesType}, py.DictItem{Key: "classmethod", Value: py.ClassMethodType}, py.DictItem{Key: "complex", Value: py.ComplexType}, py.DictItem{Key: "dict", Value: py.StringDictType}, py.DictItem{ // FIXME
-		Key: "enumerate", Value: py.EnumerateType}, py.DictItem{Key: "filter", Value: py.FilterType}, py.DictItem{Key: "float", Value: py.FloatType}, py.DictItem{Key: "frozenset", Value: py.FrozenSetType}, py.DictItem{
+		Key: "enumerate", Value: EnumerateType}, py.DictItem{Key: "filter", Value: FilterType}, py.DictItem{Key: "float", Value: py.FloatType}, py.DictItem{Key: "frozenset", Value: py.FrozenSetType}, py.DictItem{
 		Key: "property", Value: py.PropertyType}, py.DictItem{
 		Key: "int", Value: py.IntType}, py.DictItem{ // FIXME LongType?
-		Key: "list", Value: py.ListType}, py.DictItem{Key: "map", Value: py.MapType}, py.DictItem{Key: "object", Value: py.ObjectType}, py.DictItem{Key: "range", Value: py.RangeType}, py.DictItem{
+		Key: "list", Value: py.ListType}, py.DictItem{Key: "map", Value: MapType}, py.DictItem{Key: "object", Value: py.ObjectType}, py.DictItem{Key: "range", Value: pyrange.RangeType}, py.DictItem{
 		// "reversed":       py.ReversedType,
 		Key: "set", Value: py.SetType}, py.DictItem{Key: "slice", Value: py.SliceType}, py.DictItem{Key: "staticmethod", Value: py.StaticMethodType}, py.DictItem{Key: "str", Value: py.StringType}, py.DictItem{
 		// "super":          py.SuperType,
-		Key: "tuple", Value: py.TupleType}, py.DictItem{Key: "type", Value: py.TypeType}, py.DictItem{Key: "zip", Value: py.ZipType}, py.DictItem{
+		Key: "tuple", Value: py.TupleType}, py.DictItem{Key: "type", Value: py.TypeType}, py.DictItem{Key: "zip", Value: ZipType}, py.DictItem{
 
 		// Exceptions
 		Key: "ArithmeticError", Value: py.ArithmeticError}, py.DictItem{Key: "AssertionError", Value: py.AssertionError}, py.DictItem{Key: "AttributeError", Value: py.AttributeError}, py.DictItem{Key: "BaseException", Value: py.BaseException}, py.DictItem{Key: "BaseExceptionGroup", Value: py.BaseExceptionGroup}, py.DictItem{Key: "BlockingIOError", Value: py.BlockingIOError}, py.DictItem{Key: "BrokenPipeError", Value: py.BrokenPipeError}, py.DictItem{Key: "BufferError", Value: py.BufferError}, py.DictItem{Key: "BytesWarning", Value: py.BytesWarning}, py.DictItem{Key: "ChildProcessError", Value: py.ChildProcessError}, py.DictItem{Key: "ConnectionAbortedError", Value: py.ConnectionAbortedError}, py.DictItem{Key: "ConnectionError", Value: py.ConnectionError}, py.DictItem{Key: "ConnectionRefusedError", Value: py.ConnectionRefusedError}, py.DictItem{Key: "ConnectionResetError", Value: py.ConnectionResetError}, py.DictItem{Key: "DeprecationWarning", Value: py.DeprecationWarning}, py.DictItem{Key: "EOFError", Value: py.EOFError}, py.DictItem{Key: "EncodingWarning", Value: py.EncodingWarning}, py.DictItem{Key: "EnvironmentError", Value: py.OSError}, py.DictItem{Key: "Exception", Value: py.ExceptionType}, py.DictItem{Key: "ExceptionGroup", Value: py.ExceptionGroup}, py.DictItem{Key: "FileExistsError", Value: py.FileExistsError}, py.DictItem{Key: "FileNotFoundError", Value: py.FileNotFoundError}, py.DictItem{Key: "FloatingPointError", Value: py.FloatingPointError}, py.DictItem{Key: "FutureWarning", Value: py.FutureWarning}, py.DictItem{Key: "GeneratorExit", Value: py.GeneratorExit}, py.DictItem{Key: "IOError", Value: py.OSError}, py.DictItem{Key: "ImportError", Value: py.ImportError}, py.DictItem{Key: "ImportWarning", Value: py.ImportWarning}, py.DictItem{Key: "IndentationError", Value: py.IndentationError}, py.DictItem{Key: "IndexError", Value: py.IndexError}, py.DictItem{Key: "InterruptedError", Value: py.InterruptedError}, py.DictItem{Key: "IsADirectoryError", Value: py.IsADirectoryError}, py.DictItem{Key: "KeyError", Value: py.KeyError}, py.DictItem{Key: "KeyboardInterrupt", Value: py.KeyboardInterrupt}, py.DictItem{Key: "LookupError", Value: py.LookupError}, py.DictItem{Key: "MemoryError", Value: py.MemoryError}, py.DictItem{Key: "ModuleNotFoundError", Value: py.ModuleNotFoundError}, py.DictItem{Key: "NameError", Value: py.NameError}, py.DictItem{Key: "NotADirectoryError", Value: py.NotADirectoryError}, py.DictItem{Key: "NotImplemented", Value: py.NotImplemented}, py.DictItem{Key: "NotImplementedError", Value: py.NotImplementedError}, py.DictItem{Key: "OSError", Value: py.OSError}, py.DictItem{Key: "OverflowError", Value: py.OverflowError}, py.DictItem{Key: "PendingDeprecationWarning", Value: py.PendingDeprecationWarning}, py.DictItem{Key: "PermissionError", Value: py.PermissionError}, py.DictItem{Key: "ProcessLookupError", Value: py.ProcessLookupError}, py.DictItem{Key: "PythonFinalizationError", Value: py.PythonFinalizationError}, py.DictItem{Key: "RecursionError", Value: py.RecursionError}, py.DictItem{Key: "ReferenceError", Value: py.ReferenceError}, py.DictItem{Key: "ResourceWarning", Value: py.ResourceWarning}, py.DictItem{Key: "RuntimeError", Value: py.RuntimeError}, py.DictItem{Key: "RuntimeWarning", Value: py.RuntimeWarning}, py.DictItem{Key: "StopAsyncIteration", Value: py.StopAsyncIteration}, py.DictItem{Key: "StopIteration", Value: py.StopIteration}, py.DictItem{Key: "SyntaxError", Value: py.SyntaxError}, py.DictItem{Key: "SyntaxWarning", Value: py.SyntaxWarning}, py.DictItem{Key: "SystemError", Value: py.SystemError}, py.DictItem{Key: "SystemExit", Value: py.SystemExit}, py.DictItem{Key: "TabError", Value: py.TabError}, py.DictItem{Key: "TimeoutError", Value: py.TimeoutError}, py.DictItem{Key: "TypeError", Value: py.TypeError}, py.DictItem{Key: "UnboundLocalError", Value: py.UnboundLocalError}, py.DictItem{Key: "UnicodeDecodeError", Value: py.UnicodeDecodeError}, py.DictItem{Key: "UnicodeEncodeError", Value: py.UnicodeEncodeError}, py.DictItem{Key: "UnicodeError", Value: py.UnicodeError}, py.DictItem{Key: "UnicodeTranslateError", Value: py.UnicodeTranslateError}, py.DictItem{Key: "UnicodeWarning", Value: py.UnicodeWarning}, py.DictItem{Key: "UserWarning", Value: py.UserWarning}, py.DictItem{Key: "ValueError", Value: py.ValueError}, py.DictItem{Key: "Warning", Value: py.Warning}, py.DictItem{Key: "ZeroDivisionError", Value: py.ZeroDivisionError})
@@ -1083,7 +1085,7 @@ func builtin_iter(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, py.ExceptionNewf(py.TypeError,
 			"iter(v, w): v must be callable")
 	}
-	return py.NewCallIterator(v, sentinel), nil
+	return NewCallIterator(v, sentinel), nil
 }
 
 // For code see internal/vm/builtin.go
@@ -1541,7 +1543,7 @@ func builtin_anext(self py.Object, args py.Tuple) (py.Object, error) {
 		return nil, err
 	}
 	if len(args) == 2 {
-		return py.NewAsyncNextWithDefault(res, args[1]), nil
+		return pyexec.NewAsyncNextWithDefault(res, args[1]), nil
 	}
 	return res, nil
 }

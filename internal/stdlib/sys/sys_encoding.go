@@ -6,7 +6,10 @@
 
 package sys
 
-import "github.com/go-python/gpython/internal/py"
+import (
+	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
+)
 
 const getdefaultencoding_doc = `getdefaultencoding() -> string
 
@@ -26,10 +29,10 @@ Return the encoding used to convert Unicode filenames in
 operating system filenames.`
 
 // sys_getfilesystemencoding implements sys.getfilesystemencoding(). The value
-// comes from py.FilesystemEncoding: "ascii" in the C locale with UTF-8 mode
+// comes from pycodec.FilesystemEncoding: "ascii" in the C locale with UTF-8 mode
 // off, "utf-8" otherwise.
 func sys_getfilesystemencoding(self py.Object) (py.Object, error) {
-	return py.String(py.FilesystemEncoding()), nil
+	return py.String(pycodec.FilesystemEncoding()), nil
 }
 
 const getfilesystemencodeerrors_doc = `getfilesystemencodeerrors() -> string
@@ -40,5 +43,5 @@ operating system filenames.`
 // sys_getfilesystemencodeerrors implements sys.getfilesystemencodeerrors().
 // CPython 3.15.2 and 3.15.3 report "surrogateescape" in both UTF-8 modes.
 func sys_getfilesystemencodeerrors(self py.Object) (py.Object, error) {
-	return py.String(py.FilesystemEncodeErrors()), nil
+	return py.String(pycodec.FilesystemEncodeErrors()), nil
 }

@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyio"
+	"github.com/go-python/gpython/internal/pyutil"
 )
 
 var (
@@ -150,7 +152,7 @@ func fdopen(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, err
 		mode = string(v)
 	}
 
-	perm, _, _, err := py.FileModeFrom(mode)
+	perm, _, _, err := pyio.FileModeFrom(mode)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +162,7 @@ func fdopen(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, err
 		return nil, py.ExceptionNewf(py.OSError, "Bad file descriptor")
 	}
 
-	return &py.File{File: f, FileMode: perm}, nil
+	return &pyio.File{File: f, FileMode: perm}, nil
 }
 
 // getCwd returns the current working directory.
@@ -554,7 +556,7 @@ func system(self py.Object, args py.Tuple) (py.Object, error) {
 	if err != nil {
 		return nil, py.ExceptionNewf(py.OSError, "%s", err.Error())
 	}
-	ok = py.Println(self, string(outb))
+	ok = pyutil.Println(self, string(outb))
 	if !ok {
 		return py.Int(1), nil
 	}

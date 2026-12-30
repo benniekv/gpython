@@ -9,6 +9,8 @@ package builtin
 
 import (
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
+	"github.com/go-python/gpython/internal/pyio"
 )
 
 const open_doc = `open(file, mode='r', buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None) -> file object
@@ -17,8 +19,8 @@ Open a file using the file() type, returns a file object.  This is the
 preferred way to open a file.  See file.__doc__ for further information.`
 
 // builtin_open implements open(). The default text encoding comes from
-// py.DefaultTextEncoding() (UTF-8 in PEP 686 UTF-8 mode); explicit encodings
-// are validated by py.OpenTextFile and the error handler is resolved lazily
+// pycodec.DefaultTextEncoding() (UTF-8 in PEP 686 UTF-8 mode); explicit encodings
+// are validated by pyio.OpenTextFile and the error handler is resolved lazily
 // on the first transcoding error, matching CPython 3.15. Newline values are
 // validated but no newline translation is performed yet.
 func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Object, error) {
@@ -58,14 +60,14 @@ func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Objec
 	}
 
 	modeStr := string(mode.(py.String))
-	perm, _, _, err := py.FileModeFrom(modeStr)
+	perm, _, _, err := pyio.FileModeFrom(modeStr)
 	if err != nil {
 		return nil, err
 	}
 
 	// Binary files reject the text-layer keyword arguments with CPython
 	// 3.15's ValueError texts, including newline="" (measured).
-	if perm&py.FileBinary != 0 {
+	if perm&pyio.FileBinary != 0 {
 		if encoding != py.None {
 			return nil, py.ExceptionNewf(py.ValueError, "binary mode doesn't take an encoding argument")
 		}
@@ -77,7 +79,7 @@ func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Objec
 		}
 	}
 
-	encodingStr := py.DefaultTextEncoding()
+	encodingStr := pycodec.DefaultTextEncoding()
 	if encoding != py.None {
 		encodingStr = string(encoding.(py.String))
 	}
@@ -99,7 +101,7 @@ func builtin_open(self py.Object, args py.Tuple, kwargs py.StringDict) (py.Objec
 		return nil, py.ExceptionNewf(py.NotImplementedError, "opener not implemented yet")
 	}
 
-	return py.OpenTextFile(string(filename.(py.String)),
+	return pyio.OpenTextFile(string(filename.(py.String)),
 		modeStr,
 		int(buffering.(py.Int)),
 		encodingStr,

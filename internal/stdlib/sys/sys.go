@@ -22,6 +22,7 @@ import (
 	"runtime"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyio"
 )
 
 const module_doc = `This module provides access to some objects used or maintained by the
@@ -844,9 +845,9 @@ func init() {
 		py.MustNewMethod("_debugmallocstats", sys_debugmallocstats, 0, debugmallocstats_doc),
 	}
 
-	stdin := py.NewTextFile(os.Stdin, py.FileRead, "surrogateescape")
-	stdout := py.NewTextFile(os.Stdout, py.FileWrite, "surrogateescape")
-	stderr := py.NewTextFile(os.Stderr, py.FileWrite, "backslashreplace")
+	stdin := pyio.NewTextFile(os.Stdin, pyio.FileRead, "surrogateescape")
+	stdout := pyio.NewTextFile(os.Stdout, pyio.FileWrite, "surrogateescape")
+	stderr := pyio.NewTextFile(os.Stderr, pyio.FileWrite, "backslashreplace")
 
 	executable, err := os.Executable()
 	if err != nil {

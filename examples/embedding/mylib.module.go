@@ -9,6 +9,7 @@ import (
 	"runtime"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyutil"
 )
 
 // These gpython py.Object type delcarations are the bridge between gpython and embedded Go types.
@@ -45,7 +46,7 @@ func init() {
 		Globals: py.NewStringDictFromItems(py.DictItem{Key: "PY_VERSION", Value: py.String("Python 3.4 (github.com/go-python/gpython)")}, py.DictItem{Key: "GO_VERSION", Value: py.String(fmt.Sprintf("%s on %s %s", runtime.Version(), runtime.GOOS, runtime.GOARCH))}, py.DictItem{Key: "MYLIB_VERS", Value: py.String("Vacation 1.0 by Fletch F. Fletcher")}),
 
 		OnContextClosed: func(instance *py.Module) {
-			py.Println(instance, "<<< host py.Context of py.Module instance closing >>>\n+++")
+			pyutil.Println(instance, "<<< host py.Context of py.Module instance closing >>>\n+++")
 		},
 	})
 }
@@ -81,9 +82,9 @@ func VacationStop_new(module py.Object, args py.Tuple) (py.Object, error) {
 func VacationStop_Set(self py.Object, args py.Tuple) (py.Object, error) {
 	stop := self.(*VacationStop)
 
-	// Check out other convenience functions in internal/py/util.go
+	// Check out other convenience functions in internal/pyutil/util.go
 	// Also available is py.ParseTuple(args, "si", ...)
-	err := py.LoadTuple(args, []interface{}{&stop.Desc, &stop.NumNights})
+	err := pyutil.LoadTuple(args, []interface{}{&stop.Desc, &stop.NumNights})
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +125,7 @@ func Vacation_new(module py.Object, args py.Tuple) (py.Object, error) {
 	v := &Vacation{}
 
 	// For Module-bound methods, we have easy access to the parent Module
-	py.LoadAttr(module, "MYLIB_VERS", &v.MadeBy)
+	pyutil.LoadAttr(module, "MYLIB_VERS", &v.MadeBy)
 
 	ret := py.Tuple{
 		v,
@@ -141,9 +142,9 @@ func Vacation_num_stops(self py.Object, args py.Tuple) (py.Object, error) {
 func Vacation_get_stop(self py.Object, args py.Tuple) (py.Object, error) {
 	v := self.(*Vacation)
 
-	// Check out other convenience functions in internal/py/util.go
+	// Check out other convenience functions in internal/pyutil/util.go
 	// If you would like to be a contributor for gpython, improving these or adding more is a great place to start!
-	stopNum, err := py.GetInt(args[0])
+	stopNum, err := pyutil.GetInt(args[0])
 	if err != nil {
 		return nil, err
 	}

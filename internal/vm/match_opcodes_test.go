@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyrange"
 )
 
 // matchTestObj is a minimal Python object with a type, attributes and an
@@ -84,7 +85,7 @@ func TestMatchMappingOpcode(t *testing.T) {
 // TestMatchSequenceOpcode checks MATCH_SEQUENCE accepts list, tuple and range
 // and rejects str, bytes, dict and set.
 func TestMatchSequenceOpcode(t *testing.T) {
-	rng, err := py.Call(py.RangeType, py.Tuple{py.Int(3)}, py.StringDict{})
+	rng, err := py.Call(pyrange.RangeType, py.Tuple{py.Int(3)}, py.StringDict{})
 	if err != nil {
 		t.Fatalf("range(3) failed: %v", err)
 	}

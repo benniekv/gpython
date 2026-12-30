@@ -15,6 +15,7 @@ package py
 import (
 	"bytes"
 	"fmt"
+	"github.com/go-python/gpython/internal/stdlib/unicodedata"
 	"math"
 	"math/big"
 	"strconv"
@@ -929,7 +930,7 @@ func inRuneRanges(r rune, ranges [][2]rune) bool {
 // one multi-rune mapping (U+0130). The tables are in
 // string_unicode_tables.go.
 func lowerRuneString(r rune) string {
-	if s, ok := stringLowerSpecial[r]; ok {
+	if s, ok := unicodedata.LowerSpecial[r]; ok {
 		return s
 	}
 	return string(unicode.ToLower(r))
@@ -938,7 +939,7 @@ func lowerRuneString(r rune) string {
 // upperRuneString returns CPython's full uppercase mapping of r, including the
 // multi-rune mappings such as sharp s -> SS.
 func upperRuneString(r rune) string {
-	if s, ok := stringUpperSpecial[r]; ok {
+	if s, ok := unicodedata.UpperSpecial[r]; ok {
 		return s
 	}
 	return string(unicode.ToUpper(r))
@@ -947,7 +948,7 @@ func upperRuneString(r rune) string {
 // titleRuneString returns CPython's titlecase mapping of r, including sharp s
 // -> Ss and the ligatures.
 func titleRuneString(r rune) string {
-	if s, ok := stringTitleSpecial[r]; ok {
+	if s, ok := unicodedata.TitleSpecial[r]; ok {
 		return s
 	}
 	return string(unicode.ToTitle(r))
@@ -994,7 +995,7 @@ func isSpaceRune(r rune) bool {
 // XID_Start table, so ID_Start is computed from the unicode tables and the
 // code points XID_Start removes are subtracted from the generated table.
 func isXIDStart(r rune) bool {
-	if inRuneRanges(r, stringXIDStartExclusions) {
+	if inRuneRanges(r, unicodedata.XIDStartExclusions) {
 		return false
 	}
 	return r == '_' || unicode.IsLetter(r) || unicode.Is(unicode.Nl, r) || unicode.Is(unicode.Other_ID_Start, r)
@@ -1002,7 +1003,7 @@ func isXIDStart(r rune) bool {
 
 // isXIDContinue reports whether r can continue a Python identifier.
 func isXIDContinue(r rune) bool {
-	if inRuneRanges(r, stringXIDContinueExclusions) {
+	if inRuneRanges(r, unicodedata.XIDContinueExclusions) {
 		return false
 	}
 	return isXIDStart(r) || unicode.IsDigit(r) || unicode.Is(unicode.Mn, r) ||
@@ -1013,13 +1014,13 @@ func isXIDContinue(r rune) bool {
 // isDigitRune reports whether r satisfies str.isdigit(). CPython's digit
 // property is Nd plus 128 extra code points such as superscript two.
 func isDigitRune(r rune) bool {
-	return unicode.IsDigit(r) || inRuneRanges(r, stringDigitOnlyRanges)
+	return unicode.IsDigit(r) || inRuneRanges(r, unicodedata.DigitOnlyRanges)
 }
 
 // isNumericRune reports whether r satisfies str.isnumeric(). CPython counts
 // 99 CJK ideographs with numeric values that are category Lo, not N.
 func isNumericRune(r rune) bool {
-	return unicode.IsNumber(r) || inRuneRanges(r, stringNumericOnlyRanges)
+	return unicode.IsNumber(r) || inRuneRanges(r, unicodedata.NumericOnlyRanges)
 }
 
 // Check if a string contains a given UTF-8 substring at rune index boundaries.
@@ -1121,7 +1122,7 @@ func (s String) Capitalize() (Object, error) {
 func (s String) Casefold() (Object, error) {
 	var out strings.Builder
 	for _, r := range string(s) {
-		if folded, ok := stringCasefoldSpecial[r]; ok {
+		if folded, ok := unicodedata.CasefoldSpecial[r]; ok {
 			out.WriteString(folded)
 		} else {
 			out.WriteString(lowerRuneString(r))
@@ -1278,11 +1279,11 @@ func (s String) Encode(args Tuple, kwargs StringDict) (Object, error) {
 	if errObj != nil {
 		errorsHandler = string(errObj.(String))
 	}
-	codec, err := resolveEncodingName(encodingName)
+	codec, err := ResolveEncodingName(encodingName)
 	if err != nil {
 		return nil, err
 	}
-	errorsLower, err := resolveErrorHandlerName(errorsHandler)
+	errorsLower, err := ResolveErrorHandlerName(errorsHandler)
 	if err != nil {
 		return nil, err
 	}
@@ -1315,7 +1316,7 @@ func (s String) Encode(args Tuple, kwargs StringDict) (Object, error) {
 			if j-i == 1 {
 				return nil, ExceptionNewf(UnicodeEncodeError,
 					"'%s' codec can't encode character '%s' in position %d: %s",
-					codec, escapeEncodeRune(r), i, reason)
+					codec, EscapeEncodeRune(r), i, reason)
 			}
 			return nil, ExceptionNewf(UnicodeEncodeError,
 				"'%s' codec can't encode characters in position %d-%d: %s",
@@ -2748,7 +2749,7 @@ func formatStringSpec(s string, sp strFormatSpec) (string, error) {
 }
 
 // formatStrValueTypeName is the type name CPython 3.15 uses in str.format's
-// format-spec errors for the builtin types formatStrValue implements.
+// format-spec errors for the builtin types FormatStrValue implements.
 func formatStrValueTypeName(value Object) string {
 	switch value.(type) {
 	case String:
@@ -2764,12 +2765,12 @@ func formatStrValueTypeName(value Object) string {
 	}
 }
 
-// formatStrValue formats one value for str.format with the given raw format
+// FormatStrValue formats one value for str.format with the given raw format
 // specification. String, int, bool and float are implemented; any other type
 // uses __format__ when it implements the Go interface, and otherwise default
 // (empty) formatting uses str() while a non-empty spec raises
 // NotImplementedError as recorded in the FIXME below.
-func formatStrValue(value Object, rawSpec string) (string, error) {
+func FormatStrValue(value Object, rawSpec string) (string, error) {
 	sp, err := parseStrFormatSpec(rawSpec, formatStrValueTypeName(value))
 	if err != nil {
 		return "", err
@@ -2982,7 +2983,7 @@ func formatWithResolver(format string, resolve func(string) (Object, error)) (st
 				}
 				obj = String(strVal)
 			}
-			formatted, err := formatStrValue(obj, spec)
+			formatted, err := FormatStrValue(obj, spec)
 			if err != nil {
 				return "", err
 			}
@@ -3006,7 +3007,7 @@ func formatWithResolver(format string, resolve func(string) (Object, error)) (st
 // Format implements str.format(*args, **kwargs), supporting automatic,
 // positional and keyword fields and the format mini-language. Nested format
 // specifications and custom __format__ raise NotImplementedError (see the
-// FIXME at formatStrValue); they match CPython's validation and messages for
+// FIXME at FormatStrValue); they match CPython's validation and messages for
 // all other cases.
 func (s String) Format(args Tuple, kwargs StringDict) (Object, error) {
 	autoIndex := 0

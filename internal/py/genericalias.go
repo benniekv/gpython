@@ -33,7 +33,7 @@ import (
 
 // GenericAliasType is types.GenericAlias. Its instances are PEP 585
 // parameterisations such as list[int] and dict[str, int].
-var GenericAliasType = newTypeInModule("GenericAlias", "types",
+var GenericAliasType = NewTypeInModule("GenericAlias", "types",
 	"Represent a PEP 585 generic type\n\nFor example, for t = list[int], t.__origin__ is list and t.__args__\nis (int,).")
 
 // GenericAlias is the runtime value of list[int], dict[str, int] and similar
@@ -56,7 +56,7 @@ type GenericAlias struct {
 }
 
 // init installs GenericAliasType's constructor and attributes. Module is set
-// at package-variable initialisation through newTypeInModule so Ready sees it.
+// at package-variable initialisation through NewTypeInModule so Ready sees it.
 func init() {
 	GenericAliasType.New = genericAliasNew
 	// CPython 3.15's types.GenericAlias has Py_TPFLAGS_BASETYPE, so
@@ -71,7 +71,7 @@ func init() {
 	// measured on CPython 3.15.2 and 3.15.3.
 	for _, t := range []*Type{ListType, TupleType, StringDictType, SetType, FrozenSetType} {
 		t.Dict.Set("__class_getitem__",
-			MustNewMethod("__class_getitem__", genericAliasClassGetItem, METH_CLASS,
+			MustNewMethod("__class_getitem__", GenericAliasClassGetItem, METH_CLASS,
 				"Create a generic alias from this class."))
 	}
 }
@@ -114,10 +114,10 @@ func NewGenericAlias(origin Object, args Object) *GenericAlias {
 	}
 }
 
-// genericAliasClassGetItem implements the __class_getitem__ method registered
+// GenericAliasClassGetItem implements the __class_getitem__ method registered
 // on list, tuple, dict, set and frozenset (and types.UnionType uses its own).
 // self is the class that was subscripted; args is the one subscription key.
-func genericAliasClassGetItem(self Object, args Tuple) (Object, error) {
+func GenericAliasClassGetItem(self Object, args Tuple) (Object, error) {
 	ty, ok := self.(*Type)
 	if !ok {
 		return nil, ExceptionNewf(TypeError, "descriptor '__class_getitem__' requires a 'type' object but received a '%s' object", self.Type().Name)

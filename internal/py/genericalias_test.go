@@ -327,7 +327,7 @@ func TestGenericAliasUnsubscriptable(t *testing.T) {
 		t.Errorf("list.__class_getitem__(int) = %q, %v; want list[int]", text, err)
 	}
 	// A user class that defines __class_getitem__ is subscriptable.
-	user.Dict.Set("__class_getitem__", MustNewMethod("__class_getitem__", genericAliasClassGetItem, METH_CLASS, ""))
+	user.Dict.Set("__class_getitem__", MustNewMethod("__class_getitem__", GenericAliasClassGetItem, METH_CLASS, ""))
 	alias, err = GetItem(user, IntType)
 	if err != nil {
 		t.Fatalf("C[int] with __class_getitem__ failed: %v", err)
@@ -790,13 +790,13 @@ func TestGenericAliasExtraBranches(t *testing.T) {
 		t.Errorf("Hash(alias of unhashable origin) succeeded, want error")
 	}
 
-	// genericAliasClassGetItem rejects a non-type receiver and a wrong
+	// GenericAliasClassGetItem rejects a non-type receiver and a wrong
 	// argument count when called directly.
-	if _, err := genericAliasClassGetItem(Int(1), Tuple{IntType}); err == nil {
-		t.Errorf("genericAliasClassGetItem(non-type) succeeded, want error")
+	if _, err := GenericAliasClassGetItem(Int(1), Tuple{IntType}); err == nil {
+		t.Errorf("GenericAliasClassGetItem(non-type) succeeded, want error")
 	}
-	if _, err := genericAliasClassGetItem(ListType, Tuple{}); err == nil {
-		t.Errorf("genericAliasClassGetItem(list, no key) succeeded, want error")
+	if _, err := GenericAliasClassGetItem(ListType, Tuple{}); err == nil {
+		t.Errorf("GenericAliasClassGetItem(list, no key) succeeded, want error")
 	}
 }
 

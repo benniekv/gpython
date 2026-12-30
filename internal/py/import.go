@@ -861,11 +861,11 @@ func importFromError(module Object, attr, modName string, hasModName bool) error
 	}
 	initializing := moduleIsInitializing(module)
 	quotedAttr := reprName(attr)
-	displayName := modName
+	DisplayName := modName
 	if !hasModName {
-		displayName = "<unknown module name>"
+		DisplayName = "<unknown module name>"
 	}
-	quotedMod := reprName(displayName)
+	quotedMod := reprName(DisplayName)
 	var msg string
 	if specAbsent {
 		// _PyEval_ImportFrom's spec == NULL path goes straight to the

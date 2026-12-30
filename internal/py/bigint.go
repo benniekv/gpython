@@ -494,7 +494,7 @@ func (a *BigInt) M__complex__() (Object, error) {
 	if r, ok := convertToComplex(a); ok {
 		return r, nil
 	}
-	return cantConvert(a, "complex")
+	return CantConvert(a, "complex")
 }
 
 func (a *BigInt) M__round__(digits Object) (Object, error) {
@@ -522,7 +522,7 @@ func (a *BigInt) M__round__(digits Object) (Object, error) {
 		}
 		return (*BigInt)(r), nil
 	}
-	return cantConvert(digits, "int")
+	return CantConvert(digits, "int")
 }
 
 // Rich comparison

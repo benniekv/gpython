@@ -238,7 +238,7 @@ func (a Complex) M__int__() (Object, error) {
 	if r, ok := convertToInt(a); ok {
 		return r, nil
 	}
-	return cantConvert(a, "int")
+	return CantConvert(a, "int")
 
 }
 
@@ -246,7 +246,7 @@ func (a Complex) M__float__() (Object, error) {
 	if r, ok := convertToFloat(a); ok {
 		return r, nil
 	}
-	return cantConvert(a, "float")
+	return CantConvert(a, "float")
 }
 
 func (a Complex) M__complex__() (Object, error) {

@@ -2,9 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-package py
+package py_test
 
 import (
+	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pyintrospect"
 	"reflect"
 	"testing"
 )
@@ -16,19 +18,19 @@ func moduleGetattrTestErrText(t *testing.T, err error) string {
 	if err == nil {
 		t.Fatal("got nil error")
 	}
-	var exc *Exception
+	var exc *py.Exception
 	switch e := err.(type) {
-	case *Exception:
+	case *py.Exception:
 		exc = e
-	case ExceptionInfo:
-		if v, ok := e.Value.(*Exception); ok {
+	case py.ExceptionInfo:
+		if v, ok := e.Value.(*py.Exception); ok {
 			exc = v
 		}
 	}
 	if exc == nil {
 		return err.Error()
 	}
-	if msg, err := StrAsString(exc); err == nil {
+	if msg, err := py.StrAsString(exc); err == nil {
 		return msg
 	}
 	return exc.Error()
@@ -38,47 +40,47 @@ func moduleGetattrTestErrText(t *testing.T, err error) string {
 // module-level __getattr__ or __dir__ hook without needing a compiled module.
 // It is a pointer type so two hooks can be compared by identity.
 type moduleGetattrTestFunc struct {
-	fn func(args Tuple) (Object, error)
+	fn func(args py.Tuple) (py.Object, error)
 }
 
 // newModuleGetattrTestFunc wraps fn as a Python callable hook.
-func newModuleGetattrTestFunc(fn func(args Tuple) (Object, error)) *moduleGetattrTestFunc {
+func newModuleGetattrTestFunc(fn func(args py.Tuple) (py.Object, error)) *moduleGetattrTestFunc {
 	return &moduleGetattrTestFunc{fn: fn}
 }
 
 // Type reports the method type for the test callable.
-func (f *moduleGetattrTestFunc) Type() *Type { return MethodType }
+func (f *moduleGetattrTestFunc) Type() *py.Type { return py.MethodType }
 
 // M__call__ runs the hook with its Python arguments.
-func (f *moduleGetattrTestFunc) M__call__(args Tuple, kwargs StringDict) (Object, error) {
+func (f *moduleGetattrTestFunc) M__call__(args py.Tuple, kwargs py.StringDict) (py.Object, error) {
 	return f.fn(args)
 }
 
 // newModuleGetattrTestModule builds a standalone module with __name__ set.
-func newModuleGetattrTestModule(name string) *Module {
-	m := &Module{
-		ModuleImpl: &ModuleImpl{Info: ModuleInfo{Name: name}},
-		Globals:    NewStringDict(),
+func newModuleGetattrTestModule(name string) *py.Module {
+	m := &py.Module{
+		ModuleImpl: &py.ModuleImpl{Info: py.ModuleInfo{Name: name}},
+		Globals:    py.NewStringDict(),
 	}
-	m.Globals.Set("__name__", String(name))
+	m.Globals.Set("__name__", py.String(name))
 	return m
 }
 
 // dirTestStrings runs Dir and converts its result to a string slice,
 // failing the test if Dir returns an error or a non-list.
-func dirTestStrings(t *testing.T, obj Object) []string {
+func dirTestStrings(t *testing.T, obj py.Object) []string {
 	t.Helper()
-	res, err := Dir(obj)
+	res, err := pyintrospect.Dir(obj)
 	if err != nil {
 		t.Fatalf("Dir(%v) failed: %v", obj, err)
 	}
-	list, ok := res.(*List)
+	list, ok := res.(*py.List)
 	if !ok {
 		t.Fatalf("Dir(%v) returned %T, want *List", obj, res)
 	}
 	names := make([]string, len(list.Items))
 	for i, item := range list.Items {
-		s, ok := item.(String)
+		s, ok := item.(py.String)
 		if !ok {
 			t.Fatalf("Dir(%v) item %d is %T, want String", obj, i, item)
 		}
@@ -92,48 +94,48 @@ func dirTestStrings(t *testing.T, obj Object) []string {
 // CPython 3.15 AttributeError text.
 func TestModuleGetattrHook(t *testing.T) {
 	m := newModuleGetattrTestModule("m")
-	m.Globals.Set("x", Int(7))
+	m.Globals.Set("x", py.Int(7))
 	calls := []string{}
-	hook := newModuleGetattrTestFunc(func(args Tuple) (Object, error) {
+	hook := newModuleGetattrTestFunc(func(args py.Tuple) (py.Object, error) {
 		if len(args) != 1 {
 			t.Fatalf("__getattr__ called with %d arguments, want 1", len(args))
 		}
-		name, ok := args[0].(String)
+		name, ok := args[0].(py.String)
 		if !ok {
 			t.Fatalf("__getattr__ argument is %T, want String", args[0])
 		}
 		calls = append(calls, string(name))
 		if name == "magic" {
-			return Int(42), nil
+			return py.Int(42), nil
 		}
-		return nil, ExceptionNewf(AttributeError, "custom missing %s", string(name))
+		return nil, py.ExceptionNewf(py.AttributeError, "custom missing %s", string(name))
 	})
 	m.Globals.Set("__getattr__", hook)
 
-	got, err := GetAttrString(m, "x")
+	got, err := py.GetAttrString(m, "x")
 	if err != nil {
 		t.Fatalf("GetAttrString(x) failed: %v", err)
 	}
-	if got != Object(Int(7)) {
+	if got != py.Object(py.Int(7)) {
 		t.Errorf("GetAttrString(x) = %v, want 7", got)
 	}
 	if len(calls) != 0 {
 		t.Errorf("__getattr__ called for an existing global: %v", calls)
 	}
 
-	got, err = GetAttrString(m, "magic")
+	got, err = py.GetAttrString(m, "magic")
 	if err != nil {
 		t.Fatalf("GetAttrString(magic) failed: %v", err)
 	}
-	if got != Object(Int(42)) {
+	if got != py.Object(py.Int(42)) {
 		t.Errorf("GetAttrString(magic) = %v, want 42", got)
 	}
 	if !reflect.DeepEqual(calls, []string{"magic"}) {
 		t.Errorf("__getattr__ calls = %v, want [magic]", calls)
 	}
 
-	_, err = GetAttrString(m, "nope")
-	if !IsException(AttributeError, err) {
+	_, err = py.GetAttrString(m, "nope")
+	if !py.IsException(py.AttributeError, err) {
 		t.Fatalf("GetAttrString(nope) error = %v, want AttributeError", err)
 	}
 	if text := moduleGetattrTestErrText(t, err); text != "custom missing nope" {
@@ -149,7 +151,7 @@ func TestModuleGetattrMissingAttributeError(t *testing.T) {
 		name     string
 		module   string
 		setName  bool
-		nameObj  Object
+		nameObj  py.Object
 		wantText string
 	}{
 		{
@@ -168,7 +170,7 @@ func TestModuleGetattrMissingAttributeError(t *testing.T) {
 			name:     "module name non-string",
 			module:   "m",
 			setName:  true,
-			nameObj:  Int(5),
+			nameObj:  py.Int(5),
 			wantText: "module has no attribute 'nope'",
 		},
 	} {
@@ -179,8 +181,8 @@ func TestModuleGetattrMissingAttributeError(t *testing.T) {
 			} else if tc.nameObj != nil {
 				m.Globals.Set("__name__", tc.nameObj)
 			}
-			_, err := GetAttrString(m, "nope")
-			if !IsException(AttributeError, err) {
+			_, err := py.GetAttrString(m, "nope")
+			if !py.IsException(py.AttributeError, err) {
 				t.Fatalf("GetAttrString(nope) error = %v, want AttributeError", err)
 			}
 			if text := moduleGetattrTestErrText(t, err); text != tc.wantText {
@@ -196,22 +198,22 @@ func TestModuleGetattrMissingAttributeError(t *testing.T) {
 func TestModuleGetattrNonCallable(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		hook     Object
+		hook     py.Object
 		wantText string
 	}{
-		{name: "int", hook: Int(5), wantText: "'int' object is not callable"},
-		{name: "none", hook: None, wantText: "'NoneType' object is not callable"},
+		{name: "int", hook: py.Int(5), wantText: "'int' object is not callable"},
+		{name: "none", hook: py.None, wantText: "'NoneType' object is not callable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newModuleGetattrTestModule("m")
 			m.Globals.Set("__getattr__", tc.hook)
-			m.Globals.Set("x", Int(7))
+			m.Globals.Set("x", py.Int(7))
 
-			if got, err := GetAttrString(m, "x"); err != nil || got != Object(Int(7)) {
+			if got, err := py.GetAttrString(m, "x"); err != nil || got != py.Object(py.Int(7)) {
 				t.Errorf("GetAttrString(x) = %v, %v, want 7, nil", got, err)
 			}
-			_, err := GetAttrString(m, "nope")
-			if !IsException(TypeError, err) {
+			_, err := py.GetAttrString(m, "nope")
+			if !py.IsException(py.TypeError, err) {
 				t.Fatalf("GetAttrString(nope) error = %v, want TypeError", err)
 			}
 			if text := moduleGetattrTestErrText(t, err); text != tc.wantText {
@@ -225,16 +227,16 @@ func TestModuleGetattrNonCallable(t *testing.T) {
 // function is returned by attribute lookup, not a reflected Go method.
 func TestModuleGetattrAttributeItself(t *testing.T) {
 	m := newModuleGetattrTestModule("m")
-	hook := newModuleGetattrTestFunc(func(args Tuple) (Object, error) {
-		return Int(42), nil
+	hook := newModuleGetattrTestFunc(func(args py.Tuple) (py.Object, error) {
+		return py.Int(42), nil
 	})
 	m.Globals.Set("__getattr__", hook)
 
-	got, err := GetAttrString(m, "__getattr__")
+	got, err := py.GetAttrString(m, "__getattr__")
 	if err != nil {
 		t.Fatalf("GetAttrString(__getattr__) failed: %v", err)
 	}
-	if got != Object(hook) {
+	if got != py.Object(hook) {
 		t.Errorf("GetAttrString(__getattr__) = %v, want the module's hook", got)
 	}
 }
@@ -246,8 +248,8 @@ func TestModuleGetattrAttributeItself(t *testing.T) {
 func TestModuleDirPEP562(t *testing.T) {
 	t.Run("default", func(t *testing.T) {
 		m := newModuleGetattrTestModule("m")
-		m.Globals.Set("b", Int(1))
-		m.Globals.Set("a", Int(2))
+		m.Globals.Set("b", py.Int(1))
+		m.Globals.Set("a", py.Int(2))
 		got := dirTestStrings(t, m)
 		want := []string{"__name__", "a", "b"}
 		if !reflect.DeepEqual(got, want) {
@@ -257,8 +259,8 @@ func TestModuleDirPEP562(t *testing.T) {
 
 	t.Run("list hook sorted with duplicates", func(t *testing.T) {
 		m := newModuleGetattrTestModule("m")
-		m.Globals.Set("__dir__", newModuleGetattrTestFunc(func(args Tuple) (Object, error) {
-			return NewListFromStrings([]string{"b", "a", "a"}), nil
+		m.Globals.Set("__dir__", newModuleGetattrTestFunc(func(args py.Tuple) (py.Object, error) {
+			return py.NewListFromStrings([]string{"b", "a", "a"}), nil
 		}))
 		got := dirTestStrings(t, m)
 		want := []string{"a", "a", "b"}
@@ -269,8 +271,8 @@ func TestModuleDirPEP562(t *testing.T) {
 
 	t.Run("tuple hook", func(t *testing.T) {
 		m := newModuleGetattrTestModule("m")
-		m.Globals.Set("__dir__", newModuleGetattrTestFunc(func(args Tuple) (Object, error) {
-			return Tuple{String("b"), String("a")}, nil
+		m.Globals.Set("__dir__", newModuleGetattrTestFunc(func(args py.Tuple) (py.Object, error) {
+			return py.Tuple{py.String("b"), py.String("a")}, nil
 		}))
 		got := dirTestStrings(t, m)
 		want := []string{"a", "b"}
@@ -281,9 +283,9 @@ func TestModuleDirPEP562(t *testing.T) {
 
 	t.Run("non-callable", func(t *testing.T) {
 		m := newModuleGetattrTestModule("m")
-		m.Globals.Set("__dir__", Int(5))
-		_, err := Dir(m)
-		if !IsException(TypeError, err) {
+		m.Globals.Set("__dir__", py.Int(5))
+		_, err := pyintrospect.Dir(m)
+		if !py.IsException(py.TypeError, err) {
 			t.Fatalf("Dir(m) error = %v, want TypeError", err)
 		}
 		if text := moduleGetattrTestErrText(t, err); text != "'int' object is not callable" {
@@ -293,11 +295,11 @@ func TestModuleDirPEP562(t *testing.T) {
 
 	t.Run("non-iterable result", func(t *testing.T) {
 		m := newModuleGetattrTestModule("m")
-		m.Globals.Set("__dir__", newModuleGetattrTestFunc(func(args Tuple) (Object, error) {
-			return Int(1), nil
+		m.Globals.Set("__dir__", newModuleGetattrTestFunc(func(args py.Tuple) (py.Object, error) {
+			return py.Int(1), nil
 		}))
-		_, err := Dir(m)
-		if !IsException(TypeError, err) {
+		_, err := pyintrospect.Dir(m)
+		if !py.IsException(py.TypeError, err) {
 			t.Fatalf("Dir(m) error = %v, want TypeError", err)
 		}
 		if text := moduleGetattrTestErrText(t, err); text != "'int' object is not iterable" {
@@ -307,11 +309,11 @@ func TestModuleDirPEP562(t *testing.T) {
 
 	t.Run("getattr hook not consulted", func(t *testing.T) {
 		m := newModuleGetattrTestModule("m")
-		m.Globals.Set("x", Int(1))
+		m.Globals.Set("x", py.Int(1))
 		called := false
-		m.Globals.Set("__getattr__", newModuleGetattrTestFunc(func(args Tuple) (Object, error) {
+		m.Globals.Set("__getattr__", newModuleGetattrTestFunc(func(args py.Tuple) (py.Object, error) {
 			called = true
-			return NewListFromStrings([]string{"hacked"}), nil
+			return py.NewListFromStrings([]string{"hacked"}), nil
 		}))
 		got := dirTestStrings(t, m)
 		if called {
@@ -326,25 +328,25 @@ func TestModuleDirPEP562(t *testing.T) {
 
 // newDirTestClass creates a heap class C with x and f and an instance c with
 // y, using the same representation as the compiler's class statements.
-func newDirTestClass(t *testing.T) (cls, inst *Type) {
+func newDirTestClass(t *testing.T) (cls, inst *py.Type) {
 	t.Helper()
-	dict := NewStringDictFromItems(
-		DictItem{Key: "__module__", Value: String("testmod")},
-		DictItem{Key: "x", Value: Int(1)},
-		DictItem{Key: "f", Value: MustNewMethod("f", func(self Object, args Tuple) (Object, error) {
-			return None, nil
+	dict := py.NewStringDictFromItems(
+		py.DictItem{Key: "__module__", Value: py.String("testmod")},
+		py.DictItem{Key: "x", Value: py.Int(1)},
+		py.DictItem{Key: "f", Value: py.MustNewMethod("f", func(self py.Object, args py.Tuple) (py.Object, error) {
+			return py.None, nil
 		}, 0, "")},
 	)
-	clsObj, err := TypeNew(TypeType, Tuple{String("C"), Tuple{}, dict}, StringDict{})
+	clsObj, err := py.TypeNew(py.TypeType, py.Tuple{py.String("C"), py.Tuple{}, dict}, py.StringDict{})
 	if err != nil {
 		t.Fatalf("TypeNew(C) failed: %v", err)
 	}
-	cls, ok := clsObj.(*Type)
+	cls, ok := clsObj.(*py.Type)
 	if !ok {
 		t.Fatalf("TypeNew(C) = %T, want *Type", clsObj)
 	}
 	inst = cls.Alloc()
-	inst.Dict.Set("y", Int(2))
+	inst.Dict.Set("y", py.Int(2))
 	return cls, inst
 }
 
@@ -378,14 +380,14 @@ func TestDirBranches(t *testing.T) {
 	// A __dir__ method on the class is used for an instance, not for the
 	// class object itself (which looks at its metaclass).
 	dirDict := cls.Dict.Copy()
-	dirDict.Set("__dir__", MustNewMethod("__dir__", func(self Object, args Tuple) (Object, error) {
-		return NewListFromStrings([]string{"b", "a"}), nil
+	dirDict.Set("__dir__", py.MustNewMethod("__dir__", func(self py.Object, args py.Tuple) (py.Object, error) {
+		return py.NewListFromStrings([]string{"b", "a"}), nil
 	}, 0, ""))
-	cls2Obj, err := TypeNew(TypeType, Tuple{String("D"), Tuple{}, dirDict}, StringDict{})
+	cls2Obj, err := py.TypeNew(py.TypeType, py.Tuple{py.String("D"), py.Tuple{}, dirDict}, py.StringDict{})
 	if err != nil {
 		t.Fatalf("TypeNew(D) failed: %v", err)
 	}
-	cls2 := cls2Obj.(*Type)
+	cls2 := cls2Obj.(*py.Type)
 	inst2 := cls2.Alloc()
 	if got := dirTestStrings(t, inst2); !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Errorf("Dir(instance with __dir__) = %v, want [a b]", got)
@@ -395,31 +397,31 @@ func TestDirBranches(t *testing.T) {
 	}
 
 	// int and str: an instance lists the type's registered names, sorted.
-	intNames := dirTestStrings(t, Int(1))
+	intNames := dirTestStrings(t, py.Int(1))
 	if !containsString(intNames, "bit_length") {
 		t.Errorf("Dir(1) = %v, want bit_length", intNames)
 	}
 	if !reflect.DeepEqual(intNames, sortedStrings(intNames)) {
 		t.Errorf("Dir(1) = %v, want sorted", intNames)
 	}
-	if got := dirTestStrings(t, IntType); !reflect.DeepEqual(intNames, got) {
+	if got := dirTestStrings(t, py.IntType); !reflect.DeepEqual(intNames, got) {
 		t.Errorf("Dir(1) = %v, want same names as dir(int) = %v", intNames, got)
 	}
 
-	strNames := dirTestStrings(t, String("s"))
+	strNames := dirTestStrings(t, py.String("s"))
 	if !containsString(strNames, "upper") {
 		t.Errorf("Dir('s') = %v, want upper", strNames)
 	}
 	if !reflect.DeepEqual(strNames, sortedStrings(strNames)) {
 		t.Errorf("Dir('s') = %v, want sorted", strNames)
 	}
-	if got := dirTestStrings(t, StringType); !reflect.DeepEqual(strNames, got) {
+	if got := dirTestStrings(t, py.StringType); !reflect.DeepEqual(strNames, got) {
 		t.Errorf("Dir('s') = %v, want same names as dir(str) = %v", strNames, got)
 	}
 
 	// A plain dict's keys are not attributes in CPython 3.15, so dir does
 	// not list them even though gpython's getattr still reads them.
-	d := NewStringDictFromItems(DictItem{Key: "a", Value: Int(1)})
+	d := py.NewStringDictFromItems(py.DictItem{Key: "a", Value: py.Int(1)})
 	dictNames := dirTestStrings(t, d)
 	if containsString(dictNames, "a") {
 		t.Errorf("Dir({'a': 1}) = %v, must not list the key a", dictNames)

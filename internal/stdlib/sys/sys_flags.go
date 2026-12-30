@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/go-python/gpython/internal/py"
+	"github.com/go-python/gpython/internal/pycodec"
 )
 
 // FlagsType is the type of the sys.flags object.
@@ -75,7 +76,7 @@ func flagSequenceFields() []flagField {
 // utf8ModeInt returns sys.flags.utf8_mode as 1 when UTF-8 mode is on and 0
 // when it is off.
 func utf8ModeInt() py.Int {
-	if py.UTF8Mode() {
+	if pycodec.UTF8Mode() {
 		return 1
 	}
 	return 0

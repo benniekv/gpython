@@ -226,7 +226,7 @@ func typeGetItem(ty *Type, key Object) (Object, error) {
 		// Heap classes report their plain tp_name in this error even when
 		// __module__ is set ("type 'C' is not subscriptable"), while static
 		// types use the module-qualified name ("types.GenericAlias").
-		name := ty.displayName()
+		name := ty.DisplayName()
 		if ty.Flags&TPFLAGS_HEAPTYPE != 0 {
 			name = ty.Name
 		}
@@ -300,7 +300,7 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 				return nil, ExceptionNewf(TypeError, "expected 1 argument, got %d", got)
 			}
 			if _, ok := args[0].(*Type); !ok {
-				return nil, ExceptionNewf(TypeError, "descriptor '%s' requires a 'type' object but received a '%s'", operatorName, args[0].Type().displayName())
+				return nil, ExceptionNewf(TypeError, "descriptor '%s' requires a 'type' object but received a '%s'", operatorName, args[0].Type().DisplayName())
 			}
 			if operatorName == "__or__" {
 				return unionTypeOr(args[0], args[1])

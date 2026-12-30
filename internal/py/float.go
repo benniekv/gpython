@@ -334,7 +334,7 @@ func (a Float) M__complex__() (Object, error) {
 	if r, ok := convertToComplex(a); ok {
 		return r, nil
 	}
-	return cantConvert(a, "complex")
+	return CantConvert(a, "complex")
 }
 
 func (a Float) M__round__(digitsObj Object) (Object, error) {
@@ -742,7 +742,7 @@ func init() {
 			}
 			return NewBool(math.Floor(f) == f), nil
 		}
-		return cantConvert(self, "float")
+		return CantConvert(self, "float")
 	}, 0, "is_integer() -> Return True if the float instance is finite with integral value, and False otherwise."))
 
 	FloatType.Dict.Set("as_integer_ratio", MustNewMethod("as_integer_ratio", floatAsIntegerRatio, 0,
@@ -779,7 +779,7 @@ OverflowError on infinities and a ValueError on NaNs.
 		Fget: func(self Object) (Object, error) {
 			return floatReceiver("real", self)
 		},
-		Fset: readOnlyAttrSetter("real", sameTypeName),
+		Fset: ReadOnlyAttrSetter("real", sameTypeName),
 	})
 	FloatType.Dict.Set("imag", &Property{
 		Fget: func(self Object) (Object, error) {
@@ -788,7 +788,7 @@ OverflowError on infinities and a ValueError on NaNs.
 			}
 			return Float(0), nil
 		},
-		Fset: readOnlyAttrSetter("imag", sameTypeName),
+		Fset: ReadOnlyAttrSetter("imag", sameTypeName),
 	})
 }
 
