@@ -1,0 +1,77 @@
+same_quote_subscript => 'v'
+same_quote_single_inner => 'a'
+other_quote_inner => 'a'
+nested_fstring_other => 'hi'
+nested_fstring_same => 'hi'
+nested_fstring_same_deep => '2'
+nested_fstring_same_7 => '1'
+backslash_newline_escape => "'\\n'"
+backslash_tab_escape => "'\\t'"
+backslash_backslash => "'\\\\'"
+raw_with_expr => '\\nhi'
+comment_in_expr => 'hi'
+comment_before_op => '4'
+multiline_expr => 'hi!'
+backslash_continuation => ' 3 '
+escaped_braces => '{{}}'
+escaped_quotes => '"hi"'
+conv_r => "'hi'"
+conv_s => '3'
+conv_a => "'\\xe9'"
+debug_plain => "x='hi'"
+debug_spaces => "x = 'hi'"
+debug_leading_space => " x = 'hi'"
+debug_r => "x='hi'"
+debug_s => 'x = hi'
+debug_spec => 'x=        hi'
+debug_spec_spaces => 'x =         hi'
+debug_expr => "x + '!' = 'hi!'"
+debug_compare => "x == 'hi'=True"
+debug_comment => "x \n='hi'"
+spec_nested => ' 3.00'
+spec_nested_multi !! ValueError | Unknown format code 'f' for object of type 'str'
+spec_conv => "      'hi'"
+spec_double_nested !! ValueError | Precision not allowed in integer format specifier
+spec_empty => 'hi'
+spec_nested_field_conv => '    3'
+spec_debug_nested => 'x=hi   '
+expr_lambda_paren => '6'
+expr_walrus => '7'
+expr_dict => '1'
+expr_slice => '[2]'
+expr_slice_step => '[1, 3]'
+expr_starred_list => '[1, 1, 2, 3]'
+expr_starred_tuple => '(1, 2, 3)'
+expr_dict_unpack => '2'
+expr_ifexp => 'hi'
+expr_listcomp => '[2, 4, 6]'
+expr_setcomp => '[0, 1]'
+expr_dictcomp => "{'1': 1, '2': 2, '3': 3}"
+expr_tuple_no_parens => "('hi', 3)"
+expr_yield_inner => 'inner'
+expr_yield_outer => "'sent'"
+error_00_f"abc => ('unterminated f-string literal (detected at line 1)', 1, 1, 1, 1)
+error_01_f"""abc => ('unterminated triple-quoted f-string literal (detected at line 1)', 1, 1, 1, 1)
+error_02_f"x}" => ("f-string: single '}' is not allowed", 1, 4, 1, 4)
+error_03_f"{}" => ("f-string: valid expression required before '}'", 1, 4, 1, 5)
+error_04_f"{x" => ("f-string: expecting '}'", 1, 5, 1, 5)
+error_05_f"{x!}" => ('f-string: missing conversion character', 1, 6, 1, 7)
+error_06_f"{x! r}" => ('f-string: conversion type must come right after the exclamation mark', 1, 5, 1, 8)
+error_07_f"{!r}" => ("f-string: valid expression required before '!'", 1, 4, 1, 5)
+error_08_f"{:}" => ("f-string: valid expression required before ':'", 1, 4, 1, 5)
+error_09_f"{x!r!s}" => ("f-string: expecting ':' or '}'", 1, 7, 1, 8)
+error_10_f"{x!z}" => ("f-string: invalid conversion character 'z': expected 's', 'r', or 'a'", 1, 6, 1, 7)
+error_11_f"{x!rs}" => ("f-string: invalid conversion character 'rs': expected 's', 'r', or 'a'", 1, 6, 1, 8)
+error_12_f"{lambda x: x}" => ('f-string: lambda expressions are not allowed without parentheses', 1, 4, 1, 13)
+error_13_f"{1 +}" => ("f-string: expecting '=', or '!', or ':', or '}'", 1, 6, 1, 7)
+error_14_f"{-=}" => ("f-string: expecting a valid expression after '{'", 1, 4, 1, 6)
+error_15_f"{x:{w}" => ("f-string: expecting '}', or format specs", 1, 9, 1, 10)
+error_16_f"{x:{{}}" => ("f-string: expecting '}', or format specs", 1, 10, 1, 11)
+error_17_f"{x:{w:{p:{q}}}}" => ('f-string: expressions nested too deeply', 1, 11, 1, 11)
+error_18_f"{x'}" => ('unterminated string literal (detected at line 1)', 1, 5, 1, 5)
+error_19_f"{x\}" => ('unexpected character after line continuation character', 1, 6, 1, 0)
+error_20_f"{x]}" => ("f-string: unmatched ']'", 1, 5, 1, 5)
+error_21_f"{x)}" => ("f-string: unmatched ')'", 1, 5, 1, 5)
+error_22_f"{(x}" => ("closing parenthesis '}' does not match opening parenthesis '('", 1, 6, 1, 6)
+error_23_f"{[}" => ("closing parenthesis '}' does not match opening parenthesis '['", 1, 5, 1, 5)
+error_24_f"{x # comment}" => ("'{' was never closed", 1, 3, 1, 0)
