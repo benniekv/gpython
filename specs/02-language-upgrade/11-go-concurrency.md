@@ -1078,31 +1078,22 @@ go test -tags=ci -race ./stdlib/_gochan/ ./stdlib/_gosync/
 python3.15 -c 'import _gochan'   # ModuleNotFoundError: CPython has no such module
 ```
 
+## Settled questions (2026-12-30, user answers)
+
+| # | Question | Decision |
+|---:|---|---|
+| 1 | `threading` before or after the ownership hardening (phases 93-94) | **after** - hardening first; a `threading` module on a context model that still races on `NewContext` would ship a public API whose first use hits a process-fatal race |
+| 2 | Option A (process-wide runtime lock) as a fallback for a shared context | **no** - it is a GIL with the same throughput ceiling and hides missed locks from the race detector |
+| 3 | `_imp.lock_held()` / `acquire_lock()`: process-wide or per context | **per context** (default) - a field on the context or kept in the store; measure the differential probe against python3.15 in phase 93 |
+| 4 | Does any workload need option B (per-object locks) for shared containers | **no for this block** (default) - revisit only with a benchmark that shows a program not expressible as contexts; if ever added, follow PEP 703's critical-section rule |
+| 5 | What `_thread.get_ident()` returns | **an integer assigned at thread start** (default), kept in the logical-thread table; never a pointer or address; recorded deviation from CPython's `pthread_self()`-derived id |
+
+Settling these fixes the phase block's order: 93 (shared registry and
+per-context import lock), 94 (ownership contract and tests) before 96
+(`_thread`/`threading`), with no option A or B fallback in this block.
+
 ## Open questions
 
-1. **Should the `threading` module (phase 96) land before or after the
-   ownership hardening (phases 93-94)?** Recommended default: **after**. A
-   `threading` module on top of a context model that still races on `NewContext`
-   would ship a public API whose first use hits a process-fatal race.
-2. **Is option A (a process-wide runtime lock) wanted as a fallback for code
-   that shares one context from several goroutines?** Recommended default:
-   **no**. It is a GIL with the same throughput ceiling and it hides missed
-   locks from the race detector; the single-owner rule is the honest contract.
-3. **Should `_imp.lock_held()`/`acquire_lock()` stay a process-wide counter or
-   become per context?** Recommended default: **per context** (a field on the
-   context, or kept in the store), matching the "per-interpreter import lock"
-   direction and the measured `NewContext` race; measure the differential
-   probe against `python3.15` before deciding in phase 93.
-4. **Will any workload need option B (per-object locks) for shared containers?** Recommended
-   default: **no for this block**; revisit only with a benchmark that shows a
-   program that cannot be expressed as contexts. If it is ever added, follow
-   PEP 703's critical-section rule (release outer locks across nested
-   operations and blocking calls) rather than a plain per-object mutex.
-5. **What exactly should `_thread.get_ident()` return?** Recommended default:
-   an integer assigned by `threading`/`_thread` at thread start and kept in the
-   logical-thread table; never a pointer or address (Go does not expose a
-   stable one, and an address could be reused). This is a recorded deviation
-   from CPython's `pthread_self()`-derived id.
 6. **Should `sys.setswitchinterval()` exist and be a no-op, or raise?** Recommended
    default: **exist, store the value and act as a no-op**, so library startup
    code that calls it does not fail; document the deviation.
