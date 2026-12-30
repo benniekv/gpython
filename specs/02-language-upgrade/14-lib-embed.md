@@ -20,7 +20,10 @@ reproducible from the commands recorded below.
 **Phase 94 implementation (2026-12-30).** The recommended non-test pattern
 list was implemented at HEAD `0013218`; the measured results, implementation
 choices and deviations are recorded in "Phase 94 implementation results" at
-the end of this file. The design sections below stay as the research record.
+the end of this file. Later the same day the user chose a single
+`//go:embed all:Lib` directive in place of the pattern list: see "Change
+2026-12-30 (second decision)" below. The design sections below stay as the
+research record.
 
 Short answer: `go:embed` can carry `Lib/` only from a Go package whose
 directory contains `Lib/`. There is no Go package at the repository root today,
@@ -954,6 +957,46 @@ is not an environment-variable token.
   canonical module/package origins and the no-mount `ImportError`.
   `TestOnDiskLibPrecedesEmbeddedMount` uses an explicit `sys.path` and is
   unaffected; an explicit on-disk directory before the marker still wins.
+
+### Change 2026-12-30 (second decision): one `//go:embed all:Lib` directive
+
+Decision (user, 2026-12-30): `embed.go` uses a **single**
+`//go:embed all:Lib` directive instead of the 180-pattern list. The embed
+package documentation (https://pkg.go.dev/embed) says: "If a pattern names a
+directory, all files in the subtree rooted at that directory are embedded
+(recursively), except that files with names beginning with '.' or '_' are
+excluded. ... If a pattern begins with the prefix 'all:', then the rule for
+walking directories is changed to include those files beginning with '.' or
+'_'." So one `all:Lib` pattern covers the whole carried tree with nothing
+listed by hand, and the `all:` prefix is what makes files and directories
+starting with `.` or `_` (Lib/_pyio.py, every `__init__.py`,
+Lib/test/.ruff.toml) present.
+
+- `cmd/genlibembed` now only checks that `Lib` is a directory and writes the
+  fixed embed.go (`//go:embed all:Lib` directly above `var LibFS embed.FS`);
+  the per-entry selection (`embeddedEntries`) and the name rejection are gone.
+- Embedded set: the whole `Lib/` tree, **2,609 files / 52,078,894 bytes**,
+  including `Lib/test` (1,819 files) and `Lib/MANIFEST.md`.
+  `import test` now resolves from `/lib/python3.15/test/__init__.py` inside
+  the binary.
+- Measured cost (Go 1.27.5 linux/amd64, cold `GOCACHE`, `GOPROXY=off`):
+  `bin/gpython` **64,703,737 bytes** (was 25,188,620 with the 180-pattern
+  list), cold build 4.704 s. This matches Part 2.2's `all:Lib` probe
+  (+52,316,758 bytes over the pre-embed baseline).
+- Tests updated (`embed_test.go`, `cmd/genlibembed/main_test.go`): exactly
+  one `//go:embed` directive line and it is `all:Lib`; `Lib/test/test_math.py`,
+  `Lib/test/.ruff.toml`, `Lib/MANIFEST.md`, `Lib/_pyio.py`,
+  `Lib/encodings/__init__.py` and `Lib/__future__.py` all read from `LibFS`;
+  the embedded file count and byte total equal the `Lib/` walk on disk; the
+  generator renders deterministically with the directive directly above the
+  declaration, reports a missing or non-directory `Lib`, and the committed
+  `embed.go` matches a fresh generation.
+- `cmd/freeze` already stages single directives (`//go:embed all:app`, and
+  `//go:embed all:lib` in `-minimal` mode), which is the same rule: one
+  `all:` directory pattern per staged tree.
+- Superseded record: the 180-pattern choice and its 15,515,939-byte
+  measurement in "Phase 94 implementation results" and Part 2.2 remain as the
+  research record; the decision above replaces it.
 
 ### Deviations and limitations (phase 94)
 

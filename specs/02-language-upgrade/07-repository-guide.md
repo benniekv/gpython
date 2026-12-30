@@ -40,7 +40,7 @@ Every claim was measured against the gpython checkout:
 | `internal/gpytest/` | The one Go test harness: the recreated CPython test-suite cases (`gen/` generators, `testdata/`) plus the `RunTests`/`RunScript` harness in `runtests.go` that runs Python test files against golden output (merged from the former pytest package). |
 | `internal/importlib/` | Import machinery as carried CPython 3.15 source (`sources.go` is generated). |
 | `cmd/gpython/` | The gpython binary: `main.go`, `version.go`, `main_test.go`. Its `init` mounts the root embedded `LibFS` at `/lib/python3.15`. |
-| `cmd/genlibembed/` | Go generator for the root `embed.go` `//go:embed` pattern list (phase 94; no Python). |
+| `cmd/genlibembed/` | Go generator for the root `embed.go` (`//go:embed all:Lib`, one directive covering the whole carried `Lib/` tree; phase 94; no Python). |
 | `cmd/freezemodule/` | Compile one Python module with gpython's compiler and marshal it into a Go frozen-module table (`NAME IN OUT`, `-pkg`, `-is-package`, `-check`). |
 | `cmd/freeze/` | Freeze a Python application and its static import closure into one Go executable (phase 96): walks imports with `internal/parser`, stages a Go module with `//go:embed`, runs `go build` (`-o`, `-m`, `-x`, `-minimal`, `-keep`, `-gpython-root`). |
 | `cmd/generate-token/` | Regenerate/check `Lib/token.py` from `Grammar/Tokens` and emit `internal/parser/token_table_gen.go` (`-check`). |
@@ -65,11 +65,12 @@ Every claim was measured against the gpython checkout:
 
 The module root also holds the root package `gpython` (phase 94): `doc.go`
 (package docs and `//go:generate`) plus generated `embed.go`, which declares
-`var LibFS embed.FS` with one `all:Lib/<entry>` pattern per top-level `Lib/`
-entry except `test` and `MANIFEST.md` (789 files / 15,515,939 bytes). It
-imports only `embed`; only `cmd/gpython` and its own test import it. The
-runtime mount exists as virtual `sys.path` entry `/lib/python3.15` after the
-on-disk carried `Lib/` and before `DefaultAuxSysPaths` (see
+`var LibFS embed.FS` with the single directive `//go:embed all:Lib` (the
+`all:` prefix includes dot and underscore names; the whole tree, 2,609 files
+/ 52,078,894 bytes, including `Lib/test` and `Lib/MANIFEST.md`). It imports
+only `embed`; only `cmd/gpython` and its own test import it. The runtime mount
+exists as virtual `sys.path` entry `/lib/python3.15` after the on-disk
+carried `Lib/` and before `DefaultAuxSysPaths` (see
 `02-language-upgrade/14-lib-embed.md`).
 
 ### The package dependency graph
@@ -108,7 +109,7 @@ tempting.
 | Stringer | `internal/vm/vm.go:12` | `internal/vm/vm.go`, `internal/vm/opcodes.go` | `internal/vm/stringer.go` | `stringer` |
 | pegen metagrammar | `internal/pegen/meta.go:12` | `Grammar/metagrammar.gram` | `internal/pegen/metagrammar_gen.go` | `go run ../../cmd/pegen` |
 | pegen Python parser | `internal/parser/parser.go:19` | `Grammar/python.gram`, `Grammar/Tokens` | `internal/parser/parser_gen.go` | `go run ../../cmd/pegen` (production parser, `Parse`/`ParseString`) |
-| Lib embed | `doc.go` `go run ./cmd/genlibembed -o embed.go` | `Lib/` top-level entries minus `test` and `MANIFEST.md` | `embed.go` | `go run ./cmd/genlibembed` (Go only) |
+| Lib embed | `doc.go` `go run ./cmd/genlibembed -o embed.go` | `Lib/` (whole tree via one `all:Lib` pattern) | `embed.go` | `go run ./cmd/genlibembed` (Go only) |
 | Token table | none; `make generate-token` | `Grammar/Tokens` | `internal/parser/token_table_gen.go` | `go run ./cmd/generate-token` (Go only) |
 | SRE constants | none; `make generate-sre-constants` | `Lib/re/_constants.py` | `internal/stdlib/sre/constants_gen.go` | `go run ./cmd/generate-sre-constants` (Go only) |
 | re casefix | none; `make generate-re-casefix` | `Lib/re/_casefix.py`, vendored Unicode 17.0.0 UCD | `Lib/re/_casefix.py`, `internal/stdlib/sre/casefix_gen.go` | `go run ./cmd/generate-re-casefix` (Go only) |
