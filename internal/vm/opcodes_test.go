@@ -164,6 +164,13 @@ var definedOpcodes = []opcodeName{
 	{PREP_RERAISE_STAR, "PREP_RERAISE_STAR"},
 	{POP_JUMP_IF_NONE, "POP_JUMP_IF_NONE"},
 	{POP_JUMP_IF_NOT_NONE, "POP_JUMP_IF_NOT_NONE"},
+	// Phase 25 additions (mechanical opcode-list entries for the five
+	// pattern-matching opcodes appended above the phase 24 block).
+	{MATCH_MAPPING, "MATCH_MAPPING"},
+	{MATCH_SEQUENCE, "MATCH_SEQUENCE"},
+	{MATCH_KEYS, "MATCH_KEYS"},
+	{MATCH_CLASS, "MATCH_CLASS"},
+	{GET_LEN, "GET_LEN"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -234,9 +241,14 @@ func TestOpcodeHasArg(t *testing.T) {
 		CLEANUP_THROW:     true,
 		WITH_EXCEPT_START: true,
 		PREP_RERAISE_STAR: true,
+		// Phase 25 pattern-matching opcodes with no CPython 3.15 argument.
+		MATCH_MAPPING:  true,
+		MATCH_SEQUENCE: true,
+		MATCH_KEYS:     true,
+		GET_LEN:        true,
 	}
-	if len(arglessNew) != 11 {
-		t.Fatalf("test table has %d argless new opcodes, want 11", len(arglessNew))
+	if len(arglessNew) != 15 {
+		t.Fatalf("test table has %d argless new opcodes, want 15", len(arglessNew))
 	}
 	for _, entry := range definedOpcodes {
 		want := entry.op >= HAVE_ARGUMENT

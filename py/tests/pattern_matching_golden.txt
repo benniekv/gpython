@@ -1,0 +1,55 @@
+literal: none true false complex neg str bytes red other
+seq: empty ('one', 5) starts1 ends2 ('star', 7, [8], 9) starts1 no no ('one', 0)
+open: ('open', 1, 2) ('single', 3) no
+mapping: ('a1', {'b': 2, 'c': 3}) ('ab', 2, 3) ('a', 2) ('rest', {'z': 9}) no
+mapping unchanged: {'a': 1, 'b': 2, 'c': 3}
+classes: origin ('xaxis', 3) ('diag', 2) kw ('diag', 9) point basekw ('basepos', 5) other
+attr order: ['p', 'q', 'k', 'j', 'matched']
+missing attr: other
+getattr class: 5
+or: small ('or', 9) ('or', 8) ('mapor', 2, {'z': 9}) ('big', 20) wild
+as: [1, 2] (3, 4, {'a': [3, 4]}) None
+failed capture: miss-unbound ('hit', 1)
+guard fail: ('second', 5, 5)
+guard order: ('big', 20) ('small', 5)
+nested: (9, [3, 4]) None
+subject once: 1
+key eval: 5 no ['key', 'key']
+module: 1 2
+closure: (30, 10, 20)
+global: 42
+nonlocal: 7
+classbody: 3 4 7
+loop: [2, 'neg', 3]
+ret: ('zero', 5) ('other', 5, 6) None
+gen: [3, 7]
+hidden: ['a', 'rest', 'v']
+nested match: 8
+soft: 7 3 4
+eq: one no [1] 0
+cls0: TypeError NoArgs() accepts 0 positional sub-patterns (1 given)
+cls1: TypeError BadArgs.__match_args__ must be a tuple (got int)
+cls2: TypeError __match_args__ elements must be strings (got int)
+cls3: TypeError OneArg() accepts 1 positional sub-pattern (2 given)
+cls4: no
+cls5: ValueError boom
+cls6: no
+not class: TypeError class pattern must refer to a class
+err_match0: SyntaxError expected ':'
+err_match1: IndentationError expected an indented block after 'match' statement on line 1
+err_match2: SyntaxError case statement must be inside match statement
+err_case0: SyntaxError expected ':'
+err_case1: IndentationError expected an indented block after 'case' statement on line 2
+err_as0: SyntaxError cannot use '_' as a target
+err_as1: SyntaxError cannot use expression as pattern target
+err_class0: SyntaxError positional patterns follow keyword patterns
+err_mapping0: SyntaxError double star pattern must be the last (right-most) subpattern in the mapping pattern
+err_dup: SyntaxError multiple assignments to name 'a' in pattern
+err_or: SyntaxError alternative patterns bind different names
+err_irref: SyntaxError wildcard makes remaining patterns unreachable
+err_irref_name: SyntaxError name capture 'y' makes remaining patterns unreachable
+err_mapdup: SyntaxError mapping pattern checks duplicate key ('a')
+err_classdup: SyntaxError attribute name repeated in class pattern: a
+err_stars: SyntaxError multiple starred names in sequence pattern
+err_real: SyntaxError real number required in complex literal
+err_imag: SyntaxError imaginary number required in complex literal
