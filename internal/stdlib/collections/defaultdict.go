@@ -255,12 +255,21 @@ func ddValuesMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.Stri
 }
 
 // ddItemsMethod implements defaultdict.items().
+// SMOKE-FIX: csv.Sniffer()._guess_delimiter failed with ValueError "need more
+// than 1 value(s) to unpack" on `for char, counts in
+// char_frequency.items()` because defaultdict.items returned the keys only
+// (d.dict.M__iter__()) instead of (key, value) pairs.
 func ddItemsMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	d, _, err := ddSelf(self, args, "items")
 	if err != nil {
 		return nil, err
 	}
-	return d.dict.M__iter__()
+	items := d.dict.Items()
+	out := make(pytypes.Tuple, len(items))
+	for i, item := range items {
+		out[i] = pytypes.Tuple{pytypes.String(item.Key), item.Value}
+	}
+	return pytypes.NewIterator(out), nil
 }
 
 // ddClearMethod implements defaultdict.clear().

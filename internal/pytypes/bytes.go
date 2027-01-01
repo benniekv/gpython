@@ -1609,10 +1609,9 @@ func (a Bytes) Translate(args Tuple, kwargs StringDict) (Object, error) {
 			return nil, ExceptionNewf(TypeError, "translate() got an unexpected keyword argument '%s'", item.Key)
 		}
 	}
-	tableObj := args[0]
-	table, ok := tableObj.(Bytes)
-	if !ok {
-		return nil, bytesLikeError(tableObj)
+	table, err := bytesTranslateTable(args[0])
+	if err != nil {
+		return nil, err
 	}
 	if len(table) != 256 {
 		return nil, ExceptionNewf(ValueError, "translation table must be 256 characters long")

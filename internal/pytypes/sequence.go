@@ -114,7 +114,11 @@ func Iterate(obj Object, fn func(Object) bool) error {
 		}
 		for {
 			item, err := Next(iterator)
-			if err == StopIteration {
+			// SMOKE-FIX: list(csv.DictReader(...)) aborted with a leaked
+			// StopIteration because Iterate only matched the Go sentinel
+			// (err == StopIteration) and not a Python-raised StopIteration
+			// exception instance; IsException handles both.
+			if IsException(StopIteration, err) {
 				break
 			}
 			if err != nil {

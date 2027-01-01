@@ -71,12 +71,8 @@ func IntNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 		}
 	}
 	// Special case converting string types
-	switch x := xObj.(type) {
-	// FIXME Bytearray
-	case Bytes:
-		return IntFromString(string(x), base)
-	case String:
-		return IntFromString(string(x), base)
+	if out, ok, err := intFromStringLike(xObj, base); ok {
+		return out, err
 	}
 	if baseObj != nil {
 		return nil, ExceptionNewf(TypeError, "int() can't convert non-string with explicit base")

@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"math"
 	"math/cmplx"
+	"strconv"
+	"strings"
 )
 
 var ComplexType = ObjectType.NewType("complex64", "complex(real[, imag]) -> complex number\n\nCreate a complex number from a real part and an optional imaginary part.\nThis is equivalent to (real + imag*1j) where imag defaults to 0.", ComplexNew, nil)
@@ -21,13 +23,31 @@ func (o Complex) Type() *Type {
 	return ComplexType
 }
 
-// ComplexNew
+// ComplexNew implements complex([real[, imag]]). A str first argument is
+// parsed as a Python complex literal ("1", "1+2j", "(3-4j)", "j"); this form
+// is pulled forward because Lib/csv.py's Sniffer.has_header calls
+// complex(cell) to probe numeric columns.
+// SMOKE-FIX: csv.Sniffer().has_header('a,b\n1,2\n3,4\n') failed with
+// TypeError "unsupported operand type(s) for float: 'str'" because
+// complex('1') was unsupported (the try/except catches ValueError only).
 func ComplexNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	var realObj Object = Float(0)
 	var imagObj Object = Float(0)
 	err := ParseTupleAndKeywords(args, kwargs, "|OO", []string{"real", "imag"}, &realObj, &imagObj)
 	if err != nil {
 		return nil, err
+	}
+	if s, ok := realObj.(String); ok {
+		if imagObj != Float(0) {
+			return nil, ExceptionNewf(TypeError, "complex() can't take second arg if first is a string")
+		}
+		return complexFromString(string(s))
+	}
+	if b, ok := realObj.(Bytes); ok {
+		if imagObj != Float(0) {
+			return nil, ExceptionNewf(TypeError, "complex() can't take second arg if first is a string")
+		}
+		return complexFromString(string(b))
 	}
 	real, err := MakeFloat(realObj)
 	if err != nil {
@@ -38,6 +58,71 @@ func ComplexNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 		return nil, err
 	}
 	return Complex(complex(real.(Float), imag.(Float))), nil
+}
+
+// complexFromString parses a Python complex() string argument.
+func complexFromString(text string) (Object, error) {
+	s := strings.TrimSpace(text)
+	if len(s) >= 2 && s[0] == '(' && s[len(s)-1] == ')' {
+		s = strings.TrimSpace(s[1 : len(s)-1])
+	}
+	if s == "" {
+		return nil, ExceptionNewf(ValueError, "complex() arg is a malformed string")
+	}
+	malformed := func() (Object, error) {
+		return nil, ExceptionNewf(ValueError, "complex() arg is a malformed string")
+	}
+	lower := strings.ToLower(s)
+	if !strings.HasSuffix(lower, "j") {
+		f, err := strconv.ParseFloat(strings.ReplaceAll(s, " ", ""), 64)
+		if err != nil {
+			return malformed()
+		}
+		return Complex(complex(f, 0)), nil
+	}
+	body := s[:len(s)-1]
+	// Find the last sign separating the real and imaginary parts, skipping
+	// an exponent sign.
+	split := -1
+	for i := len(body) - 1; i > 0; i-- {
+		c := body[i]
+		if (c == '+' || c == '-') && body[i-1] != 'e' && body[i-1] != 'E' {
+			split = i
+			break
+		}
+	}
+	var realPart, imagPart string
+	if split < 0 {
+		realPart = ""
+		imagPart = body
+	} else {
+		realPart = body[:split]
+		imagPart = body[split:]
+	}
+	real := 0.0
+	if realPart != "" {
+		f, err := strconv.ParseFloat(strings.ReplaceAll(realPart, " ", ""), 64)
+		if err != nil {
+			return malformed()
+		}
+		real = f
+	}
+	imag := 1.0
+	switch strings.TrimSpace(imagPart) {
+	case "":
+		imag = 1.0
+	case "+":
+		imag = 1.0
+	case "-":
+		imag = -1.0
+	default:
+		f, err := strconv.ParseFloat(strings.ReplaceAll(imagPart, " ", ""), 64)
+		if err != nil {
+			return malformed()
+		}
+		imag = f
+	}
+	return Complex(complex(real, imag)), nil
 }
 
 // Convert an Object to an Complex

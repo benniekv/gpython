@@ -35,13 +35,10 @@ func init() {
 			return nil, err
 		}
 		args = rest
-		items := sMap.ObjectItems()
-		o := make(Tuple, 0, len(items))
-		for _, item := range items {
-			o = append(o, item.Key)
-		}
-		return NewIterator(o), nil
-	}, 0, "keys() -> list of D's keys, as a list"))
+		// SMOKE-FIX: DictWriter's rowdict.keys() - fieldnames needed a
+		// dict_keys view with __sub__; see dictKeysView.M__sub__.
+		return &dictKeysView{sdict: sMap, useSdict: true}, nil
+	}, 0, "Return a set-like object providing a view on the dict's keys."))
 
 	StringDictType.Dict.Set("values", MustNewMethod("values", func(self Object, args Tuple) (Object, error) {
 		err := UnpackTuple(args, StringDict{}, "values", 0, 0)

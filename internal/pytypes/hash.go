@@ -6,7 +6,51 @@
 
 package pytypes
 
-import "reflect"
+import (
+	"math"
+	"math/big"
+	"reflect"
+)
+
+// hashFloat returns a stable hash for a Float. Integral floats hash like the
+// equal Int (hash(1.0) == hash(1)); other floats hash their IEEE 754 bits.
+// SMOKE-FIX: json.dumps of a dict with a float key (2.5) failed while building
+// the dict literal with TypeError "unhashable type: 'float'" because
+// hashObject had no Float case. FIXME phase 61: reproduce CPython's
+// _Py_HashDouble exactly (the 28-bit chunking modulo 2^61-1); only equality
+// consistency is needed today.
+func hashFloat(f float64) int64 {
+	if f == 0 {
+		return 0
+	}
+	if f == math.Trunc(f) && f >= -9.007199254740992e15 && f <= 9.007199254740992e15 {
+		return int64(f)
+	}
+	bits := math.Float64bits(f)
+	var h uint64 = 14695981039346656037
+	for i := 0; i < 8; i++ {
+		h ^= (bits >> (8 * uint(i))) & 0xff
+		h *= 1099511628211
+	}
+	return int64(h)
+}
+
+// hashBigInt returns a stable hash for a BigInt. Values that fit int64 hash
+// like the equal Int; the rest hash their decimal text. SMOKE-FIX: json
+// encoding of a dict with a BigInt key needed hashObject to accept BigInt.
+// FIXME phase 61: reproduce CPython's big-int modular hash exactly.
+func hashBigInt(v *BigInt) int64 {
+	if (*big.Int)(v).IsInt64() {
+		return (*big.Int)(v).Int64()
+	}
+	s := (*big.Int)(v).String()
+	var h uint64 = 14695981039346656037
+	for i := 0; i < len(s); i++ {
+		h ^= uint64(s[i])
+		h *= 1099511628211
+	}
+	return int64(h)
+}
 
 // pointerHash returns a stable identity-based hash for a Go-backed object
 // whose CPython counterpart is hashable by identity (functions, bound methods
@@ -85,6 +129,10 @@ func hashObject(obj Object) (int64, error) {
 		return 0, nil
 	case Int:
 		return int64(v), nil
+	case Float:
+		return hashFloat(float64(v)), nil
+	case *BigInt:
+		return hashBigInt(v), nil
 	case String:
 		// FNV-1a; deterministic, unlike CPython's randomised SipHash.
 		var h uint64 = 14695981039346656037

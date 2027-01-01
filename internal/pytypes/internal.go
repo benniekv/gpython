@@ -180,7 +180,7 @@ func Call(fn Object, args Tuple, kwargs StringDict) (Object, error) {
 	if I, ok := fn.(I__call__); ok {
 		return I.M__call__(args, kwargs)
 	}
-	return nil, ExceptionNewf(TypeError, "'%s' object is not callable", fn.Type().Name)
+	return nil, ExceptionNewf(TypeError, "'%s' object is not callable", fn.Type().DisplayName()) // SMOKE-FIX: calling a _struct.Struct instance reported 'Struct' instead of '_struct.Struct'; CPython uses the module-qualified tp_name.
 }
 
 // GetItem
