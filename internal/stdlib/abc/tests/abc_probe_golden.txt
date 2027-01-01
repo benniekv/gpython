@@ -1,0 +1,29 @@
+A am ['cm', 'f', 'p', 'sm']
+A inst TypeError Can't instantiate abstract class A without an implementation for abstract methods 'cm', 'f', 'p', 'sm'
+B am []
+B f 1
+B cm 'cm'
+B sm 'sm'
+B p 'p'
+register ret True
+token changed True
+isinstance C True
+issubclass C True
+inst check direct True
+sub check direct True
+dump lens (1, 0, 0, 'int')
+hook sub True
+hook inst True
+abstract property class ('abstractproperty', True)
+D before []
+D set ['g']
+update ret True
+D after []
+register bad TypeError Can only register classes
+init bad AttributeError 'int' object has no attribute '__dict__'
+init type TypeError cannot set '__abstractmethods__' attribute of immutable type 'int'
+after reset sub False
+after reset inst False
+after reset caches ('set', 'set', 'set')
+register again True
+cache token type 'int'

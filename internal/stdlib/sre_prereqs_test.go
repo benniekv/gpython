@@ -154,9 +154,9 @@ func sreProbeLibRoot(t *testing.T) string {
 }
 
 // TestSreImportBlocker pins the measured reason `import re` still fails:
-// Lib/re/__init__.py imports enum, and after phase 55 made dict subclassable
-// and pulled functools in, enum now fails in its class body. Update when
-// phase 56 lands.
+// after phase 56 made enum and the generalized dict keys work, Lib/re/_compiler.py
+// reaches `b'1' * 255` and gpython's bytes type has no replication operator.
+// Update when bytes multiplication lands.
 func TestSreImportBlocker(t *testing.T) {
 	ctx := newLibProbeContext(t, sreProbeLibRoot(t))
 	_, err := importbootstrap.ImportModuleLevelObject(ctx, "re", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
@@ -164,7 +164,7 @@ func TestSreImportBlocker(t *testing.T) {
 		t.Fatal("import re succeeded, update the phase 54 blocker note")
 	}
 	text := libProbeExceptionText(t, err)
-	if !strings.Contains(text, "'type' object is not iterable") {
-		t.Errorf("import re error = %q, want the phase 56 enum blocker", text)
+	if !strings.Contains(text, "unsupported operand type(s) for *: 'bytes' and 'int'") {
+		t.Errorf("import re error = %q, want the bytes replication blocker", text)
 	}
 }

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Test that internal/stdlib/frozenimportlib registers its five shim modules.
+// Test that internal/stdlib/frozenimportlib registers its shim modules.
 package frozenimportlib_test
 
 import (
@@ -12,10 +12,12 @@ import (
 )
 
 // TestFrozenImportlibModulesRegistered checks that _frozen_importlib,
-// _frozen_importlib_external, abc, types and typing are registered, appear in
-// the inittab, and expose the globals the carried 3.15 importlib reads.
+// _frozen_importlib_external and typing are registered, appear in the
+// inittab, and expose the globals the carried 3.15 importlib reads. The full
+// abc and types modules are registered by internal/stdlib/abc and
+// internal/stdlib/types since phase 56.
 func TestFrozenImportlibModulesRegistered(t *testing.T) {
-	names := []string{"_frozen_importlib", "_frozen_importlib_external", "abc", "types", "typing"}
+	names := []string{"_frozen_importlib", "_frozen_importlib_external", "typing"}
 	inittab := make(map[string]bool)
 	for _, entry := range pytypes.Inittab() {
 		inittab[entry.Name] = true
@@ -49,9 +51,6 @@ func TestFrozenImportlibModulesRegistered(t *testing.T) {
 		{"_frozen_importlib_external", "FileFinder"},
 		{"_frozen_importlib_external", "SourceFileLoader"},
 		{"_frozen_importlib_external", "SourcelessFileLoader"},
-		{"types", "ModuleType"},
-		{"types", "FunctionType"},
-		{"types", "CodeType"},
 		{"typing", "NoDefault"},
 	}
 	for _, c := range checks {

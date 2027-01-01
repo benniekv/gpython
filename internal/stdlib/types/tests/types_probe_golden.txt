@@ -1,0 +1,30 @@
+ns repr "namespace(a=1, b='x')"
+ns str "namespace(a=1, b='x')"
+ns attrs (1, 'x')
+ns eq (True, False, False)
+ns ne (False, True)
+ns order 'TypeError'
+ns reduce (<class 'types.SimpleNamespace'>, (), {'a': 1, 'b': 'x'})
+ns replace "namespace(a=5, b='x')"
+ns empty 'namespace()'
+ns hash ('TypeError', "unhashable type: 'types.SimpleNamespace'")
+ns module 'types'
+ns qualname 'SimpleNamespace'
+ns setattr (3, ['a', 'b', 'c'])
+ns missing 'AttributeError'
+new_class ('C', 1)
+new_class meta <class 'types.D'>
+resolve_bases (<class 'int'>, <class 'str'>)
+get_original_bases int (<class 'object'>,)
+get_original_bases C (<class 'object'>,)
+get_original_bases bad TypeError Expected an instance of type, not 'int'
+prepare ('type', [], {'z': 1})
+orig (list[str],)
+dca inst 1
+dca class AttributeError 
+dca getattr AttributeError 
+coro callable True
+coro bad TypeError types.coroutine() expects a callable
+all sorted ['AsyncGeneratorType', 'BuiltinFunctionType', 'BuiltinMethodType', 'CapsuleType', 'CellType', 'ClassMethodDescriptorType', 'CodeType', 'CoroutineType', 'DynamicClassAttribute', 'EllipsisType', 'FrameLocalsProxyType', 'FrameType', 'FunctionType', 'GeneratorType', 'GenericAlias', 'GetSetDescriptorType', 'LambdaType', 'LazyImportType', 'MappingProxyType', 'MemberDescriptorType', 'MethodDescriptorType', 'MethodType', 'MethodWrapperType', 'ModuleType', 'NoneType', 'NotImplementedType', 'SimpleNamespace', 'TracebackType', 'UnionType', 'WrapperDescriptorType', 'coroutine', 'get_original_bases', 'new_class', 'prepare_class', 'resolve_bases']
+generator type True
+lambda is function True

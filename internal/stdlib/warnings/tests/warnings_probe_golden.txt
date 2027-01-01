@@ -1,0 +1,22 @@
+warn builtins True True
+default action default
+onceregistry type dict
+filters type list
+simplefilter ignore None
+filters len 1
+reset None
+filters after reset 0
+warn error UserWarning boom
+ignore returns None
+registry keys ['version']
+once count 1 ['UserWarning'] ['once-msg']
+once attrs ('UserWarning', True, True)
+always count 2 ['always-msg', 'always-msg']
+default count 2 ['default-msg', 'default-msg']
+formatwarning 'm.py:9: UserWarning: fmt\n'
+formatwarning line 'm.py:9: UserWarning: fmt\n  x = 1\n'
+shown [('shown-msg', 'UserWarning', True, True, None)]
+warn instance DeprecationWarning dep
+warn bad category TypeError category must be a Warning subclass, not 'int'
+warn bad subclass TypeError category must be a Warning subclass, not class 'int'
+skip type TypeError warn() argument 'skip_file_prefixes' must be tuple, not list

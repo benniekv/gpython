@@ -1,0 +1,22 @@
+closing same True False
+closing after True
+suppress done
+suppress other ValueError kept
+null 42
+cm ['enter', 2, 'exit']
+cm2 first 1
+cm2 err RuntimeError generator didn't stop after throw()
+cm3 err KeyError 'boom'
+cm no yield '_GeneratorContextManager'
+redirect hello
+
+stack v inner
+stack order ['cb2', 'cb1']
+push order push
+pop_all 0 ExitStack
+mym mine
+acm abstract TypeError Can't instantiate abstract class AbstractContextManager without an implementation for abstract method '__exit__'
+exitstack inst 'ExitStack'
+cm5 err RuntimeError generator didn't stop
+cm6 err ValueError early
+decorator 'type'

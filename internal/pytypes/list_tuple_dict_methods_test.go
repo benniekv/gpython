@@ -527,13 +527,27 @@ func TestDictMemberResults(t *testing.T) {
 		}
 	})
 
-	// Deviation from CPython 3.15: a non-string key cannot be inserted
-	// because StringDict is string-keyed; CPython accepts any hashable key.
-	t.Run("non-string-key-deviation", func(t *testing.T) {
-		_, err := callMember(t, StringDictType, "fromkeys", Tuple{NewListFromItems([]Object{Int(1)})}, StringDict{})
-		assertListTupleDictError(t, err, TypeError, "cannot convert dictionary key of type 'int' to a string key")
-		_, err = callMember(t, NewStringDict(), "setdefault", Tuple{Int(1)}, StringDict{})
-		assertListTupleDictError(t, err, TypeError, "cannot convert dictionary key of type 'int' to a string key")
+	// Phase 56 generalized dict keys: a non-string hashable key is accepted
+	// and rendered by dict.__repr__, matching CPython 3.15.
+	t.Run("non-string-key", func(t *testing.T) {
+		got, err := callMember(t, StringDictType, "fromkeys", Tuple{NewListFromItems([]Object{Int(1)})}, StringDict{})
+		if err != nil {
+			t.Fatalf("dict.fromkeys([1]) failed: %v", err)
+		}
+		if text := memberText(t, got); text != "{1: None}" {
+			t.Errorf("dict.fromkeys([1]) = %s, want {1: None}", text)
+		}
+		d := NewStringDict()
+		got, err = callMember(t, d, "setdefault", Tuple{Int(1)}, StringDict{})
+		if err != nil {
+			t.Fatalf("setdefault(1) failed: %v", err)
+		}
+		if text := memberText(t, got); text != "None" {
+			t.Errorf("setdefault(1) = %s, want None", text)
+		}
+		if text := memberText(t, d); text != "{1: None}" {
+			t.Errorf("dict after setdefault(1) = %s, want {1: None}", text)
+		}
 	})
 
 	t.Run("unbound-copy", func(t *testing.T) {

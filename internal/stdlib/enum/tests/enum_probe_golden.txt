@@ -1,0 +1,38 @@
+members [('RED', 1), ('GREEN', 2), ('BLUE', 3)]
+lookup Color.RED Color.GREEN Color.BLUE
+missing ValueError 4 is not a valid Color
+keyerror KeyError 'NOPE'
+contains True False False
+len 3 [<Color.RED: 1>, <Color.GREEN: 2>, <Color.BLUE: 3>] ['RED', 'GREEN', 'BLUE']
+dict names ['BLUE', 'GREEN', 'RED', '_generate_next_value_', '_hashable_values_', '_member_map_', '_member_names_', '_member_type_', '_new_member_', '_unhashable_values_', '_unhashable_values_map_', '_use_args_', '_value2member_map_', '_value_repr_']
+repr str <Color.RED: 1> Color.RED
+eq True True False True
+hash True
+value name 1 RED
+setattr AttributeError <enum 'Enum'> cannot set attribute 'name'
+subclass members TypeError <enum 'Color2'> cannot extend <enum 'Color'>
+unique ok (1, 2)
+unique dup ValueError duplicate values found in <enum 'D'>: B -> A
+auto 1 2
+auto int 1 2
+intenum 1 2 2 True True True True
+intenum str 1 <I.A: 1> 1
+strenum x y x True True <S.X: 'x'>
+strenum str X xz
+flag <F.R|W: 3> 3 [<F.R: 1>, <F.W: 2>] True False 3 [<F.R: 1>, <F.W: 2>, <F.X: 4>]
+flag ops <F.W: 2> <F.R: 1> <F.W|X: 6>
+flag or int 'TypeError'
+intflag 3 <IF.A|B: 3> True
+flag boundary F
+conform 'TypeError'
+property 2
+property class 'property'
+method hi A
+missing hook Missing.A
+forbid multi-flag aliases may not contain unnamed flags one name per value
+verification <class 'enum.verify'>
+docs class doc class doc
+alias [<WithAlias.A: 1>, <WithAlias.B: 2>] True {'A': <WithAlias.A: 1>, 'ALIAS': <WithAlias.A: 1>, 'B': <WithAlias.B: 2>}
+type names EnumType Color Color skip
+enum type base Color Enum
+flag iter ['R', 'W', 'X'] {'R': <F.R: 1>, 'W': <F.W: 2>, 'X': <F.X: 4>}
