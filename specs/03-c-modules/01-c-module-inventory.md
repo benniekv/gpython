@@ -213,15 +213,15 @@ build produces shared extensions for most.
 |---|---|---|
 | `array` | `arraymodule.c` | The `array` type: `array`, `array.array`, `typecodes` |
 | `_bisect` | `_bisectmodule.c` | `bisect_left`, `bisect_right`, `insort_left`, `insort_right`; the `bisect` accelerator | Implemented in Go by `internal/stdlib/bisect` (package `bisect`, Python module `_bisect`) in phase 55: the four functions with key support and the measured 3.15 lo/hi handling; the carried `Lib/bisect.py` uses them. |
-| `_csv` | `_csv.c` | `reader`, `writer`, `field_size_limit`; the `csv` accelerator |
+| `_csv` | `_csv.c` | `reader`, `writer`, `field_size_limit`; the `csv` accelerator | Implemented in Go by `internal/stdlib/csv` (package `csv`, Python module `_csv`) in phase 58: the Dialect type, the six QUOTE_* constants, excel/excel-tab/unix_dialect, the dialect registry, field_size_limit, the reader and writer state machines and `_csv.Error`. The carried `Lib/csv.py` loads on it. |
 | `_heapq` | `_heapqmodule.c` | `heappush`, `heappop`, `heapify`, `heapreplace`, `heappushpop`, `nlargest`, `nsmallest` | Implemented in Go by `internal/stdlib/heapq` (package `heapq`, Python module `_heapq`) in phase 55: the ten min and max heap functions of the 3.15 surface (`heappush`/`heappop`/`heapreplace`/`heappushpop`/`heapify` and their `_max` forms); `nlargest`/`nsmallest` stay in the carried `Lib/heapq.py`. |
-| `_json` | `_json.c` | `encode_basestring_ascii`, `scanstring`, `make_encoder`, `make_scanner`; the `json` accelerator |
+| `_json` | `_json.c` | `encode_basestring_ascii`, `scanstring`, `make_encoder`, `make_scanner`; the `json` accelerator | Implemented in Go by `internal/stdlib/json` (package `json`, Python module `_json`) in phase 58: make_encoder, make_scanner, scanstring, encode_basestring, encode_basestring_ascii and the Encoder and Scanner types. The carried `Lib/json/` package loads on it. |
 | `_lsprof` | `_lsprof.c` `rotatingtree.c` | The Linux `perf`-style sampling profiler backend |
 | `_math_integer` | `mathintegermodule.c` | `gcd`, `lcm`, `isqrt`, `factorial`; integer math beyond `int` |
 | `_pickle` | `_pickle.c` | `Pickler`, `Unpickler`, `dump`, `dumps`, `load`, `loads`, `PickleError`; the C pickle implementation |
 | `_queue` | `_queuemodule.c` | `SimpleQueue`, `Queue`, `Empty`, `Full`, `ShutDown`; the `queue` accelerator |
 | `_random` | `_randommodule.c` | `Random`, `getrandbits`, `getstate`, `setstate`; the Mersenne Twister core |
-| `_struct` | `_struct.c` | `pack`, `unpack`, `unpack_from`, `iter_unpack`, `Struct`; the `struct` module |
+| `_struct` | `_struct.c` | `pack`, `unpack`, `unpack_from`, `iter_unpack`, `Struct`; the `struct` module | Implemented in Go by `internal/stdlib/struct` (package `struct`, Python module `_struct`) in phase 58: the 3.15 format parser (@=<>!, b B h H i I l L q Q n N P f d e c s p x with repeats and native alignment), pack/unpack/unpack_from/pack_into/iter_unpack/calcsize/_clearcache and the Struct and unpack_iterator types. The carried `Lib/struct.py` loads on it. |
 | `_statistics` | `_statisticsmodule.c` | `mean`, `fmean`, `median`, `median_low`, `median_high`, `mode`, `multimode`, `pstdev`, `pvariance`, `stdev`, `variance`, `quantiles`, `correlation`, `covariance`, `linear_regression`, `fmean` |
 | `_remote_debugging` | `_remote_debugging/*.c` (13 files) | The remote debugging attach protocol (PEP 768 support) |
 
@@ -237,7 +237,7 @@ build produces shared extensions for most.
 
 | Module | Source file(s) | Provides |
 |---|---|---|
-| `binascii` | `binascii.c` | `b2a_base64`, `a2b_base64`, `b2a_hex`, `a2b_hex`, `b2a_qp`, `a2b_qp`, `crc32`, `crc_hqx`, `b2a_uu`, `a2b_uu`, `b2a_hqx`, `a2b_hqx` |
+| `binascii` | `binascii.c` | `b2a_base64`, `a2b_base64`, `b2a_hex`, `a2b_hex`, `b2a_qp`, `a2b_qp`, `crc32`, `crc_hqx`, `b2a_uu`, `a2b_uu`, `b2a_hqx`, `a2b_hqx` | Phase 58 implements the full 36-name 3.15 surface in `internal/stdlib/binascii` (replacing the old partial Go package in place): the alphabet constants, Error/Incomplete, hex/hexlify/unhexlify, crc32/crc_hqx, base64/base32/base85/ascii85 with alphabet/ignorechars/canonical/padded/wrap options, uu and qp. `Lib/base64.py` and `Lib/quopri.py` load on it. |
 | `_bz2` | `_bz2module.c` | `BZ2Compressor`, `BZ2Decompressor`, `compress`, `decompress`; the bundled bzip2 |
 | `_lzma` | `_lzmamodule.c` | `LZMACompressor`, `LZMADecompressor`, `compress`, `decompress`, `FORMAT_*`, `CHECK_*`, `PRESET_*`; the bundled liblzma |
 | `_zstd` | `_zstd/_zstdmodule.c` `_zstd/zstddict.c` `_zstd/compressor.c` `_zstd/decompressor.c` | `ZstdCompressor`, `ZstdDecompressor`, `compress`, `decompress`; the bundled zstd (new in 3.14) |
@@ -479,14 +479,14 @@ interleaved and the C half is usually the *accelerator*, not the implementation.
 | `threading` | `_thread` | The `Thread` class, `Condition`, `Event`, `Semaphore`, `local`, and the deadlock detector |
 | `socket` | `_socket` | The `socket` class wrapper, `create_connection`, `getaddrinfo` helpers, `SocketIO` |
 | `selectors` | `select` | The `Selector` classes, `DefaultSelector`, `PollSelector`, `EpollSelector`, `KqueueSelector` |
-| `json` | `_json` | `JSONDecoder`, `JSONEncoder`, the pure-Python fallback |
+| `json` | `_json` | `JSONDecoder`, `JSONEncoder`, the pure-Python fallback. Phase 58 loads the carried `Lib/json/` package on the Go `_json` accelerator |
 | `decimal` | `_decimal` | The `Context`, `Decimal` pure-Python fallback, the `ROUND_*` constants |
 | `xml.etree.ElementTree` | `_elementtree` | The `Element`, `ElementTree`, `TreeBuilder`, `XMLParser` classes |
 | `xml.dom.minidom` / `xml.sax` | `pyexpat` | The DOM and SAX interfaces |
 | `zoneinfo` | `_zoneinfo` | The `ZoneInfo` class, the TZif file parser, the `zoneinfo` data discovery |
 | `hashlib` | `_hashlib` | The `__get_builtin_constructor` dispatch, the OpenSSL name mapping |
 | `hmac` | `_hmac` | The `hmac`/`digest` module, `compare_digest` |
-| `base64` | `binascii` | The `encodebytes`/`decodebytes` wrappers, the URL-safe alphabet |
+| `base64` | `binascii` | The `encodebytes`/`decodebytes` wrappers, the URL-safe alphabet. Phase 58 runs the carried `Lib/base64.py` on the 3.15 `binascii` |
 | `statistics` | `_statistics` | The `StatisticsError`, `NormalDist` class |
 | `datetime` | `_datetime` | The pure-Python `datetime` fallback, `timezone` handling |
 | `math` | `math` | The pure-Python fallback |
@@ -496,10 +496,10 @@ interleaved and the C half is usually the *accelerator*, not the implementation.
 | `collections` | `_collections` | The `OrderedDict`, `defaultdict`, `Counter`, `deque` classes. Phase 55 loads the carried `Lib/collections/__init__.py` on the Go `_collections` accelerator and the pulled-forward dict subclassing and `super()` |
 | `heapq` | `_heapq` | The pure-Python fallback. Phase 55 loads the carried `Lib/heapq.py` on the Go `_heapq` accelerator |
 | `bisect` | `_bisect` | The pure-Python fallback. Phase 55 loads the carried `Lib/bisect.py` on the Go `_bisect` accelerator |
-| `struct` | `_struct` | The `Struct` extras and error types |
+| `struct` | `_struct` | The `Struct` extras and error types. Phase 58 loads the carried `Lib/struct.py` on the Go `_struct` accelerator |
 | `uuid` | `_uuid` | The version-1/3/4/5 generation logic and `UUID` class |
 | `random` | `_random` | The `Random` class, `SystemRandom`, `choices`, `sample` |
-| `csv` | `_csv` | The `DictReader`/`DictWriter` classes |
+| `csv` | `_csv` | The `DictReader`/`DictWriter` classes. Phase 58 loads the carried `Lib/csv.py` on the Go `_csv` accelerator |
 | `pickle` | `_pickle` | The `Pickler`/`Unpickler` compatibility wrappers, `PickleBuffer` |
 | `queue` | `_queue` | The `Queue`/`PriorityQueue`/`LifoQueue` classes |
 | `os` | `posix` | `path` (`os.path` → `posixpath`), `environ` handling |
@@ -521,7 +521,7 @@ interleaved and the C half is usually the *accelerator*, not the implementation.
 
 | Class | Modules | Go strategy |
 |---|---|---|
-| **Pure computation** | `_bisect`, `_heapq`, `_struct`, `_csv`, `_json`, `_operator`, `_functools`, `_statistics`, `_math_integer`, `array`, `_pickle`, `queue`, `itertools` | Port directly to Go. No OS dependency. Phase 55 landed `itertools`, `_operator`, `_functools`, `_heapq`, `_bisect` and `_collections` as `internal/stdlib/{itertools,operator,functools,heapq,bisect,collections}` (with the carried `operator`, `collections`, `functools`, `heapq` and `bisect` sources loading on them); `_struct`, `_csv`, `_json`, `_statistics`, `_pickle` and `queue` remain. |
+| **Pure computation** | `_bisect`, `_heapq`, `_struct`, `_csv`, `_json`, `_operator`, `_functools`, `_statistics`, `_math_integer`, `array`, `_pickle`, `queue`, `itertools` | Port directly to Go. No OS dependency. Phase 55 landed `itertools`, `_operator`, `_functools`, `_heapq`, `_bisect` and `_collections` as `internal/stdlib/{itertools,operator,functools,heapq,bisect,collections}` (with the carried `operator`, `collections`, `functools`, `heapq` and `bisect` sources loading on them); `_struct`, `_csv` and `_json` landed in phase 58; `_statistics`, `_pickle` and `queue` remain. |
 | **Text and Unicode** | `_codecs*`, `_multibytecodec`, `unicodedata`, `_sre` | Port to Go. `_codecs` landed in phase 53 (`internal/stdlib/codecs`); the CJK `_codecs_*` accelerators and `_multibytecodec` are still missing, so `codecs.lookup` for those names raises `LookupError: unknown encoding` and importing the carried module fails with `No module named '_codecs_cn'` (and the other CJK extension names). `_sre` landed in phase 54 (`internal/stdlib/sre`, module `_sre`): the hand-written SRE bytecode engine and the Pattern/Match/Scanner/Template types; Go's `regexp` is RE2 and is not used. The carried `re` package still cannot import because of enum dict subclassing, the functools/reversed/collections/itertools/_thread/_weakref chain, `_casefix` integer dict keys and the missing memoryview builtin; `_sre` is directly usable and covered by the CPython 3.15.2 differential probe. `unicodedata` needs the Unicode database tables (large generated Go file). |
 | **Crypto** | `_md5`, `_sha1`, `_sha2`, `_sha3`, `_blake2`, `_hmac`, `_hashlib` | Port to Go. `crypto/md5`, `crypto/sha1`, `crypto/sha256`, `crypto/sha512`, `crypto/sha3`, `crypto/hmac` exist. `blake2` needs `golang.org/x/crypto/blake2b`. `hashlib` needs an OpenSSL-name mapping table. |
 | **Compression** | `binascii`, `zlib`, `_bz2`, `_lzma`, `_zstd` | Port to Go via `compress/*` and `github.com/klauspost/compress`. |

@@ -99,6 +99,9 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `abc` | `internal/stdlib/abc` (full module, phase 56) | `abc.py` |
 | `types` | `internal/stdlib/types` (full module, phase 56) | `types.py` |
 | `_typing` | `internal/stdlib/typing` (`_typing` accelerator, phase 57) | none (C module, no `Lib/` source) |
+| `_struct` | `internal/stdlib/struct` (`_struct` accelerator, phase 58) | none (C module, no `Lib/` source) |
+| `_json` | `internal/stdlib/json` (`_json` accelerator, phase 58) | none (C module, no `Lib/` source) |
+| `_csv` | `internal/stdlib/csv` (`_csv` accelerator, phase 58) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |

@@ -268,11 +268,11 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 98 `tests/` files under CPython 3.15.3 and `bin/gpython`: 91 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 57) | measured 2027-01-01 |
+| Differential harness | `make difftest` runs the 104 `tests/` files under CPython 3.15.3 and `bin/gpython`: 97 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 58) | measured 2027-01-01 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
 | gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 120 files and 154589 tokens with 0 differences (re-measured 2027-01-01 after phase 57 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 126 files and 163712 tokens with 0 differences (re-measured 2027-01-01 after phase 58 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
 | CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
 `make test` is not green today: the recorded baseline failures are
@@ -289,7 +289,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (498 failing after phase 57).
+detail lines (339 failing after phase 58).
 
 ## The phase table
 
@@ -387,7 +387,7 @@ D must be done, and the language features its modules need must be present.
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Done (code d67548c, tests 773d410; build fix f08fd3c) |
 | 56 | abc, contextlib, enum, types, warnings | 55 | Done (code b2f4213, tests d403df8) |
 | 57 | typing and dataclasses | 56, 28, 30 | Done (code c92aa3f, tests f6a1ed2) |
-| 58 | struct, json, csv, base64 | 5, 6, 55 | Not started |
+| 58 | struct, json, csv, base64 | 5, 6, 55 | Done (code f3a6132, tests 0c8f302) |
 | 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Not started |
 | 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Not started |
 | 61 | decimal, fractions, numbers, statistics, math, cmath | 7, 58 | Not started |
@@ -5113,6 +5113,91 @@ that engine is written for this phase.
 - Go accelerators: `_struct`, `_json`, `_csv`, and `binascii` 3.15
   (replaces the Go `binascii`). Modules: `struct`, `json`, `csv`, `base64`.
 - Spec: inventory, "Pure computation" and the hybrid-modules table.
+- State: done on 2027-01-01 (code f3a6132, tests 0c8f302; pre-phase HEAD
+  bdd25e0). `struct`, `json`, `csv`, `base64` and `binascii` all import on
+  `bin/gpython`; the carried `Lib/struct.py`, `Lib/json/`, `Lib/csv.py` and
+  `Lib/base64.py` load unchanged and their differential probes are
+  byte-identical under `python3.15` (3.15.3) and `bin/gpython`.
+  - Packages: `internal/stdlib/struct` (`doc.go`, `format.go`, `module.go`,
+    `pack.go`, `struct_type.go`, `values.go` -> `_struct`: the 3.15 format
+    parser for `@=<>!`, b B h H i I l L q Q n N P f d e c s p x with repeat
+    counts, zero repeats and native alignment; pack/unpack/unpack_from/
+    pack_into/iter_unpack/calcsize/_clearcache; the Struct and
+    unpack_iterator types); `internal/stdlib/json` (`doc.go`, `encoder.go`,
+    `module.go`, `parse.go`, `scanner.go` -> `_json`: make_encoder,
+    make_scanner, scanstring, encode_basestring, encode_basestring_ascii,
+    the Encoder and Scanner types); `internal/stdlib/csv` (`doc.go`,
+    `dialect.go`, `module.go`, `reader.go`, `writer.go` -> `_csv`: the
+    Dialect type, the six QUOTE_* constants, excel/excel-tab/unix_dialect,
+    the dialect registry, field_size_limit, the reader and writer state
+    machines and `_csv.Error`); `internal/stdlib/binascii` (the full 36-name
+    3.15 surface in `doc.go`, `module.go`, `hex.go`, `crc.go`, `base64.go`,
+    `base32.go`, `base85.go`, `qp.go`, `uu.go`, replacing the old partial
+    `binascii.go` in place: alphabet constants, Error/Incomplete, hex,
+    hexlify/unhexlify, crc32/crc_hqx, base64/base32/base85/ascii85 with the
+    alphabet/ignorechars/canonical/padded/wrap options, uu, qp);
+    `internal/stdlib/base64` holds only the module tests (the module is the
+    carried `Lib/base64.py`). `sys.stdlib_module_names` is 214 names (adds
+    `_csv`, `_json`, `_struct`).
+  - Oracle surface measured on python3.15: `dir(_struct)` 15, `struct` 17
+    (`__all__` 8), `dir(_json)` 11, `json` 25 (`__all__` 7), `dir(_csv)` 24,
+    `csv` 33 (`__all__` 21), `binascii` 36, `base64` 42 (`__all__` 22); the
+    public names match. Error texts measured and matched: struct bad
+    character, repeat count, packing counts, integer ranges (`'i'`
+    -2147483648..2147483647, `'Q'` 0..18446744073709551615), `'e'`
+    overflow, keyword rejection; json circular reference, NaN compliance,
+    key/quote errors and encoder argument errors; csv dialect, quoting,
+    field limit and newline errors; binascii padding, canonical, overflow,
+    uu and base64 strict texts (including `Odd number of hexadecimal
+    digits` and `a bytes-like object is required, not 'str'`).
+  - Prerequisites pulled forward: `bytearray.translate`,
+    `bytes.translate(None, delete)`, `int()` over a bytearray with a base
+    (`int_parse.go`), float special-value spelling (`nan`, `inf`, `-inf`,
+    `-0.0`; `float_repr.go`), `complex(str)` parsing, `BaseException.__init__`
+    recording `.args` (`exception_init.go`), dict_keys subtraction and the
+    keys view, Python-raised `StopIteration` propagation in `Iterate`,
+    `defaultdict.items` pairs, and module-qualified callable error display.
+  - FIXMEs: writable memoryview buffers for pack_into
+    (`internal/stdlib/struct/struct_type.go:268`, phase 65); exact CPython
+    float and bigint hash (`internal/pytypes/hash.go:19,41`, phase 61).
+  - SMOKE-FIX sites: `internal/pytypes/int_parse.go:7`,
+    `bytes_translate.go:7`, `float_repr.go:7`, `exception_init.go:7`,
+    `bytearray_methods.go:16`, `hash.go:17,39`, `complex.go:30`,
+    `frozendict_view.go:216`, `dict_methods.go:38`, `sequence.go:117`,
+    `internal.go:183`,
+    `internal/stdlib/collections/defaultdict.go:258`.
+  - Tests: Go unit tests and a CPython 3.15.3 generated differential probe
+    with its golden for each of the five packages; the probe for base64
+    lives in `internal/stdlib/base64/tests`; the new
+    `internal/pytypes/phase58_prereqs_test.go` and probe; the contract
+    update in
+    `internal/stdlib/binascii/testdata/test_golden.txt` (regenerated from
+    CPython 3.15.3, the old partial Go messages were stale) and
+    `internal/stdlib/lib_import_probe_test.go` (measured import state
+    after phase 58: csv, struct and dbm now import; gzip blocks on the
+    minimal `_weakref` shim and plistlib on `pyexpat`). Corpus golden
+    regenerated (126 files, 163712 tokens).
+  - Coverage: struct 84.9%, json 89.1%, csv 90.7%, binascii 91.4% (base64
+    holds only tests), pytypes 78.3%, collections 67.0%, sys 24.7%, stdlib
+    66.0%.
+  - Smoke (2027-01-01): `go build ./...`, `go vet ./...` and
+    `gofmt -l -s .` clean; every new Go file is under 500 lines (largest
+    `json/scanner.go` 492); `make build` ok; the five probes match
+    `python3.15` and their goldens byte-for-byte from a scratch directory
+    with empty stderr; `make test`: 46 top-level `--- FAIL:` lines (the
+    baseline set minus `TestRecreatedTestBinascii`, which now passes), 341
+    subtest FAIL lines (was 500) and 339 `gpytest.go` detail lines (was
+    498); `make difftest` is 104 files: 97 pass on both, 0 fail on both, 1
+    disagree (`internal/vm/tests/decorators.py`), 6 oracle failures (was
+    98/91). Open question for the person: the 3.15 binascii module answers
+    `getattr(m, '__all__', None)` with `{}` where CPython raises
+    AttributeError (recorded at the module registration).
+  - What phase 59 starts from: next free opcode 205; the carried `Lib/`
+    modules still blocked are `logging`, `unittest` and `venv` on the
+    string %-formatting mapping form (`unsupported format character '('
+    (0x28)`), `gzip`/`threading`/`queue`/`trace`/`zoneinfo`/`sysconfig` on
+    the minimal `_weakref` shim lacking `ref`/`getweakrefcount`, `ast`/
+    `pyclbr`/`pydoc` on `_ast`, `plistlib` on `pyexpat`.
 
 ### Phase 59 - Text and data helpers
 
