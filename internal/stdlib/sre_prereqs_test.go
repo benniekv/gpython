@@ -154,9 +154,9 @@ func sreProbeLibRoot(t *testing.T) string {
 }
 
 // TestSreImportBlocker pins the measured reason `import re` still fails:
-// Lib/re/__init__.py imports enum and enum derives a class from dict, which
-// gpython does not allow as a base type. Update when phases 55/56 and the dict
-// work land.
+// Lib/re/__init__.py imports enum, and after phase 55 made dict subclassable
+// and pulled functools in, enum now fails in its class body. Update when
+// phase 56 lands.
 func TestSreImportBlocker(t *testing.T) {
 	ctx := newLibProbeContext(t, sreProbeLibRoot(t))
 	_, err := importbootstrap.ImportModuleLevelObject(ctx, "re", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
@@ -164,7 +164,7 @@ func TestSreImportBlocker(t *testing.T) {
 		t.Fatal("import re succeeded, update the phase 54 blocker note")
 	}
 	text := libProbeExceptionText(t, err)
-	if !strings.Contains(text, "is not an acceptable base type") {
-		t.Errorf("import re error = %q, want the enum dict subclassing blocker", text)
+	if !strings.Contains(text, "'type' object is not iterable") {
+		t.Errorf("import re error = %q, want the phase 56 enum blocker", text)
 	}
 }

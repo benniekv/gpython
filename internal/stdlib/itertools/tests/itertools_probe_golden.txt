@@ -1,0 +1,30 @@
+['_grouper', '_tee', '_tee_dataobject', 'accumulate', 'batched', 'chain', 'combinations', 'combinations_with_replacement', 'compress', 'count', 'cycle', 'dropwhile', 'filterfalse', 'groupby', 'islice', 'pairwise', 'permutations', 'product', 'repeat', 'starmap', 'takewhile', 'tee', 'zip_longest']
+count type itertools
+cycle type itertools
+repeat type itertools
+accumulate type itertools
+batched type itertools
+chain type itertools
+combinations type itertools
+combinations_with_replacement type itertools
+compress type itertools
+dropwhile type itertools
+filterfalse type itertools
+groupby type itertools
+islice type itertools
+pairwise type itertools
+permutations type itertools
+product type itertools
+starmap type itertools
+takewhile type itertools
+zip_longest type itertools
+tuple _tee itertools
+count(1, 2) repeat('x', 3) repeat('a')
+count(3, 2)
+TypeError a number is required
+res []
+ValueError Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.
+ValueError n must be at least one
+ValueError r must be non-negative
+ValueError n cannot be negative
+ValueError repeat argument cannot be negative

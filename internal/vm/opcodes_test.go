@@ -197,6 +197,9 @@ var definedOpcodes = []opcodeName{
 	// t-string opcodes appended above the phase 28 block).
 	{BUILD_INTERPOLATION, "BUILD_INTERPOLATION"},
 	{BUILD_TEMPLATE, "BUILD_TEMPLATE"},
+	// Phase 55 additions: the matrix-multiply operator.
+	{BINARY_MATRIX_MULTIPLY, "BINARY_MATRIX_MULTIPLY"},
+	{INPLACE_MATRIX_MULTIPLY, "INPLACE_MATRIX_MULTIPLY"},
 }
 
 // TestOpcodeNameTable checks that every defined opcode has a distinct name,
@@ -288,9 +291,12 @@ func TestOpcodeHasArg(t *testing.T) {
 		UNPACKED_ALIAS:           true,
 		// Phase 31 PEP 750 opcodes with no argument.
 		BUILD_TEMPLATE: true,
+		// Phase 55 matrix-multiply opcodes, expanded BINARY_/INPLACE_ family.
+		BINARY_MATRIX_MULTIPLY:  true,
+		INPLACE_MATRIX_MULTIPLY: true,
 	}
-	if len(arglessNew) != 28 {
-		t.Fatalf("test table has %d argless new opcodes, want 28", len(arglessNew))
+	if len(arglessNew) != 30 {
+		t.Fatalf("test table has %d argless new opcodes, want 30", len(arglessNew))
 	}
 	for _, entry := range definedOpcodes {
 		want := entry.op >= HAVE_ARGUMENT
