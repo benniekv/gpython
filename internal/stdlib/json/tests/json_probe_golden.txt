@@ -1,0 +1,107 @@
+types type Encoder _json
+types2 type Scanner _json
+enc => '"a\\"b\\\\c\\n\\r\\t\\b\\f\\u0001\\u001f"'
+enc unicode => '"é😀"'
+enc_ascii => '"a\\"b\\u0001\\u00e9\\ud83d\\ude00"'
+enc bytes ERR TypeError encode_basestring() argument must be str, not bytes
+enc int ERR TypeError encode_basestring() argument must be str, not int
+enc kw ERR TypeError _json.encode_basestring() takes no keyword arguments
+scan "hi" => ('hi', 4)
+scan "a\u00e9b" => ('aéb', 10)
+scan "a\ud83d\ude00b" => ('a😀b', 16)
+scan "\u0000" => ('\x00', 8)
+scan "a\/b\"c\\d" => ('a/b"c\\d', 12)
+scan "" => ('', 2)
+scan nonstrict => ('a\x01b', 5)
+scanerr '"a\x01b"' ERR JSONDecodeError Invalid control character at: line 1 column 3 (char 2)
+scanerr '"a\\qb"' ERR JSONDecodeError Invalid \escape: line 1 column 3 (char 2)
+scanerr '"a\\u12x4"' ERR JSONDecodeError Invalid \uXXXX escape: line 1 column 4 (char 3)
+scanerr '"abc' ERR JSONDecodeError Unterminated string starting at: line 1 column 1 (char 0)
+scan bounds ERR ValueError end is out of bounds
+scan neg ERR ValueError end is out of bounds
+scan zero => ('', 1)
+basic => ('{"a": [1, 2.5, null, true, false, "x"], "b": []}',)
+indent => ('{\n  "a": [\n    1, \n    2\n  ]\n}',)
+indent0 => ('{\n"a": [\n1, \n2\n]\n}',)
+indent sep => ('{\n  "a": {\n    "b": [\n      1,\n      2\n    ]\n  }\n}',)
+indent empty => (('[]',), ('{}',))
+sort => ('{"a": 2, "b": 1}',)
+sort int => ('{"1": "b", "2": "a"}',)
+sort mixed ERR TypeError '<' not supported between instances of 'str' and 'int'
+keys => ('{"true": "a", "false": "b", "null": "c"}',)
+intkey => ('{"1": "a", "2.5": "b", "null": "c"}',)
+skipkeys => ('{"b": 2}',)
+badkey ERR TypeError keys must be str, int, float, bool or None, not tuple
+circ ERR ValueError Circular reference detected
+repeated => ('[[1], [1]]',)
+markers bad ERR TypeError make_encoder() argument 1 must be dict or None, not int
+default => ('"D"',)
+default none ERR TypeError 'NoneType' object is not callable
+nan => ('NaN',)
+inf => ('Infinity',)
+neginf => ('-Infinity',)
+nanF ERR ValueError Out of range float values are not JSON compliant: nan
+neg0 => ('-0.0',)
+float1 => ('1.0',)
+bigint => ('1208925819614629174706176',)
+nonenc => ('"é"',)
+call1 ERR TypeError _iterencode() missing required argument '_current_indent_level' (pos 2)
+call3 ERR TypeError _iterencode() takes at most 2 arguments (3 given)
+callkw ERR TypeError _iterencode() missing required argument '_current_indent_level' (pos 2)
+level => ('{"a": [1]}',)
+new0 ERR TypeError make_encoder() missing required argument 'markers' (pos 1)
+new1 ERR TypeError make_encoder() missing required argument 'default' (pos 2)
+new8 ERR TypeError make_encoder() argument 5 must be str, not None
+new10 ERR TypeError make_encoder() takes at most 9 arguments (10 given)
+newkw ERR TypeError make_encoder() missing required argument 'default' (pos 2)
+scan attrs [('memo', {})]
+scanner attr names ['array_hook', 'object_hook', 'object_pairs_hook', 'parse_constant', 'parse_float', 'parse_int', 'strict']
+sc1 => (123, 3)
+scstr => ('hi', 4)
+scbad ERR StopIteration 0
+scend ERR StopIteration 0
+scnum => (-150.0, 6)
+scfalse => (False, 5)
+scnan => (nan, 3)
+scinf => (inf, 8)
+scneginf => (-inf, 9)
+scarr => ([1, 2], 6)
+scobj => ({'a': 1}, 7)
+sc '{' ERR JSONDecodeError Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sc '{,}' ERR JSONDecodeError Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sc '{"a"}' ERR JSONDecodeError Expecting ':' delimiter: line 1 column 5 (char 4)
+sc '{"a":}' ERR StopIteration 5
+sc '{"a":1,}' ERR JSONDecodeError Illegal trailing comma before end of object: line 1 column 7 (char 6)
+sc '[' ERR StopIteration 1
+sc '[1,]' ERR JSONDecodeError Illegal trailing comma before end of array: line 1 column 3 (char 2)
+sc '[1 2]' ERR JSONDecodeError Expecting ',' delimiter: line 1 column 4 (char 3)
+sc '01' => (0, 1)
+sc '+1' ERR StopIteration 0
+sc '"bad' ERR JSONDecodeError Unterminated string starting at: line 1 column 1 (char 0)
+sc kw => (1, 1)
+sc missing ERR TypeError scan_once() missing required argument 'idx' (pos 2)
+sc 3args ERR TypeError scan_once() takes at most 2 arguments (3 given)
+sc new0 ERR TypeError make_scanner() missing required argument 'context' (pos 1)
+sc new2 ERR TypeError make_scanner() takes at most 1 argument (2 given)
+sc newbad ERR AttributeError 'object' object has no attribute 'strict'
+sc newkw ERR AttributeError 'object' object has no attribute 'strict'
+hooks => (('O', [('a', ('A', (1, 2.5, 'CNaN')))]), 20)
+hooks empty => ((('O', []), 2), (('A', ()), 2))
+set strict ERR AttributeError readonly attribute
+dumps => '{"a": [1, 2, 3], "b": "x"}'
+dumps indent => '{\n  "a": [\n    1,\n    2\n  ]\n}'
+dumps ensurefalse => '"é"'
+dumps sep => '[1,2,{"a":3}]'
+dumps default => '"D"'
+dumps nan => 'NaN'
+loads => {'a': [1, 2.5, True, None, 'x']}
+loads obj => [('a', 1)]
+loads pairs => [('a', 1), ('b', 2)]
+loads float => 1.5
+loads int => 123
+loads const => nan
+loads bad ERR JSONDecodeError Extra data: line 1 column 2 (char 1)
+loads bad2 ERR JSONDecodeError Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+loads extra ERR JSONDecodeError Extra data: line 1 column 3 (char 2)
+loads str => 'aé'
+dumps circular ERR ValueError Circular reference detected

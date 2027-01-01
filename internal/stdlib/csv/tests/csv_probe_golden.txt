@@ -1,0 +1,80 @@
+names reader writer
+Reader Type type reader _csv
+Writer Type type writer _csv
+Dialect type Dialect _csv
+Error type Error _csv (<class '_csv.Error'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
+consts 0 1 2 3 4 5
+Reader() ERR TypeError cannot create '_csv.reader' instances
+Writer() ERR TypeError cannot create '_csv.writer' instances
+dialect attrs [('delimiter', ','), ('quotechar', '"'), ('escapechar', None), ('doublequote', True), ('skipinitialspace', False), ('lineterminator', '\r\n'), ('quoting', 0), ('strict', False)]
+dialect set ERR AttributeError attribute 'delimiter' of '_csv.Dialect' objects is not writable
+register badname ERR TypeError dialect name must be a string
+get unknown ERR Error unknown dialect
+unreg unknown ERR Error unknown dialect
+dialects ['excel', 'excel-tab', 'unix']
+field get => 131072
+field set => (131072, 100, 100)
+field bad ERR TypeError limit must be an integer
+reader0 ERR TypeError reader expected at least 1 argument, got 0
+reader badkw ERR TypeError this function got an unexpected keyword argument 'foo'
+reader bad delim ERR TypeError "delimiter" must be a unicode character, not a string of length 2
+reader bad quote ERR TypeError "quotechar" must be a unicode character or None, not a string of length 0
+reader bad quoting ERR TypeError bad "quoting" value
+reader bad quoting2 ERR TypeError "quoting" must be an integer, not str
+reader bad lineterm ERR TypeError "lineterminator" must be a string, not int
+reader quote None => [('quotechar', None)]
+reader bad dialect name ERR Error unknown dialect
+writer0 ERR TypeError writer expected at least 1 argument, got 0
+writer badfile ERR TypeError argument 1 must have a "write" method
+writer badkw ERR TypeError this function got an unexpected keyword argument 'foo'
+rows basic => [['a', 'b'], ['c', 'd']]
+rows nl => [['a', 'b'], ['c', 'd']]
+rows multiline => [['a', 'b\nc', 'd']]
+row1 ['a', 'b\nc', 'd'] 2
+row2 ['e', 'f'] 3
+dir reader ['dialect', 'line_num']
+unterm => [['a', 'b']]
+unterm strict ERR Error unexpected end of data
+garbage quote ERR Error ',' expected after '"'
+garbage quote ns => [['a', 'bx']]
+blank => [[], ['a']]
+empty fields => [['1', '', '2'], [''], ['a', '']]
+newline embedded ERR Error new-line character seen in unquoted field - do you need to open the file with newline=''?
+crlf embedded ERR Error new-line character seen in unquoted field - do you need to open the file with newline=''?
+skipspace => [['a', 'b']]
+doublequote => [['a', 'b"c']]
+escape quoted => [['a', 'b"c']]
+none quote => [['a', 'b"c']]
+none escape => [['a', 'b,c']]
+nonnumeric ERR ValueError could not convert string to float: 'abc'
+nonnumeric2 => [[1.0, '2', '']]
+strings reader ERR ValueError could not convert string to float: 'a'
+notnull reader => [['a', 'b']]
+fieldlimit ERR Error field larger than field limit (5)
+csv dialects ['excel', 'excel-tab', 'unix']
+excel [('delimiter', ','), ('quotechar', '"'), ('escapechar', None), ('doublequote', True), ('skipinitialspace', False), ('lineterminator', '\r\n'), ('quoting', 0), ('strict', False)] Dialect _csv
+dir dialect inst ['delimiter', 'doublequote', 'escapechar', 'lineterminator', 'quotechar', 'quoting', 'skipinitialspace', 'strict']
+dir dialect type ['delimiter', 'doublequote', 'escapechar', 'lineterminator', 'quotechar', 'quoting', 'skipinitialspace', 'strict']
+mine ['excel', 'excel-tab', 'unix', 'mine'] [('delimiter', ';'), ('quotechar', "'"), ('doublequote', False), ('skipinitialspace', True), ('lineterminator', '\n'), ('quoting', 1)]
+after unreg ['excel', 'excel-tab', 'unix']
+write row => (16, ['a,"b,c","x""y"\r\n'])
+write row ret => 5
+write rows => (None, ['1,2\r\n', 'True,\r\n'])
+write nonseq ERR Error iterable expected, not int
+write rows nonseq ERR TypeError 'int' object is not iterable
+write {'quoting': 1} ['"a","b"\r\n']
+write {'quoting': 2} ['"a",1,2.5,"",True\r\n']
+write {'quoting': 4} ['"a",1,,2.5,True\r\n']
+write {'quoting': 5} ['"a","1",,"2.5","True"\r\n']
+write {'lineterminator': '\n'} ['a,b\n']
+write {'delimiter': ';'} ['"a;b";c\r\n']
+write {'doublequote': False, 'escapechar': '\\'} ['"a,b",c\\"d,e\\\\f\r\n']
+write {'quoting': 1, 'escapechar': '\\'} ['"e\\\\f","c""d"\r\n']
+write {'quoting': 3, 'escapechar': '\\'} ['a\\,b,c\\"d,e\\\\f,x\\\ny\r\n']
+write none noesc ERR Error need to escape, but no escapechar set
+writer dir ['dialect', 'writerow', 'writerows']
+csv all 21 ['Dialect', 'DictReader', 'DictWriter', 'Error', 'QUOTE_ALL', 'QUOTE_MINIMAL', 'QUOTE_NONE', 'QUOTE_NONNUMERIC', 'QUOTE_NOTNULL', 'QUOTE_STRINGS', 'Sniffer', 'excel', 'excel_tab', 'field_size_limit', 'get_dialect', 'list_dialects', 'reader', 'register_dialect', 'unix_dialect', 'unregister_dialect', 'writer']
+dictreader [{'a': '1', 'b': '2'}]
+dictwriter (5, 5, ['a,b\r\n', '1,2\r\n'])
+sniffer ;
+hasheader True

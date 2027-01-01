@@ -1,0 +1,121 @@
+mro (<class 'binascii.Error'>, <class 'ValueError'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>) (<class 'binascii.Incomplete'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
+names [('ASCII85_ALPHABET', 'bytes'), ('BASE32HEX_ALPHABET', 'bytes'), ('BASE32_ALPHABET', 'bytes'), ('BASE64_ALPHABET', 'bytes'), ('BASE85_ALPHABET', 'bytes'), ('BINHEX_ALPHABET', 'bytes'), ('CRYPT_ALPHABET', 'bytes'), ('URLSAFE_BASE64_ALPHABET', 'bytes'), ('UU_ALPHABET', 'bytes'), ('Z85_ALPHABET', 'bytes')]
+b64 => b'aGVsbG8gd29ybGQh\n'
+b64 nonl => b'aGVsbG8gd29ybGQh'
+b64 padF => b'YWJj'
+b64 wrap4 => b'aGVs\nbG8g\nd29y\nbGQh\n'
+b64 wrap4 nonl => b'aGVs\nbG8g\nd29y\nbGQh'
+b64 wrapneg ERR ValueError Cannot convert negative int
+b64 alpha => b'-_8='
+b64 alphabad ERR ValueError alphabet must have length 64
+b64 str ERR TypeError a bytes-like object is required, not 'str'
+a64 => b'hello world!'
+a64 str => b'hello world!'
+a64 padF => b'hello world!'
+a64 badpadded ERR Error Incorrect padding
+a64 ignore => b'hello'
+a64 strict bad ERR Error Only base64 data is allowed
+a64 nonstrict bad => b'hello'
+a64 badchar ERR Error Only base64 data is allowed
+a64 canonical => b'hello'
+a64 noncanon ERR Error Non-zero padding bits
+a64 alphabet => b'hello world!'
+a64 badlen ERR Error Incorrect padding
+a64 badlenF ERR Error Invalid base64-encoded string: number of data characters (1) cannot be 1 more than a multiple of 4
+a64 padFwithpad => b'hello'
+a64 onlypad => b''
+a64 empty => b''
+a64 strict nl ERR Error Only base64 data is allowed
+a64 strict ign => b'hello'
+a64 str nonascii ERR ValueError string argument should contain only ASCII characters
+b32 => b'NBSWY3DPEB3W64TMMQQQ===='
+b32 nopad => b'NBSWY3DP'
+b32 wrap4 => b'NBSWY3DP\nEB3W64TM\nMQQQ===='
+b32 wrap16 => b'NBSWY3DPEB3W64TM\nMQQQ===='
+b32hex => b'D1IMOR3F'
+b32 alphabad ERR ValueError alphabet must have length 32
+a32 => b'hello world!'
+a32 nopad ERR Error Invalid base32-encoded string: number of data characters (9) cannot be 1, 3, or 6 more than a multiple of 8
+a32 ign => b'hello world!'
+a32 ign2 ERR Error Incorrect padding
+a32 canon => b'foob'
+a32 canonbad ERR Error Non-zero padding bits
+a32 padbad ERR Error Incorrect padding
+a32 padnotallowed ERR Error Padding not allowed
+b85 => b'Xk~0{Zy<MXa%^NF'
+b85 pad => b'Xk~0{ZvX%Q'
+b85 1 => b'Xa'
+b85 2 => b'Xk`'
+b85 3 => b'Xk}~'
+b85 5 => b'Xk~0{Zv'
+b85 wrap => b'Xk~0{\nZy<MX\na%^NF'
+b85 z85 => b'xK#0@zVx+q'
+b85 alphabad ERR ValueError alphabet must have length 85
+a85 => b'hello'
+a85 short => b'\x00\x00'
+a85 ign => b'hello'
+a85 canon => b'hello'
+a85 canonbad ERR Error Non-zero padding bits
+a85 overflow ERR Error Base85 overflow in hunk starting at byte 0
+a85 partial1 ERR Error Incomplete Base85 group
+b_ascii85 => b'BOu!rD]j7BEbo80'
+b_ascii85 adobe => b'<~BOu!rD]j7BEbo80~>'
+b_ascii85 fold => b'y'
+b_ascii85 pad => b'BOu!rDZBb;'
+b_ascii85 wrap => b'BOu!\nrD]j\n7BEb\no80'
+b_ascii85 adobewrap => b'<~BO\nu!rD\n]j7B\nEbo7\n~>'
+b_ascii85 zero => b'z'
+b_ascii85 one => b'BE'
+b_ascii85 two => b'BOq'
+b_ascii85 three => b'BOtu'
+a_ascii85 => b'hello'
+a_ascii85 adobe => b'hello'
+a_ascii85 adobe noend ERR Error Ascii85 encoded byte sequences must end with b'~>'
+a_ascii85 fold => b'    '
+a_ascii85 y ERR Error Non-Ascii85 digit found: y
+a_ascii85 z => b'\x00\x00\x00\x00'
+a_ascii85 ign ERR Error Non-Ascii85 digit found: 
+
+a_ascii85 canon ERR Error Non-zero padding bits
+a_ascii85 overflow ERR Error Ascii85 overflow
+b_uu => b'%:&5L;&\\ \n'
+b_uu empty => b' \n'
+b_uu back => b'`\n'
+b_uu back2 => b'%:&5L;&\\`\n'
+b_uu 45 => b'M86%A86%A86%A86%A86%A86%A86%A86%A86%A86%A86%A86%A86%A86%A86%A\n'
+b_uu 46 ERR Error At most 45 bytes at once
+a_uu => b'hello'
+a_uu nl => b'hello'
+a_uu short => b'\x00'
+a_uu empty ERR Error Missing length byte
+a_uu illegal ERR Error Illegal char
+a_uu garbage ERR Error Trailing garbage
+hex => b'68656c6c6f20776f726c6421'
+hex sep => b'61-62-63'
+hex sep2 => b'61-6263-6465'
+hex sepneg => b'6162-6364-65'
+hex sepempty ERR ValueError sep must be length 1.
+hex sepstr => b'61-62-63'
+a_hex => b'hello world!'
+a_hex str => b'ab'
+a_hex odd ERR Error Odd number of hexadecimal digits
+a_hex bad ERR Error Non-hexadecimal digit found
+a_hex ign => b'hel'
+unhex => b'hi'
+crc32 => 62177901
+crc32 init => 4055036404
+crc32 neg => 899311407
+crc_hqx => 50018
+crc_hqx2 => 26019
+qp => b'a b\tc=3D'
+qp istextF => b'a b=0Ac'
+qp qt => b'a=20b=09c'
+qp header => b'a_b=5Fc=3Dd'
+qp trail => b'line=20\n'
+qp dot => b'=2E'
+qp 77 => b'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\naa'
+qp eq26 => b'=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=3D=\n=3D'
+aqp => b'a b=c'
+aqp header => b'a b'
+aqp soft => b'ab'
+aqp bad => b'a=ZZb'

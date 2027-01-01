@@ -5,7 +5,7 @@ binascii.Error:
 
 binascii.Incomplete:
 <class 'binascii.Incomplete'>
-expected an exception: binascii.b2a_base64() argument 1 must be bytes-like, not str
-expected an exception: Odd-length string
+expected an exception: a bytes-like object is required, not 'str'
+expected an exception: Odd number of hexadecimal digits
 expected an exception: Non-hexadecimal digit found
 done.

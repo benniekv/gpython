@@ -1,0 +1,104 @@
+fmt  => (0, 0, '')
+fmt <2i => (8, 8, '<2i')
+fmt i => (4, 4, 'i')
+fmt @i => (4, 4, '@i')
+fmt =i => (4, 4, '=i')
+fmt !i => (4, 4, '!i')
+fmt 2i => (8, 8, '2i')
+fmt 0i => (0, 0, '0i')
+fmt 10s => (10, 10, '10s')
+fmt s => (1, 1, 's')
+fmt p => (1, 1, 'p')
+fmt ? => (1, 1, '?')
+fmt e => (2, 2, 'e')
+fmt f => (4, 4, 'f')
+fmt d => (8, 8, 'd')
+fmt n => (8, 8, 'n')
+fmt N => (8, 8, 'N')
+fmt P => (8, 8, 'P')
+fmt x => (1, 1, 'x')
+fmt c => (1, 1, 'c')
+fmt bBhHiIlLqQ => (48, 48, 'bBhHiIlLqQ')
+fmt <4s => (4, 4, '<4s')
+fmt @ci => (8, 8, '@ci')
+fmt @?i => (8, 8, '@?i')
+fmt @10s3i => (24, 24, '@10s3i')
+fmt @bi => (8, 8, '@bi')
+fmt @bii => (12, 12, '@bii')
+fmt @ih => (6, 6, '@ih')
+fmt @cx => (2, 2, '@cx')
+fmt @cl => (16, 16, '@cl')
+fmt >H => (2, 2, '>H')
+fmt <e => (2, 2, '<e')
+badfmt z ERR error bad char in struct format
+badfmt 1 ERR error repeat count given without format specifier
+badfmt < => Struct('<')
+badfmt 2x3 ERR error repeat count given without format specifier
+badfmt <<i ERR error bad char in struct format
+badfmt <n ERR error bad char in struct format
+badfmt 2 ERR error repeat count given without format specifier
+Struct bytes => ('<2i', "Struct('<2i')")
+Struct kw => 4
+Struct badarg ERR TypeError Struct() argument 1 must be a str or bytes object, not int
+pack => b'\x01\x00\x00\x00\x02\x00\x00\x00'
+pack wrong count ERR error pack expected 2 items for packing (got 1)
+unpack => (1, 2)
+unpack wrong ERR error unpack requires a buffer of 8 bytes
+unpack long ERR error unpack requires a buffer of 8 bytes
+iter_unpack => [(875770417,), (943142453,)]
+iter_unpack bad ERR error iterative unpacking requires a buffer of a multiple of 4 bytes
+iter_unpack empty => []
+iter type unpack_iterator _struct True
+pack_into => (None, b'\x00\x00\x01\x00\x02\x00\x00\x00\x00\x00')
+pack_into neg => (None, b'\x00\x00\x00\x00\x00\x00\x03\x00\x04\x00')
+pack_into short ERR error pack_into requires a buffer of at least 4 bytes for packing 4 bytes at offset 0 (actual buffer size is 2)
+pack_into readonly ERR TypeError pack_into() argument 2 must be read-write bytes-like object, not bytes
+unpack_from => (1, 2)
+unpack_from neg => (0, 0)
+unpack_from short ERR error unpack_from requires a buffer of at least 4 bytes for unpacking 4 bytes at offset 0 (actual buffer size is 3)
+unpack_from str ERR TypeError a bytes-like object is required, not 'str'
+unpack bytearray => (1, 2)
+unpack memoryview => (1, 2)
+unpack str ERR TypeError a bytes-like object is required, not 'str'
+pack kw ERR TypeError _struct.pack() takes no keyword arguments
+unpack kw ERR TypeError _struct.unpack() takes no keyword arguments
+pack int err ERR error required argument is not an integer
+pack float int err ERR error required argument is not an integer
+pack range err ERR error 'i' format requires -2147483648 <= number <= 2147483647
+pack range B ERR error 'B' format requires 0 <= number <= 255
+pack range Q ERR error 'Q' format requires 0 <= number <= 18446744073709551615
+pack range Qbig ERR error 'Q' format requires 0 <= number <= 18446744073709551615
+pack q big ERR error 'q' format requires -9223372036854775808 <= number <= 9223372036854775807
+pack bool int => b'\x01\x00\x00\x00'
+pack ?  => b'\x01'
+pack ? str => b'\x01'
+pack s long => b'abc'
+pack s bytearray => b'ab\x00\x00'
+pack s memoryview ERR error argument for 's' must be a bytes object
+pack s str ERR error argument for 's' must be a bytes object
+pack p => b'\x00'
+pack 3p => b'\x02ab'
+unpack p => (b'abc',)
+unpack p over => (b'ab',)
+unpack p zero => (b'',)
+unpack s trail => (b'ab\x00\x00\x00',)
+unpack s mid => (b'a\x00b\x00\x00',)
+pack c => b'x'
+pack c bad ERR error char format requires a bytes object of length 1
+pack c bytearray ERR error char format requires a bytes object of length 1
+pack e => b'\x00>'
+pack e overflow ERR OverflowError float too large to pack with e format
+unpack e => (1.5,)
+pack d int => b'\x00\x00\x00\x00\x00\x00\xf0?'
+pack d str ERR error required argument is not a float
+pack d inf => b'\x00\x00\x00\x00\x00\x00\xf0\x7f'
+unpack Q big => (18446744073709551615,)
+unpack q big => (-1,)
+unpack i => (-1,)
+unpack ? => (True,)
+unpack x => ()
+clearcache => None
+struct error => (True, 'struct', 'error')
+Struct eq => False
+Struct call ERR TypeError '_struct.Struct' object is not callable
+unpack offset kw => (13363, 13877)
