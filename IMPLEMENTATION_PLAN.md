@@ -268,11 +268,11 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 90 `tests/` files under CPython 3.15.3 and `bin/gpython`: 83 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 55) | measured 2027-01-01 |
+| Differential harness | `make difftest` runs the 95 `tests/` files under CPython 3.15.3 and `bin/gpython`: 88 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 56) | measured 2027-01-01 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 22 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), and `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `re` blocked in enum) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `abc`, `types`, `typing`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 112 files and 145393 tokens with 0 differences (re-measured 2027-01-01 after phase 55 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
+| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `typing`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 117 files and 150233 tokens with 0 differences (re-measured 2027-01-01 after phase 56 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
 | CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
 `make test` is not green today: the recorded baseline failures are
@@ -289,7 +289,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (506 failing after phase 55).
+detail lines (498 failing after phase 56).
 
 ## The phase table
 
@@ -385,7 +385,7 @@ D must be done, and the language features its modules need must be present.
 | 53 | `_codecs`, `codecs` and `encodings` | 52 | Done (code e6de948, tests 7eed43d; see row State) |
 | 54 | `_sre` and `re` | 53 | Done (code fba3a00, 3be428a; tests b3eaad3; re import blocked, see row State) |
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Done (code d67548c, tests 773d410; build fix f08fd3c) |
-| 56 | abc, contextlib, enum, types, warnings | 55 | Not started |
+| 56 | abc, contextlib, enum, types, warnings | 55 | Done (code b2f4213, tests d403df8) |
 | 57 | typing and dataclasses | 56, 28, 30 | Not started |
 | 58 | struct, json, csv, base64 | 5, 6, 55 | Not started |
 | 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Not started |
@@ -4905,6 +4905,97 @@ that engine is written for this phase.
 - Go accelerators: `_abc`, `_types`, `_warnings`. Modules: the five Python
   modules.
 - Spec: inventory, Category 1 and "Introspection".
+- State: done on 2027-01-01 (code b2f4213, tests d403df8; pre-phase HEAD
+  1725f9e). All five modules and the three accelerators import on
+  `bin/gpython` with `dir()` sets equal to python3.15 (measured: `_abc` 13,
+  `abc` 22, `_types` 34, `types` 45, `_warnings` 14, `warnings` 55, `enum`
+  62, `contextlib` 40) and their differential probes byte-identical under
+  `python3.15` (3.15.3) and `bin/gpython`.
+  - Packages (Go package in `internal/stdlib/` -> Python module name):
+    `abc` (`doc.go`, `module.go`, `registry.go` -> `_abc` and the full `abc`
+    module: ABCMeta, ABC, abstractmethod, abstractclassmethod,
+    abstractstaticmethod, abstractproperty, update_abstractmethods,
+    get_cache_token); `types` (`doc.go`, `module.go` -> `_types` plus the
+    full `types` module: the 28 type objects, SimpleNamespace,
+    DynamicClassAttribute, new_class, resolve_bases, prepare_class,
+    get_original_bases, coroutine, `__all__`); `warnings` (`module.go` ->
+    `_warnings`: filters, the default action and registry, the context lock
+    helpers, warn and warn_explicit; `warnings` is the carried
+    `Lib/warnings.py`). The full `abc` and `types` modules replace the
+    minimal `internal/stdlib/frozenimportlib` shims, which stay only for
+    the importlib bootstrap; `contextlib` and `enum` are the carried
+    `Lib/contextlib.py` and `Lib/enum.py` loading unchanged. Minimal
+    prerequisite shims: `contextvars` (`_contextvars`, FIXME phase 67) and
+    `inspect` (a Go module that shadows the carried `Lib/inspect.py` for
+    `getattr_static`/`_descriptor_get` until phase 65, recorded in
+    `Lib/MANIFEST.md`). `sys.stdlib_module_names` is 210 names (adds `_abc`,
+    `_contextvars`, `_types`, `_warnings`).
+  - Pulled-forward prerequisites: generalized `StringDict` keys with Python
+    key equality and hash validation (`internal/pytypes/dict_objects.go`;
+    `os.environ` keeps a string-key-only flag through
+    `RestrictKeysToString` so its old KeyError contract is unchanged);
+    PEP 3115 mapping class namespaces and `type.__new__` mapping conversion;
+    metaclass and `super()` dispatch with class MRO ordering;
+    `ObjectInit` class-MRO `__init__` lookup and `__class__`; Go descriptor
+    class binding (`descriptor_py.go`); the object dunder surface
+    (`object_dunders.go`), abstract instantiation guards
+    (`abstract_check.go`); int/str scalar subclass construction
+    (`scalar_subclass.go`, `scalar_ops.go`) for IntEnum/StrEnum; a real
+    `sys._getframe` over a Context frame stack (`frame_stack.go`),
+    `sys.version_info`, `sys.version`, `sys.warnoptions`, `sys.exception`
+    (FIXME phase 56: returns None inside active handlers),
+    `module.__dict__`, `Code`/`Frame` attributes (`code_attrs.go`),
+    generator `throw`/`close`, and virtual subclass unregister.
+  - Deviations (each with a `FIXME phase N:` comment at the site):
+    `abc` keeps strong registry references (phase 74); the abc descriptor
+    classes are not builtin subclasses (`abc/doc.go:21`); types placeholder
+    objects (`types/doc.go:16`, phase 65), pyexec type `__module__`
+    (phase 36), coroutine code.replace and `_GeneratorWrapper` (phase 65);
+    `_warnings` lock helpers are no-ops (phase 67); `_contextvars` has no
+    task isolation (phase 67); the Go `inspect` shim is minimal (phase 65);
+    `super` lacks the proxy attributes and `__init_subclass__` (phase 56);
+    `sys.exception` returns None inside active handlers; `NotImplemented`
+    is an exception instance; gpython's arithmetic and attribute-error
+    wording differs in the unsupported-comparison and Python-class
+    AttributeError cases; the empty set repr in `_get_dump` is `{}`;
+    SimpleNamespace has no `__slots__`; `object.__reduce_ex__` is missing
+    (phase 66); the initial abc cache token is 0 where the oracle starts at
+    18 (the token is opaque and monotonic, no probe compares the value).
+  - SMOKE-FIX: `internal/stdlib/sys/sys.go:173` (PYTHONBREAKPOINT from the
+    process environment now wins after a `.pth` import loaded `os`).
+  - Tests: `internal/stdlib/abc`, `types`, `warnings`, `contextlib`, `enum`
+    each have Go unit tests and a CPython 3.15.3 generated differential
+    probe with its golden; `contextvars_test.go` and `inspect_test.go`; the
+    new `internal/pytypes/phase56_internal_test.go`; the contract updates in
+    `internal/pytypes/list_tuple_dict_methods_test.go` (non-string dict key
+    now CPython behaviour),
+    `internal/stdlib/frozenimportlib/register_test.go` (abc/types shims
+    gone), `internal/stdlib/lib_import_probe_test.go` and
+    `internal/stdlib/sre_prereqs_test.go`. Corpus golden regenerated (117
+    files, 150233 tokens).
+  - Coverage: abc 78.6%, types 100.0%, warnings 100.0%, contextvars 91.5%,
+    inspect 100.0%, sys 24.7%, os 73.2%, pytypes 79.4%, pyexec 36.1%, vm
+    84.2%, builtin 66.7%, stdlib 66.0%, frozenimportlib 3.3%,
+    importbootstrap 76.8%. `contextlib` and `enum` are carried Python
+    sources (no Go statements).
+  - Smoke (2027-01-01): `go build ./...`, `go vet ./...` and
+    `gofmt -l -s .` clean; `make build` ok; the five probes match
+    `python3.15` and their goldens byte-for-byte from a scratch directory
+    with empty stderr; `make generate-stdlib-module-names` reproduces the
+    generated table; `make test`: 47 top-level `--- FAIL:` lines (the
+    baseline names, no new failing test), 500 subtest FAIL lines (was 508)
+    and 498 `gpytest.go` detail lines (was 506); `make difftest` is 95
+    files: 88 pass on both, 0 fail on both, 1 disagree
+    (`internal/vm/tests/decorators.py`), 6 oracle failures (was 90/83). The
+    parent split `internal/pytypes/dict.go` (504 lines after the phase) by
+    moving `RestrictKeysToString`/`keyTypeError` into `dict_objects.go`
+    (485 + 170 lines).
+  - Found for a later phase: the remaining carried `Lib/` blockers measured
+    after phase 56 are `bytes * int` missing (re, logging, unittest, venv,
+    plistlib), the minimal `_weakref` shim lacking `ref` (threading, queue,
+    trace, zoneinfo, sysconfig, _aix_support, _android_support) and `_ast`
+    (ast, pyclbr, pydoc, dataclasses). `typing` is still the phase 28
+    minimal Go shim (11 names); phase 57 replaces it.
 
 ### Phase 57 - typing and dataclasses
 

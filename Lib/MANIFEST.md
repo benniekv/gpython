@@ -96,13 +96,26 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_imp` | `py/imp.go` | none |
 | `_frozen_importlib` | `py/frozen_importlib.go` | none |
 | `_frozen_importlib_external` | `py/frozen_importlib.go` | none |
-| `abc` | `py/frozen_importlib.go` (minimal shim) | `abc.py` |
-| `types` | `py/frozen_importlib.go` (minimal shim) | `types.py` |
+| `abc` | `internal/stdlib/abc` (full module, phase 56) | `abc.py` |
+| `types` | `internal/stdlib/types` (full module, phase 56) | `types.py` |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
 | `importlib.machinery` | `internal/importlib` | `importlib/` |
 | `importlib.util` | `internal/importlib` | `importlib/` |
+
+## Go modules that shadow a carried Lib file
+
+A Go module registered under a Python name that also has a carried `Lib/` file
+shadows that file until the owning phase replaces the shim with the carried
+source. These are not in the Go-provided table above because the carried file is
+kept for the owning phase.
+
+| Python module name | Go implementation | Carried file shadowed | Owning phase |
+|---|---|---|---|
+| `io` | `internal/stdlib/stdio` | `Lib/io.py` | phase 52 (carried io.py is blocked on `_collections_abc`) |
+| `inspect` | `internal/stdlib/inspect` (minimal) | `Lib/inspect.py` | phase 65 |
+| `typing` | `internal/stdlib/frozenimportlib` (minimal shim of phase 28) | `Lib/typing.py` | phase 57 |
 
 The C-dependency inventory, migration rules, the phase 93 disposition table
 (all 93 extension modules: 8 Go, 74 owned by Part F phases, 4 pure-Python
