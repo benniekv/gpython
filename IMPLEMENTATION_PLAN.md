@@ -263,16 +263,16 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | `dict` order | insertion order: `StringDict` is keys-slice plus lookup map; `keys()`, `items()`, `values()`, `repr`, iteration and `**kwargs` agree and follow insertion order (measured 2026-12-29, phase 2) | measured 2026-12-29 |
 | `dict` order (before) | random: the 8-key probe printed a different order on each run (`py/dict.go`: `type StringDict map[string]Object`) | measured 2026-12-29 |
 | Type methods | 127 missing before phase 5; the 35 str methods landed in phase 5; the 41 bytes methods landed in phase 6; the int 11 and float 7 landed in phase 7; the list 8, dict 7 and tuple 2 landed in phase 8; the 16 set methods landed in phase 9, so all 127 are done (measured 2026-12-29) | `05-code-gap-analysis.md` Gap 3 |
-| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license landed in phase 4, dir in phase 11, property in phase 16, hash and issubclass in phase 27; still missing: bytearray, callable, format, id, memoryview, reversed and super (7 names, measured 2026-12-30 with `dir(__builtins__)` against python3.15) | `05-code-gap-analysis.md` Gap 4 |
+| Builtins | 17 missing before phase 4; aiter, anext, breakpoint, help, copyright, credits and license landed in phase 4, dir in phase 11, property in phase 16, hash and issubclass in phase 27; bytearray and id landed in phase 54; callable, reversed, bool, memoryview and super landed in phase 55; still missing: format, __debug__, ImportCycleError, _IncompleteInputError and __lazy_import__ (5 names, measured 2027-01-01: 163 oracle names, 158 gpython names with `sorted(dir(builtins))` against python3.15) | `05-code-gap-analysis.md` Gap 4 |
 | Exception types | 7 of the 10 names added in phase 3; EnvironmentError, IOError and StopIteration already matched (measured 2026-12-29) | measured 2026-12-29 |
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 68 `tests/` files under CPython 3.15.3 and `bin/gpython`: 61 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2026-12-30 after phase 28) | measured 2026-12-30 |
+| Differential harness | `make difftest` runs the 90 `tests/` files under CPython 3.15.3 and `bin/gpython`: 83 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 55) | measured 2027-01-01 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 11 modules, Go implementations (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`) under `internal/stdlib/` (moved from `stdlib/` in the 2026-12-30 layout), plus the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `abc`, `types`, `typing`) added by the fourth decision | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 101 files and 123160 tokens with 0 differences | measured 2026-12-30 |
+| gpython stdlib | 22 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), and `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `re` blocked in enum) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `abc`, `types`, `typing`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 112 files and 145393 tokens with 0 differences (re-measured 2027-01-01 after phase 55 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
 | CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
 `make test` is not green today: the recorded baseline failures are
@@ -289,7 +289,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (542 failing after the fourth decision).
+detail lines (506 failing after phase 55).
 
 ## The phase table
 
@@ -384,7 +384,7 @@ D must be done, and the language features its modules need must be present.
 | 52 | `_io` and `io` | 16 | Done (code 3f2bd20, tests 34bc3dd, 383af5d; io is Go, see row State) |
 | 53 | `_codecs`, `codecs` and `encodings` | 52 | Done (code e6de948, tests 7eed43d; see row State) |
 | 54 | `_sre` and `re` | 53 | Done (code fba3a00, 3be428a; tests b3eaad3; re import blocked, see row State) |
-| 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Not started |
+| 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Done (code d67548c, tests 773d410; build fix f08fd3c) |
 | 56 | abc, contextlib, enum, types, warnings | 55 | Not started |
 | 57 | typing and dataclasses | 56, 28, 30 | Not started |
 | 58 | struct, json, csv, base64 | 5, 6, 55 | Not started |
@@ -4754,6 +4754,151 @@ that engine is written for this phase.
 - Go accelerators: `itertools`, `_functools`, `_operator`, `_collections`,
   `_heapq`, `_bisect`. Modules: the six Python modules.
 - Spec: inventory, "Pure computation" and "Introspection".
+- State: done on 2027-01-01 (code d67548c, tests 773d410; pre-phase HEAD
+  a45593f; build fix f08fd3c). All six Python modules import on
+  `bin/gpython` and their CPython 3.15.3 differential probes are
+  byte-identical under `python3.15` and `bin/gpython`.
+  - Packages (Go package in `internal/stdlib/` -> Python module name):
+    `itertools` (`iterators.go`, `simple.go`, `simple2.go`,
+    `combinatorics.go`, `groupby.go`, `tee.go` -> `itertools`); `operator`
+    (`module.go`, `funcs.go`, `getters.go` -> `_operator`, the carried
+    `Lib/operator.py` loads on it); `collections` (`module.go`, `deque.go`,
+    `deque_methods.go`, `defaultdict.go`, `ordereddict.go`,
+    `ordereddict_methods.go`, `tuplegetter.go` -> `_collections`, the
+    carried `Lib/collections/__init__.py` loads on it); `functools`
+    (`module.go`, `partial.go`, `reduce.go`, `lru.go` -> `_functools`, the
+    carried `Lib/functools.py` loads on it); `heapq` (`module.go`,
+    `heapq.go` -> `_heapq`); `bisect` (`module.go`, `bisect.go` ->
+    `_bisect`). Two minimal prerequisite shims: `thread` (`_thread`:
+    `get_ident`, `RLock`) and `weakref` (`_weakref`: `proxy`), owned by
+    phases 67 and 74. `sys.stdlib_module_names` is 206 names (adds
+    `_bisect`, `_collections`, `_functools`, `_heapq`, `_operator`,
+    `_thread`, `_weakref`, `itertools`).
+  - Oracle surface measured on python3.15 (3.15.3): `dir(itertools)` 23
+    (`accumulate`, `batched`, `chain`, `combinations`,
+    `combinations_with_replacement`, `compress`, `count`, `cycle`,
+    `dropwhile`, `filterfalse`, `groupby`, `islice`, `pairwise`,
+    `permutations`, `product`, `repeat`, `starmap`, `takewhile`, `tee`,
+    `zip_longest` plus `_grouper`, `_tee`, `_tee_dataobject`);
+    `dir(_functools)` 6 (`Placeholder`, `_PlaceholderType`,
+    `_lru_cache_wrapper`, `cmp_to_key`, `partial`, `reduce`);
+    `dir(_operator)` 58 (the 55 functions plus `itemgetter`,
+    `attrgetter`, `methodcaller`); `dir(_collections)` 7 (`OrderedDict`,
+    `_count_elements`, `_deque_iterator`, `_deque_reverse_iterator`,
+    `_tuplegetter`, `defaultdict`, `deque`); `dir(_heapq)` 10
+    (`heapify`, `heapify_max`, `heappop`, `heappop_max`, `heappush`,
+    `heappush_max`, `heappushpop`, `heappushpop_max`, `heapreplace`,
+    `heapreplace_max`); `dir(_bisect)` 4 (`bisect_left`, `bisect_right`,
+    `insort_left`, `insort_right`). Module `dir()` counts: functools 54,
+    operator 58, collections 29, heapq 22, bisect 6, itertools 23. Error
+    texts measured and matched: `a number is required` (count),
+    `Stop argument for islice() must be None or an integer: 0 <= x <=
+    sys.maxsize.`, `Step for islice() must be a positive integer or
+    None.`, `n must be at least one` (batched), `r must be
+    non-negative`, `n cannot be negative`, `repeat argument cannot be
+    negative`, `batched(): incomplete batch`, `the first argument must
+    be callable`, `trailing Placeholders are not allowed`, `Placeholder
+    cannot be passed as a keyword argument`, `reduce() of empty iterable
+    with no initial value`, `maxlen must be non-negative`, `pop from an
+    empty deque`, `deque.remove(x): x not in deque`,
+    `deque.index(x): x not in deque`, `deque index out of range`, `deque
+    already at its maximum size`, `heappush() argument 1 must be list,
+    not tuple`, `heappop() argument must be list, not tuple`, `lo cannot
+    be negative`.
+  - Prerequisites pulled forward (each recorded with its owner):
+    `reversed()`, `callable()` and `bool()` builtins (Gap 4); `sys.intern`,
+    `sys.maxsize` and a `sys._getframe` stub; `min`/`max` key and default
+    handling; `float.__round__` ndigits (FIXME phase 62 for the remaining
+    rounding details); the matrix-multiply operator (`MatMult` in the AST
+    and the parser actions, gpython opcodes 203 `BINARY_MATRIX_MULTIPLY`
+    and 204 `INPLACE_MATRIX_MULTIPLY`, next free opcode 205); Python dict
+    subclassing (`internal/pytypes/dict_subclass.go`: `Type.DictVal`, the
+    dict protocol methods, `dict.__new__`, `__missing__` dispatch);
+    `super()` with `__class__` cell lookup (`internal/pytypes/super.go`);
+    Python-class operator dunder dispatch (`pyclass_ops.go`); the
+    `type.__dict__` mapping proxy view; `list`/`tuple` rich comparison
+    (`sequence_compare.go`) and tuple/frozenset hashable keys; `%` string
+    formatting (`string_percent.go`, `%r`/`%d`/`%x`/`%f` and the legacy
+    `%s`); a minimal `memoryview` type (`memoryview.go`); `__slots__`
+    accepted and ignored (FIXME phase 61); metaclass `__new__` bypass
+    (FIXME phase 56); function `__module__`/`__doc__`/`__type_params__`
+    and `Frame.f_globals`; and a lazy from-import whose module fails to
+    import resolves the failed name lazily instead of importing `copy`
+    (FIXME phase 59).
+  - Deviations (each with a `FIXME phase N:` comment at the site):
+    `StringDict` keys are strings only, so dict, defaultdict and
+    OrderedDict keys are strings (`dict_subclass.go:14`); memoryview is a
+    1-D byte view with no cast or buffer protocol (`memoryview.go:38`);
+    `super` lacks the proxy attributes and `__init_subclass__`
+    (`super.go:15`); `__slots__` is accepted and ignored
+    (`type.go:1266`); tuple subclasses bypass the metaclass `__new__`
+    (`tuple_subclass.go:51`); range bounds clamp big integers
+    (`internal/pyrange/range.go:49`); `groupby` buffers each group eagerly
+    (`itertools/groupby.go:12,57`); the lru cache key repr differs
+    (`functools/lru.go:13`); `sys._getframe` returns a blank frame
+    (`sys/sys.go:475`); `float.__round__` keeps Go rounding for ndigits
+    (`builtin/builtin.go:366`); the weakref proxy is minimal
+    (`weakref/module.go:16`); `_thread` is `get_ident`/`RLock` only
+    (`thread/module.go:15`); the dict iterator type name is `iterator`
+    instead of `dict_keyiterator`; `%s` keeps the historic Go `%v`
+    formatting to preserve the existing gpython-generated stdlib goldens;
+    `_operator._compare_digest` is not constant-time.
+  - SMOKE-FIX sites recorded at the fix site (22 lines):
+    `internal/pytypes/gen.go:258,266`, `arithmetic.go:1386,1442`,
+    `float.go:349`, `type.go:394,1426,1787`, `memoryview.go:173`,
+    `set.go:33`, `string_percent.go:106`,
+    `internal/stdlib/collections/ordereddict_methods.go:61`,
+    `internal/stdlib/bisect/bisect.go:60`,
+    `internal/stdlib/builtin/builtin.go:369,371,485,1200,1222`,
+    `internal/vm/call_internal.go:129`.
+  - Tests: Go unit tests and a CPython 3.15.3 generated differential
+    probe with its golden for each of the six modules
+    (`internal/stdlib/<module>/tests/<module>_probe.py` and
+    `<module>_probe_golden.txt`, run by `<module>_probe_test.go`),
+    `internal/stdlib/thread/thread_test.go`,
+    `internal/stdlib/weakref/weakref_test.go`,
+    `internal/pytypes/tests/phase55.py` and
+    `internal/stdlib/builtin/tests/phase55.py` for the pulled-forward
+    prerequisites, and the mechanical contract updates in
+    `internal/vm/opcodes_test.go` (argless count 28 -> 30),
+    `internal/stdlib/stdlib_test.go` (`wantModules`),
+    `internal/stdlib/lib_import_probe_test.go` (the measured import state:
+    `collections`, `functools`, `filecmp`, `hmac`, `keyword`, `reprlib`
+    now supported; `_aix_support`/`_android_support` block on
+    `_contextvars`; `_py_abc`/`_threading_local`/`_weakrefset`/`copy`
+    block on the minimal `_weakref` shim, phase 74) and
+    `internal/stdlib/sre_prereqs_test.go` (`import re` now blocks in
+    `enum` with `'type' object is not iterable`, phase 56). The new
+    `.py` probes enter the scanner corpus:
+    `internal/parser/testdata/corpus_tokens_golden.jsonl` regenerated from
+    CPython 3.15.3 (112 files, 145393 tokens).
+  - Coverage (`go test -tags=ci -cover`): itertools 86.0%, operator
+    69.9%, bisect 81.1%, heapq 78.0%, collections 66.8%, functools 80.1%,
+    thread 93.3%, weakref 100.0%, pytypes 81.9%, builtin 68.9%, sys
+    26.5%, stdlib 66.0%, vm 83.4%, compile 93.5%, parser 80.9%,
+    importbootstrap 76.8%.
+  - Smoke (2027-01-01): `go build ./...`, `go vet ./...` and
+    `gofmt -l -s .` clean; `make generate-stringer` reproduces
+    `internal/vm/stringer.go`; `make generate-arithmetic` reproduces
+    `internal/pytypes/arithmetic.go` after f08fd3c; `make build` ok; the
+    six probes match `python3.15` and their goldens byte-for-byte from a
+    scratch directory with empty stderr; `make test`: 47 top-level `---
+    FAIL:` lines (the baseline names, no new failing test), 508 subtest
+    FAIL lines (was 537) and 506 `gpytest.go` detail lines (was 535);
+    `make difftest` is 90 files: 83 pass on both, 0 fail on both, 1
+    disagree (`internal/vm/tests/decorators.py`), 6 oracle failures (was
+    82/75; the eight new probes pass on both). `import datetime` now
+    succeeds through the `_pydatetime` fallback after the `MatMult` and
+    `float.__round__` fixes.
+  - Found for a later phase: the builtins missing against python3.15 are
+    now 5 names (`format`, `__debug__`, `ImportCycleError`,
+    `_IncompleteInputError`, `__lazy_import__`, measured with
+    `sorted(dir(builtins))`: 163 oracle names, 158 gpython names);
+    `import re` blocks in `enum` (`'type' object is not iterable`, phase
+    56); `copy` blocks on the minimal `_weakref` shim (phase 74; phase 59
+    owns `copy`). Open for the person: whether the hybrid `%s`
+    formatting should later become full CPython `str()` formatting, which
+    needs separate golden updates.
 
 ### Phase 56 - abc, contextlib, enum, types, warnings
 
