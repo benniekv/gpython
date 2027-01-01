@@ -11,13 +11,14 @@ import (
 	"github.com/go-python/gpython/internal/pytypes"
 )
 
-// TestFrozenImportlibModulesRegistered checks that _frozen_importlib,
-// _frozen_importlib_external and typing are registered, appear in the
-// inittab, and expose the globals the carried 3.15 importlib reads. The full
-// abc and types modules are registered by internal/stdlib/abc and
-// internal/stdlib/types since phase 56.
+// TestFrozenImportlibModulesRegistered checks that _frozen_importlib and
+// _frozen_importlib_external are registered, appear in the inittab, and
+// expose the globals the carried 3.15 importlib reads. The full abc and types
+// modules are registered by internal/stdlib/abc and internal/stdlib/types
+// since phase 56; typing became the carried Lib/typing.py on the Go _typing
+// accelerator in phase 57.
 func TestFrozenImportlibModulesRegistered(t *testing.T) {
-	names := []string{"_frozen_importlib", "_frozen_importlib_external", "typing"}
+	names := []string{"_frozen_importlib", "_frozen_importlib_external"}
 	inittab := make(map[string]bool)
 	for _, entry := range pytypes.Inittab() {
 		inittab[entry.Name] = true
@@ -51,7 +52,6 @@ func TestFrozenImportlibModulesRegistered(t *testing.T) {
 		{"_frozen_importlib_external", "FileFinder"},
 		{"_frozen_importlib_external", "SourceFileLoader"},
 		{"_frozen_importlib_external", "SourcelessFileLoader"},
-		{"typing", "NoDefault"},
 	}
 	for _, c := range checks {
 		impl := pytypes.GetModuleImpl(c.module)

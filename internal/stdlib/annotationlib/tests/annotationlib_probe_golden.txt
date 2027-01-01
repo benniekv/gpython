@@ -1,0 +1,22 @@
+formats [('VALUE', 1, '<Format.VALUE: 1>'), ('VALUE_WITH_FAKE_GLOBALS', 2, '<Format.VALUE_WITH_FAKE_GLOBALS: 2>'), ('FORWARDREF', 3, '<Format.FORWARDREF: 3>'), ('STRING', 4, '<Format.STRING: 4>')]
+format_int True 4
+fr int ForwardRef('int') <class 'int'> int
+fr_bad ERR TypeError Forward reference must be a string -- got 3
+fr_eval_bad ERR SyntaxError Forward reference must be an expression -- got '1 +'
+fr_undef ERR NameError name 'UndefinedName' is not defined
+fr_eq True False False True
+fr_mod ForwardRef('T', module='__main__', is_class=True)
+ann_func {'a': <class 'int'>, 'b': 'str', 'return': <class 'bool'>}
+ann_func_eval {'a': <class 'int'>, 'b': <class 'str'>, 'return': <class 'bool'>}
+ann_cls {'c': <class 'int'>, 'd': 'C'} {'c': <class 'int'>, 'd': <class '__main__.C'>}
+ann_cls_fwd {'c': <class 'int'>, 'd': 'C'}
+ann_cls_str {'c': 'int', 'd': 'C'}
+ann_badfmt ERR ValueError eval_str=True is only supported with format=Format.VALUE
+ann_badobj ERR TypeError 3 does not have annotations
+ann_fr ERR TypeError ForwardRef('x') does not have annotations
+type_repr int __main__.C __main__.func ... 'x'
+to_string {'a': 'int', 'b': 'C', 'c': 'list[int]'}
+call_ann_value {'a': <class 'int'>, 'b': 'str'}
+call_ann_valfake skip
+class_ns True None True
+call_eval v

@@ -351,7 +351,7 @@ assert type(typing.NoDefault).__name__ == "NoDefaultType"
 assert type(typing.NoDefault).__module__ == "builtins"
 v = typing.TypeVar("V")
 assert repr(v) == "~V"
-assert v.__name__ == "V" and v.__module__ == "typing"
+assert v.__name__ == "V" and v.__module__ == __name__  # CPython 3.15: the caller module
 assert v.__bound__ is None and v.__constraints__ == ()
 assert v.__default__ is typing.NoDefault and v.has_default() is False
 assert repr(typing.TypeVar("V", covariant=True)) == "+V"
@@ -364,17 +364,20 @@ vb = typing.TypeVar("V", bound=int)
 assert vb.__bound__ is int
 vd = typing.TypeVar("V", default=int)
 assert vd.__default__ is int and vd.has_default() is True
-for bad in (lambda: typing.TypeVar("V", int, bound=float),
-            lambda: typing.TypeVar("V", covariant=True, contravariant=True)):
-    try:
-        bad()
-        assert False, "expected TypeError"
-    except TypeError:
-        pass
+try:
+    typing.TypeVar("V", int, bound=float)
+    assert False, "expected TypeError"
+except TypeError:
+    pass
+try:
+    typing.TypeVar("V", covariant=True, contravariant=True)
+    assert False, "expected ValueError"
+except ValueError as exc:
+    assert str(exc) == "Bivariant types are not supported."
 p = typing.ParamSpec("P")
-assert repr(p) == "~P" and p.__bound__ is None and p.__module__ == "typing"
+assert repr(p) == "~P" and p.__bound__ is None and p.__module__ == __name__
 ts = typing.TypeVarTuple("Ts")
-assert repr(ts) == "~Ts" and ts.__bound__ is None and ts.__module__ == "typing"
+assert repr(ts) == "~Ts" and ts.__bound__ is None and ts.__module__ == __name__
 assert repr(typing.ParamSpec("P", infer_variance=True)) == "P"
 assert repr(typing.TypeVarTuple("Ts", infer_variance=True)) == "Ts"
 

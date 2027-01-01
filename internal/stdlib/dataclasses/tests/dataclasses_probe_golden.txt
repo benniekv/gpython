@@ -1,0 +1,31 @@
+dir_count 75
+all ['Field', 'FrozenInstanceError', 'InitVar', 'KW_ONLY', 'MISSING', 'asdict', 'astuple', 'dataclass', 'field', 'fields', 'is_dataclass', 'make_dataclass', 'replace']
+repr Point(x=1, y=2) eq True False
+fields ['x', 'y']
+asdict {'x': 1, 'y': 2} astuple (1, 2)
+replace Point(x=1, y=5)
+is_dc True True False
+replace_bad ERR TypeError
+Field_attrs ['name', 'type', 'default', 'default_factory', 'init', 'repr', 'hash', 'compare', 'metadata', 'kw_only', 'doc', '_field_type']
+field_repr Field(name='y',type=<class 'int'>,default=2,default_factory=MISSING,init=True,repr=True,hash=None,compare=True,metadata=frozendict(),kw_only=False,doc=None,_field_type=_FIELD)
+field_sig ('default', 'default_factory', 'init', 'repr', 'hash', 'compare')
+factory WithDefault(items=[1], n=3) WithDefault(items=[], n=3) False
+field_default True
+frozen Frozen(a=3) True
+frozen_set ERR FrozenInstanceError cannot assign to field 'a'
+order True True
+inherit Child(a=1, b=2) ['a', 'b']
+kwonly KW(a=1, b=4) [True, True]
+kwonly_pos ERR TypeError
+slots Slotted(a=2, b='y') ('a', 'b')
+noinit NoInit(a=1)
+post Post(a=4, b=8) ['a', 'b']
+classvar ['y'] 1
+initvar InitVarTest(y=5) ['y']
+meta {'k': 'v'} Meta()
+make_dc M(a=1, b=2) ['a', 'b']
+make_dc_field M2(a=4) 4
+KW_ONLY KW_ONLY True
+MISSING_repr MISSING
+FrozenInstanceError_base AttributeError
+is_dataclass_instance True True

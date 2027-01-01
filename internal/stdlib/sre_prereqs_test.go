@@ -11,7 +11,6 @@ package stdlib_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/go-python/gpython/internal/importbootstrap"
@@ -153,18 +152,20 @@ func sreProbeLibRoot(t *testing.T) string {
 	return root
 }
 
-// TestSreImportBlocker pins the measured reason `import re` still fails:
-// after phase 56 made enum and the generalized dict keys work, Lib/re/_compiler.py
-// reaches `b'1' * 255` and gpython's bytes type has no replication operator.
-// Update when bytes multiplication lands.
-func TestSreImportBlocker(t *testing.T) {
+// TestReImportsAfterPhase57 replaces the old TestSreImportBlocker, which
+// pinned the measured reason `import re` failed (the missing bytes
+// replication operator). Phase 57 cleared that blocker, so the carried re
+// package now imports on top of the Go _sre engine; this test pins the
+// public API the import exposes.
+func TestReImportsAfterPhase57(t *testing.T) {
 	ctx := newLibProbeContext(t, sreProbeLibRoot(t))
-	_, err := importbootstrap.ImportModuleLevelObject(ctx, "re", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
-	if err == nil {
-		t.Fatal("import re succeeded, update the phase 54 blocker note")
+	mod, err := importbootstrap.ImportModuleLevelObject(ctx, "re", pytypes.NewStringDict(), pytypes.NewStringDict(), nil, 0)
+	if err != nil {
+		t.Fatalf("import re failed after the phase 57 prerequisites: %v", err)
 	}
-	text := libProbeExceptionText(t, err)
-	if !strings.Contains(text, "unsupported operand type(s) for *: 'bytes' and 'int'") {
-		t.Errorf("import re error = %q, want the bytes replication blocker", text)
+	for _, name := range []string{"compile", "search", "match", "sub", "findall", "escape"} {
+		if _, err := pytypes.GetAttrString(mod, name); err != nil {
+			t.Errorf("re.%s = %v, want the public attribute", name, err)
+		}
 	}
 }

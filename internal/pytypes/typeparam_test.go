@@ -720,9 +720,12 @@ func TestTypeParamAttributeCoverage(t *testing.T) {
 		if _, err := Call(typ, Tuple{String("X")}, NewStringDictFromItems(DictItem{Key: "bogus", Value: True})); !IsException(TypeError, err) {
 			t.Errorf("%s unknown keyword = %v", name, err)
 		}
+		// CPython 3.15 raises ValueError with this text for a bivariant type
+		// parameter; phase 57 aligned the constructor with the oracle.
 		if _, err := Call(typ, Tuple{String("X")}, NewStringDictFromItems(
-			DictItem{Key: "covariant", Value: True}, DictItem{Key: "contravariant", Value: True})); !IsException(TypeError, err) {
-			t.Errorf("%s covariant+contravariant = %v", name, err)
+			DictItem{Key: "covariant", Value: True}, DictItem{Key: "contravariant", Value: True})); !IsException(ValueError, err) ||
+			!strings.Contains(err.Error(), "Bivariant types are not supported.") {
+			t.Errorf("%s covariant+contravariant = %v, want ValueError Bivariant types are not supported.", name, err)
 		}
 		cov, err := Call(typ, Tuple{String("X")}, NewStringDictFromItems(DictItem{Key: "covariant", Value: True}))
 		if err != nil || tpRepr(t, cov) != "+X" {
