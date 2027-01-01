@@ -268,11 +268,11 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 95 `tests/` files under CPython 3.15.3 and `bin/gpython`: 88 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 56) | measured 2027-01-01 |
+| Differential harness | `make difftest` runs the 98 `tests/` files under CPython 3.15.3 and `bin/gpython`: 91 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 57) | measured 2027-01-01 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`, minimal `typing`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 117 files and 150233 tokens with 0 differences (re-measured 2027-01-01 after phase 56 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
+| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 120 files and 154589 tokens with 0 differences (re-measured 2027-01-01 after phase 57 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
 | CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
 
 `make test` is not green today: the recorded baseline failures are
@@ -289,7 +289,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (498 failing after phase 56).
+detail lines (498 failing after phase 57).
 
 ## The phase table
 
@@ -386,7 +386,7 @@ D must be done, and the language features its modules need must be present.
 | 54 | `_sre` and `re` | 53 | Done (code fba3a00, 3be428a; tests b3eaad3; re import blocked, see row State) |
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Done (code d67548c, tests 773d410; build fix f08fd3c) |
 | 56 | abc, contextlib, enum, types, warnings | 55 | Done (code b2f4213, tests d403df8) |
-| 57 | typing and dataclasses | 56, 28, 30 | Not started |
+| 57 | typing and dataclasses | 56, 28, 30 | Done (code f93387c, tests f6a1ed2) |
 | 58 | struct, json, csv, base64 | 5, 6, 55 | Not started |
 | 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Not started |
 | 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Not started |
@@ -5002,6 +5002,111 @@ that engine is written for this phase.
 - Go accelerator: `_typing`. Modules: `typing` 3.15, `dataclasses`.
 - Depends on phases 28 and 30 as well.
 - Spec: `01-language-gap.md` Tier 1 list; inventory, "Introspection".
+- State: done on 2027-01-01 (code f93387c, tests f6a1ed2; pre-phase HEAD
+  353eb5a). `import typing` and `import dataclasses` work on `bin/gpython`;
+  the carried `Lib/typing.py` and `Lib/dataclasses.py` load unchanged, and
+  their differential probes are byte-identical under `python3.15` (3.15.3)
+  and `bin/gpython`.
+  - `_typing` accelerator (`internal/stdlib/typing`, package `typing`,
+    Python name `_typing`): `Generic`, `NoDefault`, `ParamSpec`,
+    `ParamSpecArgs`, `ParamSpecKwargs`, `TypeAliasType`, `TypeVar`,
+    `TypeVarTuple`, `Union`, `_idfunc` and the hooks that delegate
+    substitution, preparation and `typing.Unpack` to the carried
+    `Lib/typing.py`. The phase 28 minimal `typing` shim is removed from
+    `internal/stdlib/frozenimportlib`. Measured oracle surface:
+    `dir(_typing)` 15 names (gpython 16 including `__builtins__`),
+    `typing.__all__` 106 names, `dir(typing)` 208 names,
+    `dataclasses.__all__` 13, `dir(dataclasses)` 76 — all matched.
+  - Minimal `annotationlib` (`internal/stdlib/annotationlib`) pulled
+    forward so `Lib/dataclasses.py` imports: `Format`, `ForwardRef`,
+    `get_annotations`, `call_annotate_function`, `call_evaluate_function`,
+    `get_annotate_from_class_namespace`, `annotations_to_string`,
+    `type_repr` (22 names against the oracle's 38; FIXME phase 75 owns the
+    full module, the `_Stringifier` fidelity and per-context ForwardRef).
+    The minimal Go `inspect` shim gains `unwrap` for `dataclasses(slots=True)`
+    (FIXME phase 65).
+  - pytypes runtime added: PEP 487 `__init_subclass__` (implicit
+    classmethod, class keyword forwarding), `type.__init_subclass__`,
+    `type.__subclasscheck__`/`type.__instancecheck__`, set/frozenset
+    subset and superset comparison, object `__hash__`/`__setattr__`/
+    `__delattr__`, the mutable-container `__hash__ = None` rule, the
+    `__bases__` setter, mappingproxy dict copy, bytes repetition (which
+    also clears the phase 54 `import re` blocker), tuple concatenation
+    offset fix, list.extend over any iterable, Function/BoundMethod/Method
+    identity hashes, Function `__closure__`, Cell `cell_contents`, and the
+    CPython 3.15 type-parameter surface (caller-module binding for direct
+    `typing.TypeVar`/`ParamSpec`/`TypeVarTuple`/`TypeAliasType`,
+    `evaluate_bound`/`evaluate_constraints`/`evaluate_default`/
+    `evaluate_value` constevaluators with the format argument, type
+    parameter `dir()` members, constructor error texts, ParamSpec bound,
+    alias `type_params` validation, typing hooks). Oracle texts matched:
+    `typevar() missing required argument 'name' (pos 1)`,
+    `typevar() argument 'name' must be str, not int`,
+    `paramspec()/typevartuple() takes exactly 1 positional argument (2
+    given)`, `typealias() takes exactly 2 positional arguments (3 given)`,
+    `Expected a type param, got <class 'int'>`,
+    `ValueError: Bivariant types are not supported.`,
+    `_typing._idfunc() takes exactly one argument (N given)`,
+    `constevaluator.__call__() takes exactly 1 argument (0 given)`.
+    File splits to stay under 500 lines: `type_init.go`, `type_getitem.go`,
+    `typealias.go`, `typeparam_ctors.go`, `type_checks.go`,
+    `list_extend.go`, `set_compare.go`, `bytes_repeat.go`,
+    `init_subclass.go`, `paramspec_args.go`, `paramspec_typing.go`,
+    `paramspec_attrs.go`, `typing_hooks.go`, `typealias_ctor.go`; the
+    touched oversized files shrank or stayed level (`genericalias.go` 667,
+    `internal.go` 696 -> 667, `list.go` 822 -> 813, `type.go` 2152 -> 2147,
+    `builtin.go` 1917 -> 1872).
+  - SMOKE-FIX sites: `internal/pytypes/tuple.go:192` (tuple concatenation
+    destination offset left nil elements; `typing.Callable[[int, str],
+    bool]` failed), `internal/pytypes/internal.go:343` (dict attribute
+    lookup shadowed dict methods; a dataclass field named `items` dropped
+    all fields), `internal/pytypes/type.go:419` (non-descriptor `__call__`
+    on a metaclass), `internal/stdlib/builtin/builtin_mro_entries.go:19`
+    (GenericAlias instance treated as a base), and
+    `internal/importbootstrap/loader.go:68` and `pathfinder.go:84` (static
+    class `__repr__` needs METH_CLASS; `repr(sys.__loader__)` lost the
+    module prefix).
+  - Deviations (FIXME sites): annotationlib minimal (`annotationlib/module.go:17,35,83,267,278`;
+    phase 75), typing hooks are process-wide (`typing_hooks.go:40`; phase
+    75), minimal `inspect.unwrap` (`inspect/module.go:117`; phase 65),
+    `__slots__` accepted but not enforced (`type.go:1312`; phase 61, so
+    `dataclasses(slots=True)` reports `__slots__` without enforcing it),
+    generated dataclass method errors print bare `__init__()` instead of
+    `Point.__init__()` (Code has no qualname yet), `NoInit(5)` does not
+    raise the excess-arguments TypeError, `dir(_typing)` includes
+    `__builtins__` (16 vs 15), and gpython function reprs differ from
+    CPython (`<function instance at ...>`).
+  - Tests: `internal/stdlib/typing/typing_test.go` and
+    `typing_probe_test.go` with `tests/typing_probe.{py,_golden.txt}`;
+    `internal/stdlib/dataclasses/dataclasses_probe_test.go` with its
+    probe and golden; `internal/stdlib/annotationlib/annotationlib_test.go`
+    and `annotationlib_probe_test.go` with its probe and golden;
+    `internal/pytypes/phase57_internal_test.go`. Contract updates in the
+    tests commit: `internal/pytypes/typeparam_test.go` and
+    `internal/vm/type_params_test.go` (ValueError bivariant text, caller
+    `__module__`), `internal/stdlib/frozenimportlib/register_test.go`
+    (typing shim gone), `internal/stdlib/sre_prereqs_test.go` (now
+    `TestReImportsAfterPhase57`), and
+    `internal/stdlib/lib_import_probe_test.go` (measured import state).
+    Corpus golden regenerated (120 files, 154589 tokens).
+  - Coverage: `internal/stdlib/typing` 94.7%,
+    `internal/stdlib/annotationlib` 93.3%, pytypes 78.0%, builtin 67.6%,
+    importbootstrap 76.8%, stdlib 66.0%, frozenimportlib 3.1%.
+  - Smoke (2027-01-01): `go build ./...`, `go vet ./...`, `gofmt -l -s .`
+    clean; `make build` ok; the three probes match `python3.15` and their
+    goldens byte-for-byte from a scratch directory with empty stderr;
+    `make test`: 47 top-level `--- FAIL:` lines (the baseline names, no
+    new failing test; the child's five contract-change failures were
+    resolved in the test-only commit), 500 subtest FAIL lines and 498
+    `gpytest.go` detail lines; `make difftest` is 98 files: 91 pass on
+    both, 0 fail on both, 1 disagree (`internal/vm/tests/decorators.py`),
+    6 oracle failures (was 95/88).
+  - Found for a later phase: `import re` now succeeds (the phase 54
+    blocker is closed); the remaining carried `Lib/` blockers measured
+    after phase 57 are `plistlib` on `_struct` (phase 58), `logging`,
+    `unittest` and `venv` on `string %-formatting` mapping keys
+    (`unsupported format character '(' (0x28)`, phase 59 / phase 55
+    follow-up), `_weakref` lacking `ref` (phase 74) and `_ast` (phase 65).
 
 ### Phase 58 - struct, json, csv, base64
 

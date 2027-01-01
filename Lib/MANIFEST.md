@@ -98,6 +98,7 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_frozen_importlib_external` | `py/frozen_importlib.go` | none |
 | `abc` | `internal/stdlib/abc` (full module, phase 56) | `abc.py` |
 | `types` | `internal/stdlib/types` (full module, phase 56) | `types.py` |
+| `_typing` | `internal/stdlib/typing` (`_typing` accelerator, phase 57) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
@@ -115,7 +116,7 @@ kept for the owning phase.
 |---|---|---|---|
 | `io` | `internal/stdlib/stdio` | `Lib/io.py` | phase 52 (carried io.py is blocked on `_collections_abc`) |
 | `inspect` | `internal/stdlib/inspect` (minimal) | `Lib/inspect.py` | phase 65 |
-| `typing` | `internal/stdlib/frozenimportlib` (minimal shim of phase 28) | `Lib/typing.py` | phase 57 |
+| `annotationlib` | `internal/stdlib/annotationlib` (minimal, pulled forward in phase 57) | `Lib/annotationlib.py` | phase 75 |
 
 The C-dependency inventory, migration rules, the phase 93 disposition table
 (all 93 extension modules: 8 Go, 74 owned by Part F phases, 4 pure-Python
