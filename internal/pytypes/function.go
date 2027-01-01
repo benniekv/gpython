@@ -123,6 +123,18 @@ func (f *Function) CallInLocals(locals StringDict, args Tuple, kwargs StringDict
 	return result, nil
 }
 
+// CallInNamespace runs the function as a class body whose local namespace is
+// the Python mapping object namespace, matching a class statement whose
+// metaclass __prepare__ returned a custom mapping (PEP 3115). The arguments
+// are passed to the code object as for CallInLocals.
+func (f *Function) CallInNamespace(namespace Object, args Tuple, kwargs StringDict) (Object, error) {
+	result, err := VmEvalCodeInNamespace(f.Context, f.Code, f.Globals, namespace, args, kwargs, f.Defaults, f.KwDefaults, f.Closure)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // SetAnnotate sets the function's PEP 649 __annotate__ callable. A nil or
 // None value clears it while leaving the cached __annotations__ dict in place
 // (measured CPython 3.15: `f.__annotate__ = None` after an access keeps the

@@ -253,7 +253,7 @@ func {{.Title}}(a Object, b Object) (Object, error) {
 		}
 	}
 
-{{ if .FailReturn}}
+{{ if .FailReturn }}
 {{ if eq .Name "eq" }}
 	// SMOKE-FIX: regenerating arithmetic.go lost the hand-added sentinel
 	// identity fallback, failing TestSentinelUnion and sentinel.py with
@@ -271,8 +271,15 @@ func {{.Title}}(a Object, b Object) (Object, error) {
 if a.Type() != b.Type() {
 	return {{ .FailReturn }}, nil
 }
+{{ if eq .Name "eq" }}
+	return NewBool(objectIdentical(a, b)), nil
 {{ end }}
+{{ if eq .Name "ne" }}
+	return NewBool(!objectIdentical(a, b)), nil
+{{ end }}
+{{ else }}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s' and '%s'", a.Type().Name, b.Type().Name)
+{{ end }}
 }
 {{ end }}
 `

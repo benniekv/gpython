@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Union types (PEP 604) — types.UnionType, CPython 3.15's typing.Union.
+// Union types (PEP 604) - types.UnionType, CPython 3.15's typing.Union.
 //
 // CPython 3.15.2 and 3.15.3 renamed the runtime type behind `int | str` from
 // types.UnionType to typing.Union (PEP 749's typing unification): measured
@@ -248,6 +248,12 @@ func (u *UnionType) M__ror__(other Object) (Object, error) {
 // GenericAlias or a UnionType, and returns NotImplemented for anything else
 // (so int | 'x' raises the standard TypeError for |).
 func (ty *Type) M__or__(other Object) (Object, error) {
+	// Only a class object participates in PEP 604 unions. An instance of a
+	// Python class is also a *Type; an enum member's class __or__ (Flag)
+	// must handle | instead of producing a typing.Union.
+	if !ty.IsClass() {
+		return NotImplemented, nil
+	}
 	return unionTypeOr(ty, other)
 }
 
@@ -255,6 +261,9 @@ func (ty *Type) M__or__(other Object) (Object, error) {
 // is placed first, so None | int and type.__ror__(int, None) both give
 // "None | int".
 func (ty *Type) M__ror__(other Object) (Object, error) {
+	if !ty.IsClass() {
+		return NotImplemented, nil
+	}
 	return unionTypeRor(ty, other)
 }
 

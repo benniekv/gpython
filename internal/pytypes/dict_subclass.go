@@ -89,7 +89,9 @@ func dictDunderInit(self Object, args Tuple, kwargs StringDict) (Object, error) 
 		}
 	}
 	for _, item := range kwargs.Items() {
-		payload.Set(item.Key, item.Value)
+		if err := payload.SetObject(String(item.Key), item.Value); err != nil {
+			return nil, err
+		}
 	}
 	return None, nil
 }
@@ -104,10 +106,10 @@ func dictDunderGetitem(self Object, args Tuple) (Object, error) {
 	if len(rest) != 1 {
 		return nil, ExceptionNewf(TypeError, "expected 1 argument, got %d", len(rest))
 	}
-	if key, ok := rest[0].(String); ok {
-		if value, found := payload.Get(string(key)); found {
-			return value, nil
-		}
+	if value, found, getErr := payload.GetObject(rest[0]); getErr != nil {
+		return nil, getErr
+	} else if found {
+		return value, nil
 	}
 	if t, ok := recv.(*Type); ok && t.ObjectType != nil && t.ObjectType != TypeType {
 		if missing, err := GetAttrString(recv, "__missing__"); err == nil {
@@ -128,11 +130,9 @@ func dictDunderSetitem(self Object, args Tuple) (Object, error) {
 	if len(rest) != 2 {
 		return nil, ExceptionNewf(TypeError, "expected 2 arguments, got %d", len(rest))
 	}
-	key, ok := rest[0].(String)
-	if !ok {
-		return nil, ExceptionNewf(KeyError, "FIXME can only have string keys!: %v", rest[0])
+	if err := payload.SetObject(rest[0], rest[1]); err != nil {
+		return nil, err
 	}
-	payload.Set(string(key), rest[1])
 	return None, nil
 }
 
@@ -145,7 +145,9 @@ func dictDunderDelitem(self Object, args Tuple) (Object, error) {
 	if len(rest) != 1 {
 		return nil, ExceptionNewf(TypeError, "expected 1 argument, got %d", len(rest))
 	}
-	if key, ok := rest[0].(String); ok && payload.Delete(string(key)) {
+	if found, err := payload.DeleteObject(rest[0]); err != nil {
+		return nil, err
+	} else if found {
 		return None, nil
 	}
 	return nil, ExceptionNewf(KeyError, "%v", rest[0])
@@ -172,10 +174,10 @@ func dictDunderIter(self Object, args Tuple) (Object, error) {
 	if len(rest) != 0 {
 		return nil, ExceptionNewf(TypeError, "expected 0 arguments, got %d", len(rest))
 	}
-	keys := payload.Keys()
-	out := make(Tuple, len(keys))
-	for i, k := range keys {
-		out[i] = String(k)
+	items := payload.ObjectItems()
+	out := make(Tuple, len(items))
+	for i, entry := range items {
+		out[i] = entry.Key
 	}
 	return NewIterator(out), nil
 }
@@ -189,11 +191,11 @@ func dictDunderContains(self Object, args Tuple) (Object, error) {
 	if len(rest) != 1 {
 		return nil, ExceptionNewf(TypeError, "expected 1 argument, got %d", len(rest))
 	}
-	if key, ok := rest[0].(String); ok {
-		_, found := payload.Get(string(key))
-		return NewBool(found), nil
+	found, err := payload.ContainsObject(rest[0])
+	if err != nil {
+		return nil, err
 	}
-	return False, nil
+	return NewBool(found), nil
 }
 
 // dictDunderEq implements dict.__eq__(self, other) for a dict or a dict

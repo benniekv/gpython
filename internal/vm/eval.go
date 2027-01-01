@@ -1315,18 +1315,20 @@ func do_STORE_NAME(vm *Vm, namei int32) error {
 	if debugging {
 		debugf("STORE_NAME %v\n", vm.frame.Code.Names[namei])
 	}
-	vm.frame.Locals.Set(vm.frame.Code.Names[namei], vm.POP())
-	return nil
+	name := vm.frame.Code.Names[namei]
+	return vm.frame.NamespaceSet(name, vm.POP())
 }
 
 // Implements del name, where namei is the index into co_names
 // attribute of the code object.
 func do_DELETE_NAME(vm *Vm, namei int32) error {
 	name := vm.frame.Code.Names[namei]
-	if _, ok := vm.frame.Locals.Get(name); !ok {
+	found, err := vm.frame.NamespaceDelete(name)
+	if err != nil {
+		return err
+	}
+	if !found {
 		return pytypes.ExceptionNewf(pytypes.NameError, nameErrorMsg, name)
-	} else {
-		vm.frame.Locals.Delete(name)
 	}
 	return nil
 }
@@ -1401,9 +1403,12 @@ func do_LOAD_NAME(vm *Vm, namei int32) error {
 	if debugging {
 		debugf("LOAD_NAME %v\n", name)
 	}
-	if obj, ok := vm.frame.Locals.Get(name); ok {
-		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy {
-			var err error
+	obj, ok, err := vm.frame.NamespaceGet(name)
+	if err != nil {
+		return err
+	}
+	if ok {
+		if lz, isLazy := obj.(*importbootstrap.LazyImport); isLazy && vm.frame.Namespace == nil {
 			obj, err = importbootstrap.ReifyLazyImport(vm.frame.Context, lz, name, vm.frame.Locals)
 			if err != nil {
 				return err
@@ -1504,9 +1509,9 @@ func do_COMPARE_OP(vm *Vm, opname int32) error {
 		in, err = pytypes.SequenceContains(b, a)
 		r = pytypes.NewBool(!in)
 	case PyCmp_IS:
-		r = pytypes.NewBool(a == b)
+		r = pytypes.NewBool(pytypes.IsIdentical(a, b))
 	case PyCmp_IS_NOT:
-		r = pytypes.NewBool(a != b)
+		r = pytypes.NewBool(!pytypes.IsIdentical(a, b))
 	case PyCmp_EXC_MATCH:
 		if bTuple, ok := b.(pytypes.Tuple); ok {
 			for _, exc := range bTuple {
@@ -1934,8 +1939,11 @@ func do_LOAD_CLASSDEREF(vm *Vm, i int32) error {
 	name, _ := _var_name(vm, i)
 
 	// Lookup in locals
-	if obj, ok := vm.frame.Locals.Get(name); ok {
+	if obj, ok, err := vm.frame.NamespaceGet(name); err != nil {
+		return err
+	} else if ok {
 		vm.PUSH(obj)
+		return nil
 	}
 	// If that failed look at the cell
 	res := vm.frame.CellAndFreeVars[i].(*pytypes.Cell).Get()
@@ -2833,6 +2841,8 @@ func (vm *Vm) unwindBlocks(frame *pytypes.Frame) {
 //
 // This is the equivalent of PyEval_EvalFrame
 func RunFrame(frame *pytypes.Frame) (res pytypes.Object, err error) {
+	pytypes.PushFrame(frame)
+	defer pytypes.PopFrame(frame)
 	var vm = Vm{
 		frame:   frame,
 		context: frame.Context,
@@ -3101,7 +3111,7 @@ func tooManyPositional(co *pytypes.Code, given, defcount int, fastlocals []pytyp
 // Returns an Object and an error.  The error will be a pytypes.ExceptionInfo
 //
 // This is the equivalent of PyEval_EvalCode with closure support
-func EvalCode(ctx pytypes.Context, co *pytypes.Code, globals, locals pytypes.StringDict, args []pytypes.Object, kws pytypes.StringDict, defs []pytypes.Object, kwdefs pytypes.StringDict, closure pytypes.Tuple) (retval pytypes.Object, err error) {
+func evalCodeCommon(ctx pytypes.Context, co *pytypes.Code, globals, locals pytypes.StringDict, namespace pytypes.Object, args []pytypes.Object, kws pytypes.StringDict, defs []pytypes.Object, kwdefs pytypes.StringDict, closure pytypes.Tuple) (retval pytypes.Object, err error) {
 	total_args := int(co.Argcount + co.Kwonlyargcount)
 	n := len(args)
 	var kwdict pytypes.StringDict
@@ -3113,7 +3123,7 @@ func EvalCode(ctx pytypes.Context, co *pytypes.Code, globals, locals pytypes.Str
 	//assert(tstate != nil)
 	//assert(globals != nil)
 	// f = PyFrame_New(tstate, co, globals, locals)
-	f := pytypes.NewFrame(ctx, globals, locals, co, closure) // FIXME extra closure parameter?
+	f := pytypes.NewFrameWithNamespace(ctx, globals, locals, namespace, co, closure) // FIXME extra closure parameter?
 
 	fastlocals := f.Localsplus
 	freevars := f.CellAndFreeVars

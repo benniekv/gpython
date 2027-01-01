@@ -27,7 +27,10 @@ type IGoInt64 interface {
 var (
 	// Set in internal/vm/eval.go - to avoid circular import
 	VmEvalCode func(ctx Context, code *Code, globals, locals StringDict, args []Object, kws StringDict, defs []Object, kwdefs StringDict, closure Tuple) (retval Object, err error)
-	VmRunFrame func(frame *Frame) (res Object, err error)
+	// VmEvalCodeInNamespace runs code with a Python mapping object as the
+	// frame's local namespace (PEP 3115 class bodies). Set in internal/vm.
+	VmEvalCodeInNamespace func(ctx Context, code *Code, globals StringDict, namespace Object, args []Object, kws StringDict, defs []Object, kwdefs StringDict, closure Tuple) (retval Object, err error)
+	VmRunFrame            func(frame *Frame) (res Object, err error)
 )
 
 // Called to create a new instance of class cls. __new__() is a static method (special-cased so you need not declare it as such) that takes the class of which an instance was requested as its first argument. The remaining arguments are those passed to the object constructor expression (the call to the class). The return value of __new__() should be the new object instance (usually an instance of cls).
@@ -68,7 +71,7 @@ type I__init__ interface {
 // __del__() methods are called for objects that still exist when the
 // interpreter exits.
 //
-// Note del x doesn’t directly call x.__del__() — the former
+// Note del x doesn’t directly call x.__del__() - the former
 // decrements the reference count for x by one, and the latter is only
 // called when x‘s reference count reaches zero. Some common
 // situations that may prevent the reference count of an object from

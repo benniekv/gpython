@@ -352,45 +352,8 @@ func registerImportlibShims() {
 	pytypes.RegisterModule(frozenImportlibModule)
 	pytypes.RegisterModule(frozenExternalModule)
 
-	// ABCMeta is aliased to type; make type.register accept the virtual
-	// subclass registrations importlib.abc performs.
-	pytypes.TypeType.Dict.Set("register", pytypes.MustNewMethod("register", abcRegister, 0,
-		"Register a virtual subclass (abc.ABCMeta.register shim)."))
-	pytypes.RegisterModule(&pytypes.ModuleImpl{
-		Info: pytypes.ModuleInfo{
-			Name: "abc",
-			Doc:  "Minimal abstract base class shim needed by CPython 3.15 importlib.",
-		},
-		Globals: pytypes.NewStringDictFromItems(
-			pytypes.DictItem{Key: "ABCMeta", Value: pytypes.TypeType},
-			pytypes.DictItem{Key: "ABC", Value: pytypes.ObjectType},
-		),
-		Methods: []*pytypes.Method{
-			pytypes.MustNewMethod("abstractmethod", abcAbstractmethod, 0, "A decorator indicating abstract methods."),
-			pytypes.MustNewMethod("get_cache_token", abcGetCacheToken, 0, "Return the current abstract base class cache token."),
-		},
-	})
-
-	pytypes.RegisterModule(&pytypes.ModuleImpl{
-		Info: pytypes.ModuleInfo{
-			Name: "types",
-			Doc:  "Minimal types shim needed by CPython 3.15 importlib, enum and re.",
-		},
-		// DynamicClassAttribute is the Python descriptor enum.property derives
-		// from; MappingProxyType is the Go mappingproxy pulled forward with
-		// pytypes.MappingProxy for phase 54 (re.Pattern.groupindex) and phase 56.
-		CodeSrc: typesDynamicClassAttributeSrc,
-		Globals: pytypes.NewStringDictFromItems(
-			pytypes.DictItem{Key: "ModuleType", Value: pytypes.ModuleType},
-			pytypes.DictItem{Key: "FunctionType", Value: pytypes.FunctionType},
-			pytypes.DictItem{Key: "CodeType", Value: pytypes.CodeType},
-			pytypes.DictItem{Key: "MethodType", Value: pytypes.MethodType},
-			pytypes.DictItem{Key: "NoneType", Value: pytypes.None.Type()},
-			pytypes.DictItem{Key: "GenericAlias", Value: pytypes.GenericAliasType},
-			pytypes.DictItem{Key: "UnionType", Value: pytypes.UnionTypeType},
-			pytypes.DictItem{Key: "MappingProxyType", Value: pytypes.MappingProxyType},
-		),
-	})
+	// The full abc and types modules are registered by internal/stdlib/abc
+	// and internal/stdlib/types since phase 56.
 
 	// Minimal typing shim for the PEP 695 runtime objects phase 28 creates.
 	// The full typing module is phase 57; this shim only exposes the four

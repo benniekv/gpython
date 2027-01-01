@@ -136,7 +136,7 @@ func fieldsN(s string, n int) []string {
 
 func init() {
 	StringType.Dict.Set("endswith", MustNewMethod("endswith", func(self Object, args Tuple) (Object, error) {
-		selfStr := string(self.(String))
+		selfStr := string(scalarString(self))
 		suffix := []string{}
 		if len(args) > 0 {
 			if s, ok := args[0].(String); ok {
@@ -162,14 +162,14 @@ func init() {
 	}, 0, "endswith(suffix[, start[, end]]) -> bool"))
 
 	StringType.Dict.Set("count", MustNewMethod("count", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Count(args)
+		return scalarString(self).Count(args)
 	}, 0, `count(sub[, start[, end]]) -> int
 Return the number of non-overlapping occurrences of substring sub in
 string S[start:end].  Optional arguments start and end are
 interpreted as in slice notation.`))
 
 	StringType.Dict.Set("find", MustNewMethod("find", func(self Object, args Tuple) (Object, error) {
-		return self.(String).find(args)
+		return scalarString(self).find(args)
 	}, 0, `find(...)
 S.find(sub[, start[, end]]) -> int
 
@@ -180,7 +180,7 @@ arguments start and end are interpreted as in slice notation.
 Return -1 on failure.`))
 
 	StringType.Dict.Set("replace", MustNewMethod("replace", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Replace(args)
+		return scalarString(self).Replace(args)
 	}, 0, `replace(self, old, new, count=-1) -> return a copy with all occurrences of substring old replaced by new.
 
   count
@@ -191,11 +191,11 @@ If the optional argument count is given, only the first count occurrences are
 replaced.`))
 
 	StringType.Dict.Set("split", MustNewMethod("split", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Split(args, kwargs)
+		return scalarString(self).Split(args, kwargs)
 	}, 0, "split(sub) -> split string with sub."))
 
 	StringType.Dict.Set("startswith", MustNewMethod("startswith", func(self Object, args Tuple) (Object, error) {
-		selfStr := string(self.(String))
+		selfStr := string(scalarString(self))
 		prefix := []string{}
 		if len(args) > 0 {
 			if s, ok := args[0].(String); ok {
@@ -227,27 +227,27 @@ replaced.`))
 	}, 0, "startswith(prefix[, start[, end]]) -> bool"))
 
 	StringType.Dict.Set("strip", MustNewMethod("strip", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Strip(args)
+		return scalarString(self).Strip(args)
 	}, 0, "strip(chars) -> replace chars from begining and end of string"))
 
 	StringType.Dict.Set("rstrip", MustNewMethod("rstrip", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).RStrip(args)
+		return scalarString(self).RStrip(args)
 	}, 0, "rstrip(chars) -> replace chars from end of string"))
 
 	StringType.Dict.Set("lstrip", MustNewMethod("lstrip", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).LStrip(args)
+		return scalarString(self).LStrip(args)
 	}, 0, "lstrip(chars) -> replace chars from begining of string"))
 
 	StringType.Dict.Set("upper", MustNewMethod("upper", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Upper()
+		return scalarString(self).Upper()
 	}, 0, "upper() -> a copy of the string converted to uppercase"))
 
 	StringType.Dict.Set("lower", MustNewMethod("lower", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Lower()
+		return scalarString(self).Lower()
 	}, 0, "lower() -> a copy of the string converted to lowercase"))
 
 	StringType.Dict.Set("join", MustNewMethod("join", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Join(args)
+		return scalarString(self).Join(args)
 	}, 0, "join(iterable) -> return a string which is the concatenation of the strings in iterable"))
 }
 
@@ -1964,7 +1964,7 @@ func init() {
 		if err := noArgsMethod("capitalize", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Capitalize()
+		return scalarString(self).Capitalize()
 	}, 0, `capitalize() -> str
 Return a capitalized version of the string: the first character is
 titlecased and the remaining characters are lowercased.`))
@@ -1973,12 +1973,12 @@ titlecased and the remaining characters are lowercased.`))
 		if err := noArgsMethod("casefold", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Casefold()
+		return scalarString(self).Casefold()
 	}, 0, `casefold() -> str
 Return a version of the string suitable for caseless comparisons.`))
 
 	StringType.Dict.Set("center", MustNewMethod("center", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Center(args, kwargs)
+		return scalarString(self).Center(args, kwargs)
 	}, 0, `center(width[, fillchar]) -> str
 Return S centered in a string of length width. Padding is done using the
 specified fill character (default is a space).`))
@@ -1987,25 +1987,25 @@ specified fill character (default is a space).`))
 Encode the string using the given encoding through the codec registry.`))
 
 	StringType.Dict.Set("expandtabs", MustNewMethod("expandtabs", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Expandtabs(args, kwargs)
+		return scalarString(self).Expandtabs(args, kwargs)
 	}, 0, `expandtabs(tabsize=8) -> str
 Return a copy of the string where all tab characters are expanded using
 spaces.`))
 
 	StringType.Dict.Set("format", MustNewMethod("format", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Format(args, kwargs)
+		return scalarString(self).Format(args, kwargs)
 	}, 0, `format(*args, **kwargs) -> str
 Return a formatted version of the string, using substitutions from args and
 kwargs. Nested format specifications and custom __format__ are not implemented
 (they raise NotImplementedError).`))
 
 	StringType.Dict.Set("format_map", MustNewMethod("format_map", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).FormatMap(args, kwargs)
+		return scalarString(self).FormatMap(args, kwargs)
 	}, 0, `format_map(mapping) -> str
 Return a formatted version of the string, using substitutions from mapping.`))
 
 	StringType.Dict.Set("index", MustNewMethod("index", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Index(args)
+		return scalarString(self).Index(args)
 	}, 0, `index(sub[, start[, end]]) -> int
 Return the lowest index in S where substring sub is found. Raise ValueError
 if the substring is not found.`))
@@ -2014,7 +2014,7 @@ if the substring is not found.`))
 		if err := noArgsMethod("isalnum", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isalnum()
+		return scalarString(self).Isalnum()
 	}, 0, `isalnum() -> bool
 Return True if the string is an alpha-numeric string and is not empty.`))
 
@@ -2022,7 +2022,7 @@ Return True if the string is an alpha-numeric string and is not empty.`))
 		if err := noArgsMethod("isalpha", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isalpha()
+		return scalarString(self).Isalpha()
 	}, 0, `isalpha() -> bool
 Return True if the string is an alphabetic string and is not empty.`))
 
@@ -2030,7 +2030,7 @@ Return True if the string is an alphabetic string and is not empty.`))
 		if err := noArgsMethod("isascii", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isascii()
+		return scalarString(self).Isascii()
 	}, 0, `isascii() -> bool
 Return True if all characters in the string are ASCII.`))
 
@@ -2038,7 +2038,7 @@ Return True if all characters in the string are ASCII.`))
 		if err := noArgsMethod("isdecimal", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isdecimal()
+		return scalarString(self).Isdecimal()
 	}, 0, `isdecimal() -> bool
 Return True if the string is a decimal string and is not empty.`))
 
@@ -2046,7 +2046,7 @@ Return True if the string is a decimal string and is not empty.`))
 		if err := noArgsMethod("isdigit", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isdigit()
+		return scalarString(self).Isdigit()
 	}, 0, `isdigit() -> bool
 Return True if the string is a digit string and is not empty.`))
 
@@ -2054,7 +2054,7 @@ Return True if the string is a digit string and is not empty.`))
 		if err := noArgsMethod("isidentifier", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isidentifier()
+		return scalarString(self).Isidentifier()
 	}, 0, `isidentifier() -> bool
 Return True if the string is a valid Python identifier.`))
 
@@ -2062,7 +2062,7 @@ Return True if the string is a valid Python identifier.`))
 		if err := noArgsMethod("islower", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Islower()
+		return scalarString(self).Islower()
 	}, 0, `islower() -> bool
 Return True if all cased characters in the string are lowercase and there is
 at least one cased character.`))
@@ -2071,7 +2071,7 @@ at least one cased character.`))
 		if err := noArgsMethod("isnumeric", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isnumeric()
+		return scalarString(self).Isnumeric()
 	}, 0, `isnumeric() -> bool
 Return True if the string is a numeric string and is not empty.`))
 
@@ -2079,7 +2079,7 @@ Return True if the string is a numeric string and is not empty.`))
 		if err := noArgsMethod("isprintable", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isprintable()
+		return scalarString(self).Isprintable()
 	}, 0, `isprintable() -> bool
 Return True if all characters in the string are printable.`))
 
@@ -2087,7 +2087,7 @@ Return True if all characters in the string are printable.`))
 		if err := noArgsMethod("isspace", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isspace()
+		return scalarString(self).Isspace()
 	}, 0, `isspace() -> bool
 Return True if the string is a whitespace string and is not empty.`))
 
@@ -2095,7 +2095,7 @@ Return True if the string is a whitespace string and is not empty.`))
 		if err := noArgsMethod("istitle", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Istitle()
+		return scalarString(self).Istitle()
 	}, 0, `istitle() -> bool
 Return True if the string is a titlecased string and there is at least one
 character.`))
@@ -2104,13 +2104,13 @@ character.`))
 		if err := noArgsMethod("isupper", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Isupper()
+		return scalarString(self).Isupper()
 	}, 0, `isupper() -> bool
 Return True if all cased characters in the string are uppercase and there is
 at least one cased character.`))
 
 	StringType.Dict.Set("ljust", MustNewMethod("ljust", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Ljust(args, kwargs)
+		return scalarString(self).Ljust(args, kwargs)
 	}, 0, `ljust(width[, fillchar]) -> str
 Return S left-justified in a string of length width.`))
 
@@ -2121,48 +2121,48 @@ Return a translation table usable for str.translate(). Deviation: gpython
 returns a sequence translation table rather than a dict with int keys.`))
 
 	StringType.Dict.Set("partition", MustNewMethod("partition", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Partition(args)
+		return scalarString(self).Partition(args)
 	}, 0, `partition(sep) -> (left, sep, right)
 Search for sep and return the part before it, sep itself and the part after.`))
 
 	StringType.Dict.Set("removeprefix", MustNewMethod("removeprefix", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Removeprefix(args)
+		return scalarString(self).Removeprefix(args)
 	}, 0, `removeprefix(prefix) -> str
 Return a str with the given prefix string removed if present.`))
 
 	StringType.Dict.Set("removesuffix", MustNewMethod("removesuffix", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Removesuffix(args)
+		return scalarString(self).Removesuffix(args)
 	}, 0, `removesuffix(suffix) -> str
 Return a str with the given suffix string removed if present.`))
 
 	StringType.Dict.Set("rfind", MustNewMethod("rfind", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Rfind(args)
+		return scalarString(self).Rfind(args)
 	}, 0, `rfind(sub[, start[, end]]) -> int
 Return the highest index in S where substring sub is found, or -1.`))
 
 	StringType.Dict.Set("rindex", MustNewMethod("rindex", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Rindex(args)
+		return scalarString(self).Rindex(args)
 	}, 0, `rindex(sub[, start[, end]]) -> int
 Return the highest index in S where substring sub is found. Raise ValueError
 if the substring is not found.`))
 
 	StringType.Dict.Set("rjust", MustNewMethod("rjust", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Rjust(args, kwargs)
+		return scalarString(self).Rjust(args, kwargs)
 	}, 0, `rjust(width[, fillchar]) -> str
 Return S right-justified in a string of length width.`))
 
 	StringType.Dict.Set("rpartition", MustNewMethod("rpartition", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Rpartition(args)
+		return scalarString(self).Rpartition(args)
 	}, 0, `rpartition(sep) -> (left, sep, right)
 Search for the last occurrence of sep and return the three parts.`))
 
 	StringType.Dict.Set("rsplit", MustNewMethod("rsplit", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Rsplit(args, kwargs)
+		return scalarString(self).Rsplit(args, kwargs)
 	}, 0, `rsplit(sep=None, maxsplit=-1) -> list of strings
 Return a list of the words in the string, splitting from the right.`))
 
 	StringType.Dict.Set("splitlines", MustNewMethod("splitlines", func(self Object, args Tuple, kwargs StringDict) (Object, error) {
-		return self.(String).Splitlines(args, kwargs)
+		return scalarString(self).Splitlines(args, kwargs)
 	}, 0, `splitlines(keepends=False) -> list of strings
 Return a list of the lines in the string, breaking at line boundaries.`))
 
@@ -2170,7 +2170,7 @@ Return a list of the lines in the string, breaking at line boundaries.`))
 		if err := noArgsMethod("swapcase", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Swapcase()
+		return scalarString(self).Swapcase()
 	}, 0, `swapcase() -> str
 Return a copy of the string with uppercase characters converted to lowercase
 and vice versa.`))
@@ -2179,18 +2179,18 @@ and vice versa.`))
 		if err := noArgsMethod("title", args); err != nil {
 			return nil, err
 		}
-		return self.(String).Title()
+		return scalarString(self).Title()
 	}, 0, `title() -> str
 Return a titlecased version of the string.`))
 
 	StringType.Dict.Set("translate", MustNewMethod("translate", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Translate(args)
+		return scalarString(self).Translate(args)
 	}, 0, `translate(table) -> str
 Return a copy of the string where each character is mapped through table,
 which is a mapping keyed by code point or a sequence translation table.`))
 
 	StringType.Dict.Set("zfill", MustNewMethod("zfill", func(self Object, args Tuple) (Object, error) {
-		return self.(String).Zfill(args)
+		return scalarString(self).Zfill(args)
 	}, 0, `zfill(width) -> str
 Pad a numeric string with zeros on the left to fill a field of the specified
 width.`))

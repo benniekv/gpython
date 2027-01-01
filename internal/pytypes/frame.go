@@ -69,6 +69,12 @@ type Frame struct {
 	Block      *TryBlock  // pointer to current block or nil
 	Localsplus []Object   // LocalVars + CellAndFreeVars
 
+	// Namespace, when non-nil, is the Python mapping object a class body
+	// writes into (PEP 3115 __prepare__). Locals remains empty for such a
+	// frame; LOAD_NAME/STORE_NAME/DELETE_NAME and locals() go through the
+	// mapping's item protocol instead.
+	Namespace Object
+
 	// extraLocals holds keys added through FrameLocalsProxy that do not
 	// correspond to a fast local, cell or free variable. It is shared by every
 	// proxy returned for this frame, matching PEP 667's dedicated per-frame
@@ -115,6 +121,17 @@ func init() {
 			return self.(*Frame).Globals, nil
 		},
 	})
+	FrameType.Dict.Set("f_lineno", &Property{
+		Fget: func(self Object) (Object, error) {
+			f := self.(*Frame)
+			return Int(f.Code.Addr2Line(f.Lasti)), nil
+		},
+	})
+	FrameType.Dict.Set("f_lasti", &Property{
+		Fget: func(self Object) (Object, error) {
+			return Int(self.(*Frame).Lasti), nil
+		},
+	})
 }
 
 // Type of this object
@@ -124,6 +141,13 @@ func (o *Frame) Type() *Type {
 
 // Make a new frame for a code object
 func NewFrame(ctx Context, globals, locals StringDict, code *Code, closure Tuple) *Frame {
+	return NewFrameWithNamespace(ctx, globals, locals, nil, code, closure)
+}
+
+// NewFrameWithNamespace makes a frame whose local namespace is the Python
+// mapping object namespace when it is non-nil (a class body created with a
+// custom __prepare__), otherwise the StringDict locals.
+func NewFrameWithNamespace(ctx Context, globals, locals StringDict, namespace Object, code *Code, closure Tuple) *Frame {
 	nlocals := int(code.Nlocals)
 	ncells := len(code.Cellvars)
 	nfrees := len(code.Freevars)
@@ -139,6 +163,7 @@ func NewFrame(ctx Context, globals, locals StringDict, code *Code, closure Tuple
 		Context:         ctx,
 		Globals:         globals,
 		Locals:          locals,
+		Namespace:       namespace,
 		Code:            code,
 		LocalVars:       localVars,
 		CellAndFreeVars: cellAndFreeVars,
@@ -302,12 +327,25 @@ func (f *Frame) IsOptimized() bool {
 // optimized scopes get a new write-through FrameLocalsProxy on every access.
 func (f *Frame) FLocals() Object {
 	if !f.IsOptimized() {
+		if f.Namespace != nil {
+			return f.Namespace
+		}
 		if f.Locals.IsZero() {
 			f.Locals = NewStringDict()
 		}
 		return f.Locals
 	}
 	return NewFrameLocalsProxy(f)
+}
+
+// BuiltinLocalsObject returns the mapping locals() and vars() expose. For a
+// class frame with a custom __prepare__ namespace it is that mapping object;
+// otherwise it has the same StringDict result as BuiltinLocals.
+func (f *Frame) BuiltinLocalsObject() Object {
+	if f.Namespace != nil {
+		return f.Namespace
+	}
+	return f.BuiltinLocals()
 }
 
 // BuiltinLocals returns the mapping locals() and vars() expose. In optimized

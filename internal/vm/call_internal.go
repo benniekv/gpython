@@ -39,8 +39,8 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 			return f.Globals, nil
 		case pytypes.InternalMethodLocals:
 			// PEP 667: optimized scopes get an independent snapshot; module
-			// and class scopes get their live namespace dictionary.
-			return f.BuiltinLocals(), nil
+			// and class scopes get their live namespace mapping.
+			return f.BuiltinLocalsObject(), nil
 		case pytypes.InternalMethodImport:
 			return importbootstrap.BuiltinImport(f.Context, nil, args, kwargs, f.Globals)
 		case pytypes.InternalMethodEval:
@@ -53,7 +53,7 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 			}
 			switch len(args) {
 			case 0:
-				return f.BuiltinLocals(), nil
+				return f.BuiltinLocalsObject(), nil
 			case 1:
 				attr, err := pytypes.GetAttrString(args[0], "__dict__")
 				if err != nil {

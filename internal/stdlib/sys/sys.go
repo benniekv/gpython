@@ -121,6 +121,25 @@ func sys_exc_info(self pytypes.Object) (pytypes.Object, error) {
 	return nil, pytypes.NotImplementedError
 }
 
+const exception_doc = `exception() -> exception or None
+
+Return the currently handled exception, or None if there is no handled
+exception. This is the same value as exc_info()[1].`
+
+// sys_exception implements sys.exception(). ExitStack.__exit__ calls it to
+// read the frame's handled exception; gpython does not expose the VM's
+// handled-exception chain to builtins yet, so it always returns None.
+//
+// FIXME phase 56: return the currently handled exception once the VM exposes
+// it to builtins; a None result matches CPython when no exception is being
+// handled and differs inside an active except block.
+func sys_exception(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if err := pytypes.UnpackTuple(args, kwargs, "exception", 0, 0); err != nil {
+		return nil, err
+	}
+	return pytypes.None, nil
+}
+
 const exit_doc = `exit([status])
 
 Exit the interpreter by raising SystemExit(status).
@@ -151,6 +170,13 @@ const breakpointhook_doc = `This hook function is called by built-in breakpoint(
 // snapshot, so that dict is consulted when the os module is loaded and the
 // process environment is used otherwise.
 func breakpointEnv(self pytypes.Object) string {
+	// SMOKE-FIX: the process environment wins when PYTHONBREAKPOINT is set
+	// there. A fresh test context can now load os from a site-packages .pth
+	// import before the test sets the variable, leaving a stale os.environ
+	// snapshot; Python process environment is still authoritative.
+	if v, ok := os.LookupEnv("PYTHONBREAKPOINT"); ok {
+		return v
+	}
 	if module, ok := self.(*pytypes.Module); ok && module != nil && module.Context != nil {
 		if osModule, err := module.Context.GetModule("os"); err == nil {
 			if environ, ok := osModule.Globals.Get("environ"); ok {
@@ -469,27 +495,27 @@ for depth is zero, returning the frame at the top of the call stack.
 This function should be used for internal and specialized
 purposes only.`
 
-// sys_getframe implements sys._getframe([depth]) and returns the current
-// frame.
-//
-// FIXME phase 55: gpython has no frame stack exposed to a builtin, so
-// _getframe returns a blank frame with empty globals and locals rather than
-// the calling frame; namedtuple reads only f_globals and _collections_abc
-// reads type(f_locals). A depth argument is accepted and ignored.
+// sys_getframe implements sys._getframe([depth]). It walks the active Python
+// frame stack for the module's Context; depth 0 is the calling frame and
+// depth n is n frames further out. A depth past the stack raises ValueError.
 func sys_getframe(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
-	var depth pytypes.Object
-	if err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "_getframe", 0, 1, &depth); err != nil {
+	var depthObj pytypes.Object = pytypes.Int(0)
+	if err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "_getframe", 0, 1, &depthObj); err != nil {
 		return nil, err
+	}
+	depth, ok := depthObj.(pytypes.Int)
+	if !ok {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "an integer is required")
 	}
 	m, ok := self.(*pytypes.Module)
 	if !ok || m == nil || m.Context == nil {
 		return nil, pytypes.ExceptionNewf(pytypes.SystemError, "sys._getframe() called without a context")
 	}
-	ctx := m.Context
-	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "__name__", Value: pytypes.String("__main__")})
-	locals := pytypes.NewStringDict()
-	code := &pytypes.Code{Stacksize: 0}
-	return pytypes.NewFrame(ctx, globals, locals, code, nil), nil
+	frame, found := pytypes.FrameAtDepth(m.Context, int(depth))
+	if !found {
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "call stack is not deep enough")
+	}
+	return frame, nil
 }
 
 const current_frames_doc = `_current_frames() -> dictionary
@@ -818,6 +844,7 @@ func init() {
 		pytypes.MustNewMethod("_current_frames", sys_current_frames, 0, current_frames_doc),
 		pytypes.MustNewMethod("displayhook", sys_displayhook, 0, displayhook_doc),
 		pytypes.MustNewMethod("exc_info", sys_exc_info, 0, exc_info_doc),
+		pytypes.MustNewMethod("exception", sys_exception, 0, exception_doc),
 		pytypes.MustNewMethod("excepthook", sys_excepthook, 0, excepthook_doc),
 		pytypes.MustNewMethod("exit", sys_exit, 0, exit_doc),
 		pytypes.MustNewMethod("getdefaultencoding", sys_getdefaultencoding, 0, getdefaultencoding_doc),
@@ -861,7 +888,7 @@ func init() {
 		}
 	}
 
-	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "path", Value: pytypes.NewList()}, pytypes.DictItem{Key: "argv", Value: pytypes.NewListFromStrings(os.Args[1:])}, pytypes.DictItem{Key: "flags", Value: flagsInstance}, pytypes.DictItem{Key: "stdin", Value: stdin}, pytypes.DictItem{Key: "stdout", Value: stdout}, pytypes.DictItem{Key: "stderr", Value: stderr}, pytypes.DictItem{Key: "__stdin__", Value: stdin}, pytypes.DictItem{Key: "__stdout__", Value: stdout}, pytypes.DictItem{Key: "__stderr__", Value: stderr}, pytypes.DictItem{Key: "executable", Value: pytypes.String(executable)}, pytypes.DictItem{Key: "byteorder", Value: pytypes.String(nativeByteOrder)}, pytypes.DictItem{Key: "maxunicode", Value: pytypes.Int(0x10FFFF)}, pytypes.DictItem{Key: "platform", Value: pytypes.String(platformName())}, pytypes.DictItem{Key: "maxsize", Value: pytypes.Int(pytypes.IntMax)})
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "path", Value: pytypes.NewList()}, pytypes.DictItem{Key: "argv", Value: pytypes.NewListFromStrings(os.Args[1:])}, pytypes.DictItem{Key: "warnoptions", Value: pytypes.NewList()}, pytypes.DictItem{Key: "version_info", Value: &versionInfo{}}, pytypes.DictItem{Key: "version", Value: pytypes.String("3.15.3")}, pytypes.DictItem{Key: "flags", Value: flagsInstance}, pytypes.DictItem{Key: "stdin", Value: stdin}, pytypes.DictItem{Key: "stdout", Value: stdout}, pytypes.DictItem{Key: "stderr", Value: stderr}, pytypes.DictItem{Key: "__stdin__", Value: stdin}, pytypes.DictItem{Key: "__stdout__", Value: stdout}, pytypes.DictItem{Key: "__stderr__", Value: stderr}, pytypes.DictItem{Key: "executable", Value: pytypes.String(executable)}, pytypes.DictItem{Key: "byteorder", Value: pytypes.String(nativeByteOrder)}, pytypes.DictItem{Key: "maxunicode", Value: pytypes.Int(0x10FFFF)}, pytypes.DictItem{Key: "platform", Value: pytypes.String(platformName())}, pytypes.DictItem{Key: "maxsize", Value: pytypes.Int(pytypes.IntMax)})
 
 	//"version": pytypes.Int(MARSHAL_VERSION),
 	//     /* stdin/stdout/stderr are now set by pythonrun.c */

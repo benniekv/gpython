@@ -17,10 +17,10 @@ func init() {
 			return nil, err
 		}
 		args = rest
-		items := sMap.Items()
+		items := sMap.ObjectItems()
 		o := make(Tuple, 0, len(items))
 		for _, item := range items {
-			o = append(o, Tuple{String(item.Key), item.Value})
+			o = append(o, Tuple{item.Key, item.Value})
 		}
 		return NewIterator(o), nil
 	}, 0, "items() -> list of D's (key, value) pairs, as 2-tuples"))
@@ -35,10 +35,10 @@ func init() {
 			return nil, err
 		}
 		args = rest
-		keys := sMap.Keys()
-		o := make(Tuple, 0, len(keys))
-		for _, k := range keys {
-			o = append(o, String(k))
+		items := sMap.ObjectItems()
+		o := make(Tuple, 0, len(items))
+		for _, item := range items {
+			o = append(o, item.Key)
 		}
 		return NewIterator(o), nil
 	}, 0, "keys() -> list of D's keys, as a list"))
@@ -53,7 +53,7 @@ func init() {
 			return nil, err
 		}
 		args = rest
-		items := sMap.Items()
+		items := sMap.ObjectItems()
 		o := make(Tuple, 0, len(items))
 		for _, item := range items {
 			o = append(o, item.Value)
@@ -74,19 +74,17 @@ func init() {
 		case length > 2:
 			return nil, ExceptionNewf(TypeError, "%s expected at most 2 arguments, got %d", "items()", length)
 		}
-		if str, ok := args[0].(String); ok {
-			if res, ok := sMap.Get(string(str)); ok {
-				return res, nil
-			}
-
-			switch length {
-			case 2:
-				return args[1], nil
-			default:
-				return None, nil
-			}
+		if value, found, err := sMap.GetObject(args[0]); err != nil {
+			return nil, err
+		} else if found {
+			return value, nil
 		}
-		return nil, ExceptionNewf(KeyError, "%v", args[0])
+		switch length {
+		case 2:
+			return args[1], nil
+		default:
+			return None, nil
+		}
 	}, 0, "gets(key, default) -> If there is a val corresponding to key, return val, otherwise default"))
 
 	// The dict surface added in phase 8. CPython 3.15's dir(dict) has 7
@@ -215,6 +213,44 @@ func dictUpdateFrom(a StringDict, arg Object) error {
 		}
 		return nil
 	}
+	// A mapping object (a mappingproxy, or a Python object with keys())
+	// contributes its key/value pairs. CPython checks for keys() before
+	// treating the argument as an iterable of pairs.
+	if proxy, ok := arg.(*MappingProxy); ok {
+		for _, item := range proxy.Mapping().ObjectItems() {
+			if err := a.SetObject(item.Key, item.Value); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if keysFn, err := GetAttrString(arg, "keys"); err == nil {
+		keysObj, err := Call(keysFn, Tuple{}, StringDict{})
+		if err != nil {
+			return err
+		}
+		iter, err := Iter(keysObj)
+		if err != nil {
+			return err
+		}
+		for {
+			keyObj, err := Next(iter)
+			if err != nil {
+				if IsException(StopIteration, err) {
+					break
+				}
+				return err
+			}
+			value, err := GetItem(arg, keyObj)
+			if err != nil {
+				return err
+			}
+			if err := a.SetObject(keyObj, value); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	seq, err := SequenceList(arg)
 	if err != nil {
 		return err
@@ -224,11 +260,9 @@ func dictUpdateFrom(a StringDict, arg Object) error {
 		if !ok || len(pair) != 2 {
 			return ExceptionNewf(ValueError, "dictionary update sequence element #%d has length %d; 2 is required", i, pairLength(item))
 		}
-		key, ok := pair[0].(String)
-		if !ok {
-			return ExceptionNewf(TypeError, "cannot convert dictionary update sequence element #%d to a string key", i)
+		if err := a.SetObject(pair[0], pair[1]); err != nil {
+			return err
 		}
-		a.Set(string(key), pair[1])
 	}
 	return nil
 }
@@ -298,12 +332,14 @@ func dictFromKeys(self Object, args Tuple) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		key, err := dictStringKey(item)
+		found, err := out.ContainsObject(item)
 		if err != nil {
 			return nil, err
 		}
-		if _, found := out.Get(key); !found {
-			out.Set(key, value)
+		if !found {
+			if err := out.SetObject(item, value); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return out, nil
@@ -325,11 +361,13 @@ func dictPop(self Object, args Tuple) (Object, error) {
 	if len(rest) > 2 {
 		return nil, ExceptionNewf(TypeError, "pop expected at most 2 arguments, got %d", len(rest))
 	}
-	if key, ok := rest[0].(String); ok {
-		if value, found := d.Get(string(key)); found {
-			d.Delete(string(key))
-			return value, nil
+	if value, found, err := d.GetObject(rest[0]); err != nil {
+		return nil, err
+	} else if found {
+		if _, err := d.DeleteObject(rest[0]); err != nil {
+			return nil, err
 		}
+		return value, nil
 	}
 	if len(rest) == 2 {
 		return rest[1], nil
@@ -349,13 +387,15 @@ func dictPopitem(self Object, args Tuple) (Object, error) {
 	if err := noArgsMethod("dict.popitem", rest); err != nil {
 		return nil, err
 	}
-	items := d.Items()
+	items := d.ObjectItems()
 	if len(items) == 0 {
 		return nil, ExceptionNewf(KeyError, "%v", "popitem(): dictionary is empty")
 	}
 	last := items[len(items)-1]
-	d.Delete(last.Key)
-	return Tuple{String(last.Key), last.Value}, nil
+	if _, err := d.DeleteObject(last.Key); err != nil {
+		return nil, err
+	}
+	return Tuple{last.Key, last.Value}, nil
 }
 
 // dictSetdefault implements dict.setdefault(key[, default]): returns the value
@@ -375,17 +415,17 @@ func dictSetdefault(self Object, args Tuple) (Object, error) {
 	if len(rest) > 2 {
 		return nil, ExceptionNewf(TypeError, "setdefault expected at most 2 arguments, got %d", len(rest))
 	}
-	key, err := dictStringKey(rest[0])
-	if err != nil {
+	if value, found, err := d.GetObject(rest[0]); err != nil {
 		return nil, err
-	}
-	if value, found := d.Get(key); found {
+	} else if found {
 		return value, nil
 	}
 	value := Object(None)
 	if len(rest) == 2 {
 		value = rest[1]
 	}
-	d.Set(key, value)
+	if err := d.SetObject(rest[0], value); err != nil {
+		return nil, err
+	}
 	return value, nil
 }

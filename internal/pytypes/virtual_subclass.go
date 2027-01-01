@@ -34,6 +34,30 @@ func RegisterVirtualSubclass(base, subclass *Type) {
 	virtualBases[subclass] = append(virtualBases[subclass], base)
 }
 
+// UnregisterVirtualSubclass removes the virtual subclass relation recorded
+// by RegisterVirtualSubclass for one base and subclass pair, as
+// _abc._reset_registry does when a class registry is cleared.
+func UnregisterVirtualSubclass(base, subclass *Type) {
+	if base == nil || subclass == nil {
+		return
+	}
+	virtualSubclassMu.Lock()
+	defer virtualSubclassMu.Unlock()
+	bases := virtualBases[subclass]
+	for i, existing := range bases {
+		if existing == base {
+			copy(bases[i:], bases[i+1:])
+			bases = bases[:len(bases)-1]
+			if len(bases) == 0 {
+				delete(virtualBases, subclass)
+			} else {
+				virtualBases[subclass] = bases
+			}
+			return
+		}
+	}
+}
+
 // virtualBasesOf returns a copy of the bases subclass was registered as a
 // virtual subclass of. The copy lets the caller release the lock before
 // recursing into IsSubtype.

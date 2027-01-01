@@ -63,7 +63,9 @@ func init() {
 		pytypes.MustNewMethod("system", system, 0, "Run shell commands, prints stdout directly to default"),
 		pytypes.MustNewMethod("unsetenv", unsetenv, 0, "Unset (delete) the environment variable named key."),
 	}
-	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "error", Value: pytypes.OSError}, pytypes.DictItem{Key: "environ", Value: getEnvVariables()}, pytypes.DictItem{Key: "sep", Value: osSep}, pytypes.DictItem{Key: "name", Value: osName}, pytypes.DictItem{Key: "curdir", Value: pytypes.String(".")}, pytypes.DictItem{Key: "pardir", Value: pytypes.String("..")}, pytypes.DictItem{Key: "extsep", Value: pytypes.String(".")}, pytypes.DictItem{Key: "altsep", Value: osAltsep}, pytypes.DictItem{Key: "pathsep", Value: osPathsep}, pytypes.DictItem{Key: "linesep", Value: osLinesep}, pytypes.DictItem{Key: "defpath", Value: osDefpath}, pytypes.DictItem{Key: "devnull", Value: osDevnull})
+	dict := getEnvVariables()
+	dict.RestrictKeysToString()
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "error", Value: pytypes.OSError}, pytypes.DictItem{Key: "environ", Value: dict}, pytypes.DictItem{Key: "sep", Value: osSep}, pytypes.DictItem{Key: "name", Value: osName}, pytypes.DictItem{Key: "curdir", Value: pytypes.String(".")}, pytypes.DictItem{Key: "pardir", Value: pytypes.String("..")}, pytypes.DictItem{Key: "extsep", Value: pytypes.String(".")}, pytypes.DictItem{Key: "altsep", Value: osAltsep}, pytypes.DictItem{Key: "pathsep", Value: osPathsep}, pytypes.DictItem{Key: "linesep", Value: osLinesep}, pytypes.DictItem{Key: "defpath", Value: osDefpath}, pytypes.DictItem{Key: "devnull", Value: osDevnull})
 
 	pytypes.RegisterModule(&pytypes.ModuleImpl{
 		Info: pytypes.ModuleInfo{

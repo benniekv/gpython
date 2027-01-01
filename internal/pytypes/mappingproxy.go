@@ -73,15 +73,11 @@ func (p *MappingProxy) M__iter__() (Object, error) {
 
 // M__contains__ reports whether key is in the mapping.
 func (p *MappingProxy) M__contains__(key Object) (Object, error) {
-	s, ok := key.(String)
-	if !ok {
-		return False, nil
+	found, err := p.mapping.ContainsObject(key)
+	if err != nil {
+		return nil, err
 	}
-	_, found := p.mapping.Get(string(s))
-	if found {
-		return True, nil
-	}
-	return False, nil
+	return NewBool(found), nil
 }
 
 // M__repr__ returns mappingproxy(dict_repr), matching CPython's repr.
@@ -130,12 +126,12 @@ func mappingProxyGet(self Object, args Tuple, kwargs StringDict) (Object, error)
 	if err := UnpackTuple(args, kwargs, "get", 1, 2, &key, &def); err != nil {
 		return nil, err
 	}
-	s, ok := key.(String)
-	if !ok {
-		return def, nil
+	value, found, err := p.mapping.GetObject(key)
+	if err != nil {
+		return nil, err
 	}
-	if v, found := p.mapping.Get(string(s)); found {
-		return v, nil
+	if found {
+		return value, nil
 	}
 	return def, nil
 }
@@ -146,10 +142,10 @@ func mappingProxyKeys(self Object, args Tuple, kwargs StringDict) (Object, error
 	if err := UnpackTuple(args, kwargs, "keys", 0, 0); err != nil {
 		return nil, err
 	}
-	items := p.mapping.Keys()
+	items := p.mapping.ObjectItems()
 	out := make(Tuple, len(items))
-	for i, k := range items {
-		out[i] = String(k)
+	for i, item := range items {
+		out[i] = item.Key
 	}
 	return out, nil
 }
@@ -160,7 +156,7 @@ func mappingProxyValues(self Object, args Tuple, kwargs StringDict) (Object, err
 	if err := UnpackTuple(args, kwargs, "values", 0, 0); err != nil {
 		return nil, err
 	}
-	items := p.mapping.Items()
+	items := p.mapping.ObjectItems()
 	out := make(Tuple, len(items))
 	for i, it := range items {
 		out[i] = it.Value
@@ -174,10 +170,10 @@ func mappingProxyItems(self Object, args Tuple, kwargs StringDict) (Object, erro
 	if err := UnpackTuple(args, kwargs, "items", 0, 0); err != nil {
 		return nil, err
 	}
-	items := p.mapping.Items()
+	items := p.mapping.ObjectItems()
 	out := make(Tuple, len(items))
 	for i, it := range items {
-		out[i] = Tuple{String(it.Key), it.Value}
+		out[i] = Tuple{it.Key, it.Value}
 	}
 	return out, nil
 }

@@ -123,7 +123,43 @@ func (it *Generator) Send(arg pytypes.Object) (pytypes.Object, error) {
 // not catch the passed-in exception, or raises a different exception,
 // then that exception propagates to the caller.
 func (it *Generator) Throw(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
-	return nil, pytypes.NotImplementedError
+	if it.Running {
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "generator already executing")
+	}
+	if it.Frame.Lasti == 0 {
+		// Throwing into a just-started generator never runs the body; the
+		// exception propagates immediately and the generator is finished.
+		exc, err := exceptionFromThrowArgs(args, kwargs)
+		if err != nil {
+			return nil, err
+		}
+		return nil, exc
+	}
+	if !it.Frame.Yielded {
+		// An already exhausted generator propagates the exception.
+		exc, err := exceptionFromThrowArgs(args, kwargs)
+		if err != nil {
+			return nil, err
+		}
+		return nil, exc
+	}
+	yielded, restarted, err := frameThrowResume(it.Frame, args, kwargs, nil)
+	if err != nil {
+		return nil, err
+	}
+	if !restarted {
+		return yielded, nil
+	}
+	it.Running = true
+	res, err := pytypes.VmRunFrame(it.Frame)
+	it.Running = false
+	if err != nil {
+		return nil, err
+	}
+	if it.Frame.Yielded {
+		return res, nil
+	}
+	return nil, pytypes.StopIteration
 }
 
 // generator.close()
@@ -137,7 +173,32 @@ func (it *Generator) Throw(args pytypes.Tuple, kwargs pytypes.StringDict) (pytyp
 // caller. close() does nothing if the generator has already exited
 // due to an exception or normal exit.
 func (it *Generator) Close() (pytypes.Object, error) {
-	return nil, pytypes.NotImplementedError
+	if it.Running {
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "generator already executing")
+	}
+	if it.Frame.Lasti == 0 || !it.Frame.Yielded {
+		return pytypes.None, nil
+	}
+	exc := &pytypes.Exception{Base: pytypes.GeneratorExit, Args: pytypes.Tuple{}, Dict: pytypes.NewStringDict()}
+	it.Frame.PendingException = exc
+	it.Frame.SendIter = nil
+	it.Frame.Yielded = false
+	it.Running = true
+	_, err := pytypes.VmRunFrame(it.Frame)
+	it.Running = false
+	if err != nil {
+		if pytypes.IsException(pytypes.GeneratorExit, err) {
+			return pytypes.None, nil
+		}
+		if pytypes.IsException(pytypes.StopIteration, err) {
+			return pytypes.None, nil
+		}
+		return nil, err
+	}
+	if it.Frame.Yielded {
+		return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "generator ignored GeneratorExit")
+	}
+	return pytypes.None, nil
 }
 
 // Check interface is satisfied

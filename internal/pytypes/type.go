@@ -116,6 +116,12 @@ type Type struct {
 	// dict_subclass.go read it so a Python dict subclass behaves like the
 	// dict it derives from (phase 55).
 	DictVal StringDict
+	// StrVal holds the string payload of an instance of a heap subclass of
+	// str (for example enum.StrEnum members); IntVal holds the integer
+	// payload (Int or BigInt) of a heap subclass of int. Both are nil/empty
+	// for every other *Type. Phase 56 added them for Lib/enum.py.
+	StrVal String
+	IntVal Object
 
 	/*
 	   Py_ssize_t tp_basicsize, tp_itemsize; // For allocation
@@ -396,27 +402,48 @@ func (t *Type) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 	// while importing functools' partial).
 	// A heap class instance is also a *Type whose ObjectType is its class.
 	// Calling it invokes the class's __call__ method when it has one and is
-	// a TypeError otherwise; only class objects (ObjectType == type) run the
-	// constructor below.
+	// a TypeError otherwise; only class objects (whose metatype is type or a
+	// subclass of type) run the constructor below. A class with a metaclass
+	// dispatches to the metaclass __call__ when that is overridden, and
+	// otherwise falls through to the normal constructor path.
 	if t.ObjectType != nil && t.ObjectType != TypeType {
-		fn := t.ObjectType.Lookup("__call__")
-		if fn == nil {
-			return nil, ExceptionNewf(TypeError, "'%s' object is not callable", t.ObjectType.Name)
-		}
-		if getter, ok := fn.(I__get__); ok {
-			bound, err := getter.M__get__(t, t.ObjectType)
-			if err != nil {
-				return nil, err
+		if t.IsClass() {
+			if fn := t.ObjectType.Lookup("__call__"); fn != nil {
+				if getter, ok := fn.(I__get__); ok {
+					bound, err := getter.M__get__(t, t.ObjectType)
+					if err != nil {
+						return nil, err
+					}
+					return Call(bound, args, kwargs)
+				}
+				newArgs := make(Tuple, 0, len(args)+1)
+				newArgs = append(newArgs, t)
+				newArgs = append(newArgs, args...)
+				return Call(fn, newArgs, kwargs)
 			}
-			return Call(bound, args, kwargs)
+		} else {
+			fn := t.ObjectType.Lookup("__call__")
+			if fn == nil {
+				return nil, ExceptionNewf(TypeError, "'%s' object is not callable", t.ObjectType.Name)
+			}
+			if getter, ok := fn.(I__get__); ok {
+				bound, err := getter.M__get__(t, t.ObjectType)
+				if err != nil {
+					return nil, err
+				}
+				return Call(bound, args, kwargs)
+			}
+			newArgs := make(Tuple, 0, len(args)+1)
+			newArgs = append(newArgs, t)
+			newArgs = append(newArgs, args...)
+			return Call(fn, newArgs, kwargs)
 		}
-		newArgs := make(Tuple, 0, len(args)+1)
-		newArgs = append(newArgs, t)
-		newArgs = append(newArgs, args...)
-		return Call(fn, newArgs, kwargs)
 	}
 	if t.New == nil {
 		return nil, ExceptionNewf(TypeError, "cannot create '%s' instances", t.Name)
+	}
+	if err := checkAbstract(t); err != nil {
+		return nil, err
 	}
 
 	obj, err := t.callTypeNew(args, kwargs)
@@ -803,7 +830,7 @@ func (t *Type) mro_internal() (err error) {
 		// but we haven't put mro in slots or anything
 		// mro := lookup_method(t, "mro")
 		mro := lookup_maybe(t, "mro")
-		if mro == nil {
+		if mro == nil || (mroMethodObj != nil && mro == Object(mroMethodObj)) {
 			// Default to internal implementation
 			result, err = t.mro_implementation()
 			if err != nil {
@@ -1212,23 +1239,36 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	}
 
 	// SF bug 475327 -- if that didn't trigger, we need 3
-	// arguments. but PyArg_ParseTupleAndKeywords below may give
-	// a msg saying type() needs exactly 3.
-	if len(args)+kwargs.Len() != 3 {
-		return nil, ExceptionNewf(TypeError, "type() takes 1 or 3 arguments")
-	}
-
-	// Check arguments: (name, bases, dict)
-	err := ParseTupleAndKeywords(args, kwargs, "UOO:type", []string{"name", "bases", "dict"},
-		&nameObj,
-		&basesObj,
-		&orig_dictObj)
-	if err != nil {
-		return nil, err
+	// arguments. Extra keywords are accepted when the class is created with
+	// type(name, bases, dict, **kwds): CPython forwards them to the winning
+	// metaclass __new__ (Lib/enum.py calls type(..., boundary=..., _simple=True)).
+	var err error
+	if len(args) == 3 {
+		nameObj, basesObj, orig_dictObj = args[0], args[1], args[2]
+	} else {
+		if len(args) != 0 || kwargs.Len() != 3 {
+			return nil, ExceptionNewf(TypeError, "type() takes 1 or 3 arguments")
+		}
+		err = ParseTupleAndKeywords(args, kwargs, "UOO:type", []string{"name", "bases", "dict"},
+			&nameObj,
+			&basesObj,
+			&orig_dictObj)
+		if err != nil {
+			return nil, err
+		}
 	}
 	name := nameObj.(String)
 	bases := basesObj.(Tuple)
-	orig_dict := orig_dictObj.(StringDict)
+	var orig_dict StringDict
+	if d, ok := orig_dictObj.(StringDict); ok {
+		orig_dict = d
+	} else {
+		d, err := typeMappingToDict(orig_dictObj)
+		if err != nil {
+			return nil, err
+		}
+		orig_dict = d
+	}
 
 	// Determine the proper metatype to deal with this:
 	winner, err = metatype.CalculateMetaclass(bases)
@@ -1237,10 +1277,8 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	}
 
 	if winner != metatype {
-		//if winner.New != TypeNew { // Pass it to the winner
-		// FIXME Nasty hack since you can't compare function pointers in Go
-		if fmt.Sprintf("%p", winner.New) != fmt.Sprintf("%p", TypeNew) { // Pass it to the winner
-			return winner.New(winner, args, kwargs)
+		if custom, fn := metaclassNewFunc(winner); custom {
+			return callDunderNew(fn, winner, args, kwargs)
 		}
 		metatype = winner
 	}
@@ -1416,8 +1454,9 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	// Initialize tp_flags
 	new_type.Flags = TPFLAGS_DEFAULT | TPFLAGS_HEAPTYPE | TPFLAGS_BASETYPE
 
-	// Set tp_base and tp_bases
-	new_type.Bases = bases
+	// Initialize tp_base and tp_bases
+	new_type.Bases = make(Tuple, len(bases))
+	copy(new_type.Bases, bases)
 	bases = nil
 	new_type.Base = base
 
@@ -1562,6 +1601,9 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := callSetName(new_type); err != nil {
+		return nil, err
+	}
 
 	// Put the proper slots in place
 	// fixup_slot_dispatchers(new_type)
@@ -1645,7 +1687,7 @@ func ObjectInit(self Object, args Tuple, kwargs StringDict) error {
 	// FIXME this isn't the way cpython does it - it adjusts the function pointers
 	// Only do this for non built in types
 	if _, ok := self.(*Type); ok {
-		init := t.GetAttrOrNil("__init__")
+		init := t.Lookup("__init__")
 		// fmt.Printf("init = %v\n", init)
 		if init != nil {
 			newArgs := make(Tuple, len(args)+1)
@@ -1775,7 +1817,13 @@ func (ty *Type) M__ne__(other Object) (Object, error) {
 }
 
 func (ty *Type) M__str__() (Object, error) {
-	if ty.ObjectType != nil && (ty.ObjectType != TypeType || ty.Flags&TPFLAGS_HEAPTYPE == 0) {
+	if ty.IsClass() {
+		if out, ok, err := callMetaclassMethod(ty, "__str__", nil, NewStringDict()); ok {
+			return out, err
+		}
+		return ty.M__repr__()
+	}
+	if ty.ObjectType != nil && ty.ObjectType != TypeType {
 		if res, ok, err := ty.CallMethod("__str__", Tuple{ty}, StringDict{}); ok {
 			return res, err
 		}
@@ -1784,13 +1832,34 @@ func (ty *Type) M__str__() (Object, error) {
 }
 
 func (ty *Type) M__repr__() (Object, error) {
-	// SMOKE-FIX: skipping the class __repr__ unconditionally broke
-	// TestModuleSpecRepr and TestLoaderTypes (BuiltinImporter printed
-	// "<class 'BuiltinImporter'>") and TestPy/module_spec.py.
-	// A static Go type may carry a class-level __repr__ used to print the
-	// class itself (BuiltinImporter and PathFinder do); a heap class's
-	// __repr__ describes its instances and must not run on the class.
-	if ty.ObjectType != nil && (ty.ObjectType != TypeType || ty.Flags&TPFLAGS_HEAPTYPE == 0) {
+	// A class object is represented by its metaclass __repr__ (type.__repr__
+	// or a Python-defined metaclass such as EnumType.__repr__), not by a
+	// __repr__ method inherited through the class's own MRO.
+	if ty.IsClass() {
+		// A static Go type may carry a class-level __repr__ used to print the
+		// class itself (BuiltinImporter and PathFinder do, and int/str answer
+		// with their class repr after unwrapping).
+		if ty.Flags&TPFLAGS_HEAPTYPE == 0 {
+			if res, ok := ty.Dict.Get("__repr__"); ok {
+				if getter, ok := res.(I__get__); ok {
+					bound, err := getter.M__get__(ty, ty.Type())
+					if err != nil {
+						return nil, err
+					}
+					out, err := Call(bound, nil, NewStringDict())
+					if err != nil {
+						return nil, err
+					}
+					return out, nil
+				}
+			}
+		}
+		if out, ok, err := callMetaclassMethod(ty, "__repr__", nil, NewStringDict()); ok {
+			return out, err
+		}
+		return String(fmt.Sprintf("<class '%s'>", ty.DisplayName())), nil
+	}
+	if ty.ObjectType != nil && ty.ObjectType != TypeType {
 		if res, ok, err := ty.CallMethod("__repr__", Tuple{ty}, StringDict{}); ok {
 			return res, err
 		}

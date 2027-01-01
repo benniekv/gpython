@@ -414,6 +414,12 @@ func (m *Module) Call(name string, args Tuple, kwargs StringDict) (Object, error
 // return a Go bound method instead of the module's own function in its
 // dictionary, unlike CPython.
 func (m *Module) moduleGetattr(name string) (Object, error) {
+	// CPython modules expose their namespace dictionary as __dict__. warnings
+	// reads sys.__dict__ when it cannot pick a stack frame; returning the
+	// module's Globals mapping matches module.__dict__.
+	if name == "__dict__" {
+		return m.Globals, nil
+	}
 	// __annotations__ and __annotate__ are ModuleType data descriptors since
 	// phase 30 (PEP 649); GetAttrString resolves them before this fallback,
 	// so a PEP 562 __getattr__ hook is not called for either name.

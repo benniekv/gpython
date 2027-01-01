@@ -192,7 +192,12 @@ func GetItem(self Object, key Object) (Object, error) {
 	// also a *Type in gpython, with ObjectType set to its class rather than
 	// TypeType, so only class objects take this path; instances fall through
 	// to their class's Python __getitem__.
-	if ty, ok := self.(*Type); ok && ty.ObjectType == TypeType {
+	if ty, ok := self.(*Type); ok && ty.IsClass() {
+		if ty.ObjectType != TypeType && ty.ObjectType.Lookup("__getitem__") != nil {
+			if res, ok, err := TypeCall1(self, "__getitem__", key); ok {
+				return res, err
+			}
+		}
 		return typeGetItem(ty, key)
 	}
 	if I, ok := self.(I__getitem__); ok {
@@ -282,11 +287,23 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 	// functools.cached_property mutates. The type object itself is
 	// excluded because its instance dictionary is also its type dictionary.
 	if ty, ok := self.(*Type); ok && key == "__dict__" {
-		if ty.ObjectType == TypeType {
+		if ty.IsClass() {
 			return NewMappingProxy(ty.Dict), nil
 		}
 		return ty.Dict, nil
 	}
+	// Exported __class__ answers the object's type directly. The shared
+	// object.__class__ property treats a Python None instance as its class
+	// access sentinel (the descriptor layer passes None for class lookup),
+	// which made None.__class__, type(len) and type.__dict__ return a
+	// property object (found while importing types in phase 56).
+	if key == "__class__" {
+		if t := self.Type(); t != nil {
+			return t, nil
+		}
+		return None, nil
+	}
+
 	// Call __getattribute__ unconditionally if it exists
 	if I, ok := self.(I__getattribute__); ok {
 		return I.M__getattribute__(key)
@@ -320,12 +337,29 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		}, 0, "Return self|value."), nil
 	}
 
-	// Look up any __special__ methods as M__special__ and return a bound method
+	// __str__ and __repr__ on a *Type must resolve through its Python class
+	// or metaclass (Enum.__str__, int.__str__); reflecting Type.M__str__ and
+	// Type.M__repr__ here shadowed them in phase 56.
 	if len(key) >= 5 && strings.HasPrefix(key, "__") && strings.HasSuffix(key, "__") {
-		objectValue := reflect.ValueOf(self)
-		methodValue := objectValue.MethodByName("M" + key)
-		if methodValue.IsValid() {
-			return newBoundMethod(key, methodValue.Interface())
+		skipReflect := false
+		if ty, isType := self.(*Type); isType {
+			// A Python class that defines or inherits the special method
+			// in its own MRO uses that method; Go reflection would shadow it
+			// with Type.M__or__, Type.M__str__ and friends. list.__or__ has
+			// no entry in list's MRO, so it still falls through to the
+			// Type.M__or__ method-wrapper.
+			if key == "__str__" || key == "__repr__" {
+				skipReflect = true
+			} else if ty.IsClass() && ty.Lookup(key) != nil {
+				skipReflect = true
+			}
+		}
+		if !skipReflect {
+			objectValue := reflect.ValueOf(self)
+			methodValue := objectValue.MethodByName("M" + key)
+			if methodValue.IsValid() {
+				return newBoundMethod(key, methodValue.Interface())
+			}
 		}
 	}
 
@@ -368,7 +402,7 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 			// A classmethod or METH_CLASS builtin method read from a class
 			// object binds to that class. Without this list.__class_getitem__
 			// came back unbound and could not see the class it belongs to.
-			if ty, isType := self.(*Type); isType && ty.ObjectType == TypeType {
+			if ty, isType := self.(*Type); isType && ty.IsClass() {
 				switch m := res.(type) {
 				case *Method:
 					if m.Flags&METH_CLASS != 0 {
@@ -377,8 +411,40 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 				case *ClassMethod:
 					return m.M__get__(nil, ty)
 				}
+				// Any other Go descriptor in a class dictionary (a Python
+				// function, staticmethod, property or getset) is bound for
+				// class access: functions and methods stay unbound, a
+				// staticmethod yields its callable, a classmethod binds the
+				// class and a property returns itself.
+				if getter, isGoDescriptor := res.(I__get__); isGoDescriptor {
+					return getter.M__get__(None, ty)
+				}
+				if out, isDescriptor, descrErr := pythonDescriptor(res, "__get__", Tuple{None, ty}); isDescriptor {
+					return out, descrErr
+				}
 			}
 			return res, err
+		}
+	}
+
+	// A class object's own MRO is searched before its metaclass MRO. Without
+	// this an inherited class attribute or method (Color._missing_ inherited
+	// from Enum) raised AttributeError. Attributes that belong to the type
+	// metaclass protocol (__name__, __qualname__, __bases__, __mro__,
+	// __base__, __subclasses__, __module__) must resolve through the
+	// metaclass so the descriptor binds the class object as its instance.
+	if ty, ok := self.(*Type); ok && ty.IsClass() && self != Object(TypeType) && !isMetaProtocolAttr(key) {
+		if res := ty.Lookup(key); res != nil {
+			if getter, ok := res.(I__get__); ok {
+				out, err := getter.M__get__(None, ty)
+				if err != nil {
+					return nil, err
+				}
+				res = out
+			} else if out, isDescriptor, err := pythonDescriptor(res, "__get__", Tuple{None, ty}); isDescriptor {
+				return out, err
+			}
+			return res, nil
 		}
 	}
 
@@ -389,6 +455,8 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 		// Call __get__ which creates bound methods, reads properties etc
 		if I, ok := res.(I__get__); ok {
 			res, err = I.M__get__(self, t)
+		} else if out, isDescriptor, descrErr := pythonDescriptor(res, "__get__", Tuple{self, t}); isDescriptor {
+			return out, descrErr
 		}
 		return res, err
 	}
@@ -453,6 +521,9 @@ func SetAttrString(self Object, key string, value Object) (Object, error) {
 		if I, ok := setter.(I__set__); ok {
 			return I.M__set__(self, value)
 		}
+		if out, isDescriptor, err := pythonDescriptor(setter, "__set__", Tuple{self, value}); isDescriptor {
+			return out, err
+		}
 	}
 
 	// If we have __setattr__ then use that
@@ -495,9 +566,12 @@ func DeleteAttrString(self Object, key string) error {
 	// be set - do this before looking in the instance dictionary
 	deleter := self.Type().NativeGetAttrOrNil(key)
 	if deleter != nil {
-		// Call __set__ which writes properties etc
+		// Call __delete__ which writes properties etc
 		if I, ok := deleter.(I__delete__); ok {
 			_, err := I.M__delete__(self)
+			return err
+		}
+		if _, isDescriptor, err := pythonDescriptor(deleter, "__delete__", Tuple{self}); isDescriptor {
 			return err
 		}
 	}

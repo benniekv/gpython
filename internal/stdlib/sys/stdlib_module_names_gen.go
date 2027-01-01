@@ -12,6 +12,7 @@ package sys
 // rules applied.
 var StdlibModuleNames = []string{
 	"__future__",
+	"_abc",
 	"_aix_support",
 	"_android_support",
 	"_apple_support",
@@ -22,6 +23,7 @@ var StdlibModuleNames = []string{
 	"_collections_abc",
 	"_colorize",
 	"_compat_pickle",
+	"_contextvars",
 	"_frozen_importlib",
 	"_frozen_importlib_external",
 	"_functools",
@@ -45,6 +47,8 @@ var StdlibModuleNames = []string{
 	"_strptime",
 	"_thread",
 	"_threading_local",
+	"_types",
+	"_warnings",
 	"_weakref",
 	"_weakrefset",
 	"abc",
@@ -219,5 +223,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (206).
-const StdlibModuleCount = 206
+// StdlibModuleCount is the number of names in StdlibModuleNames (210).
+const StdlibModuleCount = 210

@@ -383,9 +383,11 @@ Internal helper function used by the class statement.`
 
 func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	// fmt.Printf("__build_class__(self=%#v, args=%#v, kwargs=%#v\n", self, args, kwargs)
-	var prep, cell, cls pytypes.Object
-	var mkw, ns pytypes.StringDict
+	var cell, cls pytypes.Object
+	var mkw pytypes.StringDict
 	var meta, winner *pytypes.Type
+	var metaObj pytypes.Object
+	var ns *buildClassNamespace
 	var isclass bool
 	var err error
 
@@ -400,30 +402,30 @@ func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pyt
 	}
 
 	name := args[1].(pytypes.String)
-	if !ok {
-		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__build_class__: name is not a string")
-	}
-	bases := args[2:]
+	bases := make(pytypes.Tuple, len(args)-2)
+	copy(bases, args[2:])
 	// PEP 560: a base that is not a type can supply __mro_entries__(bases)
 	// to replace itself with the real base classes. PEP 585 GenericAlias and
 	// PEP 604 unions use it, so `class C(list[int])` and a generic base such
 	// as `class C[T](Base[T])` resolve to list and Base. When every base is
 	// already a type the original slice is left untouched.
+	originalBases := bases
 	bases, err = builtinResolveMroEntries(bases)
 	if err != nil {
 		return nil, err
 	}
 
+	mkw = pytypes.NewStringDict()
 	if !kwargs.IsZero() {
-		mkw = kwargs.Copy()             // Don't modify kwds passed in!
-		meta, _ := mkw.Get("metaclass") // _PyDict_GetItemId(mkw, &PyId_metaclass)
-		if meta != nil {
+		mkw = kwargs.Copy() // Don't modify kwds passed in!
+		if v, found := mkw.Get("metaclass"); found {
 			mkw.Delete("metaclass")
+			metaObj = v
 			// metaclass is explicitly given, check if it's indeed a class
-			_, isclass = meta.(*pytypes.Type)
+			meta, isclass = v.(*pytypes.Type)
 		}
 	}
-	if meta == nil {
+	if metaObj == nil {
 		// if there are no bases, use type:
 		if len(bases) == 0 {
 			meta = pytypes.TypeType
@@ -431,6 +433,7 @@ func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pyt
 			// else get the type of the first base
 			meta = bases[0].Type()
 		}
+		metaObj = meta
 		isclass = true // meta is really a class
 	}
 
@@ -443,19 +446,14 @@ func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pyt
 		}
 		if winner != meta {
 			meta = winner
+			metaObj = winner
 		}
 	}
 	// else: meta is not a class, so we cannot do the metaclass
 	// calculation, so we will use the explicitly given object as it is
-	prep, _ = meta.Type().Dict.Get("___prepare__") // FIXME should be using _PyObject_GetAttr
-	if prep == nil {
-		ns = pytypes.NewStringDict()
-	} else {
-		nsObj, err := pytypes.Call(prep, pytypes.Tuple{name, bases}, mkw)
-		if err != nil {
-			return nil, err
-		}
-		ns = nsObj.(pytypes.StringDict)
+	ns, err = prepareClassNamespace(metaObj, name, bases, mkw)
+	if err != nil {
+		return nil, err
 	}
 	// fmt.Printf("Calling %v with %v and %v\n", fn.Name, fn.Globals, ns)
 	// fmt.Printf("Code = %#v\n", fn.Code)
@@ -469,34 +467,58 @@ func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pyt
 	// required positional argument: '__locals__'", so the CPython shape is
 	// called through CallInLocals with the namespace as both the frame
 	// locals and the single argument.
-	if fn.Code.Argcount == 1 && len(fn.Code.Varnames) > 0 && fn.Code.Varnames[0] == "__locals__" {
-		cell, err = fn.CallInLocals(ns, pytypes.Tuple{pytypes.Object(ns)}, pytypes.StringDict{})
+	if dict, isDict := ns.asDict(); isDict {
+		if fn.Code.Argcount == 1 && len(fn.Code.Varnames) > 0 && fn.Code.Varnames[0] == "__locals__" {
+			cell, err = fn.CallInLocals(dict, pytypes.Tuple{pytypes.Object(dict)}, pytypes.StringDict{})
+		} else {
+			cell, err = fn.Context.RunCode(fn.Code, fn.Globals, dict, fn.Closure)
+		}
 	} else {
-		cell, err = fn.Context.RunCode(fn.Code, fn.Globals, ns, fn.Closure)
+		if fn.Code.Argcount == 1 && len(fn.Code.Varnames) > 0 && fn.Code.Varnames[0] == "__locals__" {
+			cell, err = fn.CallInNamespace(ns.obj, pytypes.Tuple{ns.obj}, pytypes.StringDict{})
+		} else {
+			cell, err = fn.CallInNamespace(ns.obj, pytypes.Tuple{}, pytypes.StringDict{})
+		}
 	}
 	if err != nil {
 		return nil, err
 	}
 
 	// fmt.Printf("result = %#v err = %s\n", cell, err)
-	// fmt.Printf("locals = %#v\n", locals)
+	// fmt.Printf("locales = %#v\n", locals)
 	// fmt.Printf("ns = %#v\n", ns)
 	if cell != nil {
+		// PEP 560: when __mro_entries__ replaced a base, the original tuple
+		// is stored as __orig_bases__ so types.get_original_bases can
+		// return it.
+		if !pytypes.IsIdentical(originalBases, bases) {
+			if _, hasOrig, err := ns.get("__orig_bases__"); err != nil {
+				return nil, err
+			} else if !hasOrig {
+				if err := ns.set("__orig_bases__", originalBases); err != nil {
+					return nil, err
+				}
+			}
+		}
 		// SMOKE-FIX: classes defined in known-module files printed without a
 		// module (<class 'cached_property'> in the functools probe).
 		// CPython's class body sets __module__ from the defining module's
 		// __name__ when the class does not set it itself; gpython's compiler
 		// does not emit that binding, so fill it here from the class body's
 		// globals.
-		if _, hasModule := ns.Get("__module__"); !hasModule {
+		if _, hasModule, err := ns.get("__module__"); err != nil {
+			return nil, err
+		} else if !hasModule {
 			if modName, ok := fn.Globals.Get("__name__"); ok {
 				if _, isStr := modName.(pytypes.String); isStr {
-					ns.Set("__module__", modName)
+					if err := ns.set("__module__", modName); err != nil {
+						return nil, err
+					}
 				}
 			}
 		}
 		// fmt.Printf("Calling %v\n", meta)
-		cls, err = pytypes.Call(meta, pytypes.Tuple{name, bases, ns}, mkw)
+		cls, err = pytypes.Call(metaObj, pytypes.Tuple{name, bases, ns.obj}, mkw)
 		if err != nil {
 			return nil, err
 		}
@@ -1034,6 +1056,13 @@ func isinstance(obj pytypes.Object, classOrTuple pytypes.Object) (pytypes.Bool, 
 		if !ok {
 			return false, pytypes.ExceptionNewf(pytypes.TypeError, "isinstance() arg 2 must be a type, a tuple of types, or a union")
 		}
+		// A metaclass __instancecheck__ (abc.ABCMeta) handles the test.
+		if res, found, err := callClassHook(class, "__instancecheck__", obj); found {
+			if err != nil {
+				return false, err
+			}
+			return pytypes.NewBool(res), nil
+		}
 		if obj.Type().IsSubtype(class) {
 			return true, nil
 		}
@@ -1063,6 +1092,12 @@ func issubclass(sub, classOrTuple pytypes.Object) (pytypes.Bool, error) {
 	}
 	switch class := classOrTuple.(type) {
 	case *pytypes.Type:
+		if res, found, hookErr := callClassHook(class, "__subclasscheck__", subType); found {
+			if hookErr != nil {
+				return false, hookErr
+			}
+			return pytypes.NewBool(res), nil
+		}
 		return pytypes.NewBool(subType.IsSubtype(class)), nil
 	case pytypes.Tuple:
 		for _, item := range class {

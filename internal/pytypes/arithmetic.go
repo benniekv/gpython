@@ -1208,6 +1208,7 @@ func Gt(a Object, b Object) (Object, error) {
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for >: '%s' and '%s'", a.Type().Name, b.Type().Name)
+
 }
 
 // Ge two python objects returning a boolean result
@@ -1253,6 +1254,7 @@ func Ge(a Object, b Object) (Object, error) {
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for >=: '%s' and '%s'", a.Type().Name, b.Type().Name)
+
 }
 
 // Lt two python objects returning a boolean result
@@ -1298,6 +1300,7 @@ func Lt(a Object, b Object) (Object, error) {
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <: '%s' and '%s'", a.Type().Name, b.Type().Name)
+
 }
 
 // Le two python objects returning a boolean result
@@ -1343,6 +1346,7 @@ func Le(a Object, b Object) (Object, error) {
 	}
 
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <=: '%s' and '%s'", a.Type().Name, b.Type().Name)
+
 }
 
 // Eq two python objects returning a boolean result
@@ -1398,7 +1402,8 @@ func Eq(a Object, b Object) (Object, error) {
 		return False, nil
 	}
 
-	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for ==: '%s' and '%s'", a.Type().Name, b.Type().Name)
+	return NewBool(objectIdentical(a, b)), nil
+
 }
 
 // Ne two python objects returning a boolean result
@@ -1452,5 +1457,6 @@ func Ne(a Object, b Object) (Object, error) {
 		return True, nil
 	}
 
-	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for !=: '%s' and '%s'", a.Type().Name, b.Type().Name)
+	return NewBool(!objectIdentical(a, b)), nil
+
 }

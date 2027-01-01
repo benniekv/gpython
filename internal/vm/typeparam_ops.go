@@ -23,6 +23,10 @@ func do_LOAD_LOCALS(vm *Vm, arg int32) error {
 	if vm == nil || vm.frame == nil {
 		return pytypes.ExceptionNewf(pytypes.SystemError, "LOAD_LOCALS outside a frame")
 	}
+	if vm.frame.Namespace != nil {
+		vm.PUSH(vm.frame.Namespace)
+		return nil
+	}
 	vm.PUSH(vm.frame.Locals)
 	return nil
 }

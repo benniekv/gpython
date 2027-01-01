@@ -40,6 +40,31 @@ func hashObject(obj Object) (int64, error) {
 		}
 		return h, nil
 	case *Type:
+		// A Python class instance with a __hash__ attribute uses it: a
+		// method is called, and None means the class is unhashable. Classes
+		// without one keep the Go identity hash.
+		if v.ObjectType != nil && v.ObjectType != TypeType && !v.IsClass() {
+			if attr := v.ObjectType.Lookup("__hash__"); attr != nil {
+				if attr == None {
+					return 0, ExceptionNewf(TypeError, "unhashable type: '%s'", v.ObjectType.DisplayName())
+				}
+				fn := attr
+				if getter, ok := attr.(I__get__); ok {
+					bound, err := getter.M__get__(v, v.ObjectType)
+					if err != nil {
+						return 0, err
+					}
+					fn = bound
+				}
+				out, err := Call(fn, nil, StringDict{})
+				if err != nil {
+					return 0, err
+				}
+				if i, ok := out.(Int); ok {
+					return int64(i), nil
+				}
+			}
+		}
 		return int64(reflect.ValueOf(v).Pointer()), nil
 	case NoneType:
 		return 0x4e6f6e65, nil

@@ -48,16 +48,6 @@ func (t *Type) callTypeNew(args Tuple, kwargs StringDict) (Object, error) {
 	if t.Flags&TPFLAGS_HEAPTYPE == 0 {
 		return t.New(t, args, kwargs)
 	}
-	// FIXME phase 56: a heap subclass of type used as a metaclass runs
-	// directly into type.__new__ instead of its Python __new__, because
-	// gpython has no super() builtin for the super().__new__(...) call that
-	// metaclasses such as Lib/_collections_abc.py's
-	// _DeprecateByteStringMeta make. Accepting the class and ignoring the
-	// metaclass __new__ override is enough to import collections; full
-	// metaclass and super() support belongs to phase 56 (abc).
-	if t.Base != nil && t.Base.IsSubtype(TypeType) {
-		return TypeNew(TypeType, args, kwargs)
-	}
 	for _, baseObj := range t.Mro {
 		base := baseObj.(*Type)
 		if base == ObjectType {

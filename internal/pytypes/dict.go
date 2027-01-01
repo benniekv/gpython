@@ -37,12 +37,27 @@ type DictItem struct {
 	Value Object
 }
 
-// stringDictData is the backing storage of a StringDict. The keys slice
-// records insertion order and the values map gives constant-time lookup. Both
-// are replaced together so the two never disagree.
+// dictEntry is one ordered entry of a StringDict. String keys keep their
+// value in the values map for fast Go access; non-string keys (supported for
+// Python dict operations since phase 56) carry the key and value here.
+type dictEntry struct {
+	keyStr string
+	keyObj Object
+	value  Object
+	isObj  bool
+}
+
+// stringDictData is the backing storage of a StringDict. order records the
+// insertion order of every key (string or non-string); values caches the
+// values of string keys for the Go StringDict.Get fast path. Both are
+// replaced together so the two never disagree.
 type stringDictData struct {
-	keys   []string
 	values map[string]Object
+	order  []dictEntry
+	// stringKeyOnly marks the mapping as accepting only string keys, the way
+	// CPython's os.environ does. The generalized dict accepts any hashable
+	// key; os.environ keeps its str-key contract.
+	stringKeyOnly bool
 }
 
 // StringDict is a Python dict whose keys are Go strings, used for variables,
@@ -78,8 +93,18 @@ func (d *StringDict) Set(key string, v Object) {
 	if d.data == nil {
 		d.data = &stringDictData{values: make(map[string]Object)}
 	}
+	if d.data.values == nil {
+		d.data.values = make(map[string]Object)
+	}
 	if _, ok := d.data.values[key]; !ok {
-		d.data.keys = append(d.data.keys, key)
+		d.data.order = append(d.data.order, dictEntry{keyStr: key})
+	} else {
+		for i := range d.data.order {
+			if !d.data.order[i].isObj && d.data.order[i].keyStr == key {
+				d.data.order[i].value = nil
+				break
+			}
+		}
 	}
 	d.data.values[key] = v
 }
@@ -87,17 +112,18 @@ func (d *StringDict) Set(key string, v Object) {
 // Delete removes key from the dictionary and reports whether it was present.
 // The remaining keys keep their relative order.
 func (d *StringDict) Delete(key string) bool {
-	if d.data == nil {
+	if d.data == nil || d.data.values == nil {
 		return false
 	}
 	if _, ok := d.data.values[key]; !ok {
 		return false
 	}
 	delete(d.data.values, key)
-	for i, k := range d.data.keys {
-		if k == key {
-			copy(d.data.keys[i:], d.data.keys[i+1:])
-			d.data.keys = d.data.keys[:len(d.data.keys)-1]
+	for i := range d.data.order {
+		e := d.data.order[i]
+		if !e.isObj && e.keyStr == key {
+			copy(d.data.order[i:], d.data.order[i+1:])
+			d.data.order = d.data.order[:len(d.data.order)-1]
 			break
 		}
 	}
@@ -109,7 +135,7 @@ func (d StringDict) Len() int {
 	if d.data == nil {
 		return 0
 	}
-	return len(d.data.keys)
+	return len(d.data.order)
 }
 
 // IsZero reports whether d is the zero StringDict{} with no backing storage.
@@ -131,8 +157,12 @@ func (d StringDict) Keys() []string {
 	if d.data == nil {
 		return nil
 	}
-	keys := make([]string, len(d.data.keys))
-	copy(keys, d.data.keys)
+	keys := make([]string, 0, len(d.data.order))
+	for _, e := range d.data.order {
+		if !e.isObj {
+			keys = append(keys, e.keyStr)
+		}
+	}
 	return keys
 }
 
@@ -142,9 +172,12 @@ func (d StringDict) Items() []DictItem {
 	if d.data == nil {
 		return nil
 	}
-	items := make([]DictItem, len(d.data.keys))
-	for i, k := range d.data.keys {
-		items[i] = DictItem{Key: k, Value: d.data.values[k]}
+	items := make([]DictItem, 0, len(d.data.order))
+	for _, e := range d.data.order {
+		if e.isObj {
+			continue
+		}
+		items = append(items, DictItem{Key: e.keyStr, Value: d.data.values[e.keyStr]})
 	}
 	return items
 }
@@ -209,7 +242,7 @@ func NewStringDict() StringDict {
 // NewStringDictSized makes a new dictionary with room for n entries
 func NewStringDictSized(n int) StringDict {
 	return StringDict{data: &stringDictData{
-		keys:   make([]string, 0, n),
+		order:  make([]dictEntry, 0, n),
 		values: make(map[string]Object, n),
 	}}
 }
@@ -263,9 +296,13 @@ func (d StringDict) Copy() StringDict {
 	if d.data == nil {
 		return NewStringDict()
 	}
-	e := NewStringDictSized(len(d.data.keys))
-	for _, item := range d.Items() {
-		e.Set(item.Key, item.Value)
+	e := NewStringDictSized(len(d.data.order))
+	for _, item := range d.ObjectItems() {
+		if err := e.SetObject(item.Key, item.Value); err != nil {
+			// The keys came from an existing dict, so re-storing them cannot
+			// fail the hashability check; ignoring the error is safe.
+			continue
+		}
 	}
 	return e
 }
@@ -282,11 +319,11 @@ func (a StringDict) M__repr__() (Object, error) {
 	var out bytes.Buffer
 	out.WriteRune('{')
 	spacer := false
-	for _, item := range a.Items() {
+	for _, item := range a.ObjectItems() {
 		if spacer {
 			out.WriteString(", ")
 		}
-		keyStr, err := ReprAsString(String(item.Key))
+		keyStr, err := ReprAsString(item.Key)
 		if err != nil {
 			return nil, err
 		}
@@ -305,42 +342,36 @@ func (a StringDict) M__repr__() (Object, error) {
 
 // Returns a list of keys from the dict
 func (d StringDict) M__iter__() (Object, error) {
-	keys := d.Keys()
-	o := make(Tuple, 0, len(keys))
-	for _, k := range keys {
-		o = append(o, String(k))
+	items := d.ObjectItems()
+	o := make(Tuple, 0, len(items))
+	for _, item := range items {
+		o = append(o, item.Key)
 	}
 	return NewIterator(o), nil
 }
 
 func (d StringDict) M__getitem__(key Object) (Object, error) {
-	str, ok := key.(String)
-	if ok {
-		res, ok := d.Get(string(str))
-		if ok {
-			return res, nil
-		}
+	if res, ok, err := d.GetObject(key); err != nil {
+		return nil, err
+	} else if ok {
+		return res, nil
 	}
 	return nil, ExceptionNewf(KeyError, "%v", key)
 }
 
 func (d StringDict) M__delitem__(key Object) (Object, error) {
-	str, ok := key.(String)
-	if !ok {
-		return nil, ExceptionNewf(KeyError, "%v", key)
-	}
-	if !d.Delete(string(str)) {
+	if found, err := d.DeleteObject(key); err != nil {
+		return nil, err
+	} else if !found {
 		return nil, ExceptionNewf(KeyError, "%v", key)
 	}
 	return None, nil
 }
 
 func (d StringDict) M__setitem__(key, value Object) (Object, error) {
-	str, ok := key.(String)
-	if !ok {
-		return nil, ExceptionNewf(KeyError, "FIXME can only have string keys!: %v", key)
+	if err := d.SetObject(key, value); err != nil {
+		return nil, err
 	}
-	d.Set(string(str), value)
 	return None, nil
 }
 
@@ -352,9 +383,12 @@ func (a StringDict) M__eq__(other Object) (Object, error) {
 	if a.Len() != b.Len() {
 		return False, nil
 	}
-	for _, item := range a.Items() {
-		bv, ok := b.Get(item.Key)
-		if !ok {
+	for _, item := range a.ObjectItems() {
+		bv, found, err := b.GetObject(item.Key)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
 			return False, nil
 		}
 		res, err := Eq(item.Value, bv)
@@ -383,15 +417,11 @@ func (a StringDict) M__ne__(other Object) (Object, error) {
 }
 
 func (a StringDict) M__contains__(other Object) (Object, error) {
-	key, ok := other.(String)
-	if !ok {
-		return nil, ExceptionNewf(KeyError, "FIXME can only have string keys!: %v", key)
+	found, err := a.ContainsObject(other)
+	if err != nil {
+		return nil, err
 	}
-
-	if _, ok := a.Get(string(key)); ok {
-		return True, nil
-	}
-	return False, nil
+	return NewBool(found), nil
 }
 
 // M__or__ implements the PEP 584 dict union operator: a | b. The result is a
@@ -409,8 +439,10 @@ func (a StringDict) M__or__(other Object) (Object, error) {
 		return NotImplemented, nil
 	}
 	out := a.Copy()
-	for _, item := range b.Items() {
-		out.Set(item.Key, item.Value)
+	for _, item := range b.ObjectItems() {
+		if err := out.SetObject(item.Key, item.Value); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
