@@ -110,6 +110,12 @@ type Type struct {
 	// in tuple_subclass.go read it, so a Python tuple subclass behaves like
 	// the tuple it derives from.
 	TupleVal Tuple
+	// DictVal holds the dict payload of an instance of a heap subclass of
+	// dict (for example collections.Counter or defaultdict). It is empty
+	// for every other *Type. The dict protocol members registered in
+	// dict_subclass.go read it so a Python dict subclass behaves like the
+	// dict it derives from (phase 55).
+	DictVal StringDict
 
 	/*
 	   Py_ssize_t tp_basicsize, tp_itemsize; // For allocation
@@ -209,6 +215,10 @@ func init() {
 	TypeType.New = TypeNew
 	TypeType.Init = TypeInit
 	TypeType.ObjectType = TypeType
+	// Phase 55: type is an acceptable base type so a class statement can
+	// define a metaclass (Lib/_collections_abc.py's _DeprecateByteStringMeta
+	// derives from ABCMeta, which the importlib shim aliases to type).
+	TypeType.Flags |= TPFLAGS_BASETYPE
 	ObjectType.New = ObjectNew
 	ObjectType.Init = ObjectInit
 	ObjectType.ObjectType = TypeType
@@ -381,6 +391,30 @@ func (metatype *Type) CalculateMetaclass(bases Tuple) (*Type, error) {
 
 // Call type()
 func (t *Type) M__call__(args Tuple, kwargs StringDict) (Object, error) {
+	// SMOKE-FIX: calling a Python class instance with __call__ ran the class
+	// constructor and raised TypeError: "cannot create '' instances" (found
+	// while importing functools' partial).
+	// A heap class instance is also a *Type whose ObjectType is its class.
+	// Calling it invokes the class's __call__ method when it has one and is
+	// a TypeError otherwise; only class objects (ObjectType == type) run the
+	// constructor below.
+	if t.ObjectType != nil && t.ObjectType != TypeType {
+		fn := t.ObjectType.Lookup("__call__")
+		if fn == nil {
+			return nil, ExceptionNewf(TypeError, "'%s' object is not callable", t.ObjectType.Name)
+		}
+		if getter, ok := fn.(I__get__); ok {
+			bound, err := getter.M__get__(t, t.ObjectType)
+			if err != nil {
+				return nil, err
+			}
+			return Call(bound, args, kwargs)
+		}
+		newArgs := make(Tuple, 0, len(args)+1)
+		newArgs = append(newArgs, t)
+		newArgs = append(newArgs, args...)
+		return Call(fn, newArgs, kwargs)
+	}
 	if t.New == nil {
 		return nil, ExceptionNewf(TypeError, "cannot create '%s' instances", t.Name)
 	}
@@ -1227,136 +1261,130 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 
 	dict := orig_dict.Copy()
 
-	// Check for a __slots__ sequence variable in dict, and count it
+	// Check for a __slots__ sequence variable in dict, and count it.
+	//
+	// FIXME phase 61: __slots__ is accepted but ignored. gpython has no slot
+	// descriptors, so a class that declares __slots__ still stores its
+	// attributes in the instance dictionary. Accepting it is required for
+	// the carried Lib/collections/__init__.py (_Link) and namedtuple, and
+	// phase 61 records the same blocker in Lib/numbers.py.
 	slots, haveSlots := dict.Get("__slots__")
 	nslots := 0
-	// add_dict := 0
-	// add_weak := 0
-	// may_add_dict = base.tp_dictoffset == 0
-	// may_add_weak = base.tp_weaklistoffset == 0 && base.tp_itemsize == 0
-	if !haveSlots {
-		// if may_add_dict {
-		// 	add_dict++
-		// }
-		// if may_add_weak {
-		// 	add_weak++
-		// }
-	} else {
+	if haveSlots {
 		_ = slots
-		return nil, ExceptionNewf(SystemError, "Can't do __slots__ yet")
-		/* FIXME ignore slots for the moment
-		// Have slots
+	}
+	/* FIXME ignore slots for the moment
+	// Have slots
 
-		// Make it into a tuple
-		if PyUnicode_Check(slots) {
-			slots = PyTuple_Pack(1, slots)
-		} else {
-			slots = PySequence_Tuple(slots)
-		}
-		if slots == nil {
+	// Make it into a tuple
+	if PyUnicode_Check(slots) {
+		slots = PyTuple_Pack(1, slots)
+	} else {
+		slots = PySequence_Tuple(slots)
+	}
+	if slots == nil {
+		goto error
+	}
+	assert(PyTuple_Check(slots))
+
+	// Are slots allowed?
+	nslots = PyTuple_GET_SIZE(slots)
+	if nslots > 0 && base.tp_itemsize != 0 {
+		PyErr_Format(PyExc_TypeError,
+			"nonempty __slots__ not supported for subtype of '%s'",
+			base.tp_name)
+		goto error
+	}
+
+	// Check for valid slot names and two special cases
+	for i = 0; i < nslots; i++ {
+		PyObject * tmp = PyTuple_GET_ITEM(slots, i)
+		if !valid_identifier(tmp) {
 			goto error
 		}
-		assert(PyTuple_Check(slots))
-
-		// Are slots allowed?
-		nslots = PyTuple_GET_SIZE(slots)
-		if nslots > 0 && base.tp_itemsize != 0 {
-			PyErr_Format(PyExc_TypeError,
-				"nonempty __slots__ not supported for subtype of '%s'",
-				base.tp_name)
-			goto error
-		}
-
-		// Check for valid slot names and two special cases
-		for i = 0; i < nslots; i++ {
-			PyObject * tmp = PyTuple_GET_ITEM(slots, i)
-			if !valid_identifier(tmp) {
+		assert(PyUnicode_Check(tmp))
+		if _PyUnicode_CompareWithId(tmp, &PyId___dict__) == 0 {
+			if !may_add_dict || add_dict {
+				PyErr_SetString(PyExc_TypeError,
+					"__dict__ slot disallowed: we already got one")
 				goto error
 			}
-			assert(PyUnicode_Check(tmp))
-			if _PyUnicode_CompareWithId(tmp, &PyId___dict__) == 0 {
-				if !may_add_dict || add_dict {
-					PyErr_SetString(PyExc_TypeError,
-						"__dict__ slot disallowed: we already got one")
-					goto error
-				}
+			add_dict++
+		}
+		if PyUnicode_CompareWithASCIIString(tmp, "__weakref__") == 0 {
+			if !may_add_weak || add_weak {
+				PyErr_SetString(PyExc_TypeError,
+					"__weakref__ slot disallowed: either we already got one, or __itemsize__ != 0")
+				goto error
+			}
+			add_weak++
+		}
+	}
+
+	// Copy slots into a list, mangle names and sort them.
+	// Sorted names are needed for __class__ assignment.
+	// Convert them back to tuple at the end.
+
+	newslots = PyList_New(nslots - add_dict - add_weak)
+	for i, j = 0, 0; i < nslots; i++ {
+		tmp = PyTuple_GET_ITEM(slots, i)
+		if (add_dict &&
+			_PyUnicode_CompareWithId(tmp, &PyId___dict__) == 0) ||
+			(add_weak &&
+				PyUnicode_CompareWithASCIIString(tmp, "__weakref__") == 0) {
+			continue
+		}
+		tmp = _Py_Mangle(name, tmp)
+		if !tmp {
+			goto error
+		}
+		PyList_SET_ITEM(newslots, j, tmp)
+		if PyDict_GetItem(dict, tmp) {
+			PyErr_Format(PyExc_ValueError,
+				"%R in __slots__ conflicts with class variable",
+				tmp)
+			goto error
+		}
+		j++
+	}
+	assert(j == nslots-add_dict-add_weak)
+	nslots = j
+	Py_CLEAR(slots)
+	if PyList_Sort(newslots) == -1 {
+		goto error
+	}
+	slots = PyList_AsTuple(newslots)
+
+	// Secondary bases may provide weakrefs or dict
+	if nbases > 1 &&
+		((may_add_dict && !add_dict) ||
+			(may_add_weak && !add_weak)) {
+		for i = 0; i < nbases; i++ {
+			tmp = PyTuple_GET_ITEM(bases, i)
+			if tmp == base {
+				continue // Skip primary base
+			}
+			// assert(PyType_Check(tmp));
+			tmptype = tmp.(*Type)
+			if may_add_dict && !add_dict &&
+				tmptype.tp_dictoffset != 0 {
 				add_dict++
 			}
-			if PyUnicode_CompareWithASCIIString(tmp, "__weakref__") == 0 {
-				if !may_add_weak || add_weak {
-					PyErr_SetString(PyExc_TypeError,
-						"__weakref__ slot disallowed: either we already got one, or __itemsize__ != 0")
-					goto error
-				}
+			if may_add_weak && !add_weak &&
+				tmptype.tp_weaklistoffset != 0 {
 				add_weak++
 			}
-		}
-
-		// Copy slots into a list, mangle names and sort them.
-		// Sorted names are needed for __class__ assignment.
-		// Convert them back to tuple at the end.
-
-		newslots = PyList_New(nslots - add_dict - add_weak)
-		for i, j = 0, 0; i < nslots; i++ {
-			tmp = PyTuple_GET_ITEM(slots, i)
-			if (add_dict &&
-				_PyUnicode_CompareWithId(tmp, &PyId___dict__) == 0) ||
-				(add_weak &&
-					PyUnicode_CompareWithASCIIString(tmp, "__weakref__") == 0) {
+			if may_add_dict && !add_dict {
 				continue
 			}
-			tmp = _Py_Mangle(name, tmp)
-			if !tmp {
-				goto error
+			if may_add_weak && !add_weak {
+				continue
 			}
-			PyList_SET_ITEM(newslots, j, tmp)
-			if PyDict_GetItem(dict, tmp) {
-				PyErr_Format(PyExc_ValueError,
-					"%R in __slots__ conflicts with class variable",
-					tmp)
-				goto error
-			}
-			j++
+			// Nothing more to check
+			break
 		}
-		assert(j == nslots-add_dict-add_weak)
-		nslots = j
-		Py_CLEAR(slots)
-		if PyList_Sort(newslots) == -1 {
-			goto error
-		}
-		slots = PyList_AsTuple(newslots)
-
-		// Secondary bases may provide weakrefs or dict
-		if nbases > 1 &&
-			((may_add_dict && !add_dict) ||
-				(may_add_weak && !add_weak)) {
-			for i = 0; i < nbases; i++ {
-				tmp = PyTuple_GET_ITEM(bases, i)
-				if tmp == base {
-					continue // Skip primary base
-				}
-				// assert(PyType_Check(tmp));
-				tmptype = tmp.(*Type)
-				if may_add_dict && !add_dict &&
-					tmptype.tp_dictoffset != 0 {
-					add_dict++
-				}
-				if may_add_weak && !add_weak &&
-					tmptype.tp_weaklistoffset != 0 {
-					add_weak++
-				}
-				if may_add_dict && !add_dict {
-					continue
-				}
-				if may_add_weak && !add_weak {
-					continue
-				}
-				// Nothing more to check
-				break
-			}
-		}
-		*/
 	}
+	*/
 
 	// Allocate the type object
 	_ = nslots // FIXME
@@ -1395,6 +1423,14 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 
 	// Initialize tp_dict from passed-in dict
 	new_type.Dict = dict
+	// SMOKE-FIX: cached_property printed as "<class 'cached_property'>" in
+	// the functools probe; the class namespace's __module__ now fills
+	// Type.Module so class repr and __module__ agree.
+	if mod, ok := dict.Get("__module__"); ok {
+		if text, ok := mod.(String); ok {
+			new_type.Module = string(text)
+		}
+	}
 	// fmt.Printf("New type dict is %v\n", dict)
 
 	// Set __module__ in the dict
@@ -1690,32 +1726,74 @@ func ObjectNew(t *Type, args Tuple, kwargs StringDict) (Object, error) {
 	return t.Alloc(), nil
 }
 
-// FIXME this should be the default?
+// M__eq__ implements type equality for class objects and instance equality
+// for heap class instances: a heap instance consults its class's __eq__ (or,
+// for a tuple subclass, compares the tuple payload), falling back to identity.
 func (ty *Type) M__eq__(other Object) (Object, error) {
+	if ty.ObjectType != nil && ty.ObjectType != TypeType {
+		if ty.ObjectType.Lookup("__eq__") != nil {
+			if res, ok, err := TypeCall1(ty, "__eq__", other); ok {
+				return res, err
+			}
+		}
+		if ty.ObjectType.IsSubtype(TupleType) {
+			items, ok := tupleInstanceItems(ty)
+			if !ok {
+				return NotImplemented, nil
+			}
+			otherItems, ok := tupleInstanceItems(other)
+			if !ok {
+				return NotImplemented, nil
+			}
+			return Tuple(items).M__eq__(Tuple(otherItems))
+		}
+		if otherTy, ok := other.(*Type); ok {
+			return NewBool(ty == otherTy), nil
+		}
+		return False, nil
+	}
 	if otherTy, ok := other.(*Type); ok && ty == otherTy {
 		return True, nil
 	}
 	return False, nil
 }
 
-// FIXME this should be the default?
+// M__ne__ is the negation of M__eq__ for heap instances and type identity.
 func (ty *Type) M__ne__(other Object) (Object, error) {
-	if otherTy, ok := other.(*Type); ok && ty == otherTy {
-		return False, nil
+	if ty.ObjectType != nil && ty.ObjectType != TypeType {
+		if ty.ObjectType.Lookup("__ne__") != nil {
+			if res, ok, err := TypeCall1(ty, "__ne__", other); ok {
+				return res, err
+			}
+		}
 	}
-	return True, nil
+	eq, err := ty.M__eq__(other)
+	if err != nil || eq == NotImplemented {
+		return eq, err
+	}
+	return NewBool(eq != True), nil
 }
 
 func (ty *Type) M__str__() (Object, error) {
-	if res, ok, err := ty.CallMethod("__str__", Tuple{ty}, StringDict{}); ok {
-		return res, err
+	if ty.ObjectType != nil && (ty.ObjectType != TypeType || ty.Flags&TPFLAGS_HEAPTYPE == 0) {
+		if res, ok, err := ty.CallMethod("__str__", Tuple{ty}, StringDict{}); ok {
+			return res, err
+		}
 	}
 	return ty.M__repr__()
 }
 
 func (ty *Type) M__repr__() (Object, error) {
-	if res, ok, err := ty.CallMethod("__repr__", Tuple{ty}, StringDict{}); ok {
-		return res, err
+	// SMOKE-FIX: skipping the class __repr__ unconditionally broke
+	// TestModuleSpecRepr and TestLoaderTypes (BuiltinImporter printed
+	// "<class 'BuiltinImporter'>") and TestPy/module_spec.py.
+	// A static Go type may carry a class-level __repr__ used to print the
+	// class itself (BuiltinImporter and PathFinder do); a heap class's
+	// __repr__ describes its instances and must not run on the class.
+	if ty.ObjectType != nil && (ty.ObjectType != TypeType || ty.Flags&TPFLAGS_HEAPTYPE == 0) {
+		if res, ok, err := ty.CallMethod("__repr__", Tuple{ty}, StringDict{}); ok {
+			return res, err
+		}
 	}
 	if ty.Name == "" {
 		// FIXME not a good way to tell objects from classes!

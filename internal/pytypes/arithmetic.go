@@ -1,7 +1,3 @@
-// Copyright 2018 The go-python Authors.  All rights reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
-
 // Automatically generated - DO NOT EDIT
 // Regenerate with: go generate
 
@@ -16,6 +12,15 @@ func Neg(a Object) (Object, error) {
 
 	if A, ok := a.(I__neg__); ok {
 		res, err := A.M__neg__()
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeUnary(a, "__neg__"); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -42,6 +47,15 @@ func Pos(a Object) (Object, error) {
 		}
 	}
 
+	if res, ok, err := callTypeUnary(a, "__pos__"); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for +: '%s'", a.Type().Name)
 }
 
@@ -60,6 +74,15 @@ func Abs(a Object) (Object, error) {
 		}
 	}
 
+	if res, ok, err := callTypeUnary(a, "__abs__"); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for abs: '%s'", a.Type().Name)
 }
 
@@ -70,6 +93,15 @@ func Invert(a Object) (Object, error) {
 
 	if A, ok := a.(I__invert__); ok {
 		res, err := A.M__invert__()
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeUnary(a, "__invert__"); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -100,6 +132,15 @@ func MakeComplex(a Object) (Object, error) {
 		}
 	}
 
+	if res, ok, err := callTypeUnary(a, "__complex__"); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for complex: '%s'", a.Type().Name)
 }
 
@@ -114,6 +155,15 @@ func MakeInt(a Object) (Object, error) {
 
 	if A, ok := a.(I__int__); ok {
 		res, err := A.M__int__()
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeUnary(a, "__int__"); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -144,6 +194,15 @@ func MakeFloat(a Object) (Object, error) {
 		}
 	}
 
+	if res, ok, err := callTypeUnary(a, "__float__"); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for float: '%s'", a.Type().Name)
 }
 
@@ -154,6 +213,15 @@ func Add(a, b Object) (Object, error) {
 	// Try using a to add
 	if A, ok := a.(I__add__); ok {
 		res, err := A.M__add__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__add__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -173,6 +241,16 @@ func Add(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__radd__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for +: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -188,6 +266,16 @@ func IAdd(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__iadd__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Add(a, b)
 }
 
@@ -198,6 +286,15 @@ func Sub(a, b Object) (Object, error) {
 	// Try using a to sub
 	if A, ok := a.(I__sub__); ok {
 		res, err := A.M__sub__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__sub__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -217,6 +314,16 @@ func Sub(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rsub__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for -: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -232,6 +339,16 @@ func ISub(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__isub__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Sub(a, b)
 }
 
@@ -242,6 +359,15 @@ func Mul(a, b Object) (Object, error) {
 	// Try using a to mul
 	if A, ok := a.(I__mul__); ok {
 		res, err := A.M__mul__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__mul__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -261,6 +387,16 @@ func Mul(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rmul__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for *: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -276,7 +412,90 @@ func IMul(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__imul__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Mul(a, b)
+}
+
+// MatMul two python objects together returning an Object
+//
+// Will raise TypeError if can't be matmul can't be run on these objects
+func MatMul(a, b Object) (Object, error) {
+	// Try using a to matmul
+	if A, ok := a.(I__matmul__); ok {
+		res, err := A.M__matmul__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__matmul__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	// Now using b to rmatmul if different in type to a
+	if a.Type() != b.Type() {
+		if B, ok := b.(I__rmatmul__); ok {
+			res, err := B.M__rmatmul__(a)
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
+		if res, ok, err := callTypeBinary(b, "__rmatmul__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
+	}
+	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for @: '%s' and '%s'", a.Type().Name, b.Type().Name)
+}
+
+// Inplace matmul
+func IMatMul(a, b Object) (Object, error) {
+	if A, ok := a.(I__imatmul__); ok {
+		res, err := A.M__imatmul__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__imatmul__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	return MatMul(a, b)
 }
 
 // TrueDiv two python objects together returning an Object
@@ -286,6 +505,15 @@ func TrueDiv(a, b Object) (Object, error) {
 	// Try using a to truediv
 	if A, ok := a.(I__truediv__); ok {
 		res, err := A.M__truediv__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__truediv__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -305,6 +533,16 @@ func TrueDiv(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rtruediv__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for /: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -320,6 +558,16 @@ func ITrueDiv(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__itruediv__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return TrueDiv(a, b)
 }
 
@@ -330,6 +578,15 @@ func FloorDiv(a, b Object) (Object, error) {
 	// Try using a to floordiv
 	if A, ok := a.(I__floordiv__); ok {
 		res, err := A.M__floordiv__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__floordiv__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -349,6 +606,16 @@ func FloorDiv(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rfloordiv__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for //: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -364,6 +631,16 @@ func IFloorDiv(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__ifloordiv__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return FloorDiv(a, b)
 }
 
@@ -374,6 +651,15 @@ func Mod(a, b Object) (Object, error) {
 	// Try using a to mod
 	if A, ok := a.(I__mod__); ok {
 		res, err := A.M__mod__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__mod__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -393,6 +679,16 @@ func Mod(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rmod__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for %%: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -408,6 +704,16 @@ func IMod(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__imod__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Mod(a, b)
 }
 
@@ -437,6 +743,7 @@ func DivMod(a, b Object) (Object, Object, error) {
 				return res, res2, nil
 			}
 		}
+
 	}
 	return nil, nil, ExceptionNewf(TypeError, "unsupported operand type(s) for divmod: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -456,6 +763,15 @@ func Lshift(a, b Object) (Object, error) {
 		}
 	}
 
+	if res, ok, err := callTypeBinary(a, "__lshift__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	// Now using b to rlshift if different in type to a
 	if a.Type() != b.Type() {
 		if B, ok := b.(I__rlshift__); ok {
@@ -467,6 +783,16 @@ func Lshift(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rlshift__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <<: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -482,6 +808,16 @@ func ILshift(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__ilshift__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Lshift(a, b)
 }
 
@@ -492,6 +828,15 @@ func Rshift(a, b Object) (Object, error) {
 	// Try using a to rshift
 	if A, ok := a.(I__rshift__); ok {
 		res, err := A.M__rshift__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__rshift__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -511,6 +856,16 @@ func Rshift(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rrshift__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for >>: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -526,6 +881,16 @@ func IRshift(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__irshift__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Rshift(a, b)
 }
 
@@ -536,6 +901,15 @@ func And(a, b Object) (Object, error) {
 	// Try using a to and
 	if A, ok := a.(I__and__); ok {
 		res, err := A.M__and__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__and__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -555,6 +929,16 @@ func And(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rand__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for &: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -570,6 +954,16 @@ func IAnd(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__iand__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return And(a, b)
 }
 
@@ -580,6 +974,15 @@ func Xor(a, b Object) (Object, error) {
 	// Try using a to xor
 	if A, ok := a.(I__xor__); ok {
 		res, err := A.M__xor__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__xor__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -599,6 +1002,16 @@ func Xor(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__rxor__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for ^: '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -614,6 +1027,16 @@ func IXor(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__ixor__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Xor(a, b)
 }
 
@@ -624,6 +1047,15 @@ func Or(a, b Object) (Object, error) {
 	// Try using a to or
 	if A, ok := a.(I__or__); ok {
 		res, err := A.M__or__(b)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
+	if res, ok, err := callTypeBinary(a, "__or__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -643,6 +1075,16 @@ func Or(a, b Object) (Object, error) {
 				return res, nil
 			}
 		}
+
+		if res, ok, err := callTypeBinary(b, "__ror__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for |: '%s' and '%s'", a.Type().DisplayName(), b.Type().DisplayName())
 }
@@ -658,6 +1100,16 @@ func IOr(a, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	if res, ok, err := callTypeBinary(a, "__ior__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return Or(a, b)
 }
 
@@ -689,6 +1141,7 @@ func Pow(a, b, c Object) (Object, error) {
 				return res, nil
 			}
 		}
+
 	}
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for ** or pow(): '%s' and '%s'", a.Type().Name, b.Type().Name)
 }
@@ -704,6 +1157,7 @@ func IPow(a, b, c Object) (Object, error) {
 			return res, nil
 		}
 	}
+
 	return Pow(a, b, c)
 }
 
@@ -721,10 +1175,26 @@ func Gt(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(a, "__gt__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 	// Try using b to lt with reversed parameters
 	if B, ok := b.(I__lt__); ok {
 		res, err := B.M__lt__(a)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+	if res, ok, err := callTypeBinary(b, "__lt__", a); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -750,10 +1220,26 @@ func Ge(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(a, "__ge__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 	// Try using b to le with reversed parameters
 	if B, ok := b.(I__le__); ok {
 		res, err := B.M__le__(a)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+	if res, ok, err := callTypeBinary(b, "__le__", a); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -779,10 +1265,26 @@ func Lt(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(a, "__lt__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 	// Try using b to gt with reversed parameters
 	if B, ok := b.(I__gt__); ok {
 		res, err := B.M__gt__(a)
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+	if res, ok, err := callTypeBinary(b, "__gt__", a); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -808,6 +1310,14 @@ func Le(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(a, "__le__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 	// Try using b to ge with reversed parameters
 	if B, ok := b.(I__ge__); ok {
@@ -819,41 +1329,7 @@ func Le(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
-
-	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <=: '%s' and '%s'", a.Type().Name, b.Type().Name)
-}
-
-// instanceEq calls a Python-defined __eq__ method on an instance. In gpython
-// a Python class instance is a *Type whose ObjectType is its class, and the
-// generic (*Type).M__eq__ only compares identity, so without this lookup a
-// user-defined __eq__ was never consulted by `==` or by a pattern matching
-// value pattern (found by the phase 25 pattern_matching.py EqList probe:
-// `EqList() == 1` was False although __eq__ returns a truthy list). Class
-// objects (ObjectType == TypeType) keep their metaclass identity comparison.
-func instanceEq(self, other Object) (Object, bool, error) {
-	t, ok := self.(*Type)
-	if !ok || t.ObjectType == nil || t.ObjectType == TypeType {
-		return nil, false, nil
-	}
-	fn := t.ObjectType.GetAttrOrNil("__eq__")
-	if fn == nil {
-		return nil, false, nil
-	}
-	res, err := Call(fn, Tuple{self, other}, StringDict{})
-	if err != nil {
-		return nil, true, err
-	}
-	return res, true, nil
-}
-
-// Eq two python objects returning a boolean result
-//
-// Will raise TypeError if Eq can't be run on this object
-func Eq(a Object, b Object) (Object, error) {
-	// Try a Python instance's __eq__ first: a gpython instance is a *Type
-	// that also implements the Go I__eq__ interface with an identity
-	// comparison, which must not shadow the class's Python method.
-	if res, found, err := instanceEq(a, b); found {
+	if res, ok, err := callTypeBinary(b, "__ge__", a); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -862,6 +1338,13 @@ func Eq(a Object, b Object) (Object, error) {
 		}
 	}
 
+	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for <=: '%s' and '%s'", a.Type().Name, b.Type().Name)
+}
+
+// Eq two python objects returning a boolean result
+//
+// Will raise TypeError if Eq can't be run on this object
+func Eq(a Object, b Object) (Object, error) {
 	// Try using a to eq
 	if A, ok := a.(I__eq__); ok {
 		res, err := A.M__eq__(b)
@@ -872,9 +1355,7 @@ func Eq(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
-
-	// Try b's Python __eq__ and then its Go __eq__ with reversed arguments
-	if res, found, err := instanceEq(b, a); found {
+	if res, ok, err := callTypeBinary(a, "__eq__", b); ok {
 		if err != nil {
 			return nil, err
 		}
@@ -882,6 +1363,8 @@ func Eq(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+
+	// Try using b to eq with reversed parameters
 	if B, ok := b.(I__eq__); ok {
 		res, err := B.M__eq__(a)
 		if err != nil {
@@ -891,9 +1374,18 @@ func Eq(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(b, "__eq__", a); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
-	// Sentinel equality falls back to identity when both __eq__ slots return
-	// NotImplemented, as CPython's default object comparison does.
+	// SMOKE-FIX: regenerating arithmetic.go lost the hand-added sentinel
+	// identity fallback, failing TestSentinelUnion and sentinel.py with
+	// TypeError: "unsupported operand type(s) for ==".
 	if res, ok := sentinelIdentityCompare(a, b, false); ok {
 		return res, nil
 	}
@@ -919,6 +1411,14 @@ func Ne(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(a, "__ne__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 	// Try using b to ne with reversed parameters
 	if B, ok := b.(I__ne__); ok {
@@ -930,8 +1430,16 @@ func Ne(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(b, "__ne__", a); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
-	// Sentinel inequality falls back to identity, matching Eq above.
+	// SMOKE-FIX: sentinel inequality fallback restored with Eq above.
 	if res, ok := sentinelIdentityCompare(a, b, true); ok {
 		return res, nil
 	}

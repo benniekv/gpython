@@ -298,6 +298,13 @@ func do_BINARY_MULTIPLY(vm *Vm, arg int32) error {
 	return vm.setTopAndCheckErr(pytypes.Mul(a, b))
 }
 
+// Implements TOS = TOS1 @ TOS.
+func do_BINARY_MATRIX_MULTIPLY(vm *Vm, arg int32) error {
+	b := vm.POP()
+	a := vm.TOP()
+	return vm.setTopAndCheckErr(pytypes.MatMul(a, b))
+}
+
 // Implements TOS = TOS1 // TOS.
 func do_BINARY_FLOOR_DIVIDE(vm *Vm, arg int32) error {
 	b := vm.POP()
@@ -386,6 +393,13 @@ func do_INPLACE_POWER(vm *Vm, arg int32) error {
 	b := vm.POP()
 	a := vm.TOP()
 	return vm.setTopAndCheckErr(pytypes.IPow(a, b, pytypes.None))
+}
+
+// Implements in-place TOS = TOS1 @ TOS.
+func do_INPLACE_MATRIX_MULTIPLY(vm *Vm, arg int32) error {
+	b := vm.POP()
+	a := vm.TOP()
+	return vm.setTopAndCheckErr(pytypes.IMatMul(a, b))
 }
 
 // Implements in-place TOS = TOS1 * TOS.
@@ -1614,7 +1628,27 @@ func do_IMPORT_FROM(vm *Vm, namei int32) error {
 	if lz, ok := module.(*importbootstrap.LazyImport); ok {
 		res, resolved, err := importbootstrap.LazyImportFrom(vm.frame.Context, lz, name)
 		if err != nil {
-			return err
+			// Deviation from CPython 3.15: CPython defers the whole
+			// from-import and only raises when the bound name is used.
+			// gpython resolves eagerly here (kept for the phase 32
+			// runtime tests), but when that resolution fails with an
+			// ImportError it binds a lazy projection instead so module
+			// import does not fail for an optional lazy import that is
+			// never used (Lib/collections/__init__.py's `lazy from copy
+			// import copy as _copy` reaches the still-missing copy
+			// prerequisites). The error surfaces when the name is loaded.
+			if !pytypes.IsException(pytypes.ImportError, err) {
+				return err
+			}
+			vm.PUSH(&importbootstrap.LazyImport{
+				From:    lz,
+				Attr:    name,
+				AbsName: lz.AbsName,
+				Context: lz.Context,
+				Globals: lz.Globals,
+				Locals:  lz.Locals,
+			})
+			return nil
 		}
 		bindResolvedLazyImport(vm.frame.Globals, lz, resolved)
 		if !vm.frame.Locals.IsZero() && !vm.frame.Locals.Same(vm.frame.Globals) {

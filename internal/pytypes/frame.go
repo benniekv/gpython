@@ -110,6 +110,11 @@ func init() {
 			return self.(*Frame).FLocals(), nil
 		},
 	})
+	FrameType.Dict.Set("f_globals", &Property{
+		Fget: func(self Object) (Object, error) {
+			return self.(*Frame).Globals, nil
+		},
+	})
 }
 
 // Type of this object

@@ -63,6 +63,8 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 			default:
 				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
 			}
+		case pytypes.InternalMethodSuper:
+			return builtinSuper(f, args, kwargs)
 		case pytypes.InternalMethodDir:
 			if kwargs.Len() > 0 {
 				return nil, pytypes.ExceptionNewf(pytypes.TypeError, "dir() takes no keyword arguments")
@@ -82,4 +84,75 @@ func callInternal(fn pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDi
 		}
 	}
 	return pytypes.CallWithGlobals(fn, args, kwargs, f.Globals)
+}
+
+// builtinSuper implements super() and super(cls, instance). The zero-argument
+// form takes the class from the calling method's __class__ cell and falls back
+// to type(self) when the cell is absent.
+func builtinSuper(f *pytypes.Frame, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if kwargs.Len() != 0 {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "super() takes no keyword arguments")
+	}
+	switch len(args) {
+	case 0:
+		if f == nil || len(f.LocalVars) == 0 || f.LocalVars[0] == nil {
+			return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "super(): no arguments")
+		}
+		self := f.LocalVars[0]
+		cls := superClassCell(f)
+		if cls == nil {
+			cls = self.Type()
+		}
+		return pytypes.NewSuper(cls, self), nil
+	case 1:
+		cls, ok := args[0].(*pytypes.Type)
+		if !ok {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "super() argument 1 must be type, not %s", args[0].Type().Name)
+		}
+		if f == nil || len(f.LocalVars) == 0 || f.LocalVars[0] == nil {
+			return nil, pytypes.ExceptionNewf(pytypes.RuntimeError, "super(): no arguments")
+		}
+		return pytypes.NewSuper(cls, f.LocalVars[0]), nil
+	case 2:
+		cls, ok := args[0].(*pytypes.Type)
+		if !ok {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "super() argument 1 must be type, not %s", args[0].Type().Name)
+		}
+		return pytypes.NewSuper(cls, args[1]), nil
+	default:
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "super() takes at most 2 arguments (%d given)", len(args))
+	}
+}
+
+// superClassCell returns the __class__ cell value of the calling method's
+// frame, which is the defining class CPython's zero-argument super() uses.
+// SMOKE-FIX: using type(self) made super() in a base class method recurse
+// through the method itself (stack overflow in the builtin phase55 test).
+func superClassCell(f *pytypes.Frame) *pytypes.Type {
+	if f == nil || f.Code == nil {
+		return nil
+	}
+	ncells := len(f.Code.Cellvars)
+	lookup := func(i int, name string) *pytypes.Type {
+		if name != "__class__" || i >= len(f.CellAndFreeVars) {
+			return nil
+		}
+		cell, ok := f.CellAndFreeVars[i].(*pytypes.Cell)
+		if !ok || cell == nil {
+			return nil
+		}
+		cls, _ := cell.Get().(*pytypes.Type)
+		return cls
+	}
+	for i, name := range f.Code.Cellvars {
+		if cls := lookup(i, name); cls != nil {
+			return cls
+		}
+	}
+	for i, name := range f.Code.Freevars {
+		if cls := lookup(ncells+i, name); cls != nil {
+			return cls
+		}
+	}
+	return nil
 }

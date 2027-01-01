@@ -317,6 +317,36 @@ func init() {
 			return nil
 		},
 	})
+	FunctionType.Dict.Set("__doc__", &Property{
+		Fget: func(self Object) (Object, error) {
+			doc := self.(*Function).Doc
+			if doc == nil {
+				return None, nil
+			}
+			return doc, nil
+		},
+		Fset: func(self, value Object) error {
+			self.(*Function).Doc = value
+			return nil
+		},
+	})
+	FunctionType.Dict.Set("__module__", &Property{
+		Fget: func(self Object) (Object, error) {
+			f := self.(*Function)
+			if name, ok := f.Globals.Get("__name__"); ok {
+				return name, nil
+			}
+			return String("builtins"), nil
+		},
+		Fset: func(self, value Object) error {
+			f := self.(*Function)
+			if _, ok := value.(String); !ok {
+				return ExceptionNewf(TypeError, "__module__ must be set to a string object")
+			}
+			f.Dict.Set("__module__", value)
+			return nil
+		},
+	})
 	FunctionType.Dict.Set("__type_params__", &Property{
 		Fget: func(self Object) (Object, error) {
 			f := self.(*Function)
@@ -324,6 +354,14 @@ func init() {
 				return Tuple{}, nil
 			}
 			return f.TypeParams, nil
+		},
+		Fset: func(self, value Object) error {
+			params, ok := value.(Tuple)
+			if !ok {
+				return ExceptionNewf(TypeError, "__type_params__ must be a tuple")
+			}
+			self.(*Function).TypeParams = params
+			return nil
 		},
 	})
 }

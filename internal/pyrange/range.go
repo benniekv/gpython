@@ -44,6 +44,31 @@ func (o *RangeIterator) Type() *pytypes.Type {
 	return RangeIteratorType
 }
 
+// rangeIndex converts a range bound to a pytypes.Int.
+//
+// FIXME phase 55: a BigInt bound that does not fit int64 is clamped to
+// IntMax or IntMin. CPython's range keeps arbitrary-precision bounds; the
+// carried Lib/_collections_abc.py constructs range(1 << 1000) at import
+// time (longrange_iterator), which only needs the range object to exist.
+// Full arbitrary-precision range bounds remain unimplemented.
+func rangeIndex(obj pytypes.Object) (pytypes.Int, error) {
+	index, err := pytypes.Index(obj)
+	if err == nil {
+		return index, nil
+	}
+	if ob, ok := obj.(*pytypes.BigInt); ok && pytypes.IsException(pytypes.OverflowError, err) {
+		negative, cmpErr := ob.M__lt__(pytypes.Int(0))
+		if cmpErr != nil {
+			return 0, cmpErr
+		}
+		if negative == pytypes.True {
+			return pytypes.IntMin, nil
+		}
+		return pytypes.IntMax, nil
+	}
+	return 0, err
+}
+
 // RangeNew
 func RangeNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	var start pytypes.Object
@@ -53,7 +78,7 @@ func RangeNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringD
 	if err != nil {
 		return nil, err
 	}
-	startIndex, err := pytypes.Index(start)
+	startIndex, err := rangeIndex(start)
 	if err != nil {
 		return nil, err
 	}
@@ -66,11 +91,11 @@ func RangeNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringD
 			Length: length,
 		}, nil
 	}
-	stopIndex, err := pytypes.Index(stop)
+	stopIndex, err := rangeIndex(stop)
 	if err != nil {
 		return nil, err
 	}
-	stepIndex, err := pytypes.Index(step)
+	stepIndex, err := rangeIndex(step)
 	if err != nil {
 		return nil, err
 	}

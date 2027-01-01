@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"os"
 	"strconv"
@@ -39,7 +40,7 @@ func init() {
 		pytypes.MustNewMethod("ascii", builtin_ascii, 0, ascii_doc),
 		pytypes.MustNewMethod("bin", builtin_bin, 0, bin_doc),
 		pytypes.MustNewMethod("breakpoint", builtin_breakpoint, 0, breakpoint_doc),
-		// pytypes.MustNewMethod("callable", builtin_callable, 0, callable_doc),
+		pytypes.MustNewMethod("callable", builtin_callable, 0, callable_doc),
 		pytypes.MustNewMethod("chr", builtin_chr, 0, chr_doc),
 		pytypes.MustNewMethod("compile", builtin_compile, 0, compile_doc),
 		pytypes.MustNewMethod("copyright", builtin_copyright, 0, copyright_doc),
@@ -79,16 +80,18 @@ func init() {
 		pytypes.MustNewMethod("setattr", builtin_setattr, 0, setattr_doc),
 		pytypes.MustNewMethod("sorted", builtin_sorted, 0, sorted_doc),
 		pytypes.MustNewMethod("sum", builtin_sum, 0, sum_doc),
+		pytypes.MustNewMethod("super", pytypes.InternalMethodSuper, 0, super_doc),
 		pytypes.MustNewMethod("vars", pytypes.InternalMethodVars, 0, vars_doc),
 	}
 	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "None", Value: pytypes.None}, pytypes.DictItem{Key: "Ellipsis", Value: pytypes.Ellipsis}, pytypes.DictItem{Key: "False", Value: pytypes.False}, pytypes.DictItem{Key: "True", Value: pytypes.True}, pytypes.DictItem{Key: "bool", Value: pytypes.BoolType}, pytypes.DictItem{
 		// "memoryview":     python.MemoryViewType,
+		Key: "memoryview", Value: pytypes.MemoryViewType}, pytypes.DictItem{
 		Key: "bytearray", Value: pytypes.ByteArrayType}, pytypes.DictItem{Key: "bytes", Value: pytypes.BytesType}, pytypes.DictItem{Key: "classmethod", Value: pytypes.ClassMethodType}, pytypes.DictItem{Key: "complex", Value: pytypes.ComplexType}, pytypes.DictItem{Key: "dict", Value: pytypes.StringDictType}, pytypes.DictItem{ // FIXME
 		Key: "enumerate", Value: EnumerateType}, pytypes.DictItem{Key: "filter", Value: FilterType}, pytypes.DictItem{Key: "float", Value: pytypes.FloatType}, pytypes.DictItem{Key: "frozenset", Value: pytypes.FrozenSetType}, pytypes.DictItem{
 		Key: "property", Value: pytypes.PropertyType}, pytypes.DictItem{
 		Key: "int", Value: pytypes.IntType}, pytypes.DictItem{ // FIXME LongType?
 		Key: "list", Value: pytypes.ListType}, pytypes.DictItem{Key: "map", Value: MapType}, pytypes.DictItem{Key: "object", Value: pytypes.ObjectType}, pytypes.DictItem{Key: "range", Value: pyrange.RangeType}, pytypes.DictItem{
-		// "reversed":       python.ReversedType,
+		Key: "reversed", Value: ReversedType}, pytypes.DictItem{
 		Key: "set", Value: pytypes.SetType}, pytypes.DictItem{Key: "slice", Value: pytypes.SliceType}, pytypes.DictItem{Key: "staticmethod", Value: pytypes.StaticMethodType}, pytypes.DictItem{Key: "str", Value: pytypes.StringType}, pytypes.DictItem{
 		// "super":          python.SuperType,
 		Key: "tuple", Value: pytypes.TupleType}, pytypes.DictItem{Key: "type", Value: pytypes.TypeType}, pytypes.DictItem{Key: "zip", Value: ZipType}, pytypes.DictItem{
@@ -106,6 +109,35 @@ func init() {
 		Globals: globals,
 	})
 }
+
+const callable_doc = `Return whether the object is callable (i.e., some kind of function).`
+
+// builtin_callable implements callable(object): True for anything that can be
+// called, including classes, instances whose class defines __call__, bound
+// methods and built-in functions.
+func builtin_callable(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	if kwargs.Len() != 0 {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "callable() takes no keyword arguments")
+	}
+	if len(args) != 1 {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "callable expected 1 argument, got %d", len(args))
+	}
+	obj := args[0]
+	if _, ok := obj.(pytypes.I__call__); ok {
+		return pytypes.True, nil
+	}
+	if t, ok := obj.(*pytypes.Type); ok {
+		if t.ObjectType == pytypes.TypeType {
+			return pytypes.True, nil
+		}
+		if t.ObjectType != nil && t.ObjectType.Lookup("__call__") != nil {
+			return pytypes.True, nil
+		}
+	}
+	return pytypes.False, nil
+}
+
+const super_doc = `super() -> same as super(__class__, <first argument>)\n\nReturn a proxy object that delegates method calls to a parent or sibling\nclass of type.`
 
 const print_doc = `print(value, ..., sep=' ', end='\\n', file=sys.stdout, flush=False)
 
@@ -327,6 +359,21 @@ func builtin_round(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.Strin
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "type %s doesn't define __round__ method", number.Type().Name)
 	}
 
+	// round(x) without ndigits returns int for a float, as CPython 3.15
+	// does; the Float.M__round__ implementation always returns float.
+	// Pulled forward in phase 55 because Lib/_pydatetime.py (reached once
+	// the @ operator works) asserts isinstance(round(...), int).
+	// FIXME phase 62: float rounding uses math.RoundToEven only for the
+	// no-ndigits case; the ndigits path keeps the existing floor-based
+	// implementation.
+	// SMOKE-FIX: round(0.0) returned a float, so Lib/_pydatetime.py's
+	// assert isinstance(microseconds, int) failed when datetime was reached
+	// after the @ operator landed (SMOKE-FIX: round float without ndigits).
+	if len(args) == 1 && kwargs.Len() == 0 {
+		if f, ok := number.(pytypes.Float); ok {
+			return pytypes.Int(int64(math.RoundToEven(float64(f)))), nil
+		}
+	}
 	return numberRounder.M__round__(ndigits)
 }
 
@@ -435,6 +482,19 @@ func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pyt
 	// fmt.Printf("locals = %#v\n", locals)
 	// fmt.Printf("ns = %#v\n", ns)
 	if cell != nil {
+		// SMOKE-FIX: classes defined in known-module files printed without a
+		// module (<class 'cached_property'> in the functools probe).
+		// CPython's class body sets __module__ from the defining module's
+		// __name__ when the class does not set it itself; gpython's compiler
+		// does not emit that binding, so fill it here from the class body's
+		// globals.
+		if _, hasModule := ns.Get("__module__"); !hasModule {
+			if modName, ok := fn.Globals.Get("__name__"); ok {
+				if _, isStr := modName.(pytypes.String); isStr {
+					ns.Set("__module__", modName)
+				}
+			}
+		}
 		// fmt.Printf("Calling %v\n", meta)
 		cls, err = pytypes.Call(meta, pytypes.Tuple{name, bases, ns}, mkw)
 		if err != nil {
@@ -1137,10 +1197,12 @@ func min_max(args pytypes.Tuple, kwargs pytypes.StringDict, name string) (pytype
 		format = "|$OO:max"
 		cmp = pytypes.Ge
 	}
+	// SMOKE-FIX: key was required to be *pytypes.Function, so
+	// max(..., key=operator.itemgetter(1)) raised TypeError: "'itemgetter'
+	// object is not callable" in heapq.nlargest.
 	var defaultValue pytypes.Object
 	var keyFunc pytypes.Object
 	var maxVal, maxItem pytypes.Object
-	var kf *pytypes.Function
 
 	if positional > 1 {
 		values = args
@@ -1157,24 +1219,9 @@ func min_max(args pytypes.Tuple, kwargs pytypes.StringDict, name string) (pytype
 	if keyFunc == pytypes.None {
 		keyFunc = nil
 	}
-	if keyFunc != nil {
-		var ok bool
-		kf, ok = keyFunc.(*pytypes.Function)
-		if !ok {
-			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' object is not callable", keyFunc.Type())
-		}
-	}
-	if defaultValue != nil {
-		maxItem = defaultValue
-		if keyFunc != nil {
-			maxVal, err = pytypes.Call(kf, pytypes.Tuple{defaultValue}, pytypes.StringDict{})
-			if err != nil {
-				return nil, err
-			}
-		} else {
-			maxVal = defaultValue
-		}
-	}
+	// SMOKE-FIX: max(it, default=s, key=key) called key(s) on the default
+	// sentinel and raised TypeError: "'object' object is not subscriptable"
+	// from collections.Counter.most_common via heapq.nlargest.
 	iter, err := pytypes.Iter(values)
 	if err != nil {
 		return nil, err
@@ -1190,7 +1237,7 @@ func min_max(args pytypes.Tuple, kwargs pytypes.StringDict, name string) (pytype
 		}
 		if maxVal == nil {
 			if keyFunc != nil {
-				maxVal, err = pytypes.Call(kf, pytypes.Tuple{item}, pytypes.StringDict{})
+				maxVal, err = pytypes.Call(keyFunc, pytypes.Tuple{item}, pytypes.StringDict{})
 				if err != nil {
 					return nil, err
 				}
@@ -1201,7 +1248,7 @@ func min_max(args pytypes.Tuple, kwargs pytypes.StringDict, name string) (pytype
 		} else {
 			var compareVal pytypes.Object
 			if keyFunc != nil {
-				compareVal, err = pytypes.Call(kf, pytypes.Tuple{item}, pytypes.StringDict{})
+				compareVal, err = pytypes.Call(keyFunc, pytypes.Tuple{item}, pytypes.StringDict{})
 				if err != nil {
 					return nil, err
 				}
@@ -1221,6 +1268,9 @@ func min_max(args pytypes.Tuple, kwargs pytypes.StringDict, name string) (pytype
 	}
 
 	if maxItem == nil {
+		if defaultValue != nil {
+			return defaultValue, nil
+		}
 		return nil, pytypes.ExceptionNewf(pytypes.ValueError, "%s() arg is an empty sequence", name)
 	}
 

@@ -408,7 +408,7 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	case "Augassign2":
 		return ast.Mult
 	case "Augassign3":
-		return ast.OperatorNumber(13)
+		return ast.MatMult
 	case "Augassign4":
 		return ast.Div
 	case "Augassign5":
@@ -1007,7 +1007,7 @@ func runPegenActionBody(key string, p *pegenrt.Parser, args []any) any {
 	case "Term3":
 		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.Modulo, Right: actExpr(actArg(args, 2))}
 	case "Term4":
-		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.OperatorNumber(13), Right: actExpr(actArg(args, 2))}
+		return &ast.BinOp{ExprBase: ast.ExprBase{Pos: pos}, Left: actExpr(actArg(args, 0)), Op: ast.MatMult, Right: actExpr(actArg(args, 2))}
 	case "Factor0":
 		return &ast.UnaryOp{ExprBase: ast.ExprBase{Pos: pos}, Op: ast.UAdd, Operand: actExpr(actArg(args, 1))}
 	case "Factor1":

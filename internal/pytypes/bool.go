@@ -110,3 +110,26 @@ var _ I__str__ = Bool(false)
 var _ I__repr__ = Bool(false)
 var _ I__eq__ = Bool(false)
 var _ I__ne__ = Bool(false)
+
+// boolNew implements bool([x]): True when x is true, False otherwise.
+func boolNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
+	if kwargs.Len() != 0 {
+		return nil, ExceptionNewf(TypeError, "bool() takes no keyword arguments")
+	}
+	if len(args) == 0 {
+		return False, nil
+	}
+	if len(args) > 1 {
+		return nil, ExceptionNewf(TypeError, "bool expected at most 1 argument, got %d", len(args))
+	}
+	truth, err := ObjectIsTrue(args[0])
+	if err != nil {
+		return nil, err
+	}
+	return NewBool(truth), nil
+}
+
+// init installs the bool constructor.
+func init() {
+	BoolType.New = boolNew
+}

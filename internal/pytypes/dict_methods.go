@@ -12,7 +12,11 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		sMap := self.(StringDict)
+		sMap, _, rest, err := dictReceiverObj("items", self, args)
+		if err != nil {
+			return nil, err
+		}
+		args = rest
 		items := sMap.Items()
 		o := make(Tuple, 0, len(items))
 		for _, item := range items {
@@ -26,7 +30,11 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		sMap := self.(StringDict)
+		sMap, _, rest, err := dictReceiverObj("keys", self, args)
+		if err != nil {
+			return nil, err
+		}
+		args = rest
 		keys := sMap.Keys()
 		o := make(Tuple, 0, len(keys))
 		for _, k := range keys {
@@ -40,7 +48,11 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		sMap := self.(StringDict)
+		sMap, _, rest, err := dictReceiverObj("items", self, args)
+		if err != nil {
+			return nil, err
+		}
+		args = rest
 		items := sMap.Items()
 		o := make(Tuple, 0, len(items))
 		for _, item := range items {
@@ -50,6 +62,11 @@ func init() {
 	}, 0, "values() -> list of D's values, as a list"))
 
 	StringDictType.Dict.Set("get", MustNewMethod("get", func(self Object, args Tuple) (Object, error) {
+		sMap, _, rest, err := dictReceiverObj("get", self, args)
+		if err != nil {
+			return nil, err
+		}
+		args = rest
 		var length = len(args)
 		switch {
 		case length == 0:
@@ -57,7 +74,6 @@ func init() {
 		case length > 2:
 			return nil, ExceptionNewf(TypeError, "%s expected at most 2 arguments, got %d", "items()", length)
 		}
-		sMap := self.(StringDict)
 		if str, ok := args[0].(String); ok {
 			if res, ok := sMap.Get(string(str)); ok {
 				return res, nil
@@ -126,7 +142,14 @@ func init() {
 		if len(args) > 1 {
 			return nil, ExceptionNewf(TypeError, "update expected at most 1 argument, got %d", len(args))
 		}
-		sMap := self.(StringDict)
+		sMap, _, rest, err := dictReceiverObj("update", self, args)
+		if err != nil {
+			return nil, err
+		}
+		args = rest
+		if len(args) != 0 && len(args) != 1 {
+			return nil, ExceptionNewf(TypeError, "update expected at most 1 argument, got %d", len(args))
+		}
 		if len(args) == 1 {
 			if err := dictUpdateFrom(sMap, args[0]); err != nil {
 				return nil, err
@@ -156,16 +179,11 @@ func pairLength(item Object) int {
 // argument is the dict, and reports CPython 3.15's "unbound method" TypeError
 // when no argument is given.
 func dictReceiver(name string, self Object, args Tuple) (StringDict, Tuple, error) {
-	if d, ok := self.(StringDict); ok {
-		return d, args, nil
+	d, _, rest, err := dictReceiverObj(name, self, args)
+	if err != nil {
+		return StringDict{}, nil, err
 	}
-	if len(args) == 0 {
-		return StringDict{}, nil, ExceptionNewf(TypeError, "unbound method dict.%s() needs an argument", name)
-	}
-	if d, ok := args[0].(StringDict); ok {
-		return d, args[1:], nil
-	}
-	return StringDict{}, nil, ExceptionNewf(TypeError, "descriptor '%s' for 'dict' objects doesn't apply to a '%s' object", name, args[0].Type().Name)
+	return d, rest, nil
 }
 
 // dictStringKey converts a dict key argument to a Go string. A StringDict
@@ -185,7 +203,7 @@ func dictStringKey(key Object) (string, error) {
 // iterable of key/value pairs. It backs both dict.update and the |= operator
 // so the two accept the same argument forms and report the same errors.
 func dictUpdateFrom(a StringDict, arg Object) error {
-	if other, ok := arg.(StringDict); ok {
+	if other, ok := dictPayload(arg); ok {
 		for _, item := range other.Items() {
 			a.Set(item.Key, item.Value)
 		}

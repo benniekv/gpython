@@ -2209,6 +2209,8 @@ func (c *compiler) Stmt(stmt ast.Stmt) {
 			op = vm.INPLACE_SUBTRACT
 		case ast.Mult:
 			op = vm.INPLACE_MULTIPLY
+		case ast.MatMult:
+			op = vm.INPLACE_MATRIX_MULTIPLY
 		case ast.Div:
 			op = vm.INPLACE_TRUE_DIVIDE
 		case ast.Modulo:
@@ -3410,6 +3412,8 @@ func (c *compiler) Expr(expr ast.Expr) {
 			op = vm.BINARY_SUBTRACT
 		case ast.Mult:
 			op = vm.BINARY_MULTIPLY
+		case ast.MatMult:
+			op = vm.BINARY_MATRIX_MULTIPLY
 		case ast.Div:
 			op = vm.BINARY_TRUE_DIVIDE
 		case ast.Modulo:

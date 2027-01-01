@@ -138,6 +138,10 @@ const (
 	BitXor
 	BitAnd
 	FloorDiv
+	// MatMult is the '@' operator, module-level at() in Python 3.5. The
+	// carried Python.asdl predates it; it is appended so the existing
+	// operator numbers do not shift (phase 55).
+	MatMult
 )
 
 func (o OperatorNumber) String() string {
@@ -166,6 +170,8 @@ func (o OperatorNumber) String() string {
 		return "BitAnd()"
 	case FloorDiv:
 		return "FloorDiv()"
+	case MatMult:
+		return "MatMult()"
 	}
 	return fmt.Sprintf("UnknownOperatorNumber(%d)", o)
 }

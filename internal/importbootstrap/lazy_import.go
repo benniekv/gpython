@@ -140,6 +140,17 @@ func (lz *LazyImport) M__repr__() (pytypes.Object, error) {
 	return pytypes.String("<lazy_import " + nameRepr + ">"), nil
 }
 
+// M__call__ resolves the proxy on the first call and forwards the call.
+// A lazy from-import projection created by IMPORT_FROM resolves to the
+// imported attribute, then calls it.
+func (lz *LazyImport) M__call__(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
+	value, err := ResolveLazyImport(lz.Context, lz)
+	if err != nil {
+		return nil, err
+	}
+	return pytypes.Call(value, args, kwargs)
+}
+
 // M__getattr__ resolves the proxy on first attribute access and delegates the
 // attribute lookup to the imported object.
 //

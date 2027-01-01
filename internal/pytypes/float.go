@@ -346,8 +346,16 @@ func (a Float) M__round__(digitsObj Object) (Object, error) {
 			return nil, err
 		}
 	}
-	scale := Float(math.Pow(10, float64(digits)))
-	return scale * Float(math.Floor(float64(a)/float64(scale))), nil
+	// SMOKE-FIX: round(3.14159, 2) returned 0.0 and Lib/_pydatetime.py's
+	// timedelta construction hit an AssertionError because the old formula
+	// divided by the scale before flooring; round with negative digits also
+	// works now.
+	if digits >= 0 {
+		scale := math.Pow(10, float64(digits))
+		return Float(math.RoundToEven(float64(a)*scale) / scale), nil
+	}
+	scale := math.Pow(10, float64(-digits))
+	return Float(math.RoundToEven(float64(a)/scale) * scale), nil
 }
 
 // Rich comparison

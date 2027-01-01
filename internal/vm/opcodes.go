@@ -403,6 +403,12 @@ const (
 	// BUILD_TEMPLATE pops the interpolations tuple and the strings tuple
 	// and pushes a string.templatelib.Template.
 	BUILD_TEMPLATE OpCode = 202
+
+	// The matrix-multiply operator @ (phase 55). gpython numbers its own
+	// expanded binary and inplace families, so these sit at the end of the
+	// opcode range rather than beside BINARY_MULTIPLY.
+	BINARY_MATRIX_MULTIPLY  OpCode = 203
+	INPLACE_MATRIX_MULTIPLY OpCode = 204
 )
 
 // Rich comparison opcodes
@@ -451,7 +457,8 @@ func hasArgExcept(op OpCode) bool {
 		END_SEND, ASYNC_GEN_WRAP, ASYNC_WITH_CLEANUP,
 		ASYNC_WITH_CLEANUP_FINISH,
 		LOAD_LOCALS, MAKE_TYPE_ALIAS, SET_FUNCTION_TYPE_PARAMS,
-		UNPACKED_ALIAS, BUILD_TEMPLATE:
+		UNPACKED_ALIAS, BUILD_TEMPLATE,
+		BINARY_MATRIX_MULTIPLY, INPLACE_MATRIX_MULTIPLY:
 		return true
 	default:
 		return false

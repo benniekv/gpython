@@ -192,21 +192,20 @@ table of interned strings whose purpose is to speed up dictionary lookups.
 Return the string itself or the previously interned string object with the
 same value.`
 
+// sys_intern implements sys.intern(string).
+//
+// gpython has no separate interned-string table: its str values are Go
+// strings, so returning the argument has the documented value semantics.
+// CPython rejects a non-str argument with "can't intern <type>".
 func sys_intern(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
-	return nil, pytypes.NotImplementedError
-	// pytypes.Object s;
-	// if (!PyArg_ParseTuple(args, "U:intern", &s)) {
-	//     return nil;
-	// }
-	// if (PyUnicode_CheckExact(s)) {
-	//     Py_INCREF(s);
-	//     PyUnicode_InternInPlace(&s);
-	//     return s;
-	// } else {
-	//     PyErr_Format(PyExc_TypeError,
-	//                  "can't intern %.400s", s->ob_type->tp_name);
-	//     return nil;
-	// }
+	var s pytypes.Object
+	if err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "intern", 1, 1, &s); err != nil {
+		return nil, err
+	}
+	if _, ok := s.(pytypes.String); !ok {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "can't intern %s", s.Type().Name)
+	}
+	return s, nil
 }
 
 const settrace_doc = `settrace(function)
@@ -470,26 +469,27 @@ for depth is zero, returning the frame at the top of the call stack.
 This function should be used for internal and specialized
 purposes only.`
 
+// sys_getframe implements sys._getframe([depth]) and returns the current
+// frame.
+//
+// FIXME phase 55: gpython has no frame stack exposed to a builtin, so
+// _getframe returns a blank frame with empty globals and locals rather than
+// the calling frame; namedtuple reads only f_globals and _collections_abc
+// reads type(f_locals). A depth argument is accepted and ignored.
 func sys_getframe(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
-	// PyFrameObject *f = PyThreadState_GET()->frame;
-	// int depth = -1;
-
-	// if (!PyArg_ParseTuple(args, "|i:_getframe", &depth)) {
-	//     return nil;
-	// }
-
-	// while (depth > 0 && f != nil) {
-	//     f = f->f_back;
-	//     --depth;
-	// }
-	// if (f == nil) {
-	//     PyErr_SetString(PyExc_ValueError,
-	//                     "call stack is not deep enough");
-	//     return nil;
-	// }
-	// Py_INCREF(f);
-	// return (PyObject*)f;
-	return nil, pytypes.NotImplementedError
+	var depth pytypes.Object
+	if err := pytypes.UnpackTuple(args, pytypes.StringDict{}, "_getframe", 0, 1, &depth); err != nil {
+		return nil, err
+	}
+	m, ok := self.(*pytypes.Module)
+	if !ok || m == nil || m.Context == nil {
+		return nil, pytypes.ExceptionNewf(pytypes.SystemError, "sys._getframe() called without a context")
+	}
+	ctx := m.Context
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "__name__", Value: pytypes.String("__main__")})
+	locals := pytypes.NewStringDict()
+	code := &pytypes.Code{Stacksize: 0}
+	return pytypes.NewFrame(ctx, globals, locals, code, nil), nil
 }
 
 const current_frames_doc = `_current_frames() -> dictionary
@@ -861,7 +861,7 @@ func init() {
 		}
 	}
 
-	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "path", Value: pytypes.NewList()}, pytypes.DictItem{Key: "argv", Value: pytypes.NewListFromStrings(os.Args[1:])}, pytypes.DictItem{Key: "flags", Value: flagsInstance}, pytypes.DictItem{Key: "stdin", Value: stdin}, pytypes.DictItem{Key: "stdout", Value: stdout}, pytypes.DictItem{Key: "stderr", Value: stderr}, pytypes.DictItem{Key: "__stdin__", Value: stdin}, pytypes.DictItem{Key: "__stdout__", Value: stdout}, pytypes.DictItem{Key: "__stderr__", Value: stderr}, pytypes.DictItem{Key: "executable", Value: pytypes.String(executable)}, pytypes.DictItem{Key: "byteorder", Value: pytypes.String(nativeByteOrder)}, pytypes.DictItem{Key: "maxunicode", Value: pytypes.Int(0x10FFFF)}, pytypes.DictItem{Key: "platform", Value: pytypes.String(platformName())})
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "path", Value: pytypes.NewList()}, pytypes.DictItem{Key: "argv", Value: pytypes.NewListFromStrings(os.Args[1:])}, pytypes.DictItem{Key: "flags", Value: flagsInstance}, pytypes.DictItem{Key: "stdin", Value: stdin}, pytypes.DictItem{Key: "stdout", Value: stdout}, pytypes.DictItem{Key: "stderr", Value: stderr}, pytypes.DictItem{Key: "__stdin__", Value: stdin}, pytypes.DictItem{Key: "__stdout__", Value: stdout}, pytypes.DictItem{Key: "__stderr__", Value: stderr}, pytypes.DictItem{Key: "executable", Value: pytypes.String(executable)}, pytypes.DictItem{Key: "byteorder", Value: pytypes.String(nativeByteOrder)}, pytypes.DictItem{Key: "maxunicode", Value: pytypes.Int(0x10FFFF)}, pytypes.DictItem{Key: "platform", Value: pytypes.String(platformName())}, pytypes.DictItem{Key: "maxsize", Value: pytypes.Int(pytypes.IntMax)})
 
 	//"version": pytypes.Int(MARSHAL_VERSION),
 	//     /* stdin/stdout/stderr are now set by pythonrun.c */

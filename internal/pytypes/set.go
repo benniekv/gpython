@@ -15,17 +15,74 @@
 
 package pytypes
 
-import "bytes"
+import (
+	"bytes"
+	"fmt"
+	"math"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+)
 
 var SetType = NewTypeX("set", "set() -> new empty set object\nset(iterable) -> new set object\n\nBuild an unordered collection of unique elements.", SetNew, nil)
+
+// setKeyOf computes the map key for an element. CPython hashes tuples and
+// frozensets, whose Go values are not comparable, so their keys are built
+// recursively; pointers use their address and the scalar types their value.
+// SMOKE-FIX: reprlib's recursive_repr called set.add((id, thread_id)) and a
+// Go map[Object] key panicked with "hash of unhashable type pytypes.Tuple".
+func setKeyOf(item Object) string {
+	switch v := item.(type) {
+	case nil:
+		return "nil"
+	case Bool:
+		return "b:" + strconv.FormatBool(bool(v))
+	case Int:
+		return "i:" + strconv.FormatInt(int64(v), 10)
+	case String:
+		return "u:" + strconv.Quote(string(v))
+	case Bytes:
+		return "y:" + strconv.Quote(string(v))
+	case Float:
+		return "f:" + strconv.FormatUint(math.Float64bits(float64(v)), 16)
+	case Complex:
+		return "c:" + strconv.FormatUint(math.Float64bits(real(complex128(v))), 16) + "," + strconv.FormatUint(math.Float64bits(imag(complex128(v))), 16)
+	case Tuple:
+		var b strings.Builder
+		b.WriteString("T:")
+		b.WriteString(strconv.Itoa(len(v)))
+		for _, elem := range v {
+			k := setKeyOf(elem)
+			b.WriteString(":")
+			b.WriteString(strconv.Itoa(len(k)))
+			b.WriteString(":")
+			b.WriteString(k)
+		}
+		return b.String()
+	case *FrozenSet:
+		keys := make([]string, 0, len(v.items))
+		for _, elem := range v.items {
+			keys = append(keys, setKeyOf(elem))
+		}
+		sort.Strings(keys)
+		return "F:[" + strings.Join(keys, ",") + "]"
+	}
+	rv := reflect.ValueOf(item)
+	if rv.Kind() == reflect.Ptr {
+		return fmt.Sprintf("%T:%x", item, rv.Pointer())
+	}
+	return fmt.Sprintf("%T:%v", item, item)
+}
 
 type SetValue struct{}
 
 // Set is an unordered collection of unique elements. The elements are stored
-// in a Go map keyed by the Python Object; see the file comment for the
-// equality deviation from CPython 3.15.
+// in a Go map keyed by setKeyOf(item), so tuple elements (which CPython hashes)
+// work even though a Go interface holding a slice is not comparable; see the
+// file comment for the equality deviation from CPython 3.15.
 type Set struct {
-	items map[Object]SetValue
+	items map[string]Object
 }
 
 // Type of this Set object
@@ -36,14 +93,14 @@ func (o *Set) Type() *Type {
 // Make a new empty set
 func NewSet() *Set {
 	return &Set{
-		items: make(map[Object]SetValue),
+		items: make(map[string]Object),
 	}
 }
 
 // Make a new empty set with capacity for n items
 func NewSetWithCapacity(n int) *Set {
 	return &Set{
-		items: make(map[Object]SetValue, n),
+		items: make(map[string]Object, n),
 	}
 }
 
@@ -51,7 +108,7 @@ func NewSetWithCapacity(n int) *Set {
 func NewSetFromItems(items []Object) *Set {
 	s := NewSetWithCapacity(len(items))
 	for _, item := range items {
-		s.items[item] = SetValue{}
+		s.items[setKeyOf(item)] = item
 	}
 	return s
 }
@@ -116,6 +173,7 @@ func registerSetMembers(typ *Type, wantFrozen bool) {
 		add("symmetric_difference_update", "Update the set, keeping only elements found in either set, but not in both.", setSymmetricDifferenceUpdate)
 	}
 	add("union", "Return the union of sets as a new set.", setUnion)
+	add("__contains__", "Return True if the set contains an element equal to value.", setDunderContains)
 	if !wantFrozen {
 		add("update", "Update the set, adding elements from all others.", setUpdate)
 	}
@@ -182,7 +240,7 @@ func setFromIterable(arg Object) (*Set, error) {
 // setItems returns the elements of s in Go map iteration order.
 func setItems(s *Set) []Object {
 	items := make([]Object, 0, len(s.items))
-	for item := range s.items {
+	for _, item := range s.items {
 		items = append(items, item)
 	}
 	return items
@@ -191,8 +249,8 @@ func setItems(s *Set) []Object {
 // setCopyItems returns a new Set holding a shallow copy of the elements of s.
 func setCopyItems(s *Set) *Set {
 	ret := NewSetWithCapacity(len(s.items))
-	for item := range s.items {
-		ret.items[item] = SetValue{}
+	for _, item := range s.items {
+		ret.items[setKeyOf(item)] = item
 	}
 	return ret
 }
@@ -233,7 +291,7 @@ func setAdd(s *Set, recv Object, rest Tuple) (Object, error) {
 	if err := setOneArg(recv, "add", rest); err != nil {
 		return nil, err
 	}
-	s.items[rest[0]] = SetValue{}
+	s.items[setKeyOf(rest[0])] = rest[0]
 	return None, nil
 }
 
@@ -243,7 +301,7 @@ func setClear(s *Set, recv Object, rest Tuple) (Object, error) {
 	if err := setNoArgs(recv, "clear", rest); err != nil {
 		return nil, err
 	}
-	s.items = make(map[Object]SetValue)
+	s.items = make(map[string]Object)
 	return None, nil
 }
 
@@ -272,8 +330,8 @@ func setDifference(s *Set, recv Object, rest Tuple) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		for item := range other.items {
-			delete(ret.items, item)
+		for _, item := range other.items {
+			delete(ret.items, setKeyOf(item))
 		}
 	}
 	return setResult(ret, recv), nil
@@ -289,8 +347,8 @@ func setDifferenceUpdate(s *Set, recv Object, rest Tuple) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		for item := range other.items {
-			delete(s.items, item)
+		for _, item := range other.items {
+			delete(s.items, setKeyOf(item))
 		}
 	}
 	return None, nil
@@ -305,8 +363,17 @@ func setDiscard(s *Set, recv Object, rest Tuple) (Object, error) {
 	if err := setOneArg(recv, "discard", rest); err != nil {
 		return nil, err
 	}
-	delete(s.items, rest[0])
+	delete(s.items, setKeyOf(rest[0]))
 	return None, nil
+}
+
+// setDunderContains implements set.__contains__(value) and
+// frozenset.__contains__(value).
+func setDunderContains(s *Set, recv Object, rest Tuple) (Object, error) {
+	if err := setOneArg(recv, "__contains__", rest); err != nil {
+		return nil, err
+	}
+	return NewBool(s.Contains(rest[0])), nil
 }
 
 // setIntersection implements set.intersection(*others) and
@@ -320,9 +387,9 @@ func setIntersection(s *Set, recv Object, rest Tuple) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		for item := range ret.items {
-			if _, ok := other.items[item]; !ok {
-				delete(ret.items, item)
+		for _, item := range ret.items {
+			if _, ok := other.items[setKeyOf(item)]; !ok {
+				delete(ret.items, setKeyOf(item))
 			}
 		}
 	}
@@ -342,9 +409,9 @@ func setIntersectionUpdate(s *Set, recv Object, rest Tuple) (Object, error) {
 			return nil, err
 		}
 		next := NewSetWithCapacity(len(current.items))
-		for item := range current.items {
-			if _, ok := other.items[item]; ok {
-				next.items[item] = SetValue{}
+		for _, item := range current.items {
+			if _, ok := other.items[setKeyOf(item)]; ok {
+				next.items[setKeyOf(item)] = item
 			}
 		}
 		current = next
@@ -363,7 +430,7 @@ func setIsDisjoint(s *Set, recv Object, rest Tuple) (Object, error) {
 	}
 	found := false
 	err := Iterate(rest[0], func(item Object) bool {
-		if _, ok := s.items[item]; ok {
+		if _, ok := s.items[setKeyOf(item)]; ok {
 			found = true
 			return true
 		}
@@ -386,8 +453,8 @@ func setIssubset(s *Set, recv Object, rest Tuple) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	for item := range s.items {
-		if _, ok := other.items[item]; !ok {
+	for _, item := range s.items {
+		if _, ok := other.items[setKeyOf(item)]; !ok {
 			return False, nil
 		}
 	}
@@ -406,8 +473,8 @@ func setIssuperset(s *Set, recv Object, rest Tuple) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	for item := range other.items {
-		if _, ok := s.items[item]; !ok {
+	for _, item := range other.items {
+		if _, ok := s.items[setKeyOf(item)]; !ok {
 			return False, nil
 		}
 	}
@@ -426,10 +493,10 @@ func setPop(s *Set, recv Object, rest Tuple) (Object, error) {
 		return nil, ExceptionNewf(KeyError, "%v", "pop from an empty set")
 	}
 	var item Object
-	for item = range s.items {
+	for _, item = range s.items {
 		break
 	}
-	delete(s.items, item)
+	delete(s.items, setKeyOf(item))
 	return item, nil
 }
 
@@ -441,10 +508,10 @@ func setRemove(s *Set, recv Object, rest Tuple) (Object, error) {
 	if err := setOneArg(recv, "remove", rest); err != nil {
 		return nil, err
 	}
-	if _, ok := s.items[rest[0]]; !ok {
+	if _, ok := s.items[setKeyOf(rest[0])]; !ok {
 		return nil, setKeyError(rest[0])
 	}
-	delete(s.items, rest[0])
+	delete(s.items, setKeyOf(rest[0]))
 	return None, nil
 }
 
@@ -461,11 +528,11 @@ func setSymmetricDifference(s *Set, recv Object, rest Tuple) (Object, error) {
 		return nil, err
 	}
 	ret := setCopyItems(s)
-	for item := range other.items {
-		if _, ok := ret.items[item]; ok {
-			delete(ret.items, item)
+	for _, item := range other.items {
+		if _, ok := ret.items[setKeyOf(item)]; ok {
+			delete(ret.items, setKeyOf(item))
 		} else {
-			ret.items[item] = SetValue{}
+			ret.items[setKeyOf(item)] = item
 		}
 	}
 	return setResult(ret, recv), nil
@@ -484,11 +551,11 @@ func setSymmetricDifferenceUpdate(s *Set, recv Object, rest Tuple) (Object, erro
 	if err != nil {
 		return nil, err
 	}
-	for item := range other.items {
-		if _, ok := s.items[item]; ok {
-			delete(s.items, item)
+	for _, item := range other.items {
+		if _, ok := s.items[setKeyOf(item)]; ok {
+			delete(s.items, setKeyOf(item))
 		} else {
-			s.items[item] = SetValue{}
+			s.items[setKeyOf(item)] = item
 		}
 	}
 	return None, nil
@@ -505,8 +572,8 @@ func setUnion(s *Set, recv Object, rest Tuple) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		for item := range other.items {
-			ret.items[item] = SetValue{}
+		for _, item := range other.items {
+			ret.items[setKeyOf(item)] = item
 		}
 	}
 	return setResult(ret, recv), nil
@@ -522,8 +589,8 @@ func setUpdate(s *Set, recv Object, rest Tuple) (Object, error) {
 		if err != nil {
 			return nil, err
 		}
-		for item := range other.items {
-			s.items[item] = SetValue{}
+		for _, item := range other.items {
+			s.items[setKeyOf(item)] = item
 		}
 	}
 	return None, nil
@@ -531,18 +598,18 @@ func setUpdate(s *Set, recv Object, rest Tuple) (Object, error) {
 
 // Add an item to the set
 func (s *Set) Add(item Object) {
-	s.items[item] = SetValue{}
+	s.items[setKeyOf(item)] = item
 }
 
 // Contains reports whether item is a member of the set.
 func (s *Set) Contains(item Object) bool {
-	_, ok := s.items[item]
+	_, ok := s.items[setKeyOf(item)]
 	return ok
 }
 
 // Discard removes item from the set when present, doing nothing otherwise.
 func (s *Set) Discard(item Object) {
-	delete(s.items, item)
+	delete(s.items, setKeyOf(item))
 }
 
 // SetNew implements set(): an empty set with no argument, or a set built from
@@ -613,7 +680,7 @@ func FrozenSetNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error)
 // Extend the set with items
 func (s *Set) Update(items []Object) {
 	for _, item := range items {
-		s.items[item] = SetValue{}
+		s.items[setKeyOf(item)] = item
 	}
 }
 
@@ -629,7 +696,7 @@ func (s *Set) M__repr__() (Object, error) {
 	var out bytes.Buffer
 	out.WriteRune('{')
 	spacer := false
-	for item := range s.items {
+	for _, item := range s.items {
 		if spacer {
 			out.WriteString(", ")
 		}
@@ -646,7 +713,7 @@ func (s *Set) M__repr__() (Object, error) {
 
 func (s *Set) M__iter__() (Object, error) {
 	items := make(Tuple, 0, len(s.items))
-	for item := range s.items {
+	for _, item := range s.items {
 		items = append(items, item)
 	}
 	return NewIterator(items), nil
@@ -667,9 +734,9 @@ func setOperand(other Object) (*Set, bool) {
 // setAnd returns the intersection of a and b as a new Set.
 func setAnd(a, b *Set) *Set {
 	ret := NewSet()
-	for item := range a.items {
-		if _, ok := b.items[item]; ok {
-			ret.items[item] = SetValue{}
+	for _, item := range a.items {
+		if _, ok := b.items[setKeyOf(item)]; ok {
+			ret.items[setKeyOf(item)] = item
 		}
 	}
 	return ret
@@ -678,8 +745,8 @@ func setAnd(a, b *Set) *Set {
 // setOr returns the union of a and b as a new Set.
 func setOr(a, b *Set) *Set {
 	ret := setCopyItems(a)
-	for item := range b.items {
-		ret.items[item] = SetValue{}
+	for _, item := range b.items {
+		ret.items[setKeyOf(item)] = item
 	}
 	return ret
 }
@@ -687,8 +754,8 @@ func setOr(a, b *Set) *Set {
 // setSub returns a minus b as a new Set.
 func setSub(a, b *Set) *Set {
 	ret := setCopyItems(a)
-	for item := range b.items {
-		delete(ret.items, item)
+	for _, item := range b.items {
+		delete(ret.items, setKeyOf(item))
 	}
 	return ret
 }
@@ -696,11 +763,11 @@ func setSub(a, b *Set) *Set {
 // setXor returns the symmetric difference of a and b as a new Set.
 func setXor(a, b *Set) *Set {
 	ret := setCopyItems(a)
-	for item := range b.items {
-		if _, ok := ret.items[item]; ok {
-			delete(ret.items, item)
+	for _, item := range b.items {
+		if _, ok := ret.items[setKeyOf(item)]; ok {
+			delete(ret.items, setKeyOf(item))
 		} else {
-			ret.items[item] = SetValue{}
+			ret.items[setKeyOf(item)] = item
 		}
 	}
 	return ret
@@ -825,8 +892,8 @@ func (a *Set) M__eq__(other Object) (Object, error) {
 		return False, nil
 	}
 	// FIXME nasty O(n**2) algorithm, waiting for proper hashing!
-	for i := range a.items {
-		for j := range b.items {
+	for _, i := range a.items {
+		for _, j := range b.items {
 			eq, err := Eq(i, j)
 			if err != nil {
 				return nil, err

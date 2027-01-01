@@ -94,6 +94,9 @@ const (
 	// InternalMethodDir needs the calling frame for dir() with no argument,
 	// so it is dispatched in vm.callInternal like locals() and vars().
 	InternalMethodDir
+	// InternalMethodSuper needs the calling frame to resolve zero-argument
+	// super() to the instance in the frame's first local (phase 55).
+	InternalMethodSuper
 )
 
 var MethodType = NewType("method", "method object")

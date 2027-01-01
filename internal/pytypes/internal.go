@@ -276,6 +276,17 @@ func DelItem(self Object, key Object) (Object, error) {
 //
 // If not found err will be an AttributeError
 func GetAttrString(self Object, key string) (res Object, err error) {
+	// A class object's __dict__ is a read-only mappingproxy of its type
+	// dictionary (CPython's type.__dict__ getset); a heap instance's
+	// __dict__ is the instance dictionary itself, which Python code such as
+	// functools.cached_property mutates. The type object itself is
+	// excluded because its instance dictionary is also its type dictionary.
+	if ty, ok := self.(*Type); ok && key == "__dict__" {
+		if ty.ObjectType == TypeType {
+			return NewMappingProxy(ty.Dict), nil
+		}
+		return ty.Dict, nil
+	}
 	// Call __getattribute__ unconditionally if it exists
 	if I, ok := self.(I__getattribute__); ok {
 		return I.M__getattribute__(key)

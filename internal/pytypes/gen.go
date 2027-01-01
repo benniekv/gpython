@@ -50,6 +50,7 @@ var data = Data{
 		{Name: "add", Title: "Add", Operator: "+", Binary: true},
 		{Name: "sub", Title: "Sub", Operator: "-", Binary: true},
 		{Name: "mul", Title: "Mul", Operator: "*", Binary: true},
+		{Name: "matmul", Title: "MatMul", Operator: "@", Binary: true},
 		{Name: "truediv", Title: "TrueDiv", Operator: "/", Binary: true},
 		{Name: "floordiv", Title: "FloorDiv", Operator: "//", Binary: true},
 		{Name: "mod", Title: "Mod", Operator: "%%", Binary: true},
@@ -117,6 +118,15 @@ func {{.Title}}(a Object) (Object, error) {
 		}
 	}
 
+	if res, ok, err := callTypeUnary(a, "__{{.Name}}__"); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+
 	return nil, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s'", a.Type().Name)
 }
 {{ end }}
@@ -138,7 +148,16 @@ func {{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object {{ if .TwoRet
 			return res {{ if .TwoReturnParameters }}, res2{{ end }}, nil
 		}
 	}
-
+{{ if and (not .TwoReturnParameters) (not .Ternary) }}
+	if res, ok, err := callTypeBinary(a, "__{{.Name}}__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+{{ end }}
 	// Now using b to r{{.Name}} if different in type to a
 	if {{ if .Ternary }} c == None && {{ end }} a.Type() != b.Type() {
 		if B, ok := b.(I__r{{.Name}}__); ok {
@@ -150,8 +169,18 @@ func {{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object {{ if .TwoRet
 				return res{{ if .TwoReturnParameters}}, res2{{ end }}, nil
 			}
 		}
+{{ if and (not .TwoReturnParameters) (not .Ternary) }}
+		if res, ok, err := callTypeBinary(b, "__r{{.Name}}__", a); ok {
+			if err != nil {
+				return nil, err
+			}
+			if res != NotImplemented {
+				return res, nil
+			}
+		}
+{{ end }}
 	}
-	return nil{{ if .TwoReturnParameters}}, nil{{ end }}, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s' and '%s'", a.Type().Name, b.Type().Name)
+	return nil{{ if .TwoReturnParameters}}, nil{{ end }}, ExceptionNewf(TypeError, "unsupported operand type(s) for {{.Operator}}: '%s' and '%s'", {{ if eq .Name "or" }}a.Type().DisplayName(), b.Type().DisplayName(){{ else }}a.Type().Name, b.Type().Name{{ end }})
 }
 
 {{ if not .NoInplace }}
@@ -166,6 +195,16 @@ func I{{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object, error) {
 			return res, nil
 		}
 	}
+{{ if and (not .TwoReturnParameters) (not .Ternary) }}
+	if res, ok, err := callTypeBinary(a, "__i{{.Name}}__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
+{{ end }}
 	return {{.Title}}(a, b {{ if .Ternary }}, c{{ end }})
 }
 {{end}}
@@ -186,6 +225,14 @@ func {{.Title}}(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(a, "__{{.Name}}__", b); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 	// Try using b to {{.Reversed}} with reversed parameters
 	if B, ok := b.(I__{{.Reversed}}__); ok {
@@ -197,8 +244,30 @@ func {{.Title}}(a Object, b Object) (Object, error) {
 			return res, nil
 		}
 	}
+	if res, ok, err := callTypeBinary(b, "__{{.Reversed}}__", a); ok {
+		if err != nil {
+			return nil, err
+		}
+		if res != NotImplemented {
+			return res, nil
+		}
+	}
 
 {{ if .FailReturn}}
+{{ if eq .Name "eq" }}
+	// SMOKE-FIX: regenerating arithmetic.go lost the hand-added sentinel
+	// identity fallback, failing TestSentinelUnion and sentinel.py with
+	// TypeError: "unsupported operand type(s) for ==".
+	if res, ok := sentinelIdentityCompare(a, b, false); ok {
+		return res, nil
+	}
+{{ end }}
+{{ if eq .Name "ne" }}
+	// SMOKE-FIX: sentinel inequality fallback restored with Eq above.
+	if res, ok := sentinelIdentityCompare(a, b, true); ok {
+		return res, nil
+	}
+{{ end }}
 if a.Type() != b.Type() {
 	return {{ .FailReturn }}, nil
 }

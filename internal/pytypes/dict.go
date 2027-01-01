@@ -164,7 +164,7 @@ func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 		// 'non-tuple sequence'" for a dict argument, although dictDoc
 		// documents `dict(mapping)`; found by the phase 1 test
 		// internal/pytypes/tests/dict_update.py (`dict(d)`).
-		if mapping, ok := args[0].(StringDict); ok {
+		if mapping, ok := dictPayload(args[0]); ok {
 			for _, item := range mapping.Items() {
 				out.Set(item.Key, item.Value)
 			}

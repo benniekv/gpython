@@ -22,17 +22,25 @@ import (
 
 	_ "github.com/go-python/gpython/internal/stdlib/array"
 	_ "github.com/go-python/gpython/internal/stdlib/binascii"
+	_ "github.com/go-python/gpython/internal/stdlib/bisect"
 	_ "github.com/go-python/gpython/internal/stdlib/builtin"
 	_ "github.com/go-python/gpython/internal/stdlib/codecs"
+	_ "github.com/go-python/gpython/internal/stdlib/collections"
+	_ "github.com/go-python/gpython/internal/stdlib/functools"
 	_ "github.com/go-python/gpython/internal/stdlib/glob"
+	_ "github.com/go-python/gpython/internal/stdlib/heapq"
+	_ "github.com/go-python/gpython/internal/stdlib/itertools"
 	_ "github.com/go-python/gpython/internal/stdlib/math"
+	_ "github.com/go-python/gpython/internal/stdlib/operator"
 	_ "github.com/go-python/gpython/internal/stdlib/os"
 	_ "github.com/go-python/gpython/internal/stdlib/sre"
 	_ "github.com/go-python/gpython/internal/stdlib/stdio"
 	_ "github.com/go-python/gpython/internal/stdlib/string"
 	_ "github.com/go-python/gpython/internal/stdlib/sys"
 	_ "github.com/go-python/gpython/internal/stdlib/tempfile"
+	_ "github.com/go-python/gpython/internal/stdlib/thread"
 	_ "github.com/go-python/gpython/internal/stdlib/time"
+	_ "github.com/go-python/gpython/internal/stdlib/weakref"
 
 	// The Go bootstrap shims for _imp/_frozen_importlib, registered at
 	// stdlib init.
