@@ -179,10 +179,121 @@ func dunderFormatValue(self Object, args Tuple) (Object, error) {
 	return String(out), nil
 }
 
+// objectDunderHash implements object.__hash__(self). Go-backed value types
+// that hash by content (int, str, tuple, frozenset, bytes) override it in
+// their own type dictionary; for every other object this returns the identity
+// hash, matching CPython's object.__hash__.
+func objectDunderHash(self Object, args Tuple) (Object, error) {
+	recv, rest, err := dunderReceiver("__hash__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if err := dunderNoArgs("__hash__", rest); err != nil {
+		return nil, err
+	}
+	if t, ok := recv.(*Type); ok && t.ObjectType != nil && t.ObjectType != TypeType && !t.IsClass() {
+		return pointerHash(recv)
+	}
+	h, err := hashObject(recv)
+	if err != nil {
+		return nil, err
+	}
+	return Int(h), nil
+}
+
+// objectDunderSetAttr implements object.__setattr__(self, name, value) for
+// code such as Lib/typing.py's _BaseGenericAlias.__setattr__ calling
+// super().__setattr__(attr, val). It writes through descriptors and the
+// instance dictionary without re-entering __setattr__ dispatch.
+func objectDunderSetAttr(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	recv, rest, err := dunderReceiver("__setattr__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 2 {
+		return nil, ExceptionNewf(TypeError, "expected 2 arguments, got %d", len(rest))
+	}
+	keyObj, ok := rest[0].(String)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "attribute name must be string, not '%s'", rest[0].Type().Name)
+	}
+	key := string(keyObj)
+	value := rest[1]
+	setter := recv.Type().NativeGetAttrOrNil(key)
+	if setter != nil {
+		if I, ok := setter.(I__set__); ok {
+			return I.M__set__(recv, value)
+		}
+		if out, isDescriptor, err := pythonDescriptor(setter, "__set__", Tuple{recv, value}); isDescriptor {
+			return out, err
+		}
+	}
+	if I, ok := recv.(IGetDict); ok {
+		if err := immutableTypeAttrError(recv, key); err != nil {
+			return nil, err
+		}
+		dict := I.GetDict()
+		if dict.data == nil {
+			return nil, ExceptionNewf(SystemError, "nil Dict in %s", recv.Type().Name)
+		}
+		dict.Set(key, value)
+		return None, nil
+	}
+	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", recv.Type().Name, key)
+}
+
+// objectDunderDelAttr implements object.__delattr__(self, name).
+func objectDunderDelAttr(self Object, args Tuple, kwargs StringDict) (Object, error) {
+	recv, rest, err := dunderReceiver("__delattr__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 1 {
+		return nil, ExceptionNewf(TypeError, "expected 1 argument, got %d", len(rest))
+	}
+	keyObj, ok := rest[0].(String)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "attribute name must be string, not '%s'", rest[0].Type().Name)
+	}
+	key := string(keyObj)
+	deleter := recv.Type().NativeGetAttrOrNil(key)
+	if deleter != nil {
+		if I, ok := deleter.(I__delete__); ok {
+			_, err := I.M__delete__(recv)
+			return None, err
+		}
+		if _, isDescriptor, err := pythonDescriptor(deleter, "__delete__", Tuple{recv}); isDescriptor {
+			return None, err
+		}
+	}
+	if I, ok := recv.(IGetDict); ok {
+		if err := immutableTypeAttrError(recv, key); err != nil {
+			return nil, err
+		}
+		dict := I.GetDict()
+		if !dict.Delete(key) {
+			return nil, ExceptionNewf(AttributeError, "%s", key)
+		}
+		return None, nil
+	}
+	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", recv.Type().Name, key)
+}
+
 // init installs the default dunder entries on object, type, str and int.
 func init() {
+	ObjectType.Dict.Set("__hash__", MustNewMethod("__hash__", objectDunderHash, 0,
+		"Return hash(self)."))
+	ObjectType.Dict.Set("__setattr__", MustNewMethod("__setattr__", objectDunderSetAttr, 0,
+		"Implement setattr(self, name, value)."))
+	ObjectType.Dict.Set("__delattr__", MustNewMethod("__delattr__", objectDunderDelAttr, 0,
+		"Implement delattr(self, name)."))
 	ObjectType.Dict.Set("__init__", MustNewMethod("__init__", objectDunderInit, 0,
 		"Initialize self.  See help(type(self)) for accurate signature."))
+	// The mutable builtin containers are unhashable in CPython and report
+	// __hash__ = None, which dataclasses reads as the mutable-default marker.
+	for _, t := range []*Type{ListType, StringDictType, DictType, SetType, ByteArrayType} {
+		t.Dict.Set("__hash__", None)
+	}
 	ObjectType.Dict.Set("__repr__", MustNewMethod("__repr__", objectDunderRepr, 0,
 		"Return repr(self)."))
 	ObjectType.Dict.Set("__str__", MustNewMethod("__str__", objectDunderStr, 0,

@@ -65,10 +65,15 @@ var FrozenImporter = newImporterClass("FrozenImporter",
 // the qualified form CPython prints.
 func newImporterClass(name, reprText string) *pytypes.Type {
 	t := pytypes.NewType(name, "")
+	// SMOKE-FIX: repr(sys.__loader__) lost the module prefix in
+	// internal/pytypes/tests/module_spec.py (got <class 'BuiltinImporter'>,
+	// want <class '_frozen_importlib.BuiltinImporter'>) because the static
+	// class repr only binds a METH_CLASS __repr__; mark the importer class
+	// repr method as class-level like shimsupport.newImporterClass.
 	t.Dict.Set("__repr__", pytypes.MustNewMethod("__repr__",
 		func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 			return pytypes.String(reprText), nil
-		}, 0, ""))
+		}, pytypes.METH_CLASS, ""))
 	return t
 }
 

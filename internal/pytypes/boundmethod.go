@@ -26,6 +26,14 @@ func NewBoundMethod(self, method Object) *BoundMethod {
 	return &BoundMethod{Self: self, Method: method}
 }
 
+// M__hash__ returns the identity-based hash of the bound method object.
+// CPython bound methods are hashable so they can be dict keys and copyreg
+// entries; gpython's BoundMethod has no value equality, so identity hashing
+// agrees with its identity comparison.
+func (bm *BoundMethod) M__hash__() (Object, error) {
+	return pointerHash(bm)
+}
+
 // Call the bound method
 func (bm *BoundMethod) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 	// Call built in methods slightly differently

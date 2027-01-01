@@ -416,10 +416,12 @@ func (t *Type) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 					}
 					return Call(bound, args, kwargs)
 				}
-				newArgs := make(Tuple, 0, len(args)+1)
-				newArgs = append(newArgs, t)
-				newArgs = append(newArgs, args...)
-				return Call(fn, newArgs, kwargs)
+				// SMOKE-FIX: a non-descriptor __call__ attribute (Lib/typing.py's
+				// _TypedDictMeta.__call__ = dict) is called with the original
+				// arguments, not with the class prepended; prepending made
+				// TypedDict(...) call dict(TD, ...) and fail with
+				// "'_TypedDictMeta' object is not iterable".
+				return Call(fn, args, kwargs)
 			}
 		} else {
 			fn := t.ObjectType.Lookup("__call__")
@@ -433,10 +435,7 @@ func (t *Type) M__call__(args Tuple, kwargs StringDict) (Object, error) {
 				}
 				return Call(bound, args, kwargs)
 			}
-			newArgs := make(Tuple, 0, len(args)+1)
-			newArgs = append(newArgs, t)
-			newArgs = append(newArgs, args...)
-			return Call(fn, newArgs, kwargs)
+			return Call(fn, args, kwargs)
 		}
 	}
 	if t.New == nil {
@@ -1299,6 +1298,15 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 
 	dict := orig_dict.Copy()
 
+	// PEP 487: __init_subclass__ is implicitly a classmethod. Wrap a function
+	// in the class dictionary so the class creation hook and later attribute
+	// access both bind the class.
+	if initSub, ok := dict.Get("__init_subclass__"); ok {
+		if fn, isFunc := initSub.(*Function); isFunc {
+			dict.Set("__init_subclass__", &ClassMethod{Callable: fn, Dict: NewStringDict()})
+		}
+	}
+
 	// Check for a __slots__ sequence variable in dict, and count it.
 	//
 	// FIXME phase 61: __slots__ is accepted but ignored. gpython has no slot
@@ -1604,25 +1612,14 @@ func TypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	if err := callSetName(new_type); err != nil {
 		return nil, err
 	}
+	if err := callInitSubclass(new_type, kwargs); err != nil {
+		return nil, err
+	}
 
 	// Put the proper slots in place
 	// fixup_slot_dispatchers(new_type)
 
 	return new_type, nil
-}
-
-func TypeInit(cls Object, args Tuple, kwargs StringDict) error {
-	if kwargs.Len() != 0 {
-		return ExceptionNewf(TypeError, "type.__init__() takes no keyword arguments")
-	}
-
-	if len(args) != 1 && len(args) != 3 {
-		return ExceptionNewf(TypeError, "type.__init__() takes 1 or 3 arguments")
-	}
-
-	// Call object.__init__(self) now.
-	// XXX Could call super(type, cls).__init__() but what's the point?
-	return ObjectInit(cls, nil, StringDict{})
 }
 
 // The base type of all types (eventually)... except itself.
@@ -1664,11 +1661,6 @@ func TypeInit(cls Object, args Tuple, kwargs StringDict) error {
 // Therefore, in 2.6, we'll *warn* about excess arguments when both
 // methods are overridden; for all other cases we'll use the above
 // rules.
-
-// Return true if any arguments supplied
-func excess_args(args Tuple, kwargs StringDict) bool {
-	return len(args) != 0 || kwargs.Len() != 0
-}
 
 func ObjectInit(self Object, args Tuple, kwargs StringDict) error {
 	t := self.Type()
@@ -1839,10 +1831,13 @@ func (ty *Type) M__repr__() (Object, error) {
 		// A static Go type may carry a class-level __repr__ used to print the
 		// class itself (BuiltinImporter and PathFinder do, and int/str answer
 		// with their class repr after unwrapping).
+		// __repr__ on a static type's dictionary is normally its instance repr
+		// (int.__repr__, dict.__repr__); only a class-level METH_CLASS __repr__
+		// (the importlib importer classes) represents the class itself.
 		if ty.Flags&TPFLAGS_HEAPTYPE == 0 {
 			if res, ok := ty.Dict.Get("__repr__"); ok {
-				if getter, ok := res.(I__get__); ok {
-					bound, err := getter.M__get__(ty, ty.Type())
+				if m, isMethod := res.(*Method); isMethod && m.Flags&METH_CLASS != 0 {
+					bound, err := m.M__get__(ty, ty.Type())
 					if err != nil {
 						return nil, err
 					}

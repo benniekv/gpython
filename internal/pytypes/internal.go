@@ -208,54 +208,6 @@ func GetItem(self Object, key Object) (Object, error) {
 	return nil, ExceptionNewf(TypeError, "'%s' object is not subscriptable", self.Type().Name)
 }
 
-// typeGetItem implements C[x] for a class object x. CPython 3.15 special-cases
-// type[int] (type has no __class_getitem__ attribute itself), then looks up
-// __class_getitem__ on the class and calls it with x as the class argument. A
-// builtin type's __class_getitem__ is a METH_CLASS Method, a Python class's is
-// implicitly a classmethod (CPython type_new wraps it), and a @classmethod
-// wrapper is unwrapped here.
-func typeGetItem(ty *Type, key Object) (Object, error) {
-	if ty == TypeType {
-		return NewGenericAlias(ty, key), nil
-	}
-	attr := ty.NativeGetAttrOrNil("__class_getitem__")
-	if attr == nil {
-		// A PEP 695 generic class is subscriptable through the implicit
-		// Generic base CPython gives it; gpython records the type parameters
-		// in the class namespace instead and builds a GenericAlias here.
-		if tp, ok := ty.Dict.Get("__type_params__"); ok {
-			if tuple, isTuple := tp.(Tuple); isTuple && len(tuple) > 0 {
-				return NewGenericAlias(ty, key), nil
-			}
-		}
-		// Heap classes report their plain tp_name in this error even when
-		// __module__ is set ("type 'C' is not subscriptable"), while static
-		// types use the module-qualified name ("types.GenericAlias").
-		name := ty.DisplayName()
-		if ty.Flags&TPFLAGS_HEAPTYPE != 0 {
-			name = ty.Name
-		}
-		return nil, ExceptionNewf(TypeError, "type '%s' is not subscriptable", name)
-	}
-	switch m := attr.(type) {
-	case *Method:
-		return m.Call(ty, Tuple{key})
-	case *ClassMethod:
-		return Call(m.Callable, Tuple{ty, key}, NewStringDict())
-	case *StaticMethod:
-		return Call(m.Callable, Tuple{key}, NewStringDict())
-	case *Function:
-		return Call(m, Tuple{ty, key}, NewStringDict())
-	}
-	// Fall back to normal attribute resolution (for a descriptor such as a
-	// property or a Go object implementing __get__) and call the result.
-	fn, err := GetAttrString(ty, "__class_getitem__")
-	if err != nil {
-		return nil, err
-	}
-	return Call(fn, Tuple{key}, NewStringDict())
-}
-
 // SetItem
 func SetItem(self Object, key Object, value Object) (Object, error) {
 	if I, ok := self.(I__setitem__); ok {
@@ -388,7 +340,23 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 	// the doc string stored in TypeType.Dict.
 	if I, ok := self.(IGetDict); ok && self != Object(TypeType) {
 		dict := I.GetDict()
-		res, ok = dict.Get(key)
+		// SMOKE-FIX: a dict key named like a dict method (typing's
+		// dataclasses field named "items" gave cls_annotations.items the
+		// annotation instead of the method, so _process_class saw no fields)
+		// must not shadow the method on an exact dict. Non-method keys still
+		// read as attributes to keep the historic format ``{0.x}`` behaviour
+		// until the attribute model phase; see the FIXME above.
+		skipKey := false
+		if ty := self.Type(); ty == StringDictType || ty == DictType {
+			if ty.Lookup(key) != nil {
+				skipKey = true
+			}
+		}
+		if skipKey {
+			ok = false
+		} else {
+			res, ok = dict.Get(key)
+		}
 		if ok {
 			// A module dictionary may hold a PEP 810 LazyImport proxy (for
 			// example a lazily imported submodule or a plain import binding).
@@ -488,6 +456,9 @@ func GetAttrString(self Object, key string) (res Object, err error) {
 					return newBoundMethod("__class_getitem__", func(args Tuple) (Object, error) {
 						if len(args) != 1 {
 							return nil, ExceptionNewf(TypeError, "__class_getitem__() takes exactly one argument (%d given)", len(args))
+						}
+						if typingHooks.GenericClassGetItem != nil {
+							return typingHooks.GenericClassGetItem(ty, args[0])
 						}
 						return NewGenericAlias(ty, args[0]), nil
 					})

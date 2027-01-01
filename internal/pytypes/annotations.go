@@ -28,6 +28,11 @@ const (
 	AnnotationFormatString = 4
 )
 
+// ForwardRefFactory builds a typing/annotationlib ForwardRef for a string
+// union member. The annotationlib stdlib package installs it when its module
+// initialises; when nil, a string member in Union[...] raises TypeError.
+var ForwardRefFactory func(arg string) (Object, error)
+
 // annotationIsCallable reports whether obj can be called as a Python callable,
 // matching the subset of CPython's PyCallable_Check needed for __annotate__:
 // anything implementing the Go I__call__ interface (functions, methods, types,

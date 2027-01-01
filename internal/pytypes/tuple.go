@@ -189,7 +189,11 @@ func (a Tuple) M__add__(other Object) (Object, error) {
 	if b, ok := other.(Tuple); ok {
 		newTuple := make(Tuple, len(a)+len(b))
 		copy(newTuple, a)
-		copy(newTuple[len(b):], b)
+		// SMOKE-FIX: the destination slice started at len(b), leaving the
+		// first len(b) slots of the appended part nil when len(a) != len(b)
+		// (typing.Callable[[int, str], bool] built (int, str) + (bool,) and
+		// iterated a nil element). Copy b after a.
+		copy(newTuple[len(a):], b)
 		return newTuple, nil
 	}
 

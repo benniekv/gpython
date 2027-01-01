@@ -48,6 +48,7 @@ var StdlibModuleNames = []string{
 	"_thread",
 	"_threading_local",
 	"_types",
+	"_typing",
 	"_warnings",
 	"_weakref",
 	"_weakrefset",
@@ -223,5 +224,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (210).
-const StdlibModuleCount = 210
+// StdlibModuleCount is the number of names in StdlibModuleNames (211).
+const StdlibModuleCount = 211

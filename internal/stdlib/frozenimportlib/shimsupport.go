@@ -54,7 +54,7 @@ func newImporterClass(name, reprText string) *pytypes.Type {
 	t.Dict.Set("__repr__", pytypes.MustNewMethod("__repr__",
 		func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 			return pytypes.String(reprText), nil
-		}, 0, ""))
+		}, pytypes.METH_CLASS, ""))
 	return t
 }
 
@@ -339,40 +339,19 @@ func abcGetCacheToken(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.St
 	return pytypes.Int(0), nil
 }
 
-// init registers the _frozen_importlib and _frozen_importlib_external shims
-// plus the minimal abc, types and typing modules.
+// init registers the _frozen_importlib and _frozen_importlib_external shims.
 func init() {
 	registerImportlibShims()
 }
 
-// registerImportlibShims registers the bootstrap shims and the minimal abc
-// and types modules the 3.15 importlib source imports.
+// registerImportlibShims registers the bootstrap shims. The abc and types
+// modules are registered by internal/stdlib/abc and internal/stdlib/types
+// (phase 56), and typing is the carried Lib/typing.py on the _typing
+// accelerator in internal/stdlib/typing (phase 57).
 func registerImportlibShims() {
 	initLoaderBasics()
 	pytypes.RegisterModule(frozenImportlibModule)
 	pytypes.RegisterModule(frozenExternalModule)
-
-	// The full abc and types modules are registered by internal/stdlib/abc
-	// and internal/stdlib/types since phase 56.
-
-	// Minimal typing shim for the PEP 695 runtime objects phase 28 creates.
-	// The full typing module is phase 57; this shim only exposes the four
-	// runtime classes and pytypes.NoDefault so Python code can inspect and construct
-	// them under their measured typing names and module.
-	pytypes.RegisterModule(&pytypes.ModuleImpl{
-		Info: pytypes.ModuleInfo{
-			Name: "typing",
-			Doc:  "Minimal typing shim exposing the PEP 695 runtime objects; the full module is phase 57.",
-		},
-		Globals: pytypes.NewStringDictFromItems(
-			pytypes.DictItem{Key: "TypeAliasType", Value: pytypes.TypeAliasTypeType},
-			pytypes.DictItem{Key: "TypeVar", Value: pytypes.TypeVarType},
-			pytypes.DictItem{Key: "ParamSpec", Value: pytypes.ParamSpecType},
-			pytypes.DictItem{Key: "TypeVarTuple", Value: pytypes.TypeVarTupleType},
-			pytypes.DictItem{Key: "NoDefault", Value: pytypes.NoDefault},
-		),
-	})
-
 }
 
 // typesDynamicClassAttributeSrc defines types.DynamicClassAttribute in

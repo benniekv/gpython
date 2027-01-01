@@ -21,6 +21,7 @@ import (
 	"github.com/go-python/gpython/internal/vm"
 
 	_ "github.com/go-python/gpython/internal/stdlib/abc"
+	_ "github.com/go-python/gpython/internal/stdlib/annotationlib"
 	_ "github.com/go-python/gpython/internal/stdlib/array"
 	_ "github.com/go-python/gpython/internal/stdlib/binascii"
 	_ "github.com/go-python/gpython/internal/stdlib/bisect"
@@ -44,6 +45,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/thread"
 	_ "github.com/go-python/gpython/internal/stdlib/time"
 	_ "github.com/go-python/gpython/internal/stdlib/types"
+	_ "github.com/go-python/gpython/internal/stdlib/typing"
 	_ "github.com/go-python/gpython/internal/stdlib/warnings"
 	_ "github.com/go-python/gpython/internal/stdlib/weakref"
 

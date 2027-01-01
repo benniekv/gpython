@@ -106,6 +106,13 @@ func (o *Method) Type() *Type {
 	return MethodType
 }
 
+// M__hash__ implements object identity hashing for builtin methods. CPython's
+// builtin_function_or_method and method descriptors are hashable by identity,
+// which copyreg's dispatch_table uses as a key for the builtin super object.
+func (o *Method) M__hash__() (Object, error) {
+	return pointerHash(o)
+}
+
 // Define a new method
 func NewMethod(name string, method interface{}, flags int, doc string) (*Method, error) {
 	// have to write out the function arguments - can't use the

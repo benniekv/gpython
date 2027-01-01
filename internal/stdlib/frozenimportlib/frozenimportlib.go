@@ -14,10 +14,10 @@
 // machinery.py, abc.py, _abc.py, readers.py, simple.py, resources/*) is
 // compiled by gpython's own parser and compiler from embedded CodeSrc.
 //
-// The shims also register the minimal stdlib modules the 3.15 importlib and
-// the PEP 695 runtime objects need: abc (ABCMeta, abstractmethod), types
-// (pytypes.ModuleType et al) and typing (TypeAliasType, TypeVar, ParamSpec,
-// TypeVarTuple and pytypes.NoDefault; the full typing module is phase 57).
+// The shims register only _frozen_importlib and _frozen_importlib_external.
+// The abc and types modules moved to internal/stdlib/abc and
+// internal/stdlib/types in phase 56, and typing is the carried Lib/typing.py
+// on the _typing accelerator in internal/stdlib/typing since phase 57.
 //
 // Recorded deviations from CPython 3.15:
 //   - _frozen_importlib and _frozen_importlib_external are Go builtins, not
@@ -35,17 +35,9 @@
 //   - module_from_spec constructs a plain py.Module and does not call a
 //     loader's create_module for Go loaders; reload and the Go pipeline use
 //     _exec and internal/importbootstrap/import.go instead.
-//   - abc is a minimal builtin shim with ABCMeta aliased to type and a
-//     no-op register method; CPython's abc is a full source module. This is
-//     enough for importlib.abc's class statements and abstractmethod markers.
-//   - types is a minimal builtin shim exposing pytypes.ModuleType, pytypes.FunctionType,
-//     pytypes.CodeType, pytypes.MethodType, NoneType, GenericAlias (phase 27) and UnionType
-//     (phase 27, CPython 3.15's typing.Union type object).
-//   - typing is a minimal builtin shim exposing the PEP 695 runtime objects
-//     phase 28 creates: TypeAliasType, TypeVar, ParamSpec, TypeVarTuple and
-//     pytypes.NoDefault. It shadows Lib/typing.py until the full typing module is
-//     phase 57; Generic, is_typevar and the rest of typing are not provided
-//     here.
+//   - The full abc and types modules are registered by internal/stdlib/abc
+//     and internal/stdlib/types (phase 56); typing is the carried
+//     Lib/typing.py on the _typing accelerator (phase 57).
 //   - The shim modules are added to sys.builtin_module_names by
 //     BuiltinModuleNames; CPython's frozen modules are not in that tuple.
 //   - importlib.abc.InspectLoader.source_to_code calls

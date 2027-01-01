@@ -609,7 +609,7 @@ func typingTypeRepr(obj Object) (string, error) {
 	case *GenericAlias, *UnionType:
 		return ReprAsString(obj)
 	}
-	if t, ok := obj.(*Type); ok {
+	if t, ok := obj.(*Type); ok && t.IsClass() {
 		// types.GenericAlias and types.UnionType themselves have own
 		// __origin__/__args__ descriptors in CPython, so their repr is used
 		// instead of the module.qualname form.

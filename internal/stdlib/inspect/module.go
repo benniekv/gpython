@@ -15,8 +15,8 @@
 package inspect
 
 // FIXME phase 65: only getattr_static, _descriptor_get, iscoroutinefunction,
-// isgeneratorfunction, isasyncgenfunction and markcoroutinefunction exist;
-// the rest of inspect (signature, getsource, getmembers, ...) is absent.
+// isgeneratorfunction, isasyncgenfunction, markcoroutinefunction and unwrap
+// exist; the rest of inspect (signature, getsource, getmembers, ...) is absent.
 
 import "github.com/go-python/gpython/internal/pytypes"
 
@@ -112,6 +112,24 @@ def markcoroutinefunction(func):
         func = func.__func__
     func._is_coroutine_marker = _is_coroutine_mark
     return func
+
+
+# FIXME phase 65: minimal unwrap for dataclasses._add_slots, which unwraps a
+# class member before looking for its __class__ cell; the full inspect module
+# keeps the stop predicate, the cycle error and memo semantics.
+def unwrap(func, *, stop=None):
+    if stop is None:
+        stop = lambda f: False
+    memo = set()
+    f = func
+    while hasattr(f, '__wrapped__'):
+        if id(f) in memo:
+            raise ValueError('wrapper loop when unwrapping')
+        memo.add(id(f))
+        f = f.__wrapped__
+        if stop(f):
+            return f
+    return f
 `
 
 // init registers the module.

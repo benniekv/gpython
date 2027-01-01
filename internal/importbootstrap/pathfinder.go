@@ -81,10 +81,13 @@ func newPathFinderClass(ctx pytypes.Context) (*pytypes.Type, error) {
 		Doc:        "PathFinder implements the default module search on sys.path.",
 		Dict:       pytypes.NewStringDict(),
 	}
+	// SMOKE-FIX: the static class repr binds only METH_CLASS methods, so
+	// PathFinder's class-level __repr__ must carry METH_CLASS (same fix as
+	// loader.newImporterClass for module_spec.py's BuiltinImporter repr).
 	t.Dict.Set("__repr__", pytypes.MustNewMethod("__repr__",
 		func(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 			return pytypes.String("<class '_frozen_importlib_external.PathFinder'>"), nil
-		}, 0, ""))
+		}, pytypes.METH_CLASS, ""))
 	t.Dict.Set("find_spec", pytypes.MustNewMethod("find_spec", state.findSpecMethod, 0,
 		"Try to find a spec for fullname on sys.path or path."))
 	t.Dict.Set("invalidate_caches", pytypes.MustNewMethod("invalidate_caches", state.invalidateCachesMethod, 0,

@@ -530,51 +530,6 @@ func builtin___build_class__(self pytypes.Object, args pytypes.Tuple, kwargs pyt
 	return cls, nil
 }
 
-// builtinResolveMroEntries implements the PEP 560 __mro_entries__ protocol
-// for class bases that are not types. CPython passes the tuple of original
-// bases to each non-type base's __mro_entries__ and replaces it with the
-// returned tuple; gpython's GenericAlias returns its origin, so a generic
-// base such as Base[T] resolves to Base.
-func builtinResolveMroEntries(bases pytypes.Tuple) (pytypes.Tuple, error) {
-	needs := false
-	for _, base := range bases {
-		if _, ok := base.(*pytypes.Type); !ok {
-			needs = true
-			break
-		}
-	}
-	if !needs {
-		return bases, nil
-	}
-	resolved := make(pytypes.Tuple, 0, len(bases))
-	for _, base := range bases {
-		if _, ok := base.(*pytypes.Type); ok {
-			resolved = append(resolved, base)
-			continue
-		}
-		attr, err := pytypes.GetAttrString(base, "__mro_entries__")
-		if err != nil {
-			if pytypes.IsException(pytypes.AttributeError, err) {
-				// Leave the base in place so the existing best_base check
-				// reports "bases must be types".
-				resolved = append(resolved, base)
-				continue
-			}
-			return nil, err
-		}
-		entriesObj, err := pytypes.Call(attr, pytypes.Tuple{bases}, pytypes.NewStringDict())
-		if err != nil {
-			return nil, err
-		}
-		entries, ok := entriesObj.(pytypes.Tuple)
-		if !ok {
-			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "__mro_entries__ must return a tuple")
-		}
-		resolved = append(resolved, entries...)
-	}
-	return resolved, nil
-}
-
 const next_doc = `next(iterator[, default])
 
 Return the next item from the iterator. If default is given and the iterator

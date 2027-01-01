@@ -205,6 +205,14 @@ func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 			for _, item := range frozen.Items() {
 				out.Set(item.Key, item.Value)
 			}
+		} else if proxy, ok := args[0].(*MappingProxy); ok {
+			// dict(mappingproxy) copies a class __dict__ view; typing's
+			// get_type_hints calls dict(vars(cls)).
+			for _, item := range proxy.Mapping().ObjectItems() {
+				if err := out.SetObject(item.Key, item.Value); err != nil {
+					return nil, err
+				}
+			}
 		} else {
 			arg := args[0]
 			seq, err := SequenceList(arg)

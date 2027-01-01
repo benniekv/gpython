@@ -51,6 +51,13 @@ func (o *Function) Type() *Type {
 	return FunctionType
 }
 
+// M__hash__ returns the identity-based hash of the function object. CPython
+// functions are hashable by identity, which copyreg's registry relies on when
+// it stores builtin and Python function objects in a dispatch table.
+func (f *Function) M__hash__() (Object, error) {
+	return pointerHash(f)
+}
+
 // Get the Dict
 func (f *Function) GetDict() StringDict {
 	return f.Dict
@@ -182,6 +189,15 @@ func init() {
 			}
 			f.Code = code
 			return nil
+		},
+	})
+	FunctionType.Dict.Set("__closure__", &Property{
+		Fget: func(self Object) (Object, error) {
+			f := self.(*Function)
+			if len(f.Closure) == 0 {
+				return None, nil
+			}
+			return f.Closure, nil
 		},
 	})
 	FunctionType.Dict.Set("__defaults__", &Property{

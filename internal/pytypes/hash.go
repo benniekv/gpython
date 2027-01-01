@@ -8,6 +8,14 @@ package pytypes
 
 import "reflect"
 
+// pointerHash returns a stable identity-based hash for a Go-backed object
+// whose CPython counterpart is hashable by identity (functions, bound methods
+// and builtin method objects). It is used by the M__hash__ implementations of
+// those types; equal objects must be the same instance.
+func pointerHash(obj Object) (Object, error) {
+	return Int(reflect.ValueOf(obj).Pointer()), nil
+}
+
 // hashObject computes a stable hash for the runtime objects gpython can hash.
 // CPython 3.15 uses SipHash for strings and object addresses for types;
 // gpython's values are not bit-identical (hash() for strings is not

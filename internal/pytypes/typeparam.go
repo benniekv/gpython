@@ -18,9 +18,13 @@
 // __covariant__, __contravariant__, __infer_variance__ and has_default();
 // TypeVar additionally has __constraints__; TypeAliasType has __name__,
 // __qualname__, __module__, __type_params__, __parameters__ and the lazily
-// evaluated __value__. The typing module itself is phase 57; a minimal shim
-// in internal/stdlib/frozenimportlib/frozenimportlib.go exposes these constructors and NoDefault until
-// then.
+// evaluated __value__. The typing module in internal/stdlib/typing and the
+// carried Lib/typing.py consume these objects.
+//
+// CPython 3.15 reports __module__ as the calling frame's __name__ for a
+// type parameter created by typing.TypeVar/ParamSpec/TypeVarTuple, while a
+// PEP 695 parameter created by the compiler reports "typing"; Module empty
+// means the "typing" default used by PEP 695 and direct Go construction.
 package pytypes
 
 import (
@@ -81,6 +85,8 @@ const (
 type typeParamCommon struct {
 	Name          string
 	typeName      string
+	Module        string
+	owner         Object
 	BoundThunk    Object
 	DefaultThunk  Object
 	InferVariance bool
@@ -278,14 +284,26 @@ func (c *typeParamCommon) M__getattribute__(name string) (Object, error) {
 	case "__name__":
 		return String(c.Name), nil
 	case "__module__":
+		if c.Module != "" {
+			return String(c.Module), nil
+		}
 		return String("typing"), nil
 	case "__bound__":
-		if !c.supportsBound {
+		if c.typeName == "TypeVarTuple" {
 			return None, nil
+		}
+		if c.typeName == "ParamSpec" {
+			// A direct ParamSpec(bound=...) stores the bound in boundVal.
+			// PEP 695 cannot spell a ParamSpec bound; an ignored bound thunk
+			// still reports None, matching the phase 28 contract.
+			if c.boundVal == nil || isNoneObject(c.boundVal) {
+				return None, nil
+			}
+			return c.boundVal, nil
 		}
 		return c.evaluateBound()
 	case "__constraints__":
-		if !c.supportsBound {
+		if c.typeName != "TypeVar" {
 			return nil, ExceptionNewf(AttributeError, "'typing.%s' object has no attribute '__constraints__'", c.typeName)
 		}
 		tup, err := c.constraintsTuple()
@@ -330,6 +348,9 @@ func (c *typeParamCommon) M__getattribute__(name string) (Object, error) {
 			return NewBool(c.hasDefault), nil
 		})
 	}
+	if res, ok, err := c.typeParamExtraAttr(name); ok {
+		return res, err
+	}
 	return nil, ExceptionNewf(AttributeError, "'typing.%s' object has no attribute '%s'", c.typeName, name)
 }
 
@@ -340,475 +361,17 @@ func init() {
 	ParamSpecType.New = paramSpecNew
 	TypeVarTupleType.New = typeVarTupleNew
 	TypeAliasTypeType.New = typeAliasTypeNew
+	// CPython 3.15 exposes the evaluator and accessor names in dir() of the
+	// type parameter objects and classes; the actual values are computed by
+	// M__getattribute__ / M__getattr__ so they are not stored in Type.Dict.
+	for _, name := range []string{"evaluate_bound", "evaluate_constraints", "evaluate_default", "has_default"} {
+		TypeVarType.Dict.Set(name, typeParamTypeMember(name))
+	}
+	for _, name := range []string{"args", "kwargs", "evaluate_default", "has_default"} {
+		ParamSpecType.Dict.Set(name, typeParamTypeMember(name))
+	}
+	for _, name := range []string{"evaluate_default", "has_default"} {
+		TypeVarTupleType.Dict.Set(name, typeParamTypeMember(name))
+	}
+	TypeAliasTypeType.Dict.Set("evaluate_value", typeParamTypeMember("evaluate_value"))
 }
-
-// parseStringArg extracts the name string from the first positional
-// argument of a type parameter or type alias constructor.
-func parseStringArg(name string, args Tuple) (string, error) {
-	if len(args) == 0 {
-		return "", ExceptionNewf(TypeError, "%s() missing required argument 'name' (pos 1)", name)
-	}
-	s, ok := args[0].(String)
-	if !ok {
-		return "", ExceptionNewf(TypeError, "%s() argument 1 must be str, not %s", name, args[0].Type().Name)
-	}
-	return string(s), nil
-}
-
-// kwBool reads a boolean keyword argument from kwargs.
-func kwBool(kwargs StringDict, name string) (bool, error) {
-	obj, ok := kwargs.Get(name)
-	if !ok {
-		return false, nil
-	}
-	b, err := MakeBool(obj)
-	if err != nil {
-		return false, err
-	}
-	return b == True, nil
-}
-
-// rejectUnknownKwargs reports the first keyword not in allowed.
-func rejectUnknownKwargs(funcName string, kwargs StringDict, allowed ...string) error {
-	for _, item := range kwargs.Items() {
-		found := false
-		for _, a := range allowed {
-			if item.Key == a {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return ExceptionNewf(TypeError, "%s() got an unexpected keyword argument '%s'", funcName, item.Key)
-		}
-	}
-	return nil
-}
-
-// typeVarNew implements typing.TypeVar(name, *constraints, bound=None,
-// covariant=False, contravariant=False, infer_variance=False,
-// default=NoDefault).
-func typeVarNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	name, err := parseStringArg("TypeVar", args)
-	if err != nil {
-		return nil, err
-	}
-	if err := rejectUnknownKwargs("TypeVar", kwargs, "bound", "covariant", "contravariant", "infer_variance", "default"); err != nil {
-		return nil, err
-	}
-	covariant, err := kwBool(kwargs, "covariant")
-	if err != nil {
-		return nil, err
-	}
-	contravariant, err := kwBool(kwargs, "contravariant")
-	if err != nil {
-		return nil, err
-	}
-	if covariant && contravariant {
-		return nil, ExceptionNewf(TypeError, "TypeVar cannot be both covariant and contravariant")
-	}
-	infer, err := kwBool(kwargs, "infer_variance")
-	if err != nil {
-		return nil, err
-	}
-	var constraints Tuple
-	if len(args) > 1 {
-		constraints = append(Tuple{}, args[1:]...)
-	}
-	if len(constraints) == 1 {
-		return nil, ExceptionNewf(TypeError, "A single constraint is not allowed")
-	}
-	var bound Object = None
-	hasBound := false
-	if obj, ok := kwargs.Get("bound"); ok && obj != None {
-		if len(constraints) > 0 {
-			return nil, ExceptionNewf(TypeError, "Constraints cannot be combined with bound=...")
-		}
-		bound = obj
-		hasBound = true
-	}
-	v := &TypeVar{typeParamCommon: typeParamCommon{
-		Name:          name,
-		typeName:      "TypeVar",
-		InferVariance: infer,
-		Covariant:     covariant,
-		Contravariant: contravariant,
-		boundDone:     true,
-		boundVal:      bound,
-		constraints:   constraints,
-		hashID:        newTypeObjectHashID(),
-		supportsBound: true,
-	}}
-	_ = hasBound
-	if obj, ok := kwargs.Get("default"); ok && obj != NoDefault {
-		v.hasDefault = true
-		v.defaultDone = true
-		v.defaultVal = obj
-	}
-	return v, nil
-}
-
-// paramSpecNew implements typing.ParamSpec(name, *, bound=None,
-// covariant=False, contravariant=False, infer_variance=False,
-// default=NoDefault).
-func paramSpecNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	name, err := parseStringArg("ParamSpec", args)
-	if err != nil {
-		return nil, err
-	}
-	if len(args) > 1 {
-		return nil, ExceptionNewf(TypeError, "ParamSpec() takes at most 1 positional argument (%d given)", len(args))
-	}
-	if err := rejectUnknownKwargs("ParamSpec", kwargs, "bound", "covariant", "contravariant", "infer_variance", "default"); err != nil {
-		return nil, err
-	}
-	covariant, err := kwBool(kwargs, "covariant")
-	if err != nil {
-		return nil, err
-	}
-	contravariant, err := kwBool(kwargs, "contravariant")
-	if err != nil {
-		return nil, err
-	}
-	if covariant && contravariant {
-		return nil, ExceptionNewf(TypeError, "ParamSpec cannot be both covariant and contravariant")
-	}
-	infer, err := kwBool(kwargs, "infer_variance")
-	if err != nil {
-		return nil, err
-	}
-	v := &ParamSpec{typeParamCommon: typeParamCommon{
-		Name:          name,
-		typeName:      "ParamSpec",
-		InferVariance: infer,
-		Covariant:     covariant,
-		Contravariant: contravariant,
-		boundDone:     true,
-		hashID:        newTypeObjectHashID(),
-		supportsBound: false,
-	}}
-	if obj, ok := kwargs.Get("default"); ok && obj != NoDefault {
-		v.hasDefault = true
-		v.defaultDone = true
-		v.defaultVal = obj
-	}
-	return v, nil
-}
-
-// typeVarTupleNew implements typing.TypeVarTuple(name, *,
-// covariant=False, contravariant=False, infer_variance=False,
-// default=NoDefault).
-func typeVarTupleNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	name, err := parseStringArg("TypeVarTuple", args)
-	if err != nil {
-		return nil, err
-	}
-	if len(args) > 1 {
-		return nil, ExceptionNewf(TypeError, "TypeVarTuple() takes at most 1 positional argument (%d given)", len(args))
-	}
-	if err := rejectUnknownKwargs("TypeVarTuple", kwargs, "covariant", "contravariant", "infer_variance", "default"); err != nil {
-		return nil, err
-	}
-	covariant, err := kwBool(kwargs, "covariant")
-	if err != nil {
-		return nil, err
-	}
-	contravariant, err := kwBool(kwargs, "contravariant")
-	if err != nil {
-		return nil, err
-	}
-	if covariant && contravariant {
-		return nil, ExceptionNewf(TypeError, "TypeVarTuple cannot be both covariant and contravariant")
-	}
-	infer, err := kwBool(kwargs, "infer_variance")
-	if err != nil {
-		return nil, err
-	}
-	v := &TypeVarTuple{typeParamCommon: typeParamCommon{
-		Name:          name,
-		typeName:      "TypeVarTuple",
-		InferVariance: infer,
-		Covariant:     covariant,
-		Contravariant: contravariant,
-		boundDone:     true,
-		hashID:        newTypeObjectHashID(),
-		supportsBound: false,
-	}}
-	if obj, ok := kwargs.Get("default"); ok && obj != NoDefault {
-		v.hasDefault = true
-		v.defaultDone = true
-		v.defaultVal = obj
-	}
-	return v, nil
-}
-
-// NewTypeParam creates a PEP 695 type parameter for the compiler's
-// BUILD_TYPE_PARAM opcode. kind is one of TypeParamKindTypeVar,
-// TypeParamKindTypeVarTuple or TypeParamKindParamSpec. bound and def are the
-// optional lazy thunks (callables with no arguments) for __bound__ and
-// __default__; nil means absent. The created parameter has inference of
-// variance (__infer_variance__ True), as CPython 3.15 reports for PEP 695
-// parameters.
-func NewTypeParam(kind int, name string, bound, def Object) (Object, error) {
-	c := typeParamCommon{
-		Name:          name,
-		BoundThunk:    bound,
-		DefaultThunk:  def,
-		InferVariance: true,
-		boundDone:     bound == nil,
-		hashID:        newTypeObjectHashID(),
-		hasDefault:    def != nil,
-		supportsBound: kind == TypeParamKindTypeVar,
-	}
-	switch kind {
-	case TypeParamKindTypeVar:
-		c.typeName = "TypeVar"
-		return &TypeVar{typeParamCommon: c}, nil
-	case TypeParamKindTypeVarTuple:
-		c.typeName = "TypeVarTuple"
-		return &TypeVarTuple{typeParamCommon: c}, nil
-	case TypeParamKindParamSpec:
-		c.typeName = "ParamSpec"
-		return &ParamSpec{typeParamCommon: c}, nil
-	default:
-		return nil, ExceptionNewf(SystemError, "bad type parameter kind %d", kind)
-	}
-}
-
-// TypeAliasType is the runtime object created by the PEP 695 `type`
-// statement and typing.TypeAliasType. Its value expression runs lazily on the
-// first access to __value__, is cached on success, and sees module globals
-// at access time (CPython 3.15 measured behaviour).
-type TypeAliasType struct {
-	Name       string
-	Qualname   string
-	Module     Object // String or None
-	TypeParams Tuple
-	valueThunk Object
-	valueDone  bool
-	value      Object
-	hashID     int64
-}
-
-// Type of this object
-func (a *TypeAliasType) Type() *Type { return TypeAliasTypeType }
-
-// M__getattribute__ serves the TypeAliasType instance attributes. They live on
-// the Go type rather than in Type.Dict so that type(X).__name__ resolves
-// through TypeType's __name__ property.
-func (a *TypeAliasType) M__getattribute__(name string) (Object, error) {
-	switch name {
-	case "__name__":
-		return String(a.Name), nil
-	case "__qualname__":
-		return String(a.Qualname), nil
-	case "__module__":
-		if a.Module == nil {
-			return None, nil
-		}
-		return a.Module, nil
-	case "__type_params__":
-		if a.TypeParams == nil {
-			return Tuple{}, nil
-		}
-		return a.TypeParams, nil
-	case "__parameters__":
-		if a.TypeParams == nil {
-			return Tuple{}, nil
-		}
-		return a.TypeParams, nil
-	case "__value__":
-		return a.evaluateValue()
-	case "__class__":
-		return TypeAliasTypeType, nil
-	case "__repr__":
-		return newBoundMethod("__repr__", a.M__repr__)
-	case "__str__":
-		return newBoundMethod("__str__", a.M__str__)
-	case "__eq__":
-		return newBoundMethod("__eq__", a.M__eq__)
-	case "__ne__":
-		return newBoundMethod("__ne__", a.M__ne__)
-	case "__hash__":
-		return newBoundMethod("__hash__", a.M__hash__)
-	case "__getitem__":
-		return newBoundMethod("__getitem__", a.M__getitem__)
-	}
-	return nil, ExceptionNewf(AttributeError, "'typing.TypeAliasType' object has no attribute '%s'", name)
-}
-
-// M__repr__ returns the alias qualname, matching CPython 3.15's
-// TypeAliasType repr (`X`, `outer.<locals>.A`, `K.Q`).
-func (a *TypeAliasType) M__repr__() (Object, error) {
-	return String(a.Qualname), nil
-}
-
-// M__str__ returns the same text as repr.
-func (a *TypeAliasType) M__str__() (Object, error) {
-	return String(a.Qualname), nil
-}
-
-// M__eq__ compares aliases by identity.
-func (a *TypeAliasType) M__eq__(other Object) (Object, error) {
-	if b, ok := other.(*TypeAliasType); ok && b == a {
-		return True, nil
-	}
-	return False, nil
-}
-
-// M__ne__ is the negation of identity equality.
-func (a *TypeAliasType) M__ne__(other Object) (Object, error) {
-	if b, ok := other.(*TypeAliasType); ok && b == a {
-		return False, nil
-	}
-	return True, nil
-}
-
-// M__hash__ returns an identity-based hash.
-func (a *TypeAliasType) M__hash__() (Object, error) {
-	return Int(a.hashID), nil
-}
-
-// evaluateValue evaluates the lazy alias value once. A value that raises is
-// not cached; CPython 3.15 retries on the next __value__ access.
-func (a *TypeAliasType) evaluateValue() (Object, error) {
-	if a.valueDone {
-		return a.value, nil
-	}
-	res, err := Call(a.valueThunk, nil, StringDict{})
-	if err != nil {
-		return nil, err
-	}
-	a.value = res
-	a.valueDone = true
-	return res, nil
-}
-
-// M__getitem__ implements subscription of a generic type alias. A non-generic
-// alias raises CPython 3.15's "Only generic type aliases are subscriptable";
-// a generic alias returns a types.GenericAlias with the alias as origin.
-func (a *TypeAliasType) M__getitem__(key Object) (Object, error) {
-	if len(a.TypeParams) == 0 {
-		return nil, ExceptionNewf(TypeError, "Only generic type aliases are subscriptable")
-	}
-	return NewGenericAlias(a, key), nil
-}
-
-// typeAliasTypeNew implements typing.TypeAliasType(name, value, *,
-// type_params=(), qualname=None). Deviation: the direct constructor reports
-// __module__ None because gpython's Type.New has no caller-frame access;
-// PEP 695 aliases created by the type statement carry their defining module.
-func typeAliasTypeNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	name, err := parseStringArg("TypeAliasType", args)
-	if err != nil {
-		return nil, err
-	}
-	valueObj, ok := kwargs.Get("value")
-	if !ok {
-		if len(args) < 2 {
-			return nil, ExceptionNewf(TypeError, "TypeAliasType() missing required argument 'value' (pos 2)")
-		}
-		valueObj = args[1]
-	}
-	if err := rejectUnknownKwargs("typealias", kwargs, "value", "type_params", "qualname"); err != nil {
-		return nil, err
-	}
-	params := Tuple{}
-	if obj, ok := kwargs.Get("type_params"); ok {
-		tup, ok := obj.(Tuple)
-		if !ok {
-			return nil, ExceptionNewf(TypeError, "type_params must be a tuple")
-		}
-		params = tup
-	}
-	qualname := name
-	if obj, ok := kwargs.Get("qualname"); ok {
-		s, ok := obj.(String)
-		if !ok {
-			return nil, ExceptionNewf(TypeError, "qualname must be a str")
-		}
-		qualname = string(s)
-	}
-	return &TypeAliasType{
-		Name:       name,
-		Qualname:   qualname,
-		Module:     None,
-		TypeParams: params,
-		valueThunk: constantThunk{value: valueObj},
-		hashID:     newTypeObjectHashID(),
-	}, nil
-}
-
-// constantThunk is a valueThunk that yields a fixed value, used by the direct
-// TypeAliasType constructor where the value is already an object.
-type constantThunk struct {
-	value Object
-}
-
-// Type of this object
-func (constantThunk) Type() *Type { return ObjectType }
-
-// M__call__ returns the fixed value.
-func (c constantThunk) M__call__(args Tuple, kwargs StringDict) (Object, error) {
-	return c.value, nil
-}
-
-// NewTypeAliasType creates the TypeAliasType object for a PEP 695 `type`
-// statement. name and qualname are the alias name and qualified name, module
-// is the defining globals' __name__ (a String, or None when absent), params
-// is the __type_params__ tuple and valueThunk is the zero-argument callable
-// that evaluates the alias expression lazily.
-func NewTypeAliasType(name, qualname string, module Object, params Tuple, valueThunk Object) *TypeAliasType {
-	if params == nil {
-		params = Tuple{}
-	}
-	if module == nil {
-		module = None
-	}
-	return &TypeAliasType{
-		Name:       name,
-		Qualname:   qualname,
-		Module:     module,
-		TypeParams: params,
-		valueThunk: valueThunk,
-		hashID:     newTypeObjectHashID(),
-	}
-}
-
-// NewUnpackedAlias wraps an alias expression in the unpacked GenericAlias
-// CPython creates for a TypeVarTuple default such as `*tuple[int, ...]`.
-// Its repr is prefixed with '*' and __unpacked__ is True. A value that is
-// already a GenericAlias is cloned; any other value is returned unchanged.
-func NewUnpackedAlias(obj Object) Object {
-	if a, ok := obj.(*GenericAlias); ok {
-		clone := *a
-		clone.Unpacked = true
-		return &clone
-	}
-	return obj
-}
-
-// Make sure the interfaces are satisfied.
-var _ Object = (*TypeVar)(nil)
-var _ Object = (*ParamSpec)(nil)
-var _ Object = (*TypeVarTuple)(nil)
-var _ Object = (*TypeAliasType)(nil)
-var _ I__getattribute__ = (*TypeVar)(nil)
-var _ I__getattribute__ = (*TypeAliasType)(nil)
-var _ I__repr__ = (*TypeVar)(nil)
-var _ I__str__ = (*TypeVar)(nil)
-var _ I__eq__ = (*TypeVar)(nil)
-var _ I__ne__ = (*TypeVar)(nil)
-var _ I__hash__ = (*TypeVar)(nil)
-var _ I__or__ = (*TypeVar)(nil)
-var _ I__ror__ = (*TypeVar)(nil)
-var _ I__or__ = (*ParamSpec)(nil)
-var _ I__ror__ = (*ParamSpec)(nil)
-var _ I__or__ = (*TypeVarTuple)(nil)
-var _ I__ror__ = (*TypeVarTuple)(nil)
-var _ I__repr__ = (*TypeAliasType)(nil)
-var _ I__str__ = (*TypeAliasType)(nil)
-var _ I__eq__ = (*TypeAliasType)(nil)
-var _ I__ne__ = (*TypeAliasType)(nil)
-var _ I__hash__ = (*TypeAliasType)(nil)
-var _ I__getitem__ = (*TypeAliasType)(nil)

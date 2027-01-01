@@ -287,7 +287,7 @@ func unionTypeRor(a, b Object) (Object, error) {
 // |: None, a type, a GenericAlias, a UnionType or a sentinel (PEP 661).
 func isUnionable(obj Object) bool {
 	switch obj.(type) {
-	case NoneType, *Type, *GenericAlias, *UnionType, *Sentinel:
+	case NoneType, *Type, *GenericAlias, *UnionType, *Sentinel, *TypeAliasType:
 		return true
 	}
 	return typeParamCommonOf(obj) != nil
@@ -329,8 +329,15 @@ func buildUnion(checked bool, args ...Object) (Object, error) {
 			return nil
 		}
 		if checked && !isUnionable(obj) {
-			if _, isString := obj.(String); isString {
-				return ExceptionNewf(TypeError, "Forward references in unions need the typing module (phase 57)")
+			if s, isString := obj.(String); isString {
+				if ForwardRefFactory == nil {
+					return ExceptionNewf(TypeError, "Forward references in unions need the annotationlib module (phase 75 owns the full module)")
+				}
+				ref, err := ForwardRefFactory(string(s))
+				if err != nil {
+					return err
+				}
+				obj = ref
 			}
 		}
 		for _, existing := range flat {

@@ -21,6 +21,26 @@ func (o *Cell) Type() *Type {
 	return CellType
 }
 
+// init installs cell_contents: reading an empty cell raises ValueError, and
+// the setter replaces the contents, matching CPython 3.15. dataclasses'
+// _update_func_cell_for__class__ reads and writes __class__ cells.
+func init() {
+	CellType.Dict.Set("cell_contents", &Property{
+		Fget: func(self Object) (Object, error) {
+			c := self.(*Cell)
+			value := c.Get()
+			if value == nil {
+				return nil, ExceptionNewf(ValueError, "Cell is empty")
+			}
+			return value, nil
+		},
+		Fset: func(self, value Object) error {
+			self.(*Cell).Set(value)
+			return nil
+		},
+	})
+}
+
 // Define a new cell
 func NewCell(obj Object) *Cell {
 	return &Cell{&obj}

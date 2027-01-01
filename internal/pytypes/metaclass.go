@@ -251,6 +251,36 @@ func init() {
 			}
 			return t.Bases, nil
 		},
+		Fset: func(self, value Object) error {
+			t, ok := self.(*Type)
+			if !ok || !t.IsClass() {
+				return typeAttrError("__bases__", self)
+			}
+			bases, ok := value.(Tuple)
+			if !ok {
+				return ExceptionNewf(TypeError, "__bases__ must be a tuple of classes")
+			}
+			if len(bases) == 0 {
+				bases = Tuple{Object(ObjectType)}
+			}
+			for _, baseObj := range bases {
+				base, isClass := baseObj.(*Type)
+				if !isClass || !base.IsClass() {
+					return ExceptionNewf(TypeError, "__bases__ must be a tuple of classes")
+				}
+			}
+			newBase, err := best_base(bases)
+			if err != nil {
+				return err
+			}
+			// CPython rejects an assignment that changes the instance layout.
+			if newBase.solid_base() != t.solid_base() {
+				return ExceptionNewf(TypeError, "__bases__ assignment: '%s' object layout differs from '%s'", newBase.Name, t.solid_base().Name)
+			}
+			t.Bases = bases
+			t.Base = newBase
+			return t.mro_internal()
+		},
 	})
 	TypeType.Dict.Set("__base__", &Property{
 		Fget: func(self Object) (Object, error) {

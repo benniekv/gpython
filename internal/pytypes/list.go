@@ -28,16 +28,7 @@ func init() {
 		return NoneType{}, nil
 	}, 0, "append(item)"))
 
-	ListType.Dict.Set("extend", MustNewMethod("extend", func(self Object, args Tuple) (Object, error) {
-		listSelf := self.(*List)
-		if len(args) != 1 {
-			return nil, ExceptionNewf(TypeError, "append() takes exactly one argument (%d given)", len(args))
-		}
-		if oList, ok := args[0].(*List); ok {
-			listSelf.Items = append(listSelf.Items, oList.Items...)
-		}
-		return NoneType{}, nil
-	}, 0, "extend([item])"))
+	ListType.Dict.Set("extend", MustNewMethod("extend", listExtend, 0, "extend(iterable)"))
 
 	// The list surface added in phase 8. CPython 3.15's dir(list) has 8
 	// members gpython lacked: clear, copy, count, index, insert, pop, remove

@@ -96,6 +96,14 @@ func CallWithGlobals(fn Object, args Tuple, kwargs StringDict, globals StringDic
 	if t, ok := fn.(*Type); ok && t == SentinelType {
 		return sentinelNewWithGlobals(t, args, kwargs, globals)
 	}
+	if t, ok := fn.(*Type); ok {
+		switch t {
+		case TypeAliasTypeType:
+			return typeAliasTypeNewWithGlobals(t, args, kwargs, globals)
+		case TypeVarType, ParamSpecType, TypeVarTupleType:
+			return typeParamNewWithGlobals(t, args, kwargs, globals)
+		}
+	}
 	return Call(fn, args, kwargs)
 }
 
