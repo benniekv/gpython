@@ -386,7 +386,7 @@ D must be done, and the language features its modules need must be present.
 | 54 | `_sre` and `re` | 53 | Done (code fba3a00, 3be428a; tests b3eaad3; re import blocked, see row State) |
 | 55 | itertools, functools, operator, collections, heapq, bisect | 5, 8, 18 | Done (code d67548c, tests 773d410; build fix f08fd3c) |
 | 56 | abc, contextlib, enum, types, warnings | 55 | Done (code b2f4213, tests d403df8) |
-| 57 | typing and dataclasses | 56, 28, 30 | Done (code f93387c, tests f6a1ed2) |
+| 57 | typing and dataclasses | 56, 28, 30 | Done (code c92aa3f, tests f6a1ed2) |
 | 58 | struct, json, csv, base64 | 5, 6, 55 | Not started |
 | 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Not started |
 | 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Not started |
@@ -5002,7 +5002,7 @@ that engine is written for this phase.
 - Go accelerator: `_typing`. Modules: `typing` 3.15, `dataclasses`.
 - Depends on phases 28 and 30 as well.
 - Spec: `01-language-gap.md` Tier 1 list; inventory, "Introspection".
-- State: done on 2027-01-01 (code f93387c, tests f6a1ed2; pre-phase HEAD
+- State: done on 2027-01-01 (code c92aa3f, tests f6a1ed2; pre-phase HEAD
   353eb5a). `import typing` and `import dataclasses` work on `bin/gpython`;
   the carried `Lib/typing.py` and `Lib/dataclasses.py` load unchanged, and
   their differential probes are byte-identical under `python3.15` (3.15.3)
