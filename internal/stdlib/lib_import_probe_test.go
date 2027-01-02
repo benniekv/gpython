@@ -30,12 +30,15 @@ var libProbeSupported = []string{
 	"__future__",
 	"__hello__",
 	"__phello__",
+	"_aix_support",
+	"_strptime",
 	"_py_abc",
 	"_pyrepl",
 	"_sitebuiltins",
 	"_weakrefset",
 	"base64",
 	"bisect",
+	"calendar",
 	"cmd",
 	"codecs",
 	"codeop",
@@ -45,6 +48,7 @@ var libProbeSupported = []string{
 	"concurrent",
 	"copy",
 	"csv",
+	"datetime",
 	"difflib",
 	"email",
 	"encodings",
@@ -87,6 +91,7 @@ var libProbeSupported = []string{
 	"weakref",
 	"wsgiref",
 	"xmlrpc",
+	"zoneinfo",
 }
 
 // libProbeGoProvided lists the disposition category (a) C extension modules
@@ -98,6 +103,7 @@ var libProbeGoProvided = []string{
 	"_codecs",
 	"_collections",
 	"_csv",
+	"_datetime",
 	"_functools",
 	"_hashlib",
 	"_heapq",
@@ -105,6 +111,7 @@ var libProbeGoProvided = []string{
 	"_imp",
 	"_io",
 	"_json",
+	"_locale",
 	"_md5",
 	"_operator",
 	"_random",
@@ -116,6 +123,7 @@ var libProbeGoProvided = []string{
 	"_struct",
 	"_thread",
 	"_weakref",
+	"_zoneinfo",
 	"array",
 	"binascii",
 	"builtins",
@@ -124,6 +132,7 @@ var libProbeGoProvided = []string{
 	"marshal",
 	"math",
 	"sys",
+	"sysconfig",
 	"time",
 	"unicodedata",
 }
@@ -169,7 +178,6 @@ var libProbeAcceleratorPhase = map[string]string{
 // fail for a missing Part F accelerator today, with the first missing
 // extension reported by the import.
 var libProbeMissingModules = []libProbeMissing{
-	{name: "_aix_support", want: "module '_thread' has no attribute 'start_joinable_thread'", owner: "phase 67 (minimal _thread shim lacks start_joinable_thread)"},
 	{name: "_android_support", want: "module '_thread' has no attribute 'start_joinable_thread'", owner: "phase 67 (minimal _thread shim lacks start_joinable_thread)"},
 	{name: "_apple_support", want: "is not an acceptable base type", owner: "phase 52 (Python subclassing of _io types) and phase 63"},
 	{name: "_ast_unparse", missing: "_ast"},
@@ -199,16 +207,14 @@ var libProbeMissingModules = []libProbeMissing{
 	{name: "tarfile", want: "No module named 'errno'", owner: "phase 63 (errno)"},
 	{name: "threading", want: "module '_thread' has no attribute 'start_joinable_thread'", owner: "phase 67 (minimal _thread shim lacks start_joinable_thread)"},
 	{name: "timeit", missing: "gc"},
-	{name: "trace", want: "module '_thread' has no attribute 'start_joinable_thread'", owner: "phase 67 (minimal _thread shim lacks start_joinable_thread)"},
+	{name: "trace", want: "No module named '_tokenize'", owner: "phase 65 (_tokenize)"},
 	{name: "tty", missing: "termios"},
 	{name: "curses", missing: "_curses"},
 	{name: "ensurepip", missing: "errno"},
 	{name: "logging", missing: "_tokenize"},
-	{name: "sysconfig", want: "module '_thread' has no attribute 'start_joinable_thread'", owner: "phase 67 (minimal _thread shim lacks start_joinable_thread)"},
 	{name: "unittest", missing: "_tokenize"},
 	{name: "venv", missing: "_tokenize"},
 	{name: "zipfile", want: "No module named 'errno'", owner: "phase 63 (errno)"},
-	{name: "zoneinfo", want: "module '_thread' has no attribute 'start_joinable_thread'", owner: "phase 67 (minimal _thread shim lacks start_joinable_thread)"},
 }
 
 // newLibProbeContext creates a fresh context whose sys.path is exactly the

@@ -32,12 +32,14 @@ var goProvidedTopLevelModules = []string{
 	"time",
 	"types",
 	"_blake2",
+	"_datetime",
 	"_decimal",
 	"_frozen_importlib",
 	"_frozen_importlib_external",
 	"_hashlib",
 	"_hmac",
 	"_imp",
+	"_locale",
 	"_math_integer",
 	"_md5",
 	"_random",
@@ -46,6 +48,7 @@ var goProvidedTopLevelModules = []string{
 	"_sha3",
 	"_statistics",
 	"_string",
+	"_zoneinfo",
 	"unicodedata",
 }
 

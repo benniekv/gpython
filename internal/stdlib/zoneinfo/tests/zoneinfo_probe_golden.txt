@@ -1,0 +1,24 @@
+mods 19 7
+zoneinfo_public ['InvalidTZPathWarning', 'TZPATH', 'ZoneInfo', 'ZoneInfoNotFoundError', '_common', '_tzpath', 'available_timezones', 'reset_tzpath']
+zoneinfo_dunders ['__all__', '__builtins__', '__dir__', '__doc__', '__file__', '__getattr__', '__loader__', '__name__', '__package__', '__path__', '__spec__']
+_zoneinfo_public ['ZoneInfo']
+_zoneinfo_doc C implementation of the zoneinfo module
+all ['ZoneInfo', 'reset_tzpath', 'available_timezones', 'TZPATH', 'ZoneInfoNotFoundError', 'InvalidTZPathWarning']
+same_class True
+class_meta zoneinfo ZoneInfo None
+error_meta zoneinfo._common ZoneInfoNotFoundError
+utc zoneinfo.ZoneInfo(key='UTC') UTC UTC UTC 0:00:00 0:00:00 True
+cached True
+dt 2020-01-02T03:04:05+00:00 datetime.datetime(2020, 1, 2, 3, 4, 5, tzinfo=zoneinfo.ZoneInfo(key='UTC')) 2020-01-02 03:04:05+00:00
+etc_utc zoneinfo.ZoneInfo(key='Etc/UTC')
+gmt zoneinfo.ZoneInfo(key='GMT')
+from_file zoneinfo.ZoneInfo(key='Fixed') Fixed Fixed UTC 0:00:00 0:00:00
+no_cache False
+clear None
+after_clear False
+available_has_utc True
+missing ! ZoneInfoNotFoundError 'No time zone found with key No/Such'
+bad_key ! ValueError ZoneInfo keys may not be absolute paths, got: /absolute
+reset_bad = None
+tzpath_is_tuple True
+reset_empty None

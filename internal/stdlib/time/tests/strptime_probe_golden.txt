@@ -1,0 +1,20 @@
+dir_count 38
+public ['IGNORECASE', 'LocaleTime', 'TimeRE', '_CACHE_MAX_SIZE', '_TimeRE_cache', '_cache_lock', '_calc_julian_from_U_or_W', '_findall', '_fixmonths', '_getlang', '_parse_tz', '_regex_cache', '_strptime', '_strptime_datetime_date', '_strptime_datetime_datetime', '_strptime_datetime_time', '_strptime_time', '_thread_allocate_lock', 'calendar', 'datetime_date', 'datetime_timedelta', 'datetime_timezone', 'locale', 'lzh_TW_alt_digits', 'os', 're', 're_compile', 're_escape', 're_sub', 'time']
+time_struct time.struct_time(tm_year=2020, tm_mon=1, tm_mday=2, tm_hour=3, tm_min=4, tm_sec=5, tm_wday=3, tm_yday=2, tm_isdst=-1)
+time_default time.struct_time(tm_year=2020, tm_mon=1, tm_mday=2, tm_hour=3, tm_min=4, tm_sec=5, tm_wday=3, tm_yday=2, tm_isdst=-1)
+date datetime.date(2020, 1, 2)
+dt datetime.datetime(2020, 1, 2, 3, 4, 5)
+tm datetime.time(3, 4, 5)
+dt_tz datetime.datetime(2020, 1, 2, 3, 4, 5, tzinfo=datetime.timezone(datetime.timedelta(seconds=7200)))
+getlang (None, None)
+findall [0, 4]
+findall_empty []
+lzh_TW_len 32
+cache_max 5
+cache_is_dict True
+locale_time LocaleTime TimeRE
+sub3 xbx
+sub_sentinel xbx
+split_sentinel ['a', 'b', 'c']
+bad_fmt_type ! TypeError strptime() argument 1 must be str, not <class 'int'>
+bad_match ! ValueError time data '2020' does not match format '%Y-%m'

@@ -1,0 +1,187 @@
+dir_public ['CLOCK_BOOTTIME', 'CLOCK_MONOTONIC', 'CLOCK_MONOTONIC_RAW', 'CLOCK_PROCESS_CPUTIME_ID', 'CLOCK_REALTIME', 'CLOCK_TAI', 'CLOCK_THREAD_CPUTIME_ID', '_STRUCT_TM_ITEMS', 'altzone', 'asctime', 'clock_getres', 'clock_gettime', 'clock_gettime_ns', 'clock_settime', 'clock_settime_ns', 'ctime', 'daylight', 'get_clock_info', 'gmtime', 'localtime', 'mktime', 'monotonic', 'monotonic_ns', 'perf_counter', 'perf_counter_ns', 'process_time', 'process_time_ns', 'pthread_getcpuclockid', 'sleep', 'strftime', 'strptime', 'struct_time', 'thread_time', 'thread_time_ns', 'time', 'time_ns', 'timezone', 'tzname', 'tzset']
+dunders ['__doc__', '__loader__', '__name__', '__package__', '__spec__']
+moddoc This module provides various functions to manipulate time values.
+
+There are two standard representations of time.  One is the number
+of seconds since the Epoch, in UTC (a.k.a. GMT).  It may be an integer
+or a floating-point number (to represent fractions of seconds).
+The epoch is the point where the time starts, the return value of time.gmtime(0).
+It is January 1, 1970, 00:00:00 (UTC) on all platforms.
+
+The other representation is a tuple of 9 integers giving local time.
+The tuple items are:
+  year (including century, e.g. 1998)
+  month (1-12)
+  day (1-31)
+  hours (0-23)
+  minutes (0-59)
+  seconds (0-59)
+  weekday (0-6, Monday is 0)
+  Julian day (day in the year, 1-366)
+  DST (Daylight Savings Time) flag (-1, 0 or 1)
+If the DST flag is 0, the time is given in the regular time zone;
+if it is 1, the time is given in the DST time zone;
+if it is -1, mktime() should guess based on the date and time.
+
+struct_doc The time value as returned by gmtime(), localtime(), and strptime(), and
+ accepted by asctime(), mktime() and strftime().  May be considered as a
+ sequence of 9 integers.
+
+ Note that several fields' values are not the same as those defined by
+ the C language standard for struct tm.  For example, the value of the
+ field tm_year is the actual year, not year - 1900.  See individual
+ fields' descriptions for details.
+fielddoc tm_year year, for example, 1993
+fielddoc tm_mon month of year, range [1, 12]
+fielddoc tm_mday day of month, range [1, 31]
+fielddoc tm_hour hours, range [0, 23]
+fielddoc tm_min minutes, range [0, 59]
+fielddoc tm_sec seconds, range [0, 61])
+fielddoc tm_wday day of week, range [0, 6], Monday is 0
+fielddoc tm_yday day of year, range [1, 366]
+fielddoc tm_isdst 1 if summer time is in effect, 0 if not, and -1 if unknown
+fielddoc tm_zone abbreviation of timezone name
+fielddoc tm_gmtoff offset from UTC in seconds
+struct_attrs 11 9 0
+struct_name struct_time time
+struct_repr <class 'time.struct_time'>
+_STRUCT_TM_ITEMS 11
+clocks 0 1 2 3 4 7 11
+st time.struct_time(tm_year=2020, tm_mon=1, tm_mday=2, tm_hour=3, tm_min=4, tm_sec=5, tm_wday=3, tm_yday=2, tm_isdst=0) time.struct_time(tm_year=2020, tm_mon=1, tm_mday=2, tm_hour=3, tm_min=4, tm_sec=5, tm_wday=3, tm_yday=2, tm_isdst=0) 9 (2020, 1, 2, 3, 4, 5, 3, 2, 0) True True
+st attrs 2020 3 0 None None
+st ops 2 0 (1, 2, 3) 2 4 True (2020, 1, 2, 3, 4, 5, 3, 2, 0, 9) (2020, 1, 2, 3, 4, 5, 3, 2, 0, 2020, 1, 2, 3, 4, 5, 3, 2, 0) False (1, 2, 2020, 1, 2, 3, 4, 5, 3, 2, 0)
+st2 time.struct_time(tm_year=1.5, tm_mon=2, tm_mday=3, tm_hour=4, tm_min=5, tm_sec=6, tm_wday=7, tm_yday=8, tm_isdst=9) ZZ 7 9
+st kw time.struct_time(tm_year=1, tm_mon=2, tm_mday=3, tm_hour=4, tm_min=5, tm_sec=6, tm_wday=7, tm_yday=8, tm_isdst=9)
+st0 ! TypeError structseq() missing required argument 'sequence' (pos 1)
+st_int ! TypeError constructor requires a sequence
+st_short ! TypeError time.struct_time() takes an at least 9-sequence (2-sequence given)
+st_long ! TypeError time.struct_time() takes an at most 11-sequence (12-sequence given)
+st_badkw ! TypeError structseq() got an unexpected keyword argument 'x'
+st_bad2 ! TypeError time.struct_time() takes a dict as second arg, if any
+st_nope ! AttributeError 'time.struct_time' object has no attribute 'nope'
+st_float = time.struct_time(tm_year=1.5, tm_mon=2, tm_mday=3, tm_hour=4, tm_min=5, tm_sec=6, tm_wday=7, tm_yday=8, tm_isdst=9)
+gmtime0 time.struct_time(tm_year=1970, tm_mon=1, tm_mday=1, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=3, tm_yday=1, tm_isdst=0)
+gmtime_neg time.struct_time(tm_year=1969, tm_mon=12, tm_mday=31, tm_hour=23, tm_min=59, tm_sec=59, tm_wday=2, tm_yday=365, tm_isdst=0) time.struct_time(tm_year=1969, tm_mon=12, tm_mday=31, tm_hour=23, tm_min=59, tm_sec=59, tm_wday=2, tm_yday=365, tm_isdst=0)
+gmtime_frac time.struct_time(tm_year=1970, tm_mon=1, tm_mday=1, tm_hour=0, tm_min=0, tm_sec=1, tm_wday=3, tm_yday=1, tm_isdst=0)
+gmtime_big time.struct_time(tm_year=10000, tm_mon=1, tm_mday=1, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=5, tm_yday=1, tm_isdst=0)
+localtime0 time.struct_time(tm_year=1970, tm_mon=1, tm_mday=1, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=3, tm_yday=1, tm_isdst=0)
+gmtime_str ! TypeError must be real number, not str
+gmtime_nan ! ValueError Invalid value NaN (not a number)
+gmtime_inf ! OverflowError timestamp out of range for platform time_t
+gmtime_huge ! OverflowError timestamp out of range for platform time_t
+gmtime_2args ! TypeError gmtime() takes at most 1 argument (2 given)
+gmtime_kw ! TypeError gmtime() takes no keyword arguments
+gmtime_none_type struct_time
+mktime 1577934245.0
+mktime_struct 0.0
+mktime_bad ! TypeError mktime(): illegal time tuple argument
+mktime_list ! TypeError Tuple or struct_time argument required
+mktime_str ! TypeError Tuple or struct_time argument required
+mktime_floatfield ! TypeError 'float' object cannot be interpreted as an integer
+mktime_11 ! TypeError mktime(): illegal time tuple argument
+mktime_bool -62135499355.0
+asctime 'Thu Jan  2 03:04:05 2020'
+asctime_gm 'Thu Jan  1 00:00:00 1970'
+asctime_short ! TypeError asctime(): illegal time tuple argument
+asctime_none ! TypeError Tuple or struct_time argument required
+ctime0 'Thu Jan  1 00:00:00 1970' 'Thu Jan  1 00:00:01 1970'
+fmt %a = 'Thu'
+fmt %A = 'Thursday'
+fmt %b = 'Jan'
+fmt %B = 'January'
+fmt %c = 'Thu Jan  2 15:04:05 2020'
+fmt %d = '02'
+fmt %H = '15'
+fmt %I = '03'
+fmt %j = '002'
+fmt %m = '01'
+fmt %M = '04'
+fmt %p = 'PM'
+fmt %P = 'pm'
+fmt %S = '05'
+fmt %U = '00'
+fmt %w = '4'
+fmt %W = '00'
+fmt %x = '01/02/20'
+fmt %X = '15:04:05'
+fmt %y = '20'
+fmt %Y = '2020'
+fmt %Z = 'UTC'
+fmt %z = '+0000'
+fmt %% = '%'
+fmt %e = ' 2'
+fmt %C = '20'
+fmt %D = '01/02/20'
+fmt %F = '2020-01-02'
+fmt %g = '20'
+fmt %G = '2020'
+fmt %h = 'Jan'
+fmt %k = '15'
+fmt %l = ' 3'
+fmt %n = '\n'
+fmt %r = '03:04:05 PM'
+fmt %R = '15:04'
+fmt %s = '1577977445'
+fmt %t = '\t'
+fmt %T = '15:04:05'
+fmt %u = '4'
+fmt %V = '01'
+fmt %-d = '2'
+fmt %_d = ' 2'
+fmt %0e = '02'
+fmt %3Y = '2020'
+fmt %^a = 'THU'
+fmt %Q = '%Q'
+fmt %f = '%f'
+fmt_gmzone = 'GMT +0000'
+fmt_loczone = 'UTC +0000'
+fmt_empty = ''
+fmt_badfmt ! TypeError strftime() argument 1 must be str, not int
+fmt_short ! TypeError strftime(): illegal time tuple argument
+fmt_none ! TypeError Tuple or struct_time argument required
+fmt_10 ! TypeError strftime(): illegal time tuple argument
+fmt_div0 = '2020'
+strptime time.struct_time(tm_year=2020, tm_mon=1, tm_mday=2, tm_hour=0, tm_min=0, tm_sec=0, tm_wday=3, tm_yday=2, tm_isdst=-1)
+strptime_def time.struct_time(tm_year=2020, tm_mon=1, tm_mday=2, tm_hour=3, tm_min=4, tm_sec=5, tm_wday=3, tm_yday=2, tm_isdst=-1)
+strptime_badfmt ! ValueError time data '2020' does not match format '%Y-%m'
+strptime_int2 ! TypeError strptime() argument 1 must be str, not <class 'int'>
+strptime_int1 ! TypeError strptime() argument 0 must be str, not <class 'int'>
+strptime_3 ! TypeError _strptime_time() takes from 1 to 2 positional arguments but 3 were given
+strptime_kw ! TypeError strptime() takes no keyword arguments
+tzvars 0 0 0 ('UTC', 'UTC')
+tzset None
+clockinfo time namespace(implementation='clock_gettime(CLOCK_REALTIME)', monotonic=False, adjustable=True, resolution=1e-09) clock_gettime(CLOCK_REALTIME) False True 1e-09 SimpleNamespace
+clockinfo monotonic namespace(implementation='clock_gettime(CLOCK_MONOTONIC)', monotonic=True, adjustable=False, resolution=1e-09) clock_gettime(CLOCK_MONOTONIC) True False 1e-09 SimpleNamespace
+clockinfo perf_counter namespace(implementation='clock_gettime(CLOCK_MONOTONIC)', monotonic=True, adjustable=False, resolution=1e-09) clock_gettime(CLOCK_MONOTONIC) True False 1e-09 SimpleNamespace
+clockinfo process_time namespace(implementation='clock_gettime(CLOCK_PROCESS_CPUTIME_ID)', monotonic=True, adjustable=False, resolution=1e-09) clock_gettime(CLOCK_PROCESS_CPUTIME_ID) True False 1e-09 SimpleNamespace
+clockinfo thread_time namespace(implementation='clock_gettime(CLOCK_THREAD_CPUTIME_ID)', monotonic=True, adjustable=False, resolution=1e-09) clock_gettime(CLOCK_THREAD_CPUTIME_ID) True False 1e-09 SimpleNamespace
+gci_bad ! ValueError unknown clock
+gci_type ! TypeError get_clock_info() argument 1 must be str, not int
+gci_0 ! TypeError get_clock_info() takes exactly 1 argument (0 given)
+gci_kw ! TypeError get_clock_info() takes no keyword arguments
+clock_getres 1e-09 1e-09
+clock_gettime_bad ! OSError [Errno 22] Invalid argument
+clock_gettime_type ! TypeError clk_id should be integer, not str
+clock_gettime_float ! TypeError clk_id should be integer, not float
+clock_gettime_neg ! OSError [Errno 22] Invalid argument
+clock_gettime_2 ! TypeError time.clock_gettime() takes exactly one argument (2 given)
+clock_gettime_ns_bad ! OSError [Errno 22] Invalid argument
+clock_getres_bad ! OSError [Errno 22] Invalid argument
+clock_settime_bad ! OSError [Errno 22] Invalid argument
+clock_settime_mono ! OSError [Errno 22] Invalid argument
+clock_settime_1 ! TypeError clock_settime() takes exactly 2 arguments (1 given)
+clock_settime_type ! TypeError must be real number, not str
+clock_settime_kw ! TypeError clock_settime() takes no keyword arguments
+clock_settime_ns_bad ! OSError [Errno 22] Invalid argument
+clock_settime_ns_str ! TypeError 'str' object cannot be interpreted as an integer
+clock_settime_ns_1 ! TypeError clock_settime() takes exactly 2 arguments (1 given)
+sleep_neg ! ValueError sleep length must be non-negative
+sleep_str ! TypeError must be real number, not str
+sleep_0 ! TypeError time.sleep() takes exactly one argument (0 given)
+sleep_2 ! TypeError time.sleep() takes exactly one argument (2 given)
+sleep_kw ! TypeError time.sleep() takes no keyword arguments
+sleep_nan ! ValueError Invalid value NaN (not a number)
+sleep_ok = None
+pthread_str ! TypeError pthread_getcpuclockid() argument 1 must be int, not str
+pthread_args ! TypeError pthread_getcpuclockid() takes exactly 1 argument (0 given)
+booltime True int int

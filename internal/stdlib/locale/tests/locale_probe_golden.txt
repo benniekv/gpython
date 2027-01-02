@@ -1,0 +1,141 @@
+locale_consts [('ABDAY_1', 131072), ('ABDAY_2', 131073), ('ABDAY_3', 131074), ('ABDAY_4', 131075), ('ABDAY_5', 131076), ('ABDAY_6', 131077), ('ABDAY_7', 131078), ('ABMON_1', 131086), ('ABMON_10', 131095), ('ABMON_11', 131096), ('ABMON_12', 131097), ('ABMON_2', 131087), ('ABMON_3', 131088), ('ABMON_4', 131089), ('ABMON_5', 131090), ('ABMON_6', 131091), ('ABMON_7', 131092), ('ABMON_8', 131093), ('ABMON_9', 131094), ('ALT_DIGITS', 131119), ('AM_STR', 131110), ('CHAR_MAX', 127), ('CODESET', 14), ('CRNCYSTR', 262159), ('DAY_1', 131079), ('DAY_2', 131080), ('DAY_3', 131081), ('DAY_4', 131082), ('DAY_5', 131083), ('DAY_6', 131084), ('DAY_7', 131085), ('D_FMT', 131113), ('D_T_FMT', 131112), ('ERA', 131116), ('ERA_D_FMT', 131118), ('ERA_D_T_FMT', 131120), ('ERA_T_FMT', 131121), ('LC_ALL', 6), ('LC_COLLATE', 3), ('LC_CTYPE', 0), ('LC_MESSAGES', 5), ('LC_MONETARY', 4), ('LC_NUMERIC', 1), ('LC_TIME', 2), ('MON_1', 131098), ('MON_10', 131107), ('MON_11', 131108), ('MON_12', 131109), ('MON_2', 131099), ('MON_3', 131100), ('MON_4', 131101), ('MON_5', 131102), ('MON_6', 131103), ('MON_7', 131104), ('MON_8', 131105), ('MON_9', 131106), ('NOEXPR', 327681), ('PM_STR', 131111), ('RADIXCHAR', 65536), ('THOUSEP', 65537), ('T_FMT', 131114), ('T_FMT_AMPM', 131115), ('YESEXPR', 327680), ('_DATE_FMT', 131180)]
+locale_dir_count 82 121
+locale_dunders ['__doc__', '__loader__', '__name__', '__package__', '__spec__']
+locale_public ['ABDAY_1', 'ABDAY_2', 'ABDAY_3', 'ABDAY_4', 'ABDAY_5', 'ABDAY_6', 'ABDAY_7', 'ABMON_1', 'ABMON_10', 'ABMON_11', 'ABMON_12', 'ABMON_2', 'ABMON_3', 'ABMON_4', 'ABMON_5', 'ABMON_6', 'ABMON_7', 'ABMON_8', 'ABMON_9', 'ALT_DIGITS', 'AM_STR', 'CHAR_MAX', 'CODESET', 'CRNCYSTR', 'DAY_1', 'DAY_2', 'DAY_3', 'DAY_4', 'DAY_5', 'DAY_6', 'DAY_7', 'D_FMT', 'D_T_FMT', 'ERA', 'ERA_D_FMT', 'ERA_D_T_FMT', 'ERA_T_FMT', 'Error', 'LC_ALL', 'LC_COLLATE', 'LC_CTYPE', 'LC_MESSAGES', 'LC_MONETARY', 'LC_NUMERIC', 'LC_TIME', 'MON_1', 'MON_10', 'MON_11', 'MON_12', 'MON_2', 'MON_3', 'MON_4', 'MON_5', 'MON_6', 'MON_7', 'MON_8', 'MON_9', 'NOEXPR', 'PM_STR', 'RADIXCHAR', 'THOUSEP', 'T_FMT', 'T_FMT_AMPM', 'YESEXPR', '_DATE_FMT', 'bind_textdomain_codeset', 'bindtextdomain', 'dcgettext', 'dgettext', 'getencoding', 'gettext', 'localeconv', 'nl_langinfo', 'setlocale', 'strcoll', 'strxfrm', 'textdomain']
+Error <class 'locale.Error'> locale (<class 'locale.Error'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>) None
+doc Support for POSIX locales.
+funcs ['Error', 'bind_textdomain_codeset', 'bindtextdomain', 'dcgettext', 'dgettext', 'getencoding', 'gettext', 'localeconv', 'nl_langinfo', 'setlocale', 'strcoll', 'strxfrm', 'textdomain']
+setlocale_C C
+query_all C
+query_ctype C
+conv_C {'int_curr_symbol': '', 'currency_symbol': '', 'mon_decimal_point': '', 'mon_thousands_sep': '', 'mon_grouping': [], 'positive_sign': '', 'negative_sign': '', 'int_frac_digits': 127, 'frac_digits': 127, 'p_cs_precedes': 127, 'p_sep_by_space': 127, 'n_cs_precedes': 127, 'n_sep_by_space': 127, 'p_sign_posn': 127, 'n_sign_posn': 127, 'decimal_point': '.', 'thousands_sep': '', 'grouping': []}
+encoding_C ANSI_X3.4-1968 ANSI_X3.4-1968
+strcoll -1 1 0 -1
+strxfrm abc 
+nl ABDAY_1 = 'Sun'
+nl ABDAY_2 = 'Mon'
+nl ABDAY_3 = 'Tue'
+nl ABDAY_4 = 'Wed'
+nl ABDAY_5 = 'Thu'
+nl ABDAY_6 = 'Fri'
+nl ABDAY_7 = 'Sat'
+nl ABMON_1 = 'Jan'
+nl ABMON_10 = 'Oct'
+nl ABMON_11 = 'Nov'
+nl ABMON_12 = 'Dec'
+nl ABMON_2 = 'Feb'
+nl ABMON_3 = 'Mar'
+nl ABMON_4 = 'Apr'
+nl ABMON_5 = 'May'
+nl ABMON_6 = 'Jun'
+nl ABMON_7 = 'Jul'
+nl ABMON_8 = 'Aug'
+nl ABMON_9 = 'Sep'
+nl ALT_DIGITS = ''
+nl AM_STR = 'AM'
+nl CODESET = 'ANSI_X3.4-1968'
+nl CRNCYSTR = '-'
+nl DAY_1 = 'Sunday'
+nl DAY_2 = 'Monday'
+nl DAY_3 = 'Tuesday'
+nl DAY_4 = 'Wednesday'
+nl DAY_5 = 'Thursday'
+nl DAY_6 = 'Friday'
+nl DAY_7 = 'Saturday'
+nl D_FMT = '%m/%d/%y'
+nl D_T_FMT = '%a %b %e %H:%M:%S %Y'
+nl ERA = ''
+nl ERA_D_FMT = ''
+nl ERA_D_T_FMT = ''
+nl ERA_T_FMT = ''
+nl MON_1 = 'January'
+nl MON_10 = 'October'
+nl MON_11 = 'November'
+nl MON_12 = 'December'
+nl MON_2 = 'February'
+nl MON_3 = 'March'
+nl MON_4 = 'April'
+nl MON_5 = 'May'
+nl MON_6 = 'June'
+nl MON_7 = 'July'
+nl MON_8 = 'August'
+nl MON_9 = 'September'
+nl NOEXPR = '^[nN]'
+nl PM_STR = 'PM'
+nl RADIXCHAR = '.'
+nl THOUSEP = ''
+nl T_FMT = '%H:%M:%S'
+nl T_FMT_AMPM = '%I:%M:%S %p'
+nl YESEXPR = '^[yY]'
+nl _DATE_FMT = '%a %b %e %H:%M:%S %Z %Y'
+nl_bad ! ValueError unsupported langinfo constant
+nl_str ! TypeError 'str' object cannot be interpreted as an integer
+nl_0 ! TypeError _locale.nl_langinfo() takes exactly one argument (0 given)
+nl_2 ! TypeError _locale.nl_langinfo() takes exactly one argument (2 given)
+set_bad ! Error unsupported locale setting
+set_badcat ! Error unsupported locale setting
+set_strcat ! TypeError 'str' object cannot be interpreted as an integer
+set_intval ! TypeError setlocale() argument 2 must be str or None, not int
+set_bytesval ! TypeError setlocale() argument 2 must be str or None, not bytes
+set_0 ! TypeError setlocale expected at least 1 argument, got 0
+set_3 ! TypeError setlocale expected at most 2 arguments, got 3
+set_noval = 'C'
+set_kw ! TypeError _locale.setlocale() takes no keyword arguments
+getenc_arg ! TypeError _locale.getencoding() takes no arguments (1 given)
+getenc_kw ! TypeError _locale.getencoding() takes no keyword arguments
+strcoll_1 ! TypeError strcoll() argument 1 must be str, not int
+strcoll_2 ! TypeError strcoll() argument 2 must be str, not int
+strxfrm_int ! TypeError strxfrm() argument must be str, not int
+gettext = 'hello'
+gettext_bytes ! TypeError gettext() argument must be str, not bytes
+gettext_0 ! TypeError _locale.gettext() takes exactly one argument (0 given)
+gettext_2 ! TypeError _locale.gettext() takes exactly one argument (2 given)
+gettext_kw ! TypeError _locale.gettext() takes no keyword arguments
+dgettext = 'hello'
+dgettext_0 ! TypeError dgettext expected 2 arguments, got 0
+dgettext_1 ! TypeError dgettext expected 2 arguments, got 1
+dgettext_3 ! TypeError dgettext expected 2 arguments, got 3
+dgettext_bad1 ! TypeError dgettext() argument 1 must be str or None, not int
+dgettext_bad2 ! TypeError dgettext() argument 2 must be str, not int
+dcgettext = 'x'
+dcgettext_badcat = 'x'
+dcgettext_2 ! TypeError dcgettext expected 3 arguments, got 2
+dcgettext_4 ! TypeError dcgettext expected 3 arguments, got 4
+textdomain = 'dom'
+textdomain_q = 'dom'
+textdomain_0 ! TypeError _locale.textdomain() takes exactly one argument (0 given)
+textdomain_int ! TypeError textdomain() argument must be str or None, not int
+bind = '/tmp'
+bind_q = '/tmp'
+bind_unbound = '/usr/share/locale'
+bind_0 ! TypeError bindtextdomain expected 2 arguments, got 0
+bind_1 ! TypeError bindtextdomain expected 2 arguments, got 1
+bind_3 ! TypeError bindtextdomain expected 2 arguments, got 3
+bind_bad1 ! TypeError bindtextdomain() argument 1 must be str, not int
+bind_bad2 ! TypeError expected str, bytes or os.PathLike object, not int
+bcodeset = 'utf-8'
+bcodeset_q = 'utf-8'
+bcodeset_none = None
+bcodeset_bad1 ! TypeError bind_textdomain_codeset() argument 1 must be str, not None
+bcodeset_0 ! TypeError bind_textdomain_codeset expected 2 arguments, got 0
+bcodeset_1 ! TypeError bind_textdomain_codeset expected 2 arguments, got 1
+bcodeset_3 ! TypeError bind_textdomain_codeset expected 2 arguments, got 3
+localeconv_arg ! TypeError _locale.localeconv() takes no arguments (1 given)
+localeconv_kw ! TypeError _locale.localeconv() takes no keyword arguments
+lo_dir_count 121
+lo_public ['ABDAY_1', 'ABDAY_2', 'ABDAY_3', 'ABDAY_4', 'ABDAY_5', 'ABDAY_6', 'ABDAY_7', 'ABMON_1', 'ABMON_10', 'ABMON_11', 'ABMON_12', 'ABMON_2', 'ABMON_3', 'ABMON_4', 'ABMON_5', 'ABMON_6', 'ABMON_7', 'ABMON_8', 'ABMON_9', 'ALT_DIGITS', 'AM_STR', 'CHAR_MAX', 'CODESET', 'CRNCYSTR', 'DAY_1', 'DAY_2', 'DAY_3', 'DAY_4', 'DAY_5', 'DAY_6', 'DAY_7', 'D_FMT', 'D_T_FMT', 'ERA', 'ERA_D_FMT', 'ERA_D_T_FMT', 'ERA_T_FMT', 'Error', 'LC_ALL', 'LC_COLLATE', 'LC_CTYPE', 'LC_MESSAGES', 'LC_MONETARY', 'LC_NUMERIC', 'LC_TIME', 'MON_1', 'MON_10', 'MON_11', 'MON_12', 'MON_2', 'MON_3', 'MON_4', 'MON_5', 'MON_6', 'MON_7', 'MON_8', 'MON_9', 'NOEXPR', 'PM_STR', 'RADIXCHAR', 'THOUSEP', 'T_FMT', 'T_FMT_AMPM', 'YESEXPR', '_append_modifier', '_build_localename', '_builtin_str', '_collections_abc', '_format', '_getdefaultlocale', '_group', '_grouping_intervals', '_localeconv', '_localize', '_override_localeconv', '_parse_localename', '_percent_re', '_print_locale', '_replace_encoding', '_setlocale', '_strcoll', '_strip_padding', '_strxfrm', '_test', 'atof', 'atoi', 'bind_textdomain_codeset', 'bindtextdomain', 'currency', 'dcgettext', 'delocalize', 'dgettext', 'encodings', 'format_string', 'functools', 'getdefaultlocale', 'getencoding', 'getlocale', 'getpreferredencoding', 'gettext', 'locale_alias', 'locale_encoding_alias', 'localeconv', 'localize', 'nl_langinfo', 'normalize', 'setlocale', 'str', 'strcoll', 'strxfrm', 'sys', 'textdomain', 'windows_locale']
+lo_all ['getlocale', 'getdefaultlocale', 'getpreferredencoding', 'Error', 'setlocale', 'localeconv', 'strcoll', 'strxfrm', 'str', 'atof', 'atoi', 'format_string', 'currency', 'normalize', 'LC_CTYPE', 'LC_COLLATE', 'LC_TIME', 'LC_MONETARY', 'LC_NUMERIC', 'LC_ALL', 'CHAR_MAX', 'getencoding', 'LC_MESSAGES']
+lo_set_C C
+lo_conv_C {'int_curr_symbol': '', 'currency_symbol': '', 'mon_decimal_point': '', 'mon_thousands_sep': '', 'mon_grouping': [], 'positive_sign': '', 'negative_sign': '', 'int_frac_digits': 127, 'frac_digits': 127, 'p_cs_precedes': 127, 'p_sep_by_space': 127, 'n_cs_precedes': 127, 'n_sep_by_space': 127, 'p_sign_posn': 127, 'n_sign_posn': 127, 'decimal_point': '.', 'thousands_sep': '', 'grouping': []}
+lo_getencoding ANSI_X3.4-1968
+lo_getlocale (None, None) (None, None)
+lo_pref utf-8
+lo_format 12345 12345
+lo_atof 1.5 42
+lo_normalize en_US.UTF-8 C
+lo_currency_C ! ValueError Currency formatting is not possible using the 'C' locale.
+lo_currency_C2 ! ValueError Currency formatting is not possible using the 'C' locale.
+lo_delocalize = '1.5'
+lo_set_bad ! Error unsupported locale setting
+lo_str 1.5 1234.5
+lo_strcoll -1 abc
