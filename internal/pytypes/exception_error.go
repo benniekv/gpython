@@ -70,6 +70,9 @@ func (e *Exception) M__str__() (Object, error) {
 	if text, ok := unicodeErrorText(e); ok {
 		return String(text), nil
 	}
+	if text, ok := osErrorText(e); ok {
+		return String(text), nil
+	}
 	args, ok := e.Args.(Tuple)
 	if !ok {
 		return Str(e.Args)

@@ -66,6 +66,11 @@ func (s *Stream) delegateAttr(name string) (pytypes.Object, bool, error) {
 // M__getattr__ exposes the read-only attributes of the stream classes
 // (closed, name, mode, encoding, errors, newlines and the layer links).
 func (s *Stream) M__getattr__(name string) (pytypes.Object, error) {
+	if !s.extraAttrs.IsZero() {
+		if v, ok := s.extraAttrs.Get(name); ok {
+			return v, nil
+		}
+	}
 	switch name {
 	case "closed":
 		if s.detached {
@@ -192,4 +197,15 @@ func charLen(obj pytypes.Object) int {
 	default:
 		return 0
 	}
+}
+
+// M__setattr__ stores arbitrary instance attributes on the stream, as
+// CPython's _io classes do. This is needed by tokenize.open, which sets
+// text.mode = 'r' on a TextIOWrapper (phase 63 linecache prerequisite).
+func (s *Stream) M__setattr__(name string, value pytypes.Object) (pytypes.Object, error) {
+	if s.extraAttrs.IsZero() {
+		s.extraAttrs = pytypes.NewStringDict()
+	}
+	s.extraAttrs.Set(name, value)
+	return pytypes.None, nil
 }

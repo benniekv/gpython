@@ -90,6 +90,10 @@ type Stream struct {
 	decSeenCR    bool
 	decSeenLF    bool
 	decSeenCRLF  bool
+
+	// extraAttrs holds arbitrary instance attributes, matching CPython's
+	// _io types which accept assignments (tokenize.open sets text.mode).
+	extraAttrs pytypes.StringDict
 }
 
 // Type returns the Python type of the stream.

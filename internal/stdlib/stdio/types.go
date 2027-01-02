@@ -181,6 +181,21 @@ func init() {
 	} {
 		t.Module = "_io"
 	}
+	// SMOKE-FIX: phase 63's shutil and tempfile import carried Lib modules
+	// that subclass _io.IOBase/_io.BufferedIOBase/RawIOBase (SpooledTemporaryFile,
+	// bz2.BZ2File, lzma.LZMAFile) and failed with "type 'BufferedIOBase' is
+	// not an acceptable base type". CPython's _io classes carry
+	// Py_TPFLAGS_BASETYPE, so enable subclassing on the _io and io classes.
+	for _, t := range []*pytypes.Type{
+		IOBaseType, RawIOBaseType, BufferedIOBaseType, TextIOBaseType,
+		ioIOBaseType, ioRawIOBaseType, ioBufferedIOBaseType, ioTextIOBaseType,
+		FileIOType, BytesIOType, StringIOType,
+		BufferedReaderType, BufferedWriterType, BufferedRandomType,
+		BufferedRWPairType, TextIOWrapperType, LegacyFileType,
+		IncrementalNewlineDecoderType,
+	} {
+		t.Flags |= pytypes.TPFLAGS_BASETYPE
+	}
 	registerAllMethods()
 	// Base classes first; Ready also readies a base recursively, so the
 	// order here is for readability.

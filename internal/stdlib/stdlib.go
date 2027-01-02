@@ -23,6 +23,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/abc"
 	_ "github.com/go-python/gpython/internal/stdlib/annotationlib"
 	_ "github.com/go-python/gpython/internal/stdlib/array"
+	_ "github.com/go-python/gpython/internal/stdlib/atexit"
 	_ "github.com/go-python/gpython/internal/stdlib/binascii"
 	_ "github.com/go-python/gpython/internal/stdlib/bisect"
 	_ "github.com/go-python/gpython/internal/stdlib/blake2"
@@ -34,8 +35,10 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/csv"
 	_ "github.com/go-python/gpython/internal/stdlib/datetime"
 	_ "github.com/go-python/gpython/internal/stdlib/decimal"
+	_ "github.com/go-python/gpython/internal/stdlib/errno"
+	_ "github.com/go-python/gpython/internal/stdlib/fcntl"
 	_ "github.com/go-python/gpython/internal/stdlib/functools"
-	_ "github.com/go-python/gpython/internal/stdlib/glob"
+	_ "github.com/go-python/gpython/internal/stdlib/grp"
 	_ "github.com/go-python/gpython/internal/stdlib/hashlib"
 	_ "github.com/go-python/gpython/internal/stdlib/heapq"
 	_ "github.com/go-python/gpython/internal/stdlib/hmac"
@@ -46,22 +49,30 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/math"
 	_ "github.com/go-python/gpython/internal/stdlib/mathint"
 	_ "github.com/go-python/gpython/internal/stdlib/md5"
+	_ "github.com/go-python/gpython/internal/stdlib/mmap"
 	_ "github.com/go-python/gpython/internal/stdlib/operator"
 	_ "github.com/go-python/gpython/internal/stdlib/os"
+	_ "github.com/go-python/gpython/internal/stdlib/posixsubprocess"
+	_ "github.com/go-python/gpython/internal/stdlib/pwd"
 	_ "github.com/go-python/gpython/internal/stdlib/random"
+	_ "github.com/go-python/gpython/internal/stdlib/resource"
+	_ "github.com/go-python/gpython/internal/stdlib/select"
 	_ "github.com/go-python/gpython/internal/stdlib/sha1"
 	_ "github.com/go-python/gpython/internal/stdlib/sha2"
 	_ "github.com/go-python/gpython/internal/stdlib/sha3"
 	_ "github.com/go-python/gpython/internal/stdlib/sre"
+	_ "github.com/go-python/gpython/internal/stdlib/stat"
 	_ "github.com/go-python/gpython/internal/stdlib/statistics"
 	_ "github.com/go-python/gpython/internal/stdlib/stdio"
 	_ "github.com/go-python/gpython/internal/stdlib/string"
 	_ "github.com/go-python/gpython/internal/stdlib/struct"
 	_ "github.com/go-python/gpython/internal/stdlib/sys"
 	_ "github.com/go-python/gpython/internal/stdlib/sysconfig"
-	_ "github.com/go-python/gpython/internal/stdlib/tempfile"
+	_ "github.com/go-python/gpython/internal/stdlib/syslog"
+	_ "github.com/go-python/gpython/internal/stdlib/termios"
 	_ "github.com/go-python/gpython/internal/stdlib/thread"
 	_ "github.com/go-python/gpython/internal/stdlib/time"
+	_ "github.com/go-python/gpython/internal/stdlib/tokenize"
 	_ "github.com/go-python/gpython/internal/stdlib/types"
 	_ "github.com/go-python/gpython/internal/stdlib/typing"
 	_ "github.com/go-python/gpython/internal/stdlib/unicodedata"
@@ -115,6 +126,10 @@ func NewContext(opts python.ContextOpts) pytypes.Context {
 	sys_mod := ctx.Store().MustGetModule("sys")
 	sys_mod.Globals.Set("argv", pytypes.NewListFromStrings(opts.SysArgs))
 	sys_mod.Globals.Set("path", pytypes.NewListFromStrings(opts.SysPaths))
+	// sys.builtin_module_names is the inittab name tuple. Phase 74 owns the
+	// rebuilt sys module; this minimal pull-forward lets Lib/os.py's
+	// `'posix' in sys.builtin_module_names` check run.
+	setSysBuiltinModuleNames(sys_mod)
 
 	// Process the .pth files in each site directory of sys.path, the work
 	// CPython 3.15's site.py does during startup. gpython has no site
@@ -405,4 +420,23 @@ func (ctx *context) GetModule(moduleName string) (*pytypes.Module, error) {
 // See interface pytypes.Context defined in internal/pytypes/context.go
 func (ctx *context) Store() *pytypes.ModuleStore {
 	return ctx.store
+}
+
+// setSysBuiltinModuleNames installs sys.builtin_module_names from the builtin
+// inittab, sorted, matching CPython 3.15's tuple of builtin module names.
+//
+// FIXME phase 74: the rebuilt sys module owns builtin_module_names.
+func setSysBuiltinModuleNames(sysMod *pytypes.Module) {
+	entries := pytypes.Inittab()
+	names := make(pytypes.Tuple, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, pytypes.String(entry.Name))
+	}
+	// Inittab is sorted by name already, but sort defensively.
+	for i := 1; i < len(names); i++ {
+		for j := i; j > 0 && names[j-1].(pytypes.String) > names[j].(pytypes.String); j-- {
+			names[j-1], names[j] = names[j], names[j-1]
+		}
+	}
+	sysMod.Globals.Set("builtin_module_names", names)
 }

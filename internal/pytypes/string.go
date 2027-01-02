@@ -268,9 +268,8 @@ func StrNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	// FIXME ignoring encoding
-	// FIXME ignoring buffer protocol
-	return Str(sObj)
+	// SMOKE-FIX: str(bytes, 'latin1') must decode, not return the repr text.
+	return strNewValue(sObj, encoding, errors)
 }
 
 // Intern s possibly returning a reference to an already interned string

@@ -54,9 +54,18 @@ func (g *TupleGetter) M__repr__() (pytypes.Object, error) {
 // setupTupleGetter installs the _tuplegetter constructor and __doc__.
 func setupTupleGetter() {
 	tuplegetterType.New = tupleGetterNew
+	// SMOKE-FIX: phase 63's carried Lib/shutil.py sets
+	// namedtuple_field.__doc__ = 'Total space in bytes'; the
+	// collections._tuplegetter __doc__ property had no setter and raised
+	// AttributeError "can't set attribute". CPython's _tuplegetter
+	// exposes a writable __doc__, so install Fset.
 	tuplegetterType.Dict.Set("__doc__", &pytypes.Property{
 		Fget: func(self pytypes.Object) (pytypes.Object, error) {
 			return self.(*TupleGetter).doc, nil
+		},
+		Fset: func(self, value pytypes.Object) error {
+			self.(*TupleGetter).doc = value
+			return nil
 		},
 	})
 }

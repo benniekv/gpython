@@ -137,6 +137,19 @@ func bytesArg(obj pytypes.Object) (pytypes.Bytes, error) {
 	switch v := obj.(type) {
 	case pytypes.Bytes:
 		return v, nil
+	case *pytypes.MemoryView:
+		// SMOKE-FIX: phase 63's carried Lib/pathlib.py write_bytes passes a
+		// memoryview to file.write(); write rejected it as not bytes-like.
+		res, err := v.M__bytes__()
+		if err != nil {
+			return nil, err
+		}
+		b, ok := res.(pytypes.Bytes)
+		if !ok {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError,
+				"a bytes-like object is required, not '%s'", obj.Type().Name)
+		}
+		return b, nil
 	case pytypes.String:
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"a bytes-like object is required, not 'str'")
@@ -144,4 +157,30 @@ func bytesArg(obj pytypes.Object) (pytypes.Bytes, error) {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"a bytes-like object is required, not '%s'", obj.Type().Name)
 	}
+}
+
+// openFSPath resolves an open() file argument: str and bytes pass through,
+// and any other object is checked for __fspath__() returning str or bytes.
+// CPython's open() accepts os.PathLike objects this way.
+func openFSPath(obj pytypes.Object) (pytypes.Object, error) {
+	switch obj.(type) {
+	case pytypes.String, pytypes.Bytes, pytypes.Int:
+		return obj, nil
+	}
+	fn, err := pytypes.GetAttrString(obj, "__fspath__")
+	if err == nil && fn != nil {
+		res, callErr := pytypes.Call(fn, nil, pytypes.StringDict{})
+		if callErr != nil {
+			return nil, callErr
+		}
+		switch res.(type) {
+		case pytypes.String, pytypes.Bytes:
+			return res, nil
+		}
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
+			"expected %s.__fspath__() to return str or bytes, not %s",
+			obj.Type().Name, res.Type().Name)
+	}
+	return nil, pytypes.ExceptionNewf(pytypes.TypeError,
+		"expected str, bytes or os.PathLike object, not %s", obj.Type().Name)
 }

@@ -269,6 +269,9 @@ func ExceptionNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error)
 			return nil, err
 		}
 	}
+	if osErr := osErrorNewHook(metatype, args); osErr != nil {
+		return osErr, nil
+	}
 	e := exceptionNew(metatype, args)
 	if isUnicodeErrorName(metatype.Name) {
 		populateUnicodeErrorAttrs(e)
@@ -520,17 +523,6 @@ func MakeSyntaxError(r interface{}, filename string, lineno int, offset int, lin
 #define PyExceptionInstance_Class(x) ((PyObject*)((x)->ob_type))
 */
 
-// Checks that the object passed in is a class and is an exception
-func ExceptionClassCheck(err Object) bool {
-	if t, ok := err.(*Type); ok {
-		// FIXME not telling instances and classes apart
-		// properly! This could be an instance of something
-		// here
-		return t.Flags&TPFLAGS_BASE_EXC_SUBCLASS != 0
-	}
-	return false
-}
-
 // Check to see if err matches exc
 //
 // exc can be a tuple
@@ -624,6 +616,9 @@ func (e *Exception) M__getattr__(name string) (Object, error) {
 	// so reading them on a plain ImportError() succeeds.
 	if e.Base != nil && e.Base.IsSubtype(ImportError) &&
 		(name == "name" || name == "path" || name == "name_from") {
+		return None, nil
+	}
+	if oserrorDefaultAttr(e, name) {
 		return None, nil
 	}
 	return nil, ExceptionNewf(AttributeError, "'%s' object has no attribute '%s'", e.Base.Name, name)

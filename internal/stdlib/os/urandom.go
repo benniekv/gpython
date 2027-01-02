@@ -5,8 +5,7 @@
 // os.urandom, pulled forward for phase 60.
 //
 // random.Random.seed(None), random.SystemRandom, secrets and uuid read
-// system entropy through os.urandom. Phase 63 owns the full os 3.15 module,
-// so this file carries only the minimal urandom surface those modules need.
+// system entropy through posix.urandom (os.urandom in carried Lib/os.py).
 
 package os
 
@@ -24,8 +23,8 @@ Return a bytes object containing random bytes suitable for cryptographic use.`
 // urandom implements os.urandom(size): a bytes object of size cryptographically
 // strong random bytes. It mirrors CPython's PyLong_AsSsize_t errors.
 //
-// FIXME phase 63: phase 63 owns the full os 3.15 rewrite and the remaining
-// os attributes; only urandom is pulled forward here for phase 60.
+// Phase 63 registers urandom as part of the posix accelerator; the carried
+// Lib/os.py re-exports it as os.urandom.
 func urandom(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
 	if len(args) != 1 {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError,

@@ -57,6 +57,14 @@ func newTextIOWrapper(buf *Stream, encodingObj, errorsObj, newlineObj pytypes.Ob
 		}
 		encodingStr = string(v)
 	}
+	// SMOKE-FIX: phase 63's carried Lib/fileinput.py defaults the encoding
+	// to the special "locale" name; open() passed it to the codec lookup
+	// and raised LookupError "unknown encoding: locale". CPython's
+	// TextIOWrapper resolves "locale" to the locale text encoding, which is
+	// pycodec.DefaultTextEncoding() here.
+	if encodingStr == "locale" {
+		encodingStr = pycodec.DefaultTextEncoding()
+	}
 	if _, err := pytypes.ResolveEncodingName(encodingStr); err != nil {
 		return nil, err
 	}

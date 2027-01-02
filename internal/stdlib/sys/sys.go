@@ -685,18 +685,6 @@ func sysStoreOf(self pytypes.Object) (*pytypes.ModuleStore, error) {
 	return nil, pytypes.ExceptionNewf(pytypes.SystemError, "sys module has no context")
 }
 
-// sysClinicNoArgs reproduces CPython 3.15 Argument Clinic's zero-argument
-// validation wording for a sys function, including the qualified name.
-func sysClinicNoArgs(qualified string, args pytypes.Tuple, kwargs pytypes.StringDict) error {
-	if kwargs.Len() > 0 {
-		return pytypes.ExceptionNewf(pytypes.TypeError, "%s() takes no keyword arguments", qualified)
-	}
-	if len(args) > 0 {
-		return pytypes.ExceptionNewf(pytypes.TypeError, "%s() takes no arguments (%d given)", qualified, len(args))
-	}
-	return nil
-}
-
 // sysClinicOneArg reproduces CPython 3.15 Argument Clinic's single-argument
 // parsing for a sys function: one optional positional or keyword argument,
 // the required keyword name paramName, and the exact TypeError texts for a
@@ -815,6 +803,8 @@ func init() {
 		pytypes.MustNewMethod("exit", sys_exit, 0, exit_doc),
 		pytypes.MustNewMethod("getdefaultencoding", sys_getdefaultencoding, 0, getdefaultencoding_doc),
 		pytypes.MustNewMethod("getfilesystemencoding", sys_getfilesystemencoding, 0, getfilesystemencoding_doc),
+		pytypes.MustNewMethod("_get_cpu_count_config", sys_getcpuconfig, 0, "_get_cpu_count_config() -> int"),
+		pytypes.MustNewMethod("audit", sys_audit, 0, "Passes the event to any audit hooks that are attached."),
 		pytypes.MustNewMethod("getfilesystemencodeerrors", sys_getfilesystemencodeerrors, 0, getfilesystemencodeerrors_doc),
 		pytypes.MustNewMethod("get_lazy_imports", sys_get_lazy_imports, 0, get_lazy_imports_doc),
 		pytypes.MustNewMethod("get_lazy_imports_filter", sys_get_lazy_imports_filter, 0, get_lazy_imports_filter_doc),

@@ -8,6 +8,7 @@
 package stdio
 
 import (
+	"fmt"
 	"os"
 	"syscall"
 
@@ -34,11 +35,20 @@ func Open(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error)
 		closefd   pytypes.Object = pytypes.Bool(true)
 		opener    pytypes.Object = pytypes.None
 	)
-	if err := pytypes.ParseTupleAndKeywords(args, kwargs, "s|sizzzpO:open", kwlist,
+	if err := pytypes.ParseTupleAndKeywords(args, kwargs, "O|sizzzpO:open", kwlist,
 		&filename, &mode, &buffering, &encoding, &errorsObj,
 		&newline, &closefd, &opener); err != nil {
 		return nil, err
 	}
+	// SMOKE-FIX: phase 63's carried Lib/pathlib calls io.open(self, ...) with
+	// a PosixPath; open() accepted only str and raised "open() argument 1
+	// must be str, not PosixPath". CPython's open accepts os.PathLike via
+	// __fspath__, so resolve it here with the measured TypeError text.
+	resolved, err := openFSPath(filename)
+	if err != nil {
+		return nil, err
+	}
+	filename = resolved
 	modeStr := string(mode.(pytypes.String))
 	info, err := parseOpenMode(modeStr)
 	if err != nil {
@@ -58,10 +68,6 @@ func Open(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error)
 				"binary mode doesn't take a newline argument")
 		}
 	}
-	if opener != pytypes.None {
-		return nil, pytypes.ExceptionNewf(pytypes.NotImplementedError,
-			"opener not implemented yet")
-	}
 	bufSize, _ := pytypes.MakeGoInt(buffering)
 	lineBuffering := false
 	if !info.binary {
@@ -77,12 +83,56 @@ func Open(args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error)
 	// Text newline values are validated by newTextIOWrapper after the file
 	// has been opened (and truncated when the mode is "w"), as CPython does.
 	closefdBool := closefd == pytypes.Bool(true)
+	if opener != pytypes.None {
+		// SMOKE-FIX: phase 63's carried Lib/tempfile.py TemporaryFile passes
+		// an opener callback; open() raised NotImplementedError "opener not
+		// implemented yet". Call opener(file, flags) for its fd and wrap it.
+		raw, err := openWithOpener(filename, info, opener)
+		if err != nil {
+			return nil, err
+		}
+		return finishOpen(raw, info, bufSize, encoding, errorsObj, newline,
+			closefdBool, lineBuffering)
+	}
 	stream, err := openTextOrBinary(filename, info, bufSize, encoding, errorsObj,
 		newline, closefdBool, lineBuffering)
 	if err != nil {
 		return nil, err
 	}
 	return stream, nil
+}
+
+// openWithOpener implements open(..., opener=callable): opener receives the
+// path and open flags and returns a file descriptor.
+func openWithOpener(fileObj pytypes.Object, info openMode, opener pytypes.Object) (*Stream, error) {
+	res, err := pytypes.Call(opener,
+		pytypes.Tuple{fileObj, pytypes.Int(osFlags(info))}, pytypes.StringDict{})
+	if err != nil {
+		return nil, err
+	}
+	fd, err := pytypes.MakeGoInt(res)
+	if err != nil {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
+			"expected an integer from opener, got %s", res.Type().Name)
+	}
+	if fd < 0 {
+		return nil, pytypes.ExceptionNewf(pytypes.ValueError,
+			"opener returned a negative file descriptor: %d", fd)
+	}
+	path, _ := pathString(fileObj)
+	f := os.NewFile(uintptr(fd), path)
+	if f == nil {
+		return nil, pytypes.ExceptionNewf(pytypes.OSError, "Bad file descriptor")
+	}
+	return &Stream{
+		kind:      kindFileIO,
+		typ:       FileIOType,
+		file:      f,
+		closefd:   true,
+		fileFlags: info.perm,
+		nameObj:   fileObj,
+		modeStr:   string(info.action) + "b" + plusSuffix(info.plus),
+	}, nil
 }
 
 // openTextOrBinary opens fileObj with the parsed mode and wraps the raw
@@ -93,6 +143,13 @@ func openTextOrBinary(fileObj pytypes.Object, info openMode, buffering int,
 	if err != nil {
 		return nil, err
 	}
+	return finishOpen(raw, info, buffering, encoding, errorsObj, newline,
+		closefd, lineBuffering)
+}
+
+// finishOpen wraps an opened raw stream in the buffered and text layers.
+func finishOpen(raw *Stream, info openMode, buffering int,
+	encoding, errorsObj, newline pytypes.Object, closefd, lineBuffering bool) (*Stream, error) {
 	if info.binary {
 		if buffering == 0 {
 			return raw, nil
@@ -115,7 +172,7 @@ func openTextOrBinary(fileObj pytypes.Object, info openMode, buffering int,
 		_ = buf.closeStream()
 		return nil, err
 	}
-	text.nameObj = fileObj
+	text.nameObj = raw.nameObj
 	text.modeStr = info.canonical
 	return text, nil
 }
@@ -145,10 +202,40 @@ func openRawFile(fileObj pytypes.Object, info openMode, closefd bool) (*Stream, 
 			return nil, osError(&os.PathError{Op: "open", Path: path, Err: syscall.EISDIR}, fileObj)
 		}
 	case pytypes.Int:
-		// open()'s parser is str-only; _io.open accepts only str paths too,
-		// but os.fdopen routes integer fds through OpenFD instead.
-		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
-			"expected str, bytes or os.PathLike object, not %s", fileObj.Type().Name)
+		// SMOKE-FIX: phase 63's carried Lib/fileinput.py inplace mode calls
+		// os.fdopen(fd), which delegates to io.open(fd, ...); io.open
+		// rejected integer file descriptors with a TypeError. Wrap the fd in
+		// an os.File stream as CPython's FileIO does.
+		fd := int(v)
+		if fd < 0 {
+			return nil, pytypes.ExceptionNewf(pytypes.ValueError,
+				"negative file descriptor")
+		}
+		f = os.NewFile(uintptr(fd), fmt.Sprintf("%d", fd))
+		if f == nil {
+			return nil, pytypes.ExceptionNewf(pytypes.OSError, "Bad file descriptor")
+		}
+		name = fileObj
+		if !closefd {
+			// closefd=False means the stream must not close the caller's fd.
+			// os.File.Close would close it, so duplicate it and close the
+			// duplicate instead.
+			dupfd, err := syscall.Dup(fd)
+			if err != nil {
+				return nil, osError(err, nil)
+			}
+			f = os.NewFile(uintptr(dupfd), fmt.Sprintf("%d", dupfd))
+			closefd = true
+		}
+		return &Stream{
+			kind:      kindFileIO,
+			typ:       FileIOType,
+			file:      f,
+			closefd:   closefd,
+			fileFlags: info.perm,
+			nameObj:   name,
+			modeStr:   string(info.action) + "b" + plusSuffix(info.plus),
+		}, nil
 	default:
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError,
 			"expected str, bytes or os.PathLike object, not %s", fileObj.Type().Name)

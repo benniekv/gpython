@@ -168,17 +168,6 @@ func notImplementedOpcode(op OpCode, phase int) func(*Vm, int32) error {
 	}
 }
 
-// Do nothing code. Used as a placeholder by the bytecode optimizer.
-func do_NOP(vm *Vm, arg int32) error {
-	return nil
-}
-
-// Removes the top-of-stack (TOS) item.
-func do_POP_TOP(vm *Vm, arg int32) error {
-	vm.DROPN(1)
-	return nil
-}
-
 // Implement END_FOR: removes the top-of-stack item. This is CPython 3.15.2's
 // documented END_FOR semantics (equivalent to POP_TOP, used to clean up at the
 // end of loops). In gpython's bytecode FOR_ITER leaves the iterator on the
@@ -953,6 +942,7 @@ func do_CHECK_EG_MATCH(vm *Vm, arg int32) error {
 			if tb, ok := e.Traceback.(*pytypes.Traceback); ok {
 				vm.exc.Traceback = tb
 			}
+			pytypes.SetHandledException(vm.context, vm.exc)
 		}
 	}
 	vm.PUSH(rest)
@@ -1011,6 +1001,7 @@ func do_PUSH_EXC_INFO(vm *Vm, arg int32) error {
 		if tb, ok := e.Traceback.(*pytypes.Traceback); ok {
 			vm.exc.Traceback = tb
 		}
+		pytypes.SetHandledException(vm.context, vm.exc)
 	}
 	vm.PUSH(prev)
 	vm.PUSH(exc)
@@ -1972,6 +1963,8 @@ func do_DELETE_DEREF(vm *Vm, i int32) error {
 func (vm *Vm) raise(exc, cause pytypes.Object) error {
 	if exc == nil {
 		// raise (with no parameters == re-raise)
+		// SMOKE-FIX: bare raise reraises the caller's active exception.
+		vm.refreshActiveException()
 		if !vm.exc.IsSet() {
 			return pytypes.ExceptionNewf(pytypes.RuntimeError, "No active exception to reraise")
 		} else {
@@ -2722,6 +2715,7 @@ func (vm *Vm) UnwindExceptHandler(frame *pytypes.Frame, block *pytypes.TryBlock)
 	vm.exc.Type, _ = vm.POP().(*pytypes.Type)
 	vm.exc.Value = vm.POP()
 	vm.exc.Traceback, _ = vm.POP().(*pytypes.Traceback)
+	pytypes.SetHandledException(vm.context, vm.exc)
 	if debugging {
 		debugf("** UnwindExceptHandler exc = (type: %v, value: %v, traceback: %v)\n", vm.exc.Type, vm.exc.Value, vm.exc.Traceback)
 	}
@@ -2793,6 +2787,7 @@ func (vm *Vm) unwindBlocks(frame *pytypes.Frame) {
 			vm.exc.Type = exc
 			vm.exc.Value = val
 			vm.exc.Traceback = tb
+			pytypes.SetHandledException(vm.context, vm.exc)
 			// Attach the traceback to the exception value so Python code can
 			// walk __traceback__ (CPython's PyException_SetTraceback FIXME
 			// above). The phase 23 comprehension test uses it to assert that

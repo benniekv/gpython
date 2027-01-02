@@ -21,6 +21,9 @@ type Tuple []Object
 // Method wording "<name>() takes no keyword arguments" instead of
 // "tuple.<name>() takes no keyword arguments".
 func init() {
+	TupleType.Dict.Set("__contains__", MustNewMethod("__contains__", tupleContains, 0,
+		"Return key in self."))
+
 	TupleType.Dict.Set("count", MustNewMethod("count", tupleCount, 0,
 		"Return number of occurrences of value."))
 
@@ -287,3 +290,25 @@ var _ I__eq__ = Tuple(nil)
 var _ I__ne__ = Tuple(nil)
 
 // var _ richComparison = Tuple(nil)
+
+// tupleContains implements tuple.__contains__(value), bound or unbound.
+func tupleContains(self Object, args Tuple) (Object, error) {
+	t, rest, err := tupleReceiver("__contains__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 1 {
+		return nil, ExceptionNewf(TypeError,
+			"tuple.__contains__() takes exactly one argument (%d given)", len(rest))
+	}
+	for _, item := range t {
+		eq, err := Eq(item, rest[0])
+		if err != nil {
+			return nil, err
+		}
+		if eq == True {
+			return True, nil
+		}
+	}
+	return False, nil
+}

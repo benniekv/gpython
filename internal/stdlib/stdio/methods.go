@@ -88,32 +88,6 @@ func mFlush(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) 
 	return pytypes.None, nil
 }
 
-// mFileno implements fileno().
-func mFileno(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
-	if err := pytypes.UnpackTuple(args, kwargs, "fileno", 0, 0); err != nil {
-		return nil, err
-	}
-	s := self.(*Stream)
-	switch s.kind {
-	case kindFileIO:
-		fd, err := s.fileIOFileno()
-		if err != nil {
-			return nil, err
-		}
-		return pytypes.Int(fd), nil
-	case kindLegacyText:
-		if err := s.checkClosed("fileno"); err != nil {
-			return nil, err
-		}
-		return pytypes.Int(s.file.Fd()), nil
-	default:
-		if err := s.checkClosed("fileno"); err != nil {
-			return nil, err
-		}
-		return nil, errUnsupported("fileno")
-	}
-}
-
 // mIsatty implements isatty().
 func mIsatty(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	if err := pytypes.UnpackTuple(args, kwargs, "isatty", 0, 0); err != nil {
