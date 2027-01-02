@@ -8,8 +8,10 @@
 // CPython's _thread is provided by Modules/_threadmodule.c. gpython runs a
 // single interpreter goroutine per Context, so get_ident returns the constant
 // 1 and RLock is a reentrant no-op lock that still supports the context
-// manager protocol; phase 67 owns the full threading surface and the
-// goroutine-backed lock semantics.
+// manager protocol; phase 62 pulled forward the real LockType and
+// allocate_lock (a sync.Mutex-backed lock) that Lib/_strptime.py's cache lock
+// needs. Phase 67 owns the full threading surface and the goroutine-backed
+// lock semantics.
 package thread
 
 // FIXME phase 67: get_ident always returns 1 and the lock objects do not
@@ -24,10 +26,13 @@ var threadModule = &pytypes.ModuleImpl{
 	Globals: pytypes.NewStringDictFromItems(
 		pytypes.DictItem{Key: "__doc__", Value: pytypes.None},
 		pytypes.DictItem{Key: "RLock", Value: rlockType},
+		pytypes.DictItem{Key: "LockType", Value: lockType},
 	),
 	Methods: []*pytypes.Method{
 		pytypes.MustNewMethod("get_ident", getIdentMethod, 0,
 			"Return a non-zero integer identifying the current thread."),
+		pytypes.MustNewMethod("allocate_lock", allocateLockMethod, 0,
+			"Return a new lock object."),
 	},
 }
 
@@ -81,6 +86,16 @@ func init() {
 		"Lock the lock."))
 	rlockType.Dict.Set("release", pytypes.MustNewMethod("release", releaseMethod, 0,
 		"Release the lock."))
+	lockType.New = lockNew
+	lockType.Dict.Set("acquire", pytypes.MustNewMethod("acquire", lockAcquire, 0,
+		"Lock the lock."))
+	lockType.Dict.Set("release", pytypes.MustNewMethod("release", lockRelease, 0,
+		"Release the lock."))
+	lockType.Dict.Set("locked", pytypes.MustNewMethod("locked", lockLockedMethod, 0,
+		"Return whether the lock is in the locked state."))
+	if err := lockType.Ready(); err != nil {
+		panic(err)
+	}
 	pytypes.RegisterModule(threadModule)
 }
 

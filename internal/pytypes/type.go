@@ -332,7 +332,7 @@ func (t *Type) NewTypeFlags(Name string, Doc string, New NewFunc, Init InitFunc,
 	if Init == nil {
 		Init = t.Init
 	}
-	// FIXME inherit more stuff
+	// SMOKE-FIX: _locale.Error raised while its MRO stayed empty because a Go subclass copied the base READY bits; clear them so Ready runs.
 	tt := &Type{
 		// The type of a type object is its METATYPE. For a type written in
 		// Go that is always TypeType: gpython has no Go-defined metaclass.
@@ -355,7 +355,7 @@ func (t *Type) NewTypeFlags(Name string, Doc string, New NewFunc, Init InitFunc,
 		Doc:        Doc,
 		New:        New,
 		Init:       Init,
-		Flags:      Flags,
+		Flags:      Flags &^ (TPFLAGS_READY | TPFLAGS_READYING),
 		Dict:       NewStringDict(),
 		Bases:      Tuple{t},
 	}

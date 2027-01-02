@@ -48,6 +48,7 @@ func init() {
 		pytypes.MustNewMethod("_exit", _exit, 0, "Immediate program termination."),
 		pytypes.MustNewMethod("close", closefd, 0, closefd_doc),
 		pytypes.MustNewMethod("fdopen", fdopen, 0, fdopen_doc),
+		pytypes.MustNewMethod("fspath", osFspath, 0, "Return the path representation of a path-like object."),
 		pytypes.MustNewMethod("getcwd", getCwd, 0, "Get the current working directory"),
 		pytypes.MustNewMethod("getcwdb", getCwdb, 0, "Get the current working directory in a byte slice"),
 		pytypes.MustNewMethod("chdir", chdir, 0, "Change the current working directory"),
@@ -66,7 +67,7 @@ func init() {
 	}
 	dict := getEnvVariables()
 	dict.RestrictKeysToString()
-	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "error", Value: pytypes.OSError}, pytypes.DictItem{Key: "environ", Value: dict}, pytypes.DictItem{Key: "sep", Value: osSep}, pytypes.DictItem{Key: "name", Value: osName}, pytypes.DictItem{Key: "curdir", Value: pytypes.String(".")}, pytypes.DictItem{Key: "pardir", Value: pytypes.String("..")}, pytypes.DictItem{Key: "extsep", Value: pytypes.String(".")}, pytypes.DictItem{Key: "altsep", Value: osAltsep}, pytypes.DictItem{Key: "pathsep", Value: osPathsep}, pytypes.DictItem{Key: "linesep", Value: osLinesep}, pytypes.DictItem{Key: "defpath", Value: osDefpath}, pytypes.DictItem{Key: "devnull", Value: osDevnull})
+	globals := pytypes.NewStringDictFromItems(pytypes.DictItem{Key: "error", Value: pytypes.OSError}, pytypes.DictItem{Key: "environ", Value: dict}, pytypes.DictItem{Key: "path", Value: osPathModule}, pytypes.DictItem{Key: "sep", Value: osSep}, pytypes.DictItem{Key: "name", Value: osName}, pytypes.DictItem{Key: "curdir", Value: pytypes.String(".")}, pytypes.DictItem{Key: "pardir", Value: pytypes.String("..")}, pytypes.DictItem{Key: "extsep", Value: pytypes.String(".")}, pytypes.DictItem{Key: "altsep", Value: osAltsep}, pytypes.DictItem{Key: "pathsep", Value: osPathsep}, pytypes.DictItem{Key: "linesep", Value: osLinesep}, pytypes.DictItem{Key: "defpath", Value: osDefpath}, pytypes.DictItem{Key: "devnull", Value: osDevnull})
 
 	pytypes.RegisterModule(&pytypes.ModuleImpl{
 		Info: pytypes.ModuleInfo{

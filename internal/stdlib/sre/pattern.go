@@ -275,6 +275,19 @@ func parseIndex(obj pytypes.Object, name string) (int, error) {
 		}
 		return 0, nil
 	}
+	// SMOKE-FIX: importing Lib/_strptime.py failed with
+	// "'_ZeroSentinel' object cannot be interpreted as an integer" because
+	// parseIndex only checked the Go I__index__ interface; a heap subclass of
+	// int (Lib/re/__init__.py's _ZeroSentinel default for sub()/split()) is a
+	// *Type whose value lives in IntVal, so pytypes.IndexInt unwraps it. A
+	// genuine non-int still gets the CPython wording below.
+	if t := obj.Type(); t != nil && t.IsSubtype(pytypes.IntType) {
+		n, err := pytypes.IndexInt(obj)
+		if err != nil {
+			return 0, err
+		}
+		return n, nil
+	}
 	if _, ok := obj.(pytypes.I__index__); ok {
 		n, err := pytypes.IndexInt(obj)
 		if err != nil {

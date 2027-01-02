@@ -32,6 +32,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/collections"
 	_ "github.com/go-python/gpython/internal/stdlib/contextvars"
 	_ "github.com/go-python/gpython/internal/stdlib/csv"
+	_ "github.com/go-python/gpython/internal/stdlib/datetime"
 	_ "github.com/go-python/gpython/internal/stdlib/decimal"
 	_ "github.com/go-python/gpython/internal/stdlib/functools"
 	_ "github.com/go-python/gpython/internal/stdlib/glob"
@@ -41,6 +42,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/inspect"
 	_ "github.com/go-python/gpython/internal/stdlib/itertools"
 	_ "github.com/go-python/gpython/internal/stdlib/json"
+	_ "github.com/go-python/gpython/internal/stdlib/locale"
 	_ "github.com/go-python/gpython/internal/stdlib/math"
 	_ "github.com/go-python/gpython/internal/stdlib/mathint"
 	_ "github.com/go-python/gpython/internal/stdlib/md5"
@@ -56,6 +58,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/string"
 	_ "github.com/go-python/gpython/internal/stdlib/struct"
 	_ "github.com/go-python/gpython/internal/stdlib/sys"
+	_ "github.com/go-python/gpython/internal/stdlib/sysconfig"
 	_ "github.com/go-python/gpython/internal/stdlib/tempfile"
 	_ "github.com/go-python/gpython/internal/stdlib/thread"
 	_ "github.com/go-python/gpython/internal/stdlib/time"
@@ -64,6 +67,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/unicodedata"
 	_ "github.com/go-python/gpython/internal/stdlib/warnings"
 	_ "github.com/go-python/gpython/internal/stdlib/weakref"
+	_ "github.com/go-python/gpython/internal/stdlib/zoneinfo"
 
 	// The Go bootstrap shims for _imp/_frozen_importlib, registered at
 	// stdlib init.
