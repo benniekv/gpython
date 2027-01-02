@@ -6,7 +6,7 @@ spec tree under `specs/`; the reading order and the measured baseline are in
 `specs/README.md`. Where this file and a spec disagree, the spec wins and this
 file is corrected.
 
-The plan's phases are numbered 0 to 103. Each phase is one small, coherent
+The plan's phases are numbered 0 to 114. Each phase is one small, coherent
 change with an exit gate, so a phase can land in one sitting. The state of
 every phase is recorded in the phase table. The table is kept current as
 phases land.
@@ -39,6 +39,15 @@ Four questions were settled by the person on 2026-12-29:
    kept as the oracle.
 4. **The plan carries a per-phase status column** that is kept current as
    phases land.
+5. **The BSD-to-GPL-2.0 reimplementation (added 2027-01-01).** The person
+   directed that the previous BSD-licensed gpython code (the 126 Go files
+   carrying a 2015 to 2023 `The go-python Authors` BSD header) be
+   reimplemented as new GPL-2.0-only files more aligned with the equivalent
+   CPython 3.15.2 component (`Objects/`, `Python/`, `Parser/`, `Modules/`).
+   Part L holds the phases 104 to 114; the reverse-engineered contract is
+   `specs/02-language-upgrade/15-cpython-aligned-gpl2-reimplementation.md`.
+   A file is migrated by reimplementation with a new GPL-2.0-only header,
+   never by editing a BSD header in place; no behaviour change is intended.
 
 ## The rules that hold in every phase
 
@@ -257,6 +266,7 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Item | State today | Source |
 |---|---|---|
 | Go toolchain | go 1.27 in go.mod; Go 1.27 upgrade and the Makefile are done | `06-porting-and-build-system.md` Parts 1 to 2 |
+| Licence | BSD-3-Clause (`LICENSE`); 126 legacy Go files still carry the 2015 to 2023 `The go-python Authors` BSD header and are reimplemented as GPL-2.0-only files aligned with CPython in Part L (phases 104 to 114) | `grep` measured 2027-01-01 |
 | Makefile targets | build, test, check, cover, difftest, generate, generate-testdata and the rest are present | `make help` |
 | `import importlib` | works: loads the carried 3.15 importlib source package, `__file__` `/lib/python3.15/importlib/__init__.py` (phase 16); before phase 16 it failed with `FileNotFoundError: 'Failed to resolve "importlib"'` | measured 2026-12-30 |
 | Import pipeline | Go pipeline in `internal/importbootstrap` (facade `bootstrap.go`, hooks `hooks.go`); `_imp` in `internal/stdlib/imp`; `_frozen_importlib`, `_frozen_importlib_external`, `abc`, `types`, `typing` in `internal/stdlib/frozenimportlib` (2026-12-30 fourth decision). The object model is the leaf package `internal/pytypes` (no internal imports); `internal/python` holds the startup layer and imports `internal/pytypes`; `internal/importbootstrap` imports `internal/pytypes` and `internal/python`; `internal/stdlib/unicodedata` is a leaf with no consumer below phase 59 (2026-12-30 fifth decision) | `go list -deps` measured 2026-12-30 |
@@ -295,7 +305,7 @@ detail lines (339 failing after phase 58).
 
 State values: **Not started**, **In progress**, **Done**, **Blocked**, and
 **Superseded** (the 2026-12-30 pegen redirection replaced the phase; the
-work recorded in the named phase). The phase numbers 0 to 103 never change.
+work recorded in the named phase). The phase numbers 0 to 114 never change.
 The Depends on column names the phases whose exit gates a phase builds on.
 Every phase in Part F also depends on the parts before it: Parts A, B, C and
 D must be done, and the language features its modules need must be present.
@@ -475,6 +485,33 @@ non-VM work may run on goroutines (option D). No option A or B in this block.
 | 101 | Parallel compilation and parallel import | 97, 88 | Not started |
 | 102 | Parallel test execution in `gpytest` | 98 | Not started |
 | 103 | `_gochan` and `_gosync`: Go concurrency modules | 97, 98 | Not started |
+
+### Part L - GPL-2.0 reimplementation aligned with CPython
+
+The person's directive of 2027-01-01: the 126 legacy Go files that carry a
+2015 to 2023 `The go-python Authors` BSD header are reimplemented as new
+GPL-2.0-only files aligned with the equivalent CPython 3.15.2 component
+(`Objects/*.c`, `Python/*.c`, `Parser/*`, `Modules/*.c`, `Include/*.h`). The
+research, the per-file inventory and the licence plan are
+`02-language-upgrade/15-cpython-aligned-gpl2-reimplementation.md`. A file is
+migrated by reimplementation with a new GPL-2.0-only header, never by editing
+a BSD header in place. No behaviour change is intended; the existing tests,
+the golden data and `make difftest` are the gate. Part L starts after the
+other parts have landed on the files it touches.
+
+| # | Phase | Depends on | State |
+|---|---|---|---|
+| 104 | Licence groundwork: GPL-2.0-only header, provenance ledger and the per-file migration rule | - | Not started |
+| 105 | Object model core: `object` and `type` (Objects/object.c, Objects/typeobject.c) | 104 | Not started |
+| 106 | Scalar types: int, float, complex, bool, unicode, bytes, bytearray, memoryview, slice and the singletons | 104, 105 | Not started |
+| 107 | Container types: tuple, list, dict, set, frozenset, range | 104, 105 | Not started |
+| 108 | Callables and execution state: function, method, cell, code, frame, traceback, args, generator | 104, 105 | Not started |
+| 109 | Exceptions and the exception model (Objects/exceptions.c) | 105, 108 | Not started |
+| 110 | The evaluation loop: ceval, opcodes, jumptable and bltinmodule | 108, 109 | Not started |
+| 111 | Compiler and symtable: compile, assemble and symtable | 108 | Not started |
+| 112 | Parser layer: tokenizer, pegen generator/actions and the goyacc oracle | 104 | Not started |
+| 113 | Legacy stdlib Go modules: builtin, sys, math, os, time, array, marshal, glob, string, tempfile | 105 | Not started |
+| 114 | Entry points, tools, repl, gpytest and examples | 104 | Not started |
 
 ## Part A - Foundations and measured baseline
 
@@ -6585,6 +6622,211 @@ The race gate lands in phase 85 (`make test-race` in `make check`, criterion
   `sys.builtin_module_names` and `_imp.is_builtin` report both modules; the
   deviation is recorded (CPython has no such modules).
 - Spec: `11-go-concurrency.md` Part 7.
+
+## Part L - GPL-2.0 reimplementation aligned with CPython
+
+The person's directive of 2027-01-01 and the rules that hold in every phase
+of this part: each legacy BSD-licensed Go file is superseded by a new file
+carrying the GPL-2.0-only header (`SPDX-License-Identifier: GPL-2.0-only`),
+reimplemented to follow the equivalent CPython 3.15.2 component's structure,
+names, docstrings and error texts. The old file is retired in the same
+change (`git rm`), never left beside its replacement and never edited in
+place. No behaviour change is intended: the existing Go tests, the Python
+test files, the golden data and `make difftest` are the gate, and a recorded
+deviation from `IMPLEMENTATION_PLAN.md` is preserved unless a spec change
+says otherwise. Code, tests and documentation land in separate commits (plan
+rules 3 and 5); new tests come from the spec and CPython's measured
+behaviour, a failing test is diagnosed with the person, and every Go file
+stays under 500 lines. The reverse-engineered inventory, the licence plan
+and the per-component CPython mapping are
+`specs/02-language-upgrade/15-cpython-aligned-gpl2-reimplementation.md`.
+
+### Phase 104 - Licence groundwork: GPL-2.0-only header, provenance ledger and the per-file migration rule
+
+- Goal: make the licence posture of Part L enforceable: the GPL-2.0-only
+  text (`LICENSE.GPL-2.0` or `COPYING.GPL-2.0`), the exact per-file header,
+  a check that every file a Part L phase touches carries the header, and the
+  ledger that records which legacy file each GPL-2.0 file replaces.
+- Touches: the new licence file, the header check (a Go test under a small
+  new package or `internal/pytypes`), `specs/SOURCES.md` and
+  `15-cpython-aligned-gpl2-reimplementation.md`.
+- Exit: the licence file is present; the header check passes on the migrated
+  files and rejects a BSD header on a file the ledger marks migrated; the
+  ledger lists every legacy file with its CPython component and its phase.
+- Verify: the header check test; `go build ./...`; `make check`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the licence plan and
+  the inventory.
+- State: Not started.
+
+### Phase 105 - Object model core: `object` and `type` (Objects/object.c, Objects/typeobject.c)
+
+- Goal: reimplement the object model core (`internal/pytypes/object.go`,
+  `type.go`, `internal.go`, `py.go`, `context.go`, `arithmetic.go`, the
+  `gen.go` generator and the hand-maintained parts of `arithmetic.go`) as
+  GPL-2.0-only files aligned with CPython's `Objects/object.c` and
+  `Objects/typeobject.c` (equality, hash and comparison slots, the type
+  object layout, attribute protocol, instance creation, subclassing, MRO and
+  method resolution, the operator slots).
+- Touches: those files and their legacy tests (`type_test.go`, `py_test.go`).
+- Exit: the new files carry the header; the package builds; every existing
+  test passes unchanged; `make difftest` unchanged; the recorded deviations
+  (for example the `Type` instance model and the `__slots__` FIXME) are kept
+  or recorded against their CPython counterpart.
+- Verify: `go test -tags=ci ./internal/pytypes/`; `go build ./...`;
+  `go vet ./...`; `gofmt -l -s .`; `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the object-model
+  section.
+- State: Not started.
+
+### Phase 106 - Scalar types: int, float, complex, bool, unicode, bytes, bytearray, memoryview, slice and the singletons
+
+- Goal: reimplement the scalar object types (`int.go`, `bigint.go`,
+  `float.go`, `complex.go`, `bool.go`, `string.go`, `bytes.go`, `none.go`,
+  `ellipsis.go`, `slice.go`) as GPL-2.0-only files aligned with CPython's
+  `Objects/longobject.c`, `floatobject.c`, `complexobject.c`,
+  `unicodeobject.c`, `bytesobject.c`, `sliceobject.c` and
+  `Objects/object.c`'s singletons.
+- Touches: those files and `string_test.go`.
+- Exit: as phase 105, for the scalar types; the existing `str`, `bytes`,
+  `int` and `float` probes and golden data unchanged.
+- Verify: `go test -tags=ci ./internal/pytypes/`; the scalar probes under
+  `python3.15` and `bin/gpython`; `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the scalar section.
+- State: Not started.
+
+### Phase 107 - Container types: tuple, list, dict, set, frozenset, range
+
+- Goal: reimplement the container types (`tuple.go`, `list.go`, `dict.go`,
+  `dict_methods.go`, `set.go`, `sequence.go`, `iterator.go`, and the
+  `internal/pyrange` files) as GPL-2.0-only files aligned with CPython's
+  `Objects/tupleobject.c`, `listobject.c`, `dictobject.c`, `setobject.c` and
+  `rangeobject.c`.
+- Touches: those files and `dict_test.go`.
+- Exit: as phase 105, for the containers; the recorded `StringDict`
+  key-type deviation and its later generalisation stay as the spec records.
+- Verify: `go test -tags=ci ./internal/pytypes/ ./internal/pyrange/`;
+  `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the container section.
+- State: Not started.
+
+### Phase 108 - Callables and execution state: function, method, cell, code, frame, traceback, args, generator
+
+- Goal: reimplement the callable and execution-state objects (`function.go`,
+  `boundmethod.go`, `method.go`, `classmethod.go`, `staticmethod.go`,
+  `property.go`, `cell.go`, `code.go`, `frame.go`, `traceback.go`, `args.go`
+  and `internal/pyexec/generator.go`) as GPL-2.0-only files aligned with
+  CPython's `Objects/funcobject.c`, `funcobject.c`'s method objects,
+  `cellobject.c`, `codeobject.c`, `frameobject.c`, `Python/traceback.c` and
+  `Python/ceval.c`'s generator support.
+- Touches: those files and `args_test.go`.
+- Exit: as phase 105; the frame/locals proxy, annotation and coroutine
+  contracts of phases 26, 30 and 36 unchanged.
+- Verify: `go test -tags=ci ./internal/pytypes/ ./internal/pyexec/`;
+  `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the callables section.
+- State: Not started.
+
+### Phase 109 - Exceptions and the exception model (Objects/exceptions.c)
+
+- Goal: reimplement `internal/pytypes/exception.go` as GPL-2.0-only files
+  aligned with CPython's `Objects/exceptions.c` and the exception-type
+  hierarchy (`InitExc`, the base chains, `args`, `str`/`repr`, the subclass
+  instantiation rule) together with the exception-group helpers where they
+  live in that file.
+- Touches: `exception.go` (and any split sibling it needs).
+- Exit: as phase 105; every exception message text in the specs unchanged.
+- Verify: `go test -tags=ci ./internal/pytypes/ ./internal/stdlib/builtin/`;
+  `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the exceptions
+  section.
+- State: Not started.
+
+### Phase 110 - The evaluation loop: ceval, opcodes, jumptable and bltinmodule
+
+- Goal: reimplement `internal/vm/vm.go`, `eval.go`, `jumptable.go`,
+  `opcodes.go`, `builtin.go` (and the generated `stringer.go` regenerated
+  through `make generate-stringer`) as GPL-2.0-only files aligned with
+  CPython's `Python/ceval.c`, `Python/bytecodes.c`, `Python/opcode_targets`
+  and `Python/bltinmodule.c`.
+- Touches: those files and `vm_test.go`.
+- Exit: as phase 105; the gpython opcode numbering stays (plan phase 17's
+  recorded deviation); `make generate-stringer` reproduces the generated
+  file.
+- Verify: `go test -tags=ci ./internal/vm/`; `make generate-stringer`;
+  `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the evaluation-loop
+  section.
+- State: Not started.
+
+### Phase 111 - Compiler and symtable: compile, assemble and symtable
+
+- Goal: reimplement `internal/compile/compile.go`, `instructions.go`,
+  `legacy.go` and `internal/symtable/symtable.go` (with the regenerated
+  `symtable/stringer.go`) as GPL-2.0-only files aligned with CPython's
+  `Python/compile.c`, `Python/assemble.c` and `Python/symtable.c`.
+- Touches: those files and the legacy compile/symtable tests.
+- Exit: as phase 105; the compile and symtable golden data is not
+  regenerated from gpython (plan rule 7) and stays unchanged.
+- Verify: `go test -tags=ci ./internal/compile/ ./internal/symtable/`;
+  `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the compiler and
+  symtable section.
+- State: Not started.
+
+### Phase 112 - Parser layer: tokenizer, pegen generator/actions and the goyacc oracle
+
+- Goal: reimplement the legacy parser files (`internal/parser/parser.go`,
+  `lexer.go`, `tokens.go`, `scanner.go`, `scanner_api.go`, `stringescape.go`,
+  the goyacc `y.go` regenerated through `make generate-grammar`, and the
+  `ast/` legacy files `ast.go`, `walk.go`, `dump.go`) as GPL-2.0-only files
+  aligned with CPython's `Parser/tokenizer/`, `Parser/pegen/`,
+  `Parser/action_helpers.c` and `Parser/Python.asdl` (the AST definitions).
+- Touches: those files and their legacy tests; `cmd/tokcmp`,
+  `cmd/testparser`.
+- Exit: as phase 105; `Grammar/` and the generated `parser_gen.go` are not
+  modified by the reimplementation, `go generate -run pegen` leaves them
+  byte-identical, the scanner goldens pass.
+- Verify: `go test -tags=ci ./internal/parser/ ./ast/ ./cmd/tokcmp/
+  ./cmd/testparser/`; `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the parser section.
+- State: Not started.
+
+### Phase 113 - Legacy stdlib Go modules: builtin, sys, math, os, time, array, marshal, glob, string, tempfile
+
+- Goal: reimplement the legacy Go stdlib modules (`internal/stdlib/stdlib.go`
+  and the packages `builtin`, `sys`, `math`, `os`, `time`, `array`, `marshal`,
+  `glob`, `string`, `tempfile`, with the packages Part F has already replaced
+  left as they are) as GPL-2.0-only files aligned with CPython's
+  `Modules/bltinmodule.c`, `Modules/sysmodule.c`, `Modules/mathmodule.c`,
+  `Modules/posixmodule.c`, `Modules/timemodule.c`, `Modules/arraymodule.c`,
+  `Modules/_marshal.c` and the pure-Python stdlib references for the rest.
+- Touches: those packages and their legacy tests.
+- Exit: as phase 105; each module's `dir()` and differential probe unchanged.
+- Verify: `go test -tags=ci ./internal/stdlib/...`; `make difftest`.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the stdlib section.
+- State: Not started.
+
+### Phase 114 - Entry points, tools, repl, gpytest and examples
+
+- Goal: reimplement the remaining legacy files (`cmd/gpython/main.go`,
+  `version.go`, `cmd/web/main.go`, `cmd/tokcmp/corpus.go`,
+  `internal/repl/repl.go`, `internal/repl/cli/cli.go`,
+  `internal/gpytest/runtests.go`, `internal/python/run.go`,
+  `internal/importbootstrap/import.go`, `internal/pyio/file.go`,
+  `internal/pyutil/util.go`, the `examples/` programs and the legacy test
+  files) as GPL-2.0-only files aligned with CPython's `Programs/python.c`,
+  `Python/pylifecycle.c`, `Python/import.c` and `Lib/test/` where an
+  equivalent exists.
+- Touches: those files.
+- Exit: as phase 105; the ledger's list of migrated files is complete for the
+  legacy set (no Go file with a 2015 to 2023 BSD header remains outside the
+  ledger's recorded exceptions).
+- Verify: `go test -tags=ci ./cmd/... ./internal/repl/ ./internal/gpytest/
+  ./internal/python/ ./internal/importbootstrap/ ./internal/pyio/
+  ./internal/pyutil/ ./examples/...`; `make difftest`; the ledger check test.
+- Spec: `15-cpython-aligned-gpl2-reimplementation.md`, the tools section and
+  the complete inventory.
+- State: Not started.
 
 ## Not in this plan
 
