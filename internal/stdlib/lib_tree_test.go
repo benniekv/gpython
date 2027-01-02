@@ -26,7 +26,6 @@ var goProvidedTopLevelModules = []string{
 	"marshal",
 	"math",
 	"os",
-	"string",
 	"sys",
 	"tempfile",
 	"time",
@@ -34,6 +33,8 @@ var goProvidedTopLevelModules = []string{
 	"_frozen_importlib",
 	"_frozen_importlib_external",
 	"_imp",
+	"_string",
+	"unicodedata",
 }
 
 // TestLibTreeExclusions enforces the Lib/ carrying rule: Lib/ carries only

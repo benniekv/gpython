@@ -130,9 +130,10 @@ match_args = Interpolation.__match_args__
 	if got := templateRepr(t, globals, "match_args"); got != "('value', 'expression', 'conversion', 'format_spec')" {
 		t.Errorf("match_args repr = %q", got)
 	}
-	// The full module carry (including _template_unpickle) is phase 59.
-	if got := templateStr(t, globals, "has_unpickle"); got != "False" {
-		t.Errorf("has_unpickle = %q, want False (phase 59 carry)", got)
+	// The carried Lib/string/templatelib.py (phase 59) defines
+	// _template_unpickle; the phase 31 shim did not.
+	if got := templateStr(t, globals, "has_unpickle"); got != "True" {
+		t.Errorf("has_unpickle = %q, want True (phase 59 carry)", got)
 	}
 }
 

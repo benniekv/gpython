@@ -1,0 +1,30 @@
+all ['Error', 'copy', 'deepcopy', 'replace']
+error => (True, True)
+copy_atomic_int => True
+copy_atomic_float => True
+copy_atomic_str => True
+copy_atomic_bytes => True
+copy_atomic_tuple => True
+copy_atomic_frozenset => True
+copy_atomic_NoneType => True
+copy_atomic_bool => True
+copy_atomic_range => True
+copy_atomic_object => False
+copy_list => ([1, 2], False, True)
+copy_dict => ({'a': 1, 'b': 2}, False)
+copy_set => ([1, 2], False)
+copy_bytearray => (bytearray(b'abc'), False)
+deep_list => [[1, 2], [3]]
+deep_recursive => (1, True)
+deep_dict => {'x': [1, 2], 'y': {'z': 3}}
+deep_tuple => ([1, 2], {'a': 3})
+copy_class => C(5)
+deep_class => C(5)
+copy_custom => CC(11)
+deepcopy_custom => CC(101)
+copy_getstate => {'x': 7}
+copy_empty_getstate => {'x': 1}
+replace => R(1, 9)
+replace_bad ERR TypeError replace() does not support int objects
+copy_module ERR TypeError cannot pickle 'module' object
+copytree => [{'k': [1, 2]}, {'j': (3, 4)}]

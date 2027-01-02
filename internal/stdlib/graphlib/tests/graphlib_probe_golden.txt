@@ -1,0 +1,14 @@
+static_order => ['A', 'C', 'B', 'D']
+order2 => ['A', 'B', 'C']
+cycle_list ERR CycleError ('nodes are in a cycle', ['A', 'B', 'A'])
+cycle_prepare ERR CycleError ('nodes are in a cycle', ['A', 'B', 'A'])
+cycle_error_msg => "(('a', 'b'), ('a', 'b', 'a'))"
+cycle_error_args => (('a', 'b'), ('a', 'b', 'a'))
+ready1 => (['A'], [])
+active1 => True
+ready2 => (['B', 'C'], True)
+ready3 => ([], True)
+done_final => False
+get_ready_unprepared ERR ValueError prepare() must be called first
+done_unprepared ERR ValueError prepare() must be called first
+non_str => [1, 2, 3, 4]

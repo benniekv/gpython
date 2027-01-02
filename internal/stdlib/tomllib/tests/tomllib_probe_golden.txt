@@ -1,0 +1,17 @@
+all ['TOMLDecodeError', 'load', 'loads']
+loads => {'title': 'TOML Example', 'count': 42, 'neg': -17, 'hexv': 16, 'binv': 5, 'octv': 15, 'flt': 3.14, 'big': 1000000.0, 'flag': True, 'off': False, 'str1': 'literal\\n', 'str2': 'basic\té', 'multi': 'line1\nline2', 'arr': [1, 2, 3], 'nested': [[1, 2], ['a', 'b']], 'inline': {'x': 1, 'y': 'two'}, 'table': {'a': 1, 'b': 'two', 'sub': {'c': 3}}, 'items': [{'name': 'first'}, {'name': 'second'}]}
+loads_empty => {}
+loads_comment => {}
+loads_dotted => {'a': {'b': {'c': 1, 'd': 2}}}
+loads_quoted_key => {'a b': 1, 'c d': 2}
+loads_multiline_arr => {'a': [1, 2]}
+loads_dates => {'d': datetime.date(1979, 5, 27), 'dt': datetime.datetime(1979, 5, 27, 7, 32, tzinfo=datetime.timezone.utc), 't': datetime.time(7, 32)}
+loads_bad ERR TOMLDecodeError Invalid value (at end of document)
+loads_bad2 ERR TOMLDecodeError Expected '=' after a key in a key/value pair (at end of document)
+loads_bad3 ERR TOMLDecodeError Cannot declare ('a',) twice (at line 3, column 3)
+parse_float => {'pi': ('F', '3.14159')}
+parse_float_bad ERR TypeError 'int' object is not callable
+toml_decode_error_type => ('tomllib', True)
+loads_nonstr ERR TypeError Expected str object, not 'int'
+loads_bytes ERR TypeError Expected str object, not 'bytes'
+load_bytes => {'a': 1}

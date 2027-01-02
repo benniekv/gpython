@@ -1,0 +1,28 @@
+fill/10 => 'Hello\nthere --\nyou goof-\nball, use\nthe -b\noption! It\nis a long\nsentence\nthat needs\nwrapping.'
+wrap/10 => ['Hello', 'there --', 'you goof-', 'ball, use', 'the -b', 'option! It', 'is a long', 'sentence', 'that needs', 'wrapping.']
+fill/20 => 'Hello there -- you\ngoof-ball, use the\n-b option! It is a\nlong sentence that\nneeds wrapping.'
+wrap/20 => ['Hello there -- you', 'goof-ball, use the', '-b option! It is a', 'long sentence that', 'needs wrapping.']
+fill/40 => 'Hello there -- you goof-ball, use the -b\noption! It is a long sentence that needs\nwrapping.'
+wrap/40 => ['Hello there -- you goof-ball, use the -b', 'option! It is a long sentence that needs', 'wrapping.']
+break_long => ['Supercal', 'ifragili', 'sticexpi', 'alidocio', 'us']
+break_long_off => ['Supercalifragilisticexpialidocious']
+break_hyphens_off => ['hello-wo', 'rld-foo']
+indent => ['> alpha', '.. beta', '.. gamma', '.. delta']
+drop_whitespace_off => ['  alpha', '   beta', '  ']
+max_lines => ['Hello there -- you', 'goof-ball, use [...]']
+max_lines_ph => ['Hello there -- you', 'goof-ball, use ...']
+expand_tabs => ['a       b']
+expand_tabs_off => ['a\tb']
+fix_sentence => ['Hello world.  This is a test.', 'Another one!  Done?']
+bad_width ERR ValueError invalid width 0 (must be > 0)
+shorten_1 => 'Hello world, [...]'
+shorten_2 => 'Hello world, this...'
+shorten_short => 'Hello'
+shorten_empty => ''
+dedent => 'a\n  b\n\nc\n'
+dedent2 => ' a\nb\n'
+indent => '  a\n  b\n\n  c'
+indent_pred => '  a\nb\n\nc'
+tw_attrs => (12, None, True, True, True, '> ', '', False, True, True)
+expand_tabs_method ERR TypeError 'bool' object is not callable
+textwrap_all => ['TextWrapper', 'dedent', 'fill', 'indent', 'shorten', 'wrap']

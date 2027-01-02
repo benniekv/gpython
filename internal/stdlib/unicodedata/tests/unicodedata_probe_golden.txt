@@ -1,0 +1,392 @@
+version 17.0.0
+public ['UCD', '_ucnhash_CAPI', 'bidirectional', 'block', 'category', 'combining', 'decimal', 'decomposition', 'digit', 'east_asian_width', 'extended_pictographic', 'grapheme_cluster_break', 'indic_conjunct_break', 'is_normalized', 'isxidcontinue', 'isxidstart', 'iter_graphemes', 'lookup', 'mirrored', 'name', 'normalize', 'numeric', 'ucd_3_2_0', 'unidata_version']
+ucd3_version 3.2.0
+udc_new ERR TypeError cannot create 'unicodedata.UCD' instances
+CHAR 'A' 0x41
+  name = 'LATIN CAPITAL LETTER A'
+  category = 'Lu'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'Na'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Basic Latin'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = True
+  isxidcontinue = True
+CHAR 'a' 0x61
+  name = 'LATIN SMALL LETTER A'
+  category = 'Ll'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'Na'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Basic Latin'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = True
+  isxidcontinue = True
+CHAR '0' 0x30
+  name = 'DIGIT ZERO'
+  category = 'Nd'
+  bidirectional = 'EN'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'Na'
+  decomposition = ''
+  decimal = 0
+  digit = 0
+  numeric = 0.0
+  block = 'Basic Latin'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = True
+CHAR '9' 0x39
+  name = 'DIGIT NINE'
+  category = 'Nd'
+  bidirectional = 'EN'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'Na'
+  decomposition = ''
+  decimal = 9
+  digit = 9
+  numeric = 9.0
+  block = 'Basic Latin'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = True
+CHAR '²' 0xb2
+  name = 'SUPERSCRIPT TWO'
+  category = 'No'
+  bidirectional = 'EN'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'A'
+  decomposition = '<super> 0032'
+  decimal ERR ValueError not a decimal
+  digit = 2
+  numeric = 2.0
+  block = 'Latin-1 Supplement'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = False
+CHAR '½' 0xbd
+  name = 'VULGAR FRACTION ONE HALF'
+  category = 'No'
+  bidirectional = 'ON'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'A'
+  decomposition = '<fraction> 0031 2044 0032'
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric = 0.5
+  block = 'Latin-1 Supplement'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = False
+CHAR '中' 0x4e2d
+  name = 'CJK UNIFIED IDEOGRAPH-4E2D'
+  category = 'Lo'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'W'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'CJK Unified Ideographs'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = True
+  isxidcontinue = True
+CHAR '😀' 0x1f600
+  name = 'GRINNING FACE'
+  category = 'So'
+  bidirectional = 'ON'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'W'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Emoticons'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = True
+  isxidstart = False
+  isxidcontinue = False
+CHAR '́' 0x301
+  name = 'COMBINING ACUTE ACCENT'
+  category = 'Mn'
+  bidirectional = 'NSM'
+  combining = 230
+  mirrored = 0
+  east_asian_width = 'A'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Combining Diacritical Marks'
+  grapheme_cluster_break = 'Extend'
+  indic_conjunct_break = 'Extend'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = True
+CHAR 'é' 0xe9
+  name = 'LATIN SMALL LETTER E WITH ACUTE'
+  category = 'Ll'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'A'
+  decomposition = '0065 0301'
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Latin-1 Supplement'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = True
+  isxidcontinue = True
+CHAR '가' 0xac00
+  name = 'HANGUL SYLLABLE GA'
+  category = 'Lo'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'W'
+  decomposition = '1100 1161'
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Hangul Syllables'
+  grapheme_cluster_break = 'LV'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = True
+  isxidcontinue = True
+CHAR '🇦' 0x1f1e6
+  name = 'REGIONAL INDICATOR SYMBOL LETTER A'
+  category = 'So'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'N'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Enclosed Alphanumeric Supplement'
+  grapheme_cluster_break = 'Regional_Indicator'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = False
+CHAR ' ' 0x20
+  name = 'SPACE'
+  category = 'Zs'
+  bidirectional = 'WS'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'Na'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Basic Latin'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = False
+CHAR '\x00' 0x0
+  name ERR ValueError no such name
+  category = 'Cc'
+  bidirectional = 'BN'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'N'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Basic Latin'
+  grapheme_cluster_break = 'Control'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = False
+CHAR '\ud7ff' 0xd7ff
+  name ERR ValueError no such name
+  category = 'Cn'
+  bidirectional = 'L'
+  combining = 0
+  mirrored = 0
+  east_asian_width = 'N'
+  decomposition = ''
+  decimal ERR ValueError not a decimal
+  digit ERR ValueError not a digit
+  numeric ERR ValueError not a numeric character
+  block = 'Hangul Jamo Extended-B'
+  grapheme_cluster_break = 'Other'
+  indic_conjunct_break = 'None'
+  extended_pictographic = False
+  isxidstart = False
+  isxidcontinue = False
+name('A',) => 'LATIN CAPITAL LETTER A'
+name('A', 'D') => 'LATIN CAPITAL LETTER A'
+name(65,) ERR TypeError name() argument 1 must be a unicode character, not int
+name('0', 'D') => 'DIGIT ZERO'
+decimal('A',) ERR ValueError not a decimal
+decimal('A', 'D') => 'D'
+decimal(65,) ERR TypeError decimal() argument 1 must be a unicode character, not int
+decimal('0', 'D') => 0
+digit('A',) ERR ValueError not a digit
+digit('A', 'D') => 'D'
+digit(65,) ERR TypeError digit() argument 1 must be a unicode character, not int
+digit('0', 'D') => 0
+numeric('A',) ERR ValueError not a numeric character
+numeric('A', 'D') => 'D'
+numeric(65,) ERR TypeError numeric() argument 1 must be a unicode character, not int
+numeric('0', 'D') => 0.0
+name_bad ERR TypeError name() argument 1 must be a unicode character, not float
+category_2char ERR TypeError category(): argument must be a unicode character, not a string of length 2
+category_empty ERR TypeError category(): argument must be a unicode character, not a string of length 0
+category_int ERR TypeError category() argument must be a unicode character, not int
+category_list ERR TypeError category() argument must be a unicode character, not list
+combining_bad ERR TypeError combining(): argument must be a unicode character, not a string of length 2
+block_bad ERR TypeError block(): argument must be a unicode character, not a string of length 0
+lookup_name => 'A'
+lookup_lower => 'A'
+lookup_alias => '\x00'
+lookup_namedseq => '0️⃣'
+lookup_hex => '一'
+lookup_hangul => '가'
+lookup_bad ERR KeyError "undefined character name 'NOT A NAME'"
+lookup_long ERR KeyError 'name too long'
+lookup_int ERR TypeError a bytes-like object is required, not 'int'
+lookup_bytes => 'a'
+lookup_bytearray ERR TypeError lookup() argument must be read-only bytes-like object, not bytearray
+ucd3 Sc Sc
+ucd3_dec 0 0
+ucd3_name EURO SIGN EURO SIGN
+ucd3_normalize => 'é'
+ucd3_isnorm => False
+norm NFC 'é' => 'é'
+isnorm NFC 'é' => True
+norm NFC 'é' => 'é'
+isnorm NFC 'é' => False
+norm NFC 'ﬁ' => 'ﬁ'
+isnorm NFC 'ﬁ' => True
+norm NFC '가' => '가'
+isnorm NFC '가' => True
+norm NFC 'Å' => 'Å'
+isnorm NFC 'Å' => False
+norm NFC 'Å' => 'Å'
+isnorm NFC 'Å' => False
+norm NFC 'ẛ̣' => 'ẛ̣'
+isnorm NFC 'ẛ̣' => True
+norm NFC '' => ''
+isnorm NFC '' => True
+norm NFC '🇦🇧' => '🇦🇧'
+isnorm NFC '🇦🇧' => True
+norm NFD 'é' => 'é'
+isnorm NFD 'é' => False
+norm NFD 'é' => 'é'
+isnorm NFD 'é' => True
+norm NFD 'ﬁ' => 'ﬁ'
+isnorm NFD 'ﬁ' => True
+norm NFD '가' => '가'
+isnorm NFD '가' => False
+norm NFD 'Å' => 'Å'
+isnorm NFD 'Å' => False
+norm NFD 'Å' => 'Å'
+isnorm NFD 'Å' => True
+norm NFD 'ẛ̣' => 'ẛ̣'
+isnorm NFD 'ẛ̣' => False
+norm NFD '' => ''
+isnorm NFD '' => True
+norm NFD '🇦🇧' => '🇦🇧'
+isnorm NFD '🇦🇧' => True
+norm NFKC 'é' => 'é'
+isnorm NFKC 'é' => True
+norm NFKC 'é' => 'é'
+isnorm NFKC 'é' => False
+norm NFKC 'ﬁ' => 'fi'
+isnorm NFKC 'ﬁ' => False
+norm NFKC '가' => '가'
+isnorm NFKC '가' => True
+norm NFKC 'Å' => 'Å'
+isnorm NFKC 'Å' => False
+norm NFKC 'Å' => 'Å'
+isnorm NFKC 'Å' => False
+norm NFKC 'ẛ̣' => 'ṩ'
+isnorm NFKC 'ẛ̣' => False
+norm NFKC '' => ''
+isnorm NFKC '' => True
+norm NFKC '🇦🇧' => '🇦🇧'
+isnorm NFKC '🇦🇧' => True
+norm NFKD 'é' => 'é'
+isnorm NFKD 'é' => False
+norm NFKD 'é' => 'é'
+isnorm NFKD 'é' => True
+norm NFKD 'ﬁ' => 'fi'
+isnorm NFKD 'ﬁ' => False
+norm NFKD '가' => '가'
+isnorm NFKD '가' => False
+norm NFKD 'Å' => 'Å'
+isnorm NFKD 'Å' => False
+norm NFKD 'Å' => 'Å'
+isnorm NFKD 'Å' => True
+norm NFKD 'ẛ̣' => 'ṩ'
+isnorm NFKD 'ẛ̣' => False
+norm NFKD '' => ''
+isnorm NFKD '' => True
+norm NFKD '🇦🇧' => '🇦🇧'
+isnorm NFKD '🇦🇧' => True
+norm_bad_form ERR ValueError invalid normalization form
+isnorm_bad_form ERR ValueError invalid normalization form
+norm_nonstr ERR TypeError normalize() argument 2 must be str, not int
+norm_empty_bad_form => ''
+isnorm_empty_bad_form => True
+graphemes '' []
+graphemes 'a' [(0, 1, 'a', '<Segment 0:1>')]
+graphemes 'é' [(0, 2, 'é', '<Segment 0:2>')]
+graphemes '🇦🇧🇨' [(0, 2, '🇦🇧', '<Segment 0:2>'), (2, 3, '🇨', '<Segment 2:3>')]
+graphemes '👨\u200d👩\u200d👧' [(0, 5, '👨\u200d👩\u200d👧', '<Segment 0:5>')]
+graphemes 'क्ष' [(0, 3, 'क्ष', '<Segment 0:3>')]
+graphemes_args => [(1, 2), (2, 3), (3, 4)]
+graphemes_empty => []
+graphemes_nonstr ERR TypeError iter_graphemes() argument 1 must be str, not int
+graphemes_kw ERR TypeError unicodedata.iter_graphemes() takes no keyword arguments
+xid ERR TypeError isxidstart(): argument must be a unicode character, not a string of length 2
+ext_pict_bad ERR TypeError extended_pictographic(): argument must be a unicode character, not a string of length 2
+gcb_bad ERR TypeError grapheme_cluster_break(): argument must be a unicode character, not a string of length 2
+segment_attrs => (0, 1, 'a', '<Segment 0:1>')
+segment_set ERR AttributeError readonly attribute
+segment_new ERR TypeError cannot create 'unicodedata.Segment' instances
+gbi_new ERR TypeError cannot create 'unicodedata.GraphemeBreakIterator' instances

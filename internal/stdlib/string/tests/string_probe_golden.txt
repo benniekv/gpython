@@ -1,0 +1,45 @@
+all ['Formatter', 'Template', 'ascii_letters', 'ascii_lowercase', 'ascii_uppercase', 'capwords', 'digits', 'hexdigits', 'octdigits', 'printable', 'punctuation', 'whitespace']
+whitespace ' \t\n\r\x0b\x0c'
+ascii_lowercase 'abcdefghijklmnopqrstuvwxyz'
+ascii_uppercase 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ascii_letters 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+digits '0123456789'
+hexdigits '0123456789abcdefABCDEF'
+octdigits '01234567'
+punctuation '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'
+printable '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~ \t\n\r\x0b\x0c'
+capwords => 'Abc Def Ghi'
+capwords_sep => 'A-B-C'
+capwords_empty => ''
+format_basic => 'a b'
+format_index => 'b a'
+format_named => '1=2'
+format_attr => '3'
+format_conv => "'hi' hi"
+format_spec => '      hi   hi    ***hi****'
+format_nested => '    hi'
+vformat => 'x y'
+parse => [('a', 'b', '>10', 'r'), ('c', None, None, None)]
+get_field => (7, 0)
+convert_field => "'hi'"
+bad_conv ERR ValueError Unknown conversion specifier z
+format_bad ERR ValueError Single '{' encountered in format string
+format_bad2 ERR ValueError Single '}' encountered in format string
+format_missing ERR KeyError 'missing'
+format_pos_mix ERR ValueError cannot switch from automatic field numbering to manual field specification
+template_sub => 'hello Bob, $ and X!'
+template_sub_mapping => 'hello Bob, $ and X!'
+template_missing ERR KeyError 'thing'
+template_safe => 'hello Bob, $ and ${thing}!'
+template_valid => (True, False, False)
+template_ids => ['x', 'y', 'z']
+template_attrs => ('$', '(?a:[_a-z][_a-z0-9]*)', None, re.IGNORECASE)
+template_subclass => 'ab'
+string_parser => [('a', 'b', '>10', 'r'), ('c', None, None, None)]
+string_split => ('foo', [(True, 'bar'), (False, 2), (True, 'x')])
+string_split_idx => (0, [(False, 1)])
+string_parser_bad ERR ValueError Single '{' encountered in format string
+string_parser_bad2 ERR ValueError Single '}' encountered in format string
+string_parser_bad3 ERR ValueError expected '}' before end of string
+string_split_bad ERR ValueError Only '.' or '[' may follow ']' in format field specifier
+string_split_bad2 ERR ValueError Empty attribute in format string

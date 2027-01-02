@@ -41,10 +41,11 @@ var wantModules = []string{
 	"marshal",
 	"math",
 	"os",
-	"string",
 	"sys",
 	"tempfile",
 	"time",
+	"_string",
+	"unicodedata",
 }
 
 // TestRegisteredModules counts the embedded modules that stdlib registers.

@@ -1,0 +1,18 @@
+public ['Interpolation', 'Template', '_template_unpickle', 'convert']
+template Template(strings=('Hello ', '!'), interpolations=(Interpolation('Bob', 'name', 'r', '>8'),))
+strings ('Hello ', '!')
+interps (Interpolation('Bob', 'name', 'r', '>8'),)
+values ('Bob',)
+interp Interpolation('x', 'name', 's', '') x name s 
+convert_none => 5
+convert_r => "'x'"
+convert_s => '5'
+convert_a => "'\\xe9'"
+convert_bad ERR ValueError invalid conversion specifier: z
+concat => "Template(strings=('ab',), interpolations=())"
+iter => ["'a'", "Interpolation(1, 'v', None, '')", "'b'"]
+unpickle => "Template(strings=('a', 'b'), interpolations=(Interpolation(1, 'v', None, ''),))"
+unpickle_bad ERR ValueError Template expects tuple of length 2 to unpickle
+module_doc => 'Support for template string literals (t-strings).'
+template_doc => 'Template object'
+interp_doc => 'Interpolation object'

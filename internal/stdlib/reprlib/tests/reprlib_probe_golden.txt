@@ -1,0 +1,14 @@
+repr_str => "'xxxxxxxxxxxx...xxxxxxxxxxxxx'"
+repr_list => '[0, 1, 2, 3, 4, 5, ...]'
+repr_dict => '{0: 0, 1: 1, 2: 2, 3: 3, ...}'
+repr_tuple => '(0, 1, 2, 3, 4, 5, ...)'
+repr_bytes => "b'\\x00\\x01\\x0...XYZ[\\\\]^_`abc'"
+attrs (6, 6, 6, 5, 4, 6, 6, 6, 30, 40, 30, '...', None)
+repr1 "{'a': [...], 'b': 'yyyyyyyyyyyy...yyyyyyyyyyyyy'}"
+repr_str_custom => "'abcdefghij'"
+repr_other => 'xxxxxxxxxxxxx...xxxxxxxxxxxxxx'
+subclass 1
+selflist [[[[[[[...]]]]]]]
+recursive_repr done
+maxother => '{1, 2, 3, 4, 5, 6, ...}'
+saferepr_prefix True True
