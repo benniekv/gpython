@@ -110,6 +110,10 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_hmac` | `internal/stdlib/hmac` (`_hmac` accelerator, phase 60) | none (C module, no `Lib/` source) |
 | `_hashlib` | `internal/stdlib/hashlib` (`_hashlib` accelerator, phase 60) | none (C module, no `Lib/` source) |
 | `_random` | `internal/stdlib/random` (`_random` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_decimal` | `internal/stdlib/decimal` (`_decimal` accelerator, phase 61; re-exports the carried `Lib/_pydecimal.py`) | none (C module, no `Lib/` source) |
+| `_statistics` | `internal/stdlib/statistics` (`_statistics` accelerator, phase 61) | none (C module, no `Lib/` source) |
+| `_math_integer` | `internal/stdlib/mathint` (`_math_integer` accelerator, phase 61; registered also as `math.integer`) | none (C module, no `Lib/` source) |
+| `cmath` | `internal/stdlib/cmath` (phase 61) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
@@ -142,7 +146,13 @@ adds the eight Go accelerator modules `_md5`, `_sha1`, `_sha2`, `_sha3`,
 `_blake2`, `_hmac`, `_hashlib` and `_random` and changes no carried `.py`
 file; CPython 3.15.3 has no `_uuid` extension module (importing it raises
 `ModuleNotFoundError` and the carried `Lib/uuid.py` sets `_uuid = None`), so
-`_uuid` is not provided as a Go module. Every
+`_uuid` is not provided as a Go module. Phase 61 adds the Go accelerator modules
+`_decimal`, `_statistics`, `_math_integer` and `cmath`, and leaves `decimal`,
+`fractions`, `numbers` and `statistics` as carried `Lib/` sources. `_decimal` is
+registered by `internal/stdlib/decimal` and re-exports the carried
+`Lib/_pydecimal.py` classes and functions at the C accelerator's 48-name surface
+(there is no Go libmpdec port); `decimal` is the carried `Lib/decimal.py`, which
+imports `_decimal`. Every
 file under `Lib/` except this manifest is still byte-identical to the
 v3.15.2 archive. Phase 93 evaluated the four rule-3 pure-Python fallbacks
 (`_pydatetime.py`, `_pydecimal.py`, `_pyio.py`, `_py_warnings.py`) and
