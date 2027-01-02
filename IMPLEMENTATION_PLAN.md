@@ -51,8 +51,11 @@ Four questions were settled by the person on 2026-12-29:
    **Licence settled 2027-01-02:** the new files carry
    `SPDX-License-Identifier: GPL-2.0-only OR LGPL-2.1-only` (GPL-2.0-only
    plus the LGPL-2.1-only option, compatible with GPL-2.0-only) and
-   `Copyright 2027 The go-python Authors.  All rights reserved.`; the LGPL
-   scope and the remaining licence questions are section 1.6 of the spec.
+   `Copyright 2027 The go-python Authors.  All rights reserved.`; CPython
+   material and CPython-derived text stay PSF-2.0 until replaced; the BSD
+   `LICENSE` is archived once the last legacy Go file is migrated; the dead
+   `internal/compile/legacy.go` is retired in phase 111. The LGPL scope and
+   the remaining licence questions are section 1.6 of the spec.
 
 ## The rules that hold in every phase
 
@@ -6767,10 +6770,12 @@ and the per-component CPython mapping are
 
 ### Phase 111 - Compiler and symtable: compile, assemble and symtable
 
-- Goal: reimplement `internal/compile/compile.go`, `instructions.go`,
-  `legacy.go` and `internal/symtable/symtable.go` (with the regenerated
+- Goal: reimplement `internal/compile/compile.go`, `instructions.go` and
+  `internal/symtable/symtable.go` (with the regenerated
   `symtable/stringer.go`) as GPL-2.0-only files aligned with CPython's
-  `Python/compile.c`, `Python/assemble.c` and `Python/symtable.c`.
+  `Python/compile.c`, `Python/assemble.c` and `Python/symtable.c`; retire the
+  dead `internal/compile/legacy.go` (settled 2027-01-02, question 7 option a)
+  without a GPL replacement.
 - Touches: those files and the legacy compile/symtable tests.
 - Exit: as phase 105; the compile and symtable golden data is not
   regenerated from gpython (plan rule 7) and stays unchanged.
@@ -6828,7 +6833,9 @@ and the per-component CPython mapping are
 - Touches: those files.
 - Exit: as phase 105; the ledger's list of migrated files is complete for the
   legacy set (no Go file with a 2015 to 2023 BSD header remains outside the
-  ledger's recorded exceptions).
+  ledger's recorded exceptions), and the BSD `LICENSE` is archived into
+  `licences/` with a README naming the remaining BSD files (settled
+  2027-01-02, question 4 option c).
 - Verify: `go test -tags=ci ./cmd/... ./internal/repl/ ./internal/gpytest/
   ./internal/python/ ./internal/importbootstrap/ ./internal/pyio/
   ./internal/pyutil/ ./examples/...`; `make difftest`; the ledger check test.

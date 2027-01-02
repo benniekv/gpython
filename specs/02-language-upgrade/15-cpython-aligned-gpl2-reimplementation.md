@@ -193,10 +193,12 @@ a phase that migrates a generated output adds a GPL template branch in the gener
   any generated subtree; those trees are carried CPython material with their own
   licence (`internal/gpytest/testdata/cpython/v3.15.2/LICENSE`).
 - The root `LICENSE` (BSD-3-Clause) **stays at the root, unchanged**, while any BSD
-  file remains in the repository. It is not replaced or renamed by a GPL file. When
-  the last BSD file is migrated, the person decides whether to keep `LICENSE` as a
-  historical notice or move it under a `licences/` directory; that is a later
-  decision, not part of phases 104 to 114.
+  file remains in the repository. It is not replaced or renamed by a GPL file.
+  **Settled 2027-01-02 (question 4, option c):** when the last legacy BSD Go file is
+  migrated (phase 114's ledger check proves it), the BSD `LICENSE` is archived into
+  a `licences/` directory (recommended `licences/LICENSE.BSD-3-Clause`) in the same
+  documentation commit, with a root `licences/README.md` naming the remaining BSD
+  files (the `Copyright 2026` files) that the archived notice still covers.
 
 ### 1.4 The per-file migration rule and provenance ledger
 
@@ -268,10 +270,15 @@ The repository becomes a **mixed-licence distribution**:
   tells the recipient the distribution is mixed.
 - CPython source under `Lib/`, `Grammar/` and `internal/gpytest/testdata/cpython/`
   remains PSF-2.0 (its own `LICENSE` file); it is not relicensed by this directive.
-  CPython's own `LICENSE` table records that Python 2.2 and above are GPL-compatible,
-  which is why CPython docstrings and error texts may be reproduced in the GPL files
-  with provenance. No CPython C implementation code is copied: the new Go files are
-  Go reimplementations from the reverse-engineered behaviour, names and texts.
+  **Settled 2027-01-02 (question 5):** CPython-derived material stays PSF-2.0 until
+  it is replaced too: the carried files above and every docstring and error text
+  reproduced from CPython in a new Part L file carry a provenance ledger row with
+  the CPython source file and line and are marked PSF-2.0 in the ledger (CPython's
+  own `LICENSE` table records that Python 2.2 and above are GPL-compatible, so the
+  combination is distributable). A later phase may replace those strings with
+  non-CPython-derived wording; until then they are PSF-2.0, not GPL-2.0-only. No
+  CPython C implementation code is copied: the new Go files are Go
+  reimplementations from the reverse-engineered behaviour, names and texts.
 
 ### 1.6 What the person must decide or confirm
 
@@ -281,28 +288,19 @@ Settled questions (2027-01-02, person answers; numbering kept stable for referen
 |---|---|---|
 | 1 | Authority and copyright line | `Copyright 2027 The go-python Authors.  All rights reserved.` (option a) |
 | 2 | GPL variant | GPL-2.0-only (not "or later") plus an LGPL licence compatible with GPL-2.0-only: LGPL-2.1-only, recorded as the SPDX tag `GPL-2.0-only OR LGPL-2.1-only` in section 1.2 |
+| 4 | BSD `LICENSE` retention | Option c: the root BSD `LICENSE` stays unchanged while any BSD file remains and is archived once the last of the 126 legacy Go files is migrated (a `licences/` directory or `LICENSE.BSD`; recorded in the phase 114 ledger); phases 104-114 cover only the 126 legacy files and the 619 `Copyright 2026` BSD Go files stay BSD for now |
+| 5 | CPython docstrings and error texts | PSF-2.0 for files and text taken over from CPython (carried `Lib/`, `Grammar/`, `internal/gpytest/testdata/cpython/`, and the docstrings and error texts reproduced from CPython) until they are replaced too: those strings are recorded with a PSF-2.0 provenance row (source file and line) in the ledger, are not relicensed by Part L, and a later phase replaces them; no CPython C code is copied |
+| 7 | Dead code | Option a: `internal/compile/legacy.go` ("Compile with python3.4 - not used any more") is retired without a GPL replacement in phase 111 |
 
 Still open:
 
 3. **Licence file layout.** Confirm root `LICENSE.GPL-2.0` plus byte-identical
    `COPYING` (recommended), or `COPYING.GPL-2.0`, and confirm which canonical GPL-2.0
    text/sha256 is checked in.
-4. **BSD `LICENSE` retention.** Confirm the root BSD `LICENSE` stays unchanged while
-   any BSD file remains, and decide when/if it is archived after the last legacy file
-   is migrated. The 619 `Copyright 2026` BSD Go files are out of scope of phases
-   104-114; confirm they remain BSD for now (a later tranche) or include them in a
-   follow-on phase.
-5. **CPython docstrings and error texts.** Confirm the PSF-2.0 compatibility reading
-   in the CPython `LICENSE` table is acceptable for reproducing CPython docstrings
-   and error texts verbatim in the GPL-2.0-only files, with a provenance ledger row per
-   copied string (source file and line). Confirm no CPython C code is copied.
 6. **Non-Go legacy files.** Decide whether the 73 `.py` files with the old header,
    `internal/parser/grammar.y` and the golden `.jsonl` are migrated in a follow-on
    licence phase. Phase 112 needs a decision on `grammar.y` to give the regenerated
    `y.go` a sound GPL provenance.
-7. **Dead code.** Confirm that `internal/compile/legacy.go` (69 lines, "Compile with
-   python3.4 - not used any more") may be retired without a GPL replacement in phase
-   111, or require a GPL reimplementation of the dead path.
 8. **Plan path corrections.** This file corrects the plan's CPython path names:
    3.15.2 has `Python/bltinmodule.c` (not `Modules/bltinmodule.c`),
    `Python/sysmodule.c` (not `Modules/sysmodule.c`) and `Python/marshal.c` (not
