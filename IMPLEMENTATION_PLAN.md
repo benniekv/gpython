@@ -286,12 +286,12 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 116 `tests/` files under CPython 3.15.3 and `bin/gpython`: 109 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-02 after phase 59) | measured 2027-01-02 |
+| Differential harness | `make difftest` runs the 126 `tests/` files under CPython 3.15.3 and `bin/gpython`: 119 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-02 after phase 60) | measured 2027-01-02 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 138 files and 171723 tokens with 0 differences (re-measured 2027-01-02 after phase 59 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
-| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 331 failing detail lines (the phase 0 baseline was 751; phases 20-59 fixed 420 of them) | measured 2027-01-02 |
+| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), `_md5`/`_sha1`/`_sha2`/`_sha3`/`_blake2`/`_hmac`/`_hashlib`/`_random` in `md5`/`sha1`/`sha2`/`sha3`/`blake2`/`hmac`/`hashlib`/`random` with the carried `hashlib`/`hmac`/`secrets`/`uuid`/`random` modules (phase 60), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`, `hashlib`, `hmac`, `secrets`, `uuid`, `random`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 148 files and 181633 tokens with 0 differences (re-measured 2027-01-02 after phase 60 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
+| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 325 failing detail lines (the phase 0 baseline was 751; phases 20-60 fixed 426 of them) | measured 2027-01-02 |
 
 `make test` is not green today: the recorded baseline failures are
 `internal/parser` `TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
@@ -307,7 +307,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (331 failing after phase 59).
+detail lines (325 failing after phase 60).
 
 ## The phase table
 
@@ -407,7 +407,7 @@ D must be done, and the language features its modules need must be present.
 | 57 | typing and dataclasses | 56, 28, 30 | Done (code c92aa3f, tests f6a1ed2) |
 | 58 | struct, json, csv, base64 | 5, 6, 55 | Done (code f3a6132, tests 0c8f302) |
 | 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Done (code 35e5e4e, tests 484bb79) |
-| 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Not started |
+| 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Done (code 7e2945e, tests 73b4f4d) |
 | 61 | decimal, fractions, numbers, statistics, math, cmath | 7, 58 | Not started |
 | 62 | datetime, time, calendar, zoneinfo, locale | 53, 58 | Not started |
 | 63 | os, posixpath, pathlib, glob, fnmatch, shutil, tempfile, filecmp, fileinput, linecache | 52, 53 | Not started |
@@ -5366,6 +5366,94 @@ that engine is written for this phase.
   `_hashlib`, `_random`, `_uuid`. Modules: `hashlib`, `hmac`, `secrets`,
   `uuid`, `random`.
 - Spec: inventory, "Crypto".
+- State: done on 2027-01-02 (code 7e2945e, tests 73b4f4d; pre-phase HEAD
+  720a60e). `hashlib`, `hmac`, `secrets`, `uuid` and `random` all import on
+  `bin/gpython`; the ten CPython 3.15.3 generated differential probes are
+  byte-identical under `python3.15` and `bin/gpython`.
+  - Modules and accelerators: the five Python modules are the carried
+    `Lib/` sources (`hashlib.py`, `hmac.py`, `secrets.py`, `uuid.py`,
+    `random.py`; the `secrets` and `uuid` packages hold doc/tests only).
+    Go accelerator packages: `_md5` (`md5`: `md5`, `MD5Type`,
+    `_GIL_MINSIZE`), `_sha1` (`sha1`), `_sha2` (`sha2`: sha224/256/384/512
+    with their types), `_sha3` (`sha3`: the six callable types, SHAKE
+    length-taking digests, `implementation` HACL, `_capacity_bits`/`_rate_bits`/
+    `_suffix`), `_blake2` (`blake2`: the full parameter set data, digest_size,
+    key, salt, person, fanout, depth, leaf_size, node_offset, node_depth,
+    inner_size, last_node, usedforsecurity, locally implemented because
+    x/crypto lacks salt/person/tree), `_hmac` (`hmac`: `HMAC`,
+    `UnknownHashError`, `new`, `compute_digest` and the twelve
+    `compute_<alg>` functions), `_hashlib` (`hashlib`: `HASH`, `HASHXOF`,
+    `HMAC`, `UnsupportedDigestmodError`, `new`, `compare_digest`,
+    `get_fips_mode`, `hmac_new`, `hmac_digest`, `pbkdf2_hmac`, `scrypt`, the
+    twelve `openssl_*` constructors, `_constructors`, `openssl_md_meth_names`;
+    local SM3, RIPEMD-160, MD5-SHA1 and scrypt) and `_random` (`random`: the
+    CPython 3.15 MT19937 `Random` type with random, seed, getstate, setstate,
+    getrandbits, heap subclassing). `_uuid` is not a module in CPython
+    3.15.3 (`ModuleNotFoundError` on the oracle too; `uuid.py` sets
+    `_uuid = None`), so it is not implemented. `sys.stdlib_module_names` is
+    regenerated to 224 names.
+  - Oracle surface measured on python3.15 (3.15.3): `dir()` counts hashlib
+    33, hmac 21, secrets 19, uuid 74, random 70, `_md5` 9, `_sha1` 9,
+    `_sha2` 15, `_sha3` 14, `_blake2` 17, `_hmac` 23, `_hashlib` 32,
+    `_random` 7; `hashlib.algorithms_available`/`algorithms_guaranteed` (19
+    names, including md5-sha1, sm3, ripemd160, sha512_224/256) reproduced
+    exactly; constructor and method error texts matched for every
+    accelerator (`Strings must be encoded before hashing`, `object supporting
+    the buffer API required`, `a bytes-like object is required, not 'str'`,
+    blake2 range errors, SHAKE clinic messages, `UnsupportedDigestmodError`,
+    `UnknownHashError`, the Random errors).
+  - Deviations (FIXME sites): the carried `Lib/hashlib.py` and
+    `Lib/random.py` are v3.15.2 sources while the oracle is 3.15.3, so
+    `hashlib` shows 32 names against 33 (no `io` from the later lazy import)
+    and `random` 69 against 70 (no `_randint_cli`); `hashlib.file_digest`
+    works through a custom readinto object with a memoryview but gpython's
+    own `io` streams still lack `readinto`/`getbuffer` (phase 52 operator
+    deviation, recorded FIXME phase 60/52). `internal/stdlib/math/tau.go`
+    (FIXME phase 61 owns full math/cmath), `internal/stdlib/os/urandom.go`
+    (FIXME phase 63 owns os 3.15), `internal/pytypes/hash.go:85` (phase 61
+    big-int modular hash; finite-float and Inf hash now follow CPython's
+    `_Py_HashDouble`, NaN keeps a deterministic fallback).
+  - SMOKE-FIX sites recorded at the fix site: `hashlib/blake2b.go:160,198`
+    and `blake2s.go:133,170` (incremental write buffer, last_node only on the
+    final block), `hashlib/hashobj.go:223,243` (HASH vs hash-type copy error
+    text, SHAKE digest length errors), `hashlib/module.go:252` (`_hashlib.new`
+    unknown digest raises `UnsupportedDigestmodError`), `hashlib/hmacobj.go:117`
+    (HMAC.update keyword/arity texts), `sha3/module.go:66` (read-only
+    constants), `random/module.go:131` (inherited `__init__` with a typed-nil
+    module self), `pytypes/hash.go:19` (CPython float hash), `pytypes/bytearray.go:210`
+    (same-length slice write detached a memoryview in file_digest).
+  - Prerequisites pulled forward: `math.tau`, `os.urandom`, the CPython float
+    hash in `pytypes/hash.go`, in-place same-length bytearray slice
+    assignment. No new go.mod dependency.
+  - Tests: ten CPython 3.15.3 generated probes and goldens under
+    `internal/stdlib/<module>/tests/` with their Go probe tests, the Go unit
+    tests (`hashlib/state_test.go`, `hashobj_test.go`, `hmacobj_test.go`,
+    `module_test.go`, `md5/md5_test.go`, `sha1/sha1_test.go`,
+    `sha2/sha2_test.go`, `sha3/sha3_test.go`, `blake2/blake2_test.go`,
+    `hmac/hmac_internal_test.go`, `random/random_internal_test.go`),
+    `pytypes/phase60_prereqs_test.go`, `math/tau_test.go`,
+    `os/urandom_test.go`, the contract updates in `stdlib_test.go`,
+    `lib_import_probe_test.go`, `lib_tree_test.go`, and the regenerated
+    corpus golden (148 files, 181,633 tokens).
+  - Coverage (`go test -tags=ci -cover`): hashlib 94.0%, md5 81.8%, sha1
+    80.0%, sha2 86.7%, sha3 91.7%, blake2 96.9%, hmac 92.6%, random 94.4%,
+    os 73.7%, math 87.1%, pytypes 78.7%.
+  - Smoke (2027-01-02): `go build ./...`, `go vet ./...`, `gofmt -l -s .`
+    clean; `make build` ok; `make test`: 45 top-level `--- FAIL:` lines
+    (unchanged baseline names), 327 subtest FAIL lines (was 333) and 325
+    `gpytest.go` detail lines (was 331); `make difftest` is 126 files: 119
+    pass on both, 0 fail on both, 1 disagree
+    (`internal/vm/tests/decorators.py`), 6 oracle failures (was 116/109; the
+    10 new probes pass on both).
+  - Open item recorded for the person: whether `internal/stdlib/stdio` gains
+    real `readinto`/`getbuffer` (phase 52 documented `UnsupportedOperation`)
+    so `hashlib.file_digest` works on gpython's own `io.BytesIO` and binary
+    files; and whether the two carried-source v3.15.2/3.15.3 dir differences
+    are tracked in a later re-carry. Neither blocks the phase.
+  - What phase 61 starts from: working `hashlib`/`hmac`/`secrets`/`uuid`/
+    `random` with the eight accelerators registered, `math.tau`, `os.urandom`,
+    the CPython float hash, in-place bytearray slice assignment, 224
+    `stdlib_module_names` and the 148-file corpus golden.
 
 ### Phase 61 - decimal, fractions, numbers, statistics, math, cmath
 

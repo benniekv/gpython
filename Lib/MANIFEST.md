@@ -102,6 +102,14 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_csv` | `internal/stdlib/csv` (`_csv` accelerator, phase 58) | none (C module, no `Lib/` source) |
 | `_string` | `internal/stdlib/string` (`_string` accelerator, phase 59) | none (C module, no `Lib/` source) |
 | `unicodedata` | `internal/stdlib/unicodedata` (phase 59) | none (C module, no `Lib/` source) |
+| `_md5` | `internal/stdlib/md5` (`_md5` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_sha1` | `internal/stdlib/sha1` (`_sha1` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_sha2` | `internal/stdlib/sha2` (`_sha2` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_sha3` | `internal/stdlib/sha3` (`_sha3` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_blake2` | `internal/stdlib/blake2` (`_blake2` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_hmac` | `internal/stdlib/hmac` (`_hmac` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_hashlib` | `internal/stdlib/hashlib` (`_hashlib` accelerator, phase 60) | none (C module, no `Lib/` source) |
+| `_random` | `internal/stdlib/random` (`_random` accelerator, phase 60) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
@@ -129,7 +137,12 @@ fallbacks, 7 unsupported) and the measured import probe are in
 ## Deviations
 
 None as of 2026-12-30 (phase 93); phase 59 added the two carried `Lib/string`
-files from the same v3.15.2 archive and changed no carried `.py` file. Every
+files from the same v3.15.2 archive and changed no carried `.py` file. Phase 60
+adds the eight Go accelerator modules `_md5`, `_sha1`, `_sha2`, `_sha3`,
+`_blake2`, `_hmac`, `_hashlib` and `_random` and changes no carried `.py`
+file; CPython 3.15.3 has no `_uuid` extension module (importing it raises
+`ModuleNotFoundError` and the carried `Lib/uuid.py` sets `_uuid = None`), so
+`_uuid` is not provided as a Go module. Every
 file under `Lib/` except this manifest is still byte-identical to the
 v3.15.2 archive. Phase 93 evaluated the four rule-3 pure-Python fallbacks
 (`_pydatetime.py`, `_pydecimal.py`, `_pyio.py`, `_py_warnings.py`) and
