@@ -12,27 +12,71 @@ import (
 	"reflect"
 )
 
-// hashFloat returns a stable hash for a Float. Integral floats hash like the
-// equal Int (hash(1.0) == hash(1)); other floats hash their IEEE 754 bits.
-// SMOKE-FIX: json.dumps of a dict with a float key (2.5) failed while building
-// the dict literal with TypeError "unhashable type: 'float'" because
-// hashObject had no Float case. FIXME phase 61: reproduce CPython's
-// _Py_HashDouble exactly (the 28-bit chunking modulo 2^61-1); only equality
-// consistency is needed today.
+// hashFloat returns CPython 3.15's float hash, _Py_HashDouble: integral
+// floats hash like the equal Int and other floats use the 28-bit chunking
+// algorithm modulo 2**61-1.
+//
+// SMOKE-FIX: random.Random(1.5) seeded a different sequence and hash(1.5)
+// returned a value unrelated to CPython's 1152921504606846977; replaced the
+// old FNV fallback with CPython's _Py_HashDouble algorithm (covered by
+// phase60_prereqs_test.go TestHashFloatCPython and random_probe.py).
 func hashFloat(f float64) int64 {
 	if f == 0 {
 		return 0
 	}
-	if f == math.Trunc(f) && f >= -9.007199254740992e15 && f <= 9.007199254740992e15 {
-		return int64(f)
+	if math.IsInf(f, 1) {
+		return 314159
 	}
-	bits := math.Float64bits(f)
-	var h uint64 = 14695981039346656037
-	for i := 0; i < 8; i++ {
-		h ^= (bits >> (8 * uint(i))) & 0xff
-		h *= 1099511628211
+	if math.IsInf(f, -1) {
+		return -314159
 	}
-	return int64(h)
+	if math.IsNaN(f) {
+		// CPython hashes NaN from its bit pattern; this deterministic fallback
+		// keeps the old FNV hash for NaN until phase 61 settles NaN hash
+		// values against CPython's platform-dependent pattern.
+		bits := math.Float64bits(f)
+		var h uint64 = 14695981039346656037
+		for i := 0; i < 8; i++ {
+			h ^= (bits >> (8 * uint(i))) & 0xff
+			h *= 1099511628211
+		}
+		return int64(h)
+	}
+	const hashBits = 61
+	const modulus uint64 = (1 << hashBits) - 1
+	m, e := math.Frexp(f)
+	neg := false
+	if m < 0 {
+		neg = true
+		m = -m
+	}
+	var x uint64
+	for m != 0 {
+		x = ((x << 28) & modulus) | (x >> (hashBits - 28))
+		m *= 268435456.0
+		e -= 28
+		y := uint64(m)
+		m -= float64(y)
+		x += y
+		if x >= modulus {
+			x -= modulus
+		}
+	}
+	var shift int
+	if e >= 0 {
+		shift = e % hashBits
+	} else {
+		shift = hashBits - 1 - ((-1 - e) % hashBits)
+	}
+	x = ((x << uint(shift)) & modulus) | (x >> uint(hashBits-shift))
+	h := int64(x)
+	if neg {
+		h = -h
+	}
+	if h == -1 {
+		h = -2
+	}
+	return h
 }
 
 // hashBigInt returns a stable hash for a BigInt. Values that fit int64 hash

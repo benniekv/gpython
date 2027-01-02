@@ -62,6 +62,7 @@ func init() {
 		pytypes.MustNewMethod("rmdir", rmdir, 0, rmdir_doc),
 		pytypes.MustNewMethod("system", system, 0, "Run shell commands, prints stdout directly to default"),
 		pytypes.MustNewMethod("unsetenv", unsetenv, 0, "Unset (delete) the environment variable named key."),
+		pytypes.MustNewMethod("urandom", urandom, 0, urandom_doc),
 	}
 	dict := getEnvVariables()
 	dict.RestrictKeysToString()

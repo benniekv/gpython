@@ -18,6 +18,7 @@ var StdlibModuleNames = []string{
 	"_apple_support",
 	"_ast_unparse",
 	"_bisect",
+	"_blake2",
 	"_codecs",
 	"_collections",
 	"_collections_abc",
@@ -28,12 +29,15 @@ var StdlibModuleNames = []string{
 	"_frozen_importlib",
 	"_frozen_importlib_external",
 	"_functools",
+	"_hashlib",
 	"_heapq",
+	"_hmac",
 	"_imp",
 	"_io",
 	"_ios_support",
 	"_json",
 	"_markupbase",
+	"_md5",
 	"_opcode_metadata",
 	"_operator",
 	"_osx_support",
@@ -44,6 +48,10 @@ var StdlibModuleNames = []string{
 	"_pyio",
 	"_pylong",
 	"_pyrepl",
+	"_random",
+	"_sha1",
+	"_sha2",
+	"_sha3",
 	"_sitebuiltins",
 	"_sre",
 	"_string",
@@ -229,5 +237,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (216).
-const StdlibModuleCount = 216
+// StdlibModuleCount is the number of names in StdlibModuleNames (224).
+const StdlibModuleCount = 224

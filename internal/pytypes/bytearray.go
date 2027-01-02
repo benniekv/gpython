@@ -207,6 +207,19 @@ func (a *ByteArray) M__setitem__(key, value Object) (Object, error) {
 		if stop < start {
 			stop = start
 		}
+		// SMOKE-FIX: hashlib.file_digest on a binary reading-mode object
+		// produced the sha256 of zero bytes while probing phase 60: the
+		// carried Lib/hashlib.py creates memoryview(buf) and writes into buf
+		// with buf[:n] = data, and replacing the backing slice detached the
+		// view. When the length is unchanged, copy in place so existing
+		// memoryviews observe the write, as CPython's bytearray does. A
+		// length-changing assignment still allocates a new slice; CPython
+		// raises BufferError for an exported buffer there, which stays
+		// unmodelled.
+		if len(repl) == stop-start {
+			copy(a.data[start:stop], repl)
+			return None, nil
+		}
 		out := make([]byte, 0, len(a.data)-(stop-start)+len(repl))
 		out = append(out, a.data[:start]...)
 		out = append(out, repl...)
