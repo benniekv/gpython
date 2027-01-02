@@ -1,0 +1,106 @@
+dir public cmath ['acos', 'acosh', 'asin', 'asinh', 'atan', 'atanh', 'cos', 'cosh', 'e', 'exp', 'inf', 'infj', 'isclose', 'isfinite', 'isinf', 'isnan', 'log', 'log10', 'nan', 'nanj', 'phase', 'pi', 'polar', 'rect', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'tau']
+doc 'This module provides access to mathematical functions for complex\nnumbers.'
+docs 'Return the square root of z.' 'Determine whether two complex numbers are close in value.\n\n  rel_tol\n    maximum difference for being considered "close", relative to the\n    magnitude of the input values\n  abs_tol\n    maximum difference for being considered "close", regardless of the\n    magnitude of the input values\n\nReturn True if a is close in value to b, and False otherwise.\n\nFor the values to be considered close, the difference between them must\nbe smaller than at least one of the tolerances.\n\n-inf, inf and NaN behave similarly to the IEEE 754 Standard.  That is,\nNaN is not close to anything, even itself. inf and -inf are only close\nto themselves.' 'Convert from polar coordinates to rectangular coordinates.'
+const e float 2.718281828459045
+const pi float 3.141592653589793
+const tau float 6.283185307179586
+const inf float inf
+const infj complex 0.0 inf
+const nan float nan
+const nanj complex 0.0 nan
+fn_sqrt_(0j,) = 0j
+fn_sqrt_((4+0j),) = (2+0j)
+fn_sqrt_((-1+0j),) = 1j
+fn_sqrt_((3+4j),) = (2+1j)
+fn_sqrt_((-3-4j),) = (1-2j)
+fn_exp_(0j,) = (1+0j)
+fn_log_((1+0j),) = 0j
+fn_log_(1j,) = 1.5707963267948966j
+fn_log10_((100+0j),) = (2+0j)
+fn_log_((8+0j), 2) = (3+0j)
+fn_sin_(0j,) = 0j
+fn_cos_(0j,) = (1-0j)
+fn_tan_(0j,) = 0j
+fn_sinh_(0j,) = 0j
+fn_cosh_(0j,) = (1+0j)
+fn_tanh_(0j,) = 0j
+fn_asin_(0j,) = 0j
+fn_acos_((1+0j),) = -0j
+fn_atan_(0j,) = 0j
+fn_asinh_(0j,) = 0j
+fn_acosh_((1+0j),) = 0j
+fn_atanh_(0j,) = 0j
+fn_phase_((1+0j),) = 0.0
+fn_phase_((-1+0j),) = 3.141592653589793
+fn_phase_(1j,) = 1.5707963267948966
+fn_polar_((1+0j),) = (1.0, 0.0)
+fn_polar_(0j,) = (0.0, 0.0)
+fn_polar_(1j,) = (1.0, 1.5707963267948966)
+fn_rect_(1.0, 0.0) = (1+0j)
+fn_rect_(0.0, 0.0) = 0j
+fn_exp_((inf+0j),) = (inf+0j)
+fn_log_((inf+0j),) = (inf+0j)
+fn_log_(0j,) ! ValueError math domain error
+fn_sqrt_((nan+0j),) = (nan+nanj)
+fn_isfinite_((1+2j),) = True
+fn_isfinite_((inf+0j),) = False
+fn_isinf_((inf+0j),) = True
+fn_isinf_((1+2j),) = False
+fn_isnan_((nan+0j),) = True
+fn_isnan_((1+2j),) = False
+val sqrt (1.26036720505, 0.297532337003)
+val exp (3.27920200652, 3.05489298072)
+val log (0.517036883765, 0.463647609001)
+val log10 (0.22454626556, 0.201359598137)
+val sin (1.29144008571, 0.0581683845017)
+val cos (0.091582272604, -0.820256817507)
+val tan (0.103580618688, 1.56286898187)
+val sinh (1.55797007601, 1.6034935732)
+val cosh (1.72123193051, 1.45139940751)
+val tanh (0.98811210057, 0.0983878191397)
+val asin (1.0242880572, 1.16279209816)
+val acos (0.546508269591, -1.16279209816)
+val atan (1.05713696075, 0.207933335962)
+val asinh (1.26507504289, 0.402910830147)
+val acosh (1.16279209816, 0.546508269591)
+val atanh (0.531599631192, 1.22512786241)
+val2 (1.67414922804, 0.89597747613) (-7.3151100949, 1.04274365624) (1.28247467873, 0.982793723247) (9.15449914691, -4.16890695997) (-4.18962569097, -9.10922789376) (0.965385879022, -0.00988437503832) (0.570652784321, 1.98338702992) (1.00014354247, -1.98338702992) (1.4099210496, 0.229072682969)
+val2 (0.455089860562, -1.09868411347) (0.198766110346, -0.309559875653) (0.34657359028, -2.35619449019) (-1.29845758142, -0.634963914785) (0.833730025131, -0.988897705763) (-1.08392332734, -0.27175258532) (-0.666239432493, -1.06127506191) (2.23703575929, 1.06127506191) (-1.0172219679, -0.402359478109)
+val2 (0.727673345113, -0.171780374861) (1.59746651912, -0.407900170078) (-0.581575404903, -0.463647609001) (0.494485780933, -0.22168816415) (0.90515015056, 0.121108796044) (0.485487281024, -0.198055449951) (0.501608853276, -0.281396056245) (1.06918747352, 0.281396056245) (0.48425449033, -0.200586618131)
+val3 (-0.489056259041, 1.40311925062) (-0.642148124716, 1.06860742138) (1.46935174437, 1.06344002358) (1.52857091948, 1.1437177404) (0.17328679514, 1.1780972451) (0.698970004336, 0.402719196273)
+val4 (-1, 1.22464679915e-16) (1.22464679915e-16, 2)
+phase 0.982793723247 2.5
+polar (3.60555127546, 0.982793723247) (1, -1.57079632679)
+roundtrip (2, 3)
+isclose((1+1j), (1+1j)) = True
+isclose((1+1j), (1+2j)) = False
+isclose((1+1j), (1.000000000001+1j)) = True
+isclose((1+1j), (1+2j), 0.0, 0.2) ! TypeError isclose() takes exactly 2 positional arguments (4 given)
+isclose((1+2j), (1+2.1j), 1e-09, 0.2) ! TypeError isclose() takes exactly 2 positional arguments (4 given)
+isclose(inf, inf) = True
+isclose((1+1j), (1+1j), 0.0, 0.0) ! TypeError isclose() takes exactly 2 positional arguments (4 given)
+isclose_bad((1+1j), (1+1j), -1.0) ! TypeError isclose() takes exactly 2 positional arguments (3 given)
+isclose_bad((1+1j), (1+1j), 0.0, -1.0) ! TypeError isclose() takes exactly 2 positional arguments (4 given)
+isclose_bad((1+1j), (1+1j), 'x') ! TypeError isclose() takes exactly 2 positional arguments (3 given)
+isclose_bad((1+1j), (1+1j), 0.0, 0.0, 0.0) ! TypeError isclose() takes at most 4 arguments (5 given)
+err_sqrt_() ! TypeError cmath.sqrt() takes exactly one argument (0 given)
+err_sqrt_(1, 2) ! TypeError cmath.sqrt() takes exactly one argument (2 given)
+err_sqrt_('x',) ! TypeError must be real number, not str
+err_acos_() ! TypeError cmath.acos() takes exactly one argument (0 given)
+err_acos_(1, 2) ! TypeError cmath.acos() takes exactly one argument (2 given)
+err_atan_('x',) ! TypeError must be real number, not str
+err_log_() ! TypeError log expected at least 1 argument, got 0
+err_log_(1, 2, 3) ! TypeError log expected at most 2 arguments, got 3
+err_phase_() ! TypeError cmath.phase() takes exactly one argument (0 given)
+err_rect_() ! TypeError rect expected 2 arguments, got 0
+err_rect_(1,) ! TypeError rect expected 2 arguments, got 1
+err_rect_(1, 2, 3) ! TypeError rect expected 2 arguments, got 3
+err_isclose_() ! TypeError isclose() missing required argument 'a' (pos 1)
+err_isclose_(1,) ! TypeError isclose() missing required argument 'b' (pos 2)
+err_isclose_(1, 2) = False
+err_sin_('x',) ! TypeError must be real number, not str
+err_exp_('x',) ! TypeError must be real number, not str
+conv (1.48584587818, 0.841271640858)
+badcomplex ! TypeError BadComplexReturn.__complex__() must return a complex, not str
+nocomplex ! TypeError must be real number, not NoComplex
+bool_arg (1, 0)

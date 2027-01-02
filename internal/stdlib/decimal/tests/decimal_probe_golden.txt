@@ -1,0 +1,145 @@
+dir public decimal ['BasicContext', 'Clamped', 'Context', 'ConversionSyntax', 'Decimal', 'DecimalException', 'DecimalTuple', 'DefaultContext', 'DivisionByZero', 'DivisionImpossible', 'DivisionUndefined', 'ExtendedContext', 'FloatOperation', 'HAVE_CONTEXTVAR', 'HAVE_THREADS', 'IEEEContext', 'IEEE_CONTEXT_MAX_BITS', 'Inexact', 'InvalidContext', 'InvalidOperation', 'MAX_EMAX', 'MAX_PREC', 'MIN_EMIN', 'MIN_ETINY', 'Overflow', 'ROUND_05UP', 'ROUND_CEILING', 'ROUND_DOWN', 'ROUND_FLOOR', 'ROUND_HALF_DOWN', 'ROUND_HALF_EVEN', 'ROUND_HALF_UP', 'ROUND_UP', 'Rounded', 'SPEC_VERSION', 'Subnormal', 'Underflow', 'getcontext', 'localcontext', 'setcontext']
+dir public _decimal ['BasicContext', 'Clamped', 'Context', 'ConversionSyntax', 'Decimal', 'DecimalException', 'DecimalTuple', 'DefaultContext', 'DivisionByZero', 'DivisionImpossible', 'DivisionUndefined', 'ExtendedContext', 'FloatOperation', 'HAVE_CONTEXTVAR', 'HAVE_THREADS', 'IEEEContext', 'IEEE_CONTEXT_MAX_BITS', 'Inexact', 'InvalidContext', 'InvalidOperation', 'MAX_EMAX', 'MAX_PREC', 'MIN_EMIN', 'MIN_ETINY', 'Overflow', 'ROUND_05UP', 'ROUND_CEILING', 'ROUND_DOWN', 'ROUND_FLOOR', 'ROUND_HALF_DOWN', 'ROUND_HALF_EVEN', 'ROUND_HALF_UP', 'ROUND_UP', 'Rounded', 'SPEC_VERSION', 'Subnormal', 'Underflow', 'getcontext', 'localcontext', 'setcontext']
+libmpdec 4.0.1
+spec 1.70 True True
+doc C decimal arithmetic module decimal _decimal
+classes decimal decimal decimal Context
+limits 999999999999999999 999999999999999999 -999999999999999999 -1999999999999999997 512
+rounding ROUND_DOWN ROUND_HALF_UP ROUND_HALF_EVEN ROUND_CEILING ROUND_FLOOR ROUND_UP ROUND_HALF_DOWN ROUND_05UP
+parse '0' Decimal('0') 0 DecimalTuple(sign=0, digits=(0,), exponent=0) True False False False 0
+parse '-0' Decimal('-0') -0 DecimalTuple(sign=1, digits=(0,), exponent=0) True False False False 0
+parse '1.20' Decimal('1.20') 1.20 DecimalTuple(sign=0, digits=(1, 2, 0), exponent=-2) True False False False 0
+parse '1E+10' Decimal('1E+10') 1E+10 DecimalTuple(sign=0, digits=(1,), exponent=10) True False False False 10
+parse '1e-10' Decimal('1E-10') 1E-10 DecimalTuple(sign=0, digits=(1,), exponent=-10) True False False False -10
+parse '0E-3' Decimal('0.000') 0.000 DecimalTuple(sign=0, digits=(0,), exponent=-3) True False False False -3
+parse '0E+5' Decimal('0E+5') 0E+5 DecimalTuple(sign=0, digits=(0,), exponent=5) True False False False 5
+parse '123.456' Decimal('123.456') 123.456 DecimalTuple(sign=0, digits=(1, 2, 3, 4, 5, 6), exponent=-3) True False False False 2
+parse '-7.5' Decimal('-7.5') -7.5 DecimalTuple(sign=1, digits=(7, 5), exponent=-1) True False False False 0
+parse 'Infinity' Decimal('Infinity') Infinity DecimalTuple(sign=0, digits=(0,), exponent='F') False False False True 0
+parse '-Inf' Decimal('-Infinity') -Infinity DecimalTuple(sign=1, digits=(0,), exponent='F') False False False True 0
+parse 'NaN' Decimal('NaN') NaN DecimalTuple(sign=0, digits=(), exponent='n') False True False False 0
+parse 'NaN123' Decimal('NaN123') NaN123 DecimalTuple(sign=0, digits=(1, 2, 3), exponent='n') False True False False 0
+parse 'sNaN' Decimal('sNaN') sNaN DecimalTuple(sign=0, digits=(), exponent='N') False True True False 0
+parse 'sNaN9' Decimal('sNaN9') sNaN9 DecimalTuple(sign=0, digits=(9,), exponent='N') False True True False 0
+parse '  1_000.5  ' Decimal('1000.5') 1000.5 DecimalTuple(sign=0, digits=(1, 0, 0, 0, 5), exponent=-1) True False False False 3
+parse '.5' Decimal('0.5') 0.5 DecimalTuple(sign=0, digits=(5,), exponent=-1) True False False False -1
+parse '5.' Decimal('5') 5 DecimalTuple(sign=0, digits=(5,), exponent=0) True False False False 0
+from 0 Decimal('0')
+from 0 Decimal('0')
+from 7 Decimal('7')
+from -7 Decimal('-7')
+from 1267650600228229401496703205376 Decimal('1267650600228229401496703205376')
+from -1267650600228229401496703205376 Decimal('-1267650600228229401496703205376')
+from True Decimal('1')
+from False Decimal('0')
+from 1.5 Decimal('1.5')
+from -2.5 Decimal('-2.5')
+float_signs True False True
+tuple Decimal('1.20') Decimal('-9') Decimal('Infinity') Decimal('NaN')
+bad_str ! InvalidOperation [<class 'decimal.ConversionSyntax'>] ([<class 'decimal.ConversionSyntax'>],)
+bad_empty ! InvalidOperation [<class 'decimal.ConversionSyntax'>] ([<class 'decimal.ConversionSyntax'>],)
+bad_ctx ! TypeError optional argument must be a context ('optional argument must be a context',)
+add = Decimal('4.20')
+sub = Decimal('-1.80')
+mul = Decimal('3.600')
+div = Decimal('0.4')
+floordiv = Decimal('0')
+mod = Decimal('1.20')
+divmod = (Decimal('0'), Decimal('1.20'))
+pow = Decimal('1024')
+powmod = Decimal('2')
+rpow = Decimal('8')
+neg = Decimal('-1.20')
+pos = Decimal('1.20')
+abs = Decimal('3.5')
+cmp = (True, True, False, True, False, False)
+cmp_int = (True, False, True)
+quantize = Decimal('1.2')
+normalize = Decimal('1.2E+2')
+to_integral = Decimal('2')
+to_integral_exp = Decimal('1234')
+sqrt = Decimal('1.414213562373095048801688724')
+exp = Decimal('2.718281828459045235360287471')
+ln = Decimal('0.6931471805599453094172321215')
+log10 = Decimal('2')
+scaleb = Decimal('1.23E+3')
+shift = Decimal('1234500')
+rotate = Decimal('1234500')
+compare_total = Decimal('-1')
+max = Decimal('1.0')
+min = Decimal('1')
+copy_abs = Decimal('1.5')
+copy_negate = Decimal('-1.5')
+copy_sign = Decimal('-1.5')
+next_plus = Decimal('1.000000000000000000000000001')
+next_minus = Decimal('0.9999999999999999999999999999')
+logb = Decimal('2')
+number_class = '-Normal'
+logical_and ! InvalidOperation [<class 'decimal.InvalidOperation'>] ([<class 'decimal.InvalidOperation'>],)
+logical_or ! InvalidOperation [<class 'decimal.InvalidOperation'>] ([<class 'decimal.InvalidOperation'>],)
+logical_xor ! InvalidOperation [<class 'decimal.InvalidOperation'>] ([<class 'decimal.InvalidOperation'>],)
+logical_invert ! InvalidOperation [<class 'decimal.InvalidOperation'>] ([<class 'decimal.InvalidOperation'>],)
+fma = Decimal('6.0')
+as_integer_ratio = (6, 5)
+int = (2, -2, 0)
+float = (1.5, -0.0, inf)
+hash = (1152921504606846977, 3, 0, -1152921504606846978)
+bool = (False, False, False, True)
+ctx_default True 28 ROUND_HALF_EVEN -999999 999999 1 0 ['DivisionByZero', 'InvalidOperation', 'Overflow'] ['FloatOperation', 'Inexact', 'InvalidOperation', 'Rounded']
+ctx_basic 9 ROUND_HALF_UP ['Clamped', 'DivisionByZero', 'InvalidOperation', 'Overflow', 'Underflow']
+ctx_extended 9 ROUND_HALF_EVEN []
+ctx_plus = Decimal('1.2345E+5')
+ctx_overflow ! Overflow [<class 'decimal.Overflow'>] ([<class 'decimal.Overflow'>],)
+ctx_underflow = Decimal('0E-14')
+ctx_compare = Decimal('-1')
+ctx_copy = 5
+ctx_abs = Decimal('1.2345')
+ctx_divide = Decimal('0.33333')
+ctx_divide_int = Decimal('3')
+ctx_exp = Decimal('2.7183')
+ctx_fma = Decimal('5')
+ctx_is_canonical = True
+ctx_is_finite = False
+ctx_is_normal = True
+ctx_is_subnormal = False
+ctx_is_zero = True
+ctx_ln = Decimal('0.69315')
+ctx_log10 = Decimal('2')
+ctx_logb = Decimal('2')
+ctx_max = Decimal('2')
+ctx_min = Decimal('1')
+ctx_minus = Decimal('-1')
+ctx_multiply = Decimal('6')
+ctx_next_plus = Decimal('1.0001')
+ctx_next_minus = Decimal('0.99999')
+ctx_next_toward = Decimal('1.0001')
+ctx_normalize = Decimal('1.2E+2')
+ctx_number_class = '-Normal'
+ctx_plus2 = Decimal('1.5')
+ctx_power = Decimal('1024')
+ctx_quantize = Decimal('1.23')
+ctx_remainder = Decimal('1')
+ctx_remainder_near = Decimal('-1')
+ctx_rotate = Decimal('23401')
+ctx_scaleb = Decimal('1.2E+2')
+ctx_shift = Decimal('23400')
+ctx_sqrt = Decimal('1.4142')
+ctx_subtract = Decimal('2')
+ctx_to_integral = Decimal('2')
+ctx_to_integral_exact = Decimal('2')
+local = (3, 3, '0.333')
+local_after 28
+sqrt_neg ! InvalidOperation [<class 'decimal.InvalidOperation'>] ([<class 'decimal.InvalidOperation'>],)
+div_zero ! DivisionByZero [<class 'decimal.DivisionByZero'>] ([<class 'decimal.DivisionByZero'>],)
+zero_div_zero ! InvalidOperation [<class 'decimal.DivisionUndefined'>] ([<class 'decimal.DivisionUndefined'>],)
+ln_neg ! InvalidOperation [<class 'decimal.InvalidOperation'>] ([<class 'decimal.InvalidOperation'>],)
+ieee 7 96 -95 34 6144 -6143
+getattr ! AttributeError module 'decimal' has no attribute 'nope' ("module 'decimal' has no attribute 'nope'",)
+frac Fraction(1, 3) 3/2 -7 5 0.3333333333333333 1537228672809129301 1152921504606846977
+frac_ops 1/2 1/2 2/3 4/9 3/2 (3, Fraction(1, 3)) 3/4 -3/4 4 1/3
+frac_parse 1/3 1/8 1/10 1/2 1/2 (1, 2)
+numbers True True ok
+frac_math 5/12 0.6666666666666666 1 0.816496580927726 1.0
+pylong ['_DIV_LIMIT', '_LOG_10_BASE_256', '_dec_str_to_int_inner', '_decimal', '_digits2int', '_div2n1n', '_div3n2n', '_divmod_pos', '_int2digits', '_spread', '_str_to_int_inner', '_unbounded_dec_context', 'compute_powers', 'decimal', 'int_divmod', 'int_from_string', 'int_to_decimal', 'int_to_decimal_string', 're', 'str_to_int']
+pylong_conv no
+pydecimal Decimal('3.75')

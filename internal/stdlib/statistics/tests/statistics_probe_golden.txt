@@ -1,0 +1,68 @@
+dir public _statistics ['_normal_dist_inv_cdf']
+dir public statistics ['Counter', 'Decimal', 'Fraction', 'LinearRegression', 'NormalDist', 'StatisticsError', '_SQRT2', '_SQRT2PI', '_coerce', '_convert', '_decimal_sqrt_of_frac', '_exact_ratio', '_fail_neg', '_float_sqrt_of_frac', '_integer_sqrt_of_frac_rto', '_isfinite', '_kernel_specs', '_mean_stdev', '_newton_raphson', '_normal_dist_inv_cdf', '_quartic_invcdf_estimate', '_random', '_rank', '_sqrt_bit_width', '_sqrtprod', '_ss', '_sum', '_triweight_invcdf_estimate', 'acos', 'asin', 'atan', 'bisect_left', 'bisect_right', 'compress', 'correlation', 'cos', 'cosh', 'count', 'covariance', 'defaultdict', 'erfc', 'exp', 'fabs', 'fmean', 'fsum', 'geometric_mean', 'groupby', 'harmonic_mean', 'hypot', 'isfinite', 'isinf', 'itemgetter', 'kde', 'kde_random', 'linear_regression', 'log', 'math', 'mean', 'median', 'median_grouped', 'median_high', 'median_low', 'mode', 'multimode', 'namedtuple', 'numbers', 'pi', 'pstdev', 'pvariance', 'quantiles', 'random', 'reduce', 'repeat', 'sin', 'sqrt', 'stdev', 'sumprod', 'sys', 'tan', 'tau', 'variance']
+doc Accelerators for the statistics module.
+ 
+ndfun_doc None
+nd 1e-10 -6.36134090240406
+nd 0.0001 -3.71901648545568
+nd 0.01 -2.32634787404084
+nd 0.1 -1.2815515655446
+nd 0.25 -0.674489750196082
+nd 0.5 0
+nd 0.75 0.674489750196082
+nd 0.9 1.2815515655446
+nd 0.99 2.32634787404084
+nd 0.9999 3.71901648545571
+nd 0.9999999999 6.36134088969742
+nd3 (0.5, 2.0, 3.0) 2
+nd3 (0.25, -1.0, 0.5) -1.33724487509804
+nd3 (0.5, 0.0, 1.0) 0
+ndbad() ! TypeError _normal_dist_inv_cdf expected 3 arguments, got 0
+ndbad(0.5,) ! TypeError _normal_dist_inv_cdf expected 3 arguments, got 1
+ndbad(0.5, 0.0) ! TypeError _normal_dist_inv_cdf expected 3 arguments, got 2
+ndbad(0.5, 0.0, 1.0, 2.0) ! TypeError _normal_dist_inv_cdf expected 3 arguments, got 4
+ndbad(0.0, 0.0, 1.0) ! ValueError inv_cdf undefined for these parameters
+ndbad(1.0, 0.0, 1.0) ! ValueError inv_cdf undefined for these parameters
+ndbad(-0.1, 0.0, 1.0) ! ValueError inv_cdf undefined for these parameters
+ndbad(1.1, 0.0, 1.0) ! ValueError inv_cdf undefined for these parameters
+ndbad('a', 0.0, 1.0) ! TypeError must be real number, not str
+ndbad(0.5, 'a', 1.0) ! TypeError must be real number, not str
+ndbad(0.5, 0.0, 'a') ! TypeError must be real number, not str
+ndkw ! TypeError _statistics._normal_dist_inv_cdf() takes no keyword arguments
+stat_mean = 2.8333333333333335
+stat_fmean = 2.8333333333333335
+stat_geometric_mean = 2.519842099789746
+stat_harmonic_mean = 1.7142857142857142
+stat_median = 2.5
+stat_median_low = 2
+stat_median_high = 3
+stat_median_grouped = 2.5
+stat_mode = 2
+stat_multimode = [1, 2]
+stat_pvariance = 1.8055555555555556
+stat_variance = 2.1666666666666665
+stat_pstdev = 1.3437096247164249
+stat_stdev = 1.4719601443879744
+stat_quantiles = [1.25, 2.5, 3.75]
+stat_correlation = 1.0
+stat_covariance = 2.0
+stat_linear_regression = LinearRegression(slope=2.0, intercept=0.0)
+mean_frac ok
+fmean_frac 0.416666666667
+quantiles_excl [1.25, 2.5, 3.75]
+quantiles_inc [2.5]
+nd_obj 2.0 3.0 9.0 NormalDist(mu=2.0, sigma=3.0) 0.125794409231 0.630558659818 2 0.333333333333 0.432152972513
+nd_std 2.5 1.29099444874
+nd_overlap = 0.4321529725131874
+nd_bad ! StatisticsError sigma must be non-negative
+has StatisticsError True
+has LinearRegression True
+has kde True
+has kde_random True
+kde_call True 0.29429457648
+kderand_call True 2.62095466971
+enum [(3, 'a'), (4, 'b')]
+boolint 1 0 1 0 -1 0
+isint True True True
+dd 5 1 [(1, 5)] True False
+dd_repr defaultdict(<class 'int'>, {1: 5})

@@ -1,0 +1,160 @@
+dir public math ['acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh', 'cbrt', 'ceil', 'comb', 'copysign', 'cos', 'cosh', 'degrees', 'dist', 'e', 'erf', 'erfc', 'exp', 'exp2', 'expm1', 'fabs', 'factorial', 'floor', 'fma', 'fmax', 'fmin', 'fmod', 'frexp', 'fsum', 'gamma', 'gcd', 'hypot', 'inf', 'integer', 'isclose', 'isfinite', 'isinf', 'isnan', 'isnormal', 'isqrt', 'issubnormal', 'lcm', 'ldexp', 'lgamma', 'log', 'log10', 'log1p', 'log2', 'modf', 'nan', 'nextafter', 'perm', 'pi', 'pow', 'prod', 'radians', 'remainder', 'signbit', 'sin', 'sinh', 'sqrt', 'sumprod', 'tan', 'tanh', 'tau', 'trunc', 'ulp']
+dir public _math_integer ['comb', 'factorial', 'gcd', 'isqrt', 'lcm', 'perm']
+ids True math.integer math.integer
+doc 'This module provides access to the mathematical functions\ndefined by the C standard.' 'This module provides access to integer related mathematical functions.'
+docs 'Return the arc cosine (measured in radians) of x.\n\nThe result is between 0 and pi.' 'Return the sum of products of values from two iterables p and q.\n\nRoughly equivalent to:\n\n    sum(map(operator.mul, p, q, strict=True))\n\nFor float and mixed int/float inputs, the intermediate products\nand sums are computed with extended precision.' 'Find n!.'
+consts 3.141592653589793 2.718281828459045 6.283185307179586 inf nan
+consts2 True True True
+fn_fabs(-3.5,) = 3.5
+fn_copysign(2.5, -0.0) = -2.5
+fn_fmod(7.5, 2.0) = 1.5
+fn_remainder(7.5, 2.0) = -0.5
+fn_remainder(6.5, 2.0) = 0.5
+fn_frexp(12.0,) = (0.75, 4)
+fn_ldexp(0.5, 4) = 8.0
+fn_modf(3.5,) = (0.5, 3.0)
+fn_nextafter(1.0, 2.0) = 1.0000000000000002
+fn_ulp(0.0,) = 5e-324
+fn_ulp(1.0,) = 2.220446049250313e-16
+fn_isclose(1.0, 1.000000000001) = True
+fn_isclose(1.0, 1.1) = False
+fn_isclose(1.0, 1.1, 0.0, 0.2) ! TypeError isclose() takes exactly 2 positional arguments (4 given)
+fn_isfinite(1.0,) = True
+fn_isinf(inf,) = True
+fn_isnan(nan,) = True
+fn_isnormal(1.0,) = True
+fn_isnormal(0.0,) = False
+fn_issubnormal(5e-324,) = True
+fn_signbit(-0.0,) = True
+fn_signbit(1.0,) = False
+fn_floor(1.7,) = 1
+fn_floor(-1.7,) = -2
+fn_ceil(1.2,) = 2
+fn_ceil(-1.2,) = -1
+fn_trunc(1.9,) = 1
+fn_trunc(-1.9,) = -1
+fn_gcd(12, 18) = 6
+fn_gcd() = 0
+fn_lcm(4, 6) = 12
+fn_lcm() = 1
+fn_isqrt(15,) = 3
+fn_isqrt(0,) = 0
+fn_factorial(10,) = 3628800
+fn_comb(5, 2) = 10
+fn_comb(5, 7) = 0
+fn_perm(5, 2) = 20
+fn_perm(5,) = 120
+fn_sumprod([1, 2, 3], [4, 5, 6]) = 32
+fn_sumprod([1, 2], [3.5, 4.5]) = 12.5
+fn_prod([2, 3, 4],) = 24
+fn_prod([],) = 1
+fn_prod([2, 3], 7) ! TypeError prod() takes exactly 1 positional argument (2 given)
+fn_dist(0.0, 0.0, 3.0, 4.0) ! TypeError dist expected 2 arguments, got 4
+fn_dist([0, 0], [3, 4]) = 5.0
+fn_hypot() = 0.0
+fn_hypot(3.0, 4.0) = 5.0
+fn_hypot(5.0, 12.0, 0.0) = 13.0
+fn_fma(2.0, 3.0, 4.0) = 10.0
+fn_fma(2.0, 3.0, -6.0) = 0.0
+fn_fmax(1.0, 2.0) = 2.0
+fn_fmax(nan, 2.0) = 2.0
+fn_fmin(1.0, 2.0) = 1.0
+fn_fmin(nan, 2.0) = 2.0
+fn_fsum([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],) = 1.0
+fn_fsum([1e+100, 1.0, -1e+100, 1.0],) = 2.0
+fn_degrees(3.141592653589793,) = 180.0
+fn_radians(180.0,) = 3.141592653589793
+fn_sqrt(9.0,) = 3.0
+fn_sqrt(-0.0,) = -0.0
+fn_cbrt(-8.0,) = -2.0
+fn_exp2(10.0,) = 1024.0
+fn_expm1(0.0,) = 0.0
+fn_log2(8.0,) = 3.0
+fn_log10(1000.0,) = 3.0
+fn_log(2.718281828459045,) = 1.0
+fn_log(8.0, 2.0) = 3.0
+fn_log1p(0.0,) = 0.0
+fn_pow(2.0, 10.0) = 1024.0
+fn_pow(9.0, 0.5) = 3.0
+fn_atan2(0.0, -1.0) = 3.141592653589793
+fn_atan2(1.0, 1.0) = 0.7853981633974483
+val acos 1.0471975512
+val acosh 0.962423650119
+val asin 0.523598775598
+val asinh 0.48121182506
+val atan 0.463647609001
+val atanh 0.549306144334
+val cos 0.87758256189
+val cosh 1.12762596521
+val erf 0.520499877813
+val erfc 0.479500122187
+val exp 1.6487212707
+val gamma 1.77245385091
+val lgamma 0.572364942925
+val log -0.69314718056
+val log10 -0.301029995664
+val log1p 0.405465108108
+val log2 -1
+val sin 0.479425538604
+val sinh 0.521095305494
+val sqrt 0.707106781187
+val tan 0.546302489844
+val tanh 0.46211715726
+val cbrt 3 1.25992104989 -2.08008382305
+err_sqrt(-1,) ! ValueError expected a nonnegative input, got -1.0
+err_sqrt('x',) ! TypeError must be real number, not str
+err_log(0,) ! ValueError expected a positive input
+err_log(0.0,) ! ValueError expected a positive input, got 0.0
+err_log(-1.0,) ! ValueError expected a positive input, got -1.0
+err_log1p(-1.0,) ! ValueError expected argument value > -1, got -1.0
+err_log2(0,) ! ValueError expected a positive input
+err_asin(2.0,) ! ValueError expected a number in range from -1 up to 1, got 2.0
+err_acos(2.0,) ! ValueError expected a number in range from -1 up to 1, got 2.0
+err_atanh(1.0,) ! ValueError expected a number between -1 and 1, got 1.0
+err_acosh(0.0,) ! ValueError expected argument value not less than 1, got 0.0
+err_gamma(0,) ! ValueError expected a noninteger or positive integer, got 0.0
+err_gamma(-1.0,) ! ValueError expected a noninteger or positive integer, got -1.0
+err_lgamma(0,) ! ValueError expected a noninteger or positive integer, got 0.0
+err_exp(1000.0,) ! OverflowError math range error
+err_sin(inf,) ! ValueError expected a finite input, got inf
+err_tan(inf,) ! ValueError expected a finite input, got inf
+err_fmod(1.0, 0.0) ! ValueError math domain error
+err_pow(0.0, -1.0) ! ValueError math domain error
+err_floor(inf,) ! OverflowError cannot convert float infinity to integer
+err_floor(nan,) ! ValueError cannot convert float NaN to integer
+err_ceil(inf,) ! OverflowError cannot convert float infinity to integer
+err_trunc('x',) ! TypeError type str doesn't define __trunc__ method
+err_trunc(1267650600228229401496703205376,) = 1267650600228229401496703205376
+err_factorial(-1,) ! ValueError factorial() not defined for negative values
+err_factorial(1.5,) ! TypeError 'float' object cannot be interpreted as an integer
+err_isqrt(-1,) ! ValueError isqrt() argument must be nonnegative
+err_comb(5, -1) ! ValueError k must be a non-negative integer
+err_perm(5, -1) ! ValueError k must be a non-negative integer
+err_sumprod([1], [1, 2]) ! ValueError Inputs are not the same length
+err_dist([1], [1, 2]) ! ValueError both points must have the same number of dimensions
+err_dist([1, 2], [1]) ! ValueError both points must have the same number of dimensions
+err_fma(inf, 1.0, 2.0) = inf
+err_fma(nan, 1.0, 2.0) = nan
+err_isclose(1.0, 1.0, -1.0) ! TypeError isclose() takes exactly 2 positional arguments (3 given)
+err_log(8.0, 1.0) ! ZeroDivisionError division by zero
+err_nextafter(1.0, 2.0, 3.0) ! TypeError nextafter() takes exactly 2 positional arguments (3 given)
+err_gcd('x',) ! TypeError 'str' object cannot be interpreted as an integer
+err_lcm('x',) ! TypeError 'str' object cannot be interpreted as an integer
+err_isqrt('x',) ! TypeError 'str' object cannot be interpreted as an integer
+err_factorial('x',) ! TypeError 'str' object cannot be interpreted as an integer
+call_acos ! TypeError math.acos() takes exactly one argument (0 given)
+call_sqrt ! TypeError math.sqrt() takes exactly one argument (0 given)
+call_sumprod ! TypeError sumprod expected 2 arguments, got 0
+call_nextafter ! TypeError nextafter() takes exactly 2 positional arguments (0 given)
+call_isclose ! TypeError isclose() missing required argument 'a' (pos 1)
+call_fma ! TypeError fma expected 3 arguments, got 0
+call_sqrt2 ! TypeError math.sqrt() takes exactly one argument (2 given)
+sqrt_badfloat = 1.0
+badfloat ! TypeError BadFloat.__float__() must return a float, not str
+nofloat ! TypeError must be real number, not NoFloat
+isclose_kw = True
+nextafter_kw = 1.0000000000000002
+sumprod_kw = 11
+prod_start_kw = 30
+dist_kw = 5.0
+nan_eq = (False, True)
