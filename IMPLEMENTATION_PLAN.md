@@ -48,6 +48,11 @@ Four questions were settled by the person on 2026-12-29:
    `specs/02-language-upgrade/15-cpython-aligned-gpl2-reimplementation.md`.
    A file is migrated by reimplementation with a new GPL-2.0-only header,
    never by editing a BSD header in place; no behaviour change is intended.
+   **Licence settled 2027-01-02:** the new files carry
+   `SPDX-License-Identifier: GPL-2.0-only OR LGPL-2.1-only` (GPL-2.0-only
+   plus the LGPL-2.1-only option, compatible with GPL-2.0-only) and
+   `Copyright 2027 The go-python Authors.  All rights reserved.`; the LGPL
+   scope and the remaining licence questions are section 1.6 of the spec.
 
 ## The rules that hold in every phase
 
@@ -6647,8 +6652,9 @@ and the per-component CPython mapping are
   text (`LICENSE.GPL-2.0` or `COPYING.GPL-2.0`), the exact per-file header,
   a check that every file a Part L phase touches carries the header, and the
   ledger that records which legacy file each GPL-2.0 file replaces.
-- Touches: the new licence file, the header check (a Go test under a small
-  new package or `internal/pytypes`), `specs/SOURCES.md` and
+- Touches: the new licence files (`LICENSE.GPL-2.0`, `COPYING`,
+  `LICENSE.LGPL-2.1`), the header check (a Go test under a small new package
+  or `internal/pytypes`), `specs/SOURCES.md` and
   `15-cpython-aligned-gpl2-reimplementation.md`.
 - Exit: the licence file is present; the header check passes on the migrated
   files and rejects a BSD header on a file the ledger marks migrated; the

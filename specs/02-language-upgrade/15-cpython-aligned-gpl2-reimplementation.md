@@ -78,12 +78,19 @@ own HEAD before touching a file.
 
 ### 1.2 The exact per-file header for new GPL-2.0-only files
 
+Settled 2027-01-02 (person answers to questions 1 and 2): the copyright line is
+`Copyright 2027 The go-python Authors.  All rights reserved.` and the licence is
+GPL-2.0-only **plus an LGPL licence compatible with GPL-2.0-only**, recorded below
+as the `GPL-2.0-only OR LGPL-2.1-only` option. LGPL-2.1-only is the LGPL version
+whose section 3 permits conversion to GPL version 2 (the FSF compatibility list
+records LGPLv2.1 as compatible with GPLv2).
+
 Every file created by a Part L phase carries this exact header, byte for byte, as
 the first lines of the file, before any package comment, build tag, doc comment or
 code, with one blank line after the notice:
 
 ```go
-// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-License-Identifier: GPL-2.0-only OR LGPL-2.1-only
 // Copyright 2027 The go-python Authors.  All rights reserved.
 //
 // This program is free software; you can redistribute it and/or modify
@@ -99,21 +106,39 @@ code, with one blank line after the notice:
 // with this program; if not, write to the Free Software Foundation, Inc.,
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
-// The full licence text is in LICENSE.GPL-2.0 at the repository root.
+// Alternatively, this program may be used, copied, modified and
+// distributed under the terms of the GNU Lesser General Public License
+// version 2.1, which is compatible with GPL version 2: LGPL-2.1 section 3
+// permits conversion to GPL version 2 or any later version.
+//
+// The full licence texts are in LICENSE.GPL-2.0 and LICENSE.LGPL-2.1 at the
+// repository root.
 ```
+
+The `OR` in the SPDX tag is the standard dual-licence expression for the person's
+answer: the recipient may take the file under GPL-2.0-only or under LGPL-2.1-only
+(the LGPL option is what keeps the new library code usable from code that cannot
+take a GPL-2.0-only obligation). A single-licence variant without the LGPL lines
+(`SPDX-License-Identifier: GPL-2.0-only`) stays valid for a file the person
+explicitly excludes from the LGPL option; open question 9 in section 1.6 asks
+whether the option covers every Part L file or only the library packages.
 
 Rules for the header, each with a reason:
 
-- `SPDX-License-Identifier: GPL-2.0-only` is line 1. Machine licence scanners read
-  SPDX tags from the top of the file; the tag must be `GPL-2.0-only` (not
-  `GPL-2.0`, not `GPL-2.0-or-later`), because the directive names GPL-2.0 only.
-- The notice says `version 2 of the License` without the FSF template's optional
-  "or (at your option) any later version" clause. That removes any "or later" grant.
+- The SPDX tag is line 1, and the LGPL alternative is in the same tag
+  (`GPL-2.0-only OR LGPL-2.1-only`) so a machine licence scanner sees both
+  options; there is no `GPL-2.0` (ambiguous), no `GPL-2.0-or-later` and no
+  LGPL "or any later version" clause (the LGPL option is `LGPL-2.1-only`: the
+  conversion wording in section 3 of LGPL-2.1 belongs to the LGPL text, not a
+  later-version grant).
+- The GPL notice says `version 2 of the License` without the FSF template's
+  optional "or (at your option) any later version" clause. That removes any "or
+  later" grant from the GPL option.
 - The copyright line is `Copyright 2027 The go-python Authors.  All rights reserved.`
-  (two spaces before `All`, matching the repository's existing house style). The
-  copyright holder and year are a decision for the person (section 1.6).
-- The final line points at `LICENSE.GPL-2.0`, so the source distribution satisfies
-  "You should have received a copy of the GNU General Public License".
+  (two spaces before `All`, matching the repository's existing house style). It is
+  settled (section 1.6 question 1, answered 2027-01-02).
+- The final lines point at `LICENSE.GPL-2.0` and `LICENSE.LGPL-2.1`, so the source
+  distribution satisfies "You should have received a copy of the ... License".
 - For a non-Go new file (a `.py` helper or shell script, if a phase creates one),
   use the same text with `#` comment prefixes and the same line order.
 - **Never** change a BSD header in an existing file into this header. The old file
@@ -157,6 +182,13 @@ a phase that migrates a generated output adds a GPL template branch in the gener
   pointer, and record the choice in phase 104; the plan's phase 104 permits
   "`LICENSE.GPL-2.0` or `COPYING.GPL-2.0`". The recommended default is both root
   files, identical.
+- `LICENSE.LGPL-2.1` lives at the repository root: the complete, verbatim GNU Lesser
+  General Public License version 2.1 text (the FSF canonical text), unmodified, with
+  its sha256 pinned by the phase 104 test and a byte-identical `COPYING.LESSER` if
+  the person prefers the LGPL's conventional file name (the recommended default is
+  both root files, identical, mirroring `LICENSE.GPL-2.0`/`COPYING`). It exists
+  because the settled answer to question 2 adds the `LGPL-2.1-only` option to the
+  `GPL-2.0-only` licence.
 - Neither file may live inside `Lib/`, `Grammar/`, `internal/gpytest/testdata/`, or
   any generated subtree; those trees are carried CPython material with their own
   licence (`internal/gpytest/testdata/cpython/v3.15.2/LICENSE`).
@@ -192,8 +224,9 @@ small stdlib-only package, e.g. `internal/licence`) that:
 1. lists every tracked `.go` file whose header matches the 2015-2023 BSD regex and
    asserts it is either in the legacy set (not yet migrated) or covered by a
    recorded exception;
-2. asserts every file marked migrated carries the exact GPL-2.0-only header on its
-   first lines and does not carry a BSD `Use of this source code...` line;
+2. asserts every file marked migrated carries the exact
+   `GPL-2.0-only OR LGPL-2.1-only` header on its first lines and does not carry
+   a BSD `Use of this source code...` line;
 3. asserts a BSD header is never found on a file the ledger marks migrated (so a
    header-only edit fails the gate);
 4. asserts each ledger row's `legacy_path` no longer exists once its phase is
@@ -216,6 +249,11 @@ The repository becomes a **mixed-licence distribution**:
 
 - Each **GPL-2.0-only file** is licensed under GPL-2.0-only only. Its header and
   `LICENSE.GPL-2.0` govern it.
+- Each **GPL-2.0-only OR LGPL-2.1-only file** (the settled default header in
+  section 1.2) is offered under either licence at the recipient's option;
+  `LICENSE.GPL-2.0` and `LICENSE.LGPL-2.1` carry both texts. The LGPL-2.1-only
+  option is compatible with GPL-2.0-only, so a GPL-2.0-only consumer may take the
+  file under GPL-2.0-only and an LGPL consumer may take it under LGPL-2.1-only.
 - Each **BSD-3-Clause file** remains licensed under BSD-3-Clause. Its copyright
   notice, conditions and disclaimer stay in the file and in the root `LICENSE`.
 - BSD-3-Clause is GPL-compatible (permissive). The GPL-2.0-only files and the BSD
@@ -237,12 +275,15 @@ The repository becomes a **mixed-licence distribution**:
 
 ### 1.6 What the person must decide or confirm
 
-1. **Authority and copyright line.** Confirm that the new files may be published as
-   GPL-2.0-only under `Copyright 2027 The go-python Authors.  All rights reserved.`
-   (or name the correct holder and year). This is a legal decision, not an agent
-   decision.
-2. **GPL-2.0-only, not "or later".** Confirm the exact choice `GPL-2.0-only` and the
-   notice wording in section 1.2 (no "or any later version").
+Settled questions (2027-01-02, person answers; numbering kept stable for references):
+
+| # | Question | Settled answer |
+|---|---|---|
+| 1 | Authority and copyright line | `Copyright 2027 The go-python Authors.  All rights reserved.` (option a) |
+| 2 | GPL variant | GPL-2.0-only (not "or later") plus an LGPL licence compatible with GPL-2.0-only: LGPL-2.1-only, recorded as the SPDX tag `GPL-2.0-only OR LGPL-2.1-only` in section 1.2 |
+
+Still open:
+
 3. **Licence file layout.** Confirm root `LICENSE.GPL-2.0` plus byte-identical
    `COPYING` (recommended), or `COPYING.GPL-2.0`, and confirm which canonical GPL-2.0
    text/sha256 is checked in.
@@ -253,7 +294,7 @@ The repository becomes a **mixed-licence distribution**:
    follow-on phase.
 5. **CPython docstrings and error texts.** Confirm the PSF-2.0 compatibility reading
    in the CPython `LICENSE` table is acceptable for reproducing CPython docstrings
-   and error texts verbatim in GPL-2.0-only files, with a provenance ledger row per
+   and error texts verbatim in the GPL-2.0-only files, with a provenance ledger row per
    copied string (source file and line). Confirm no CPython C code is copied.
 6. **Non-Go legacy files.** Decide whether the 73 `.py` files with the old header,
    `internal/parser/grammar.y` and the golden `.jsonl` are migrated in a follow-on
@@ -267,8 +308,13 @@ The repository becomes a **mixed-licence distribution**:
    `Python/sysmodule.c` (not `Modules/sysmodule.c`) and `Python/marshal.c` (not
    `Modules/_marshal.c`); phase 110's `Python/opcode_targets` is
    `Python/opcode_targets.h`; phase 114 also names `cmd/tokcmp/corpus.go` which this
-   ledger assigns to phase 112 (see phase 112/114 notes). Confirm these corrections
-   are recorded in a docs commit.
+   ledger assigns to phase 112 (see phase 112/114 notes). These corrections are
+   recorded in the docs commit `0e0067e`; confirm they stand.
+9. **Scope of the LGPL-2.1-only option (follows from settled question 2).** Does the
+   `OR LGPL-2.1-only` option cover every Part L file (the recommended default, one
+   uniform header in section 1.2), or only the library packages (all new Part L
+   packages except `cmd/`)? If only the library packages, name the excluded paths so
+   the ledger can record which files use the single-licence `GPL-2.0-only` header.
 
 ## Part 2 - The alignment rule
 
