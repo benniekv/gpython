@@ -1,0 +1,71 @@
+_random dir ['Random']
+_random doc 'Module implements the Mersenne Twister random number generator.'
+Random doc 'Random() -> create a random number generator with its own internal state.'
+Random id _random Random Random
+Random methods ['getrandbits', 'getstate', 'random', 'seed', 'setstate']
+method doc random 'random() -> x in the interval [0, 1).'
+method doc seed 'seed([n]) -> None.\n\nDefaults to use urandom and falls back to a combination\nof the current time and the process identifier.'
+method doc getstate 'getstate() -> tuple containing the current state.'
+method doc setstate 'setstate(state) -> None.  Restores generator state.'
+method doc getrandbits 'getrandbits(k) -> x.  Generates an int with k random bits.'
+seed 0 [0.8444218515250481, 0.7579544029403025, 0.420571580830845]
+bits 0 [0, 1, 12, 3255389356, 3823568514, 4776171008201404212, 513868133461680832233190503674]
+seed 1 [0.13436424411240122, 0.8474337369372327, 0.763774618976614]
+bits 1 [0, 0, 18, 3639700191, 7740669488, 4705193143269049553, 614886793670229279908878609289]
+seed 42 [0.6394267984578837, 0.025010755222666936, 0.27502931836911926]
+bits 42 [0, 1, 3, 107420369, 3184935163, 4117511471858006928, 800402129360547565400942494185]
+seed -42 [0.6394267984578837, 0.025010755222666936, 0.27502931836911926]
+bits -42 [0, 1, 3, 107420369, 3184935163, 4117511471858006928, 800402129360547565400942494185]
+seed 1267650600228229401496703217721 [0.44487310994347073, 0.30211940106972124, 0.6943236571773822]
+bits 1267650600228229401496703217721 [0, 0, 2, 1297592944, 6856050968, 35942664726899059, 1224756608095492916772421814278]
+state prefix 625 (2147483648, 3564348608) 624
+setstate None 0.052363598850944326 374463918
+seed float (None, 0.551763726942059)
+seed int (None, 0.32383276483316237)
+seed bool (None, 0.13436424411240122)
+seed None shape (None, True)
+seed bytearray ! TypeError unhashable type: 'bytearray'
+seed list ! TypeError unhashable type: 'list'
+two args ! TypeError Random expected at most 1 argument, got 2
+kw ! TypeError Random() takes no keyword arguments
+random arg ! TypeError Random.random() takes no arguments (1 given)
+random kw ! TypeError Random.random() takes no keyword arguments
+getrandbits none ! TypeError Random.getrandbits() takes exactly one argument (0 given)
+getrandbits neg ! ValueError Cannot convert negative int
+getrandbits str ! TypeError 'str' object cannot be interpreted as an integer
+getrandbits kw ! TypeError Random.getrandbits() takes no keyword arguments
+setstate list ! TypeError state vector must be a tuple
+setstate size ! ValueError state vector is the wrong size
+setstate index ! ValueError invalid state
+setstate neg index ! ValueError invalid state
+setstate neg elem ! OverflowError can't convert negative value to unsigned int
+setstate big elem = None
+setstate float elem ! TypeError an integer is required
+Sub 0.6394267984578837 2746317213 ['Sub', 'Random', 'object'] 625
+random dir ['BPF', 'LOG4', 'NV_MAGICCONST', 'RECIP_BPF', 'Random', 'SG_MAGICCONST', 'SystemRandom', 'TWOPI', '_ONE', '_Sequence', '_accumulate', '_acos', '_bisect', '_ceil', '_cos', '_e', '_exp', '_fabs', '_floor', '_index', '_inst', '_isfinite', '_lgamma', '_log', '_log2', '_os', '_parse_args', '_pi', '_random', '_repeat', '_sha512', '_sin', '_sqrt', '_test', '_test_generator', '_urandom', 'betavariate', 'binomialvariate', 'choice', 'choices', 'expovariate', 'gammavariate', 'gauss', 'getrandbits', 'getstate', 'lognormvariate', 'main', 'normalvariate', 'paretovariate', 'randbytes', 'randint', 'random', 'randrange', 'sample', 'seed', 'setstate', 'shuffle', 'triangular', 'uniform', 'vonmisesvariate', 'weibullvariate']
+rseed 0 [0.8444218515250481, 0.7579544029403025] 27562
+rseed 42 [0.6394267984578837, 0.025010755222666936] 18024
+rseed 123 [0.052363598850944326, 0.08718667752263232] 26688
+rseed 'abc' [0.7720246314157545, 0.5581691373899791] 46499
+rseed b'abc' [0.7720246314157545, 0.5581691373899791] 46499
+rseed 1.5 [0.551763726942059, 0.2560930858958398] 38229
+methods 7 4 2 4
+shuffle [5, 2, 4, 1, 3]
+sample [5, 6, 3]
+choices [2, 1, 1, 2]
+dist 3.806759156142573 1.8093870390668743
+dist2 1.0436140858073157 1.6215146025113578 1.3884115286086427
+dist3 1.5806329047603838 0.6571591899114311 5.588744043349273
+dist4 0.29938782557104404 1.6637957733850917 1.3681955768509095
+dist5 4 ce68dc89a3
+version1 (None, 0.09639374978773074)
+state roundtrip (None, 0.799115369116727)
+bad state version ! ValueError state with version 4 passed to Random.setstate() of version 3
+randrange empty ! ValueError empty range for randrange()
+randint empty ! ValueError empty range in randint(5, 1)
+choice empty ! IndexError Cannot choose from an empty sequence
+module seeded (None, 0.40397807494366633, 4)
+SystemRandom None True 4 True 0
+SystemRandom getstate ! NotImplementedError System entropy source does not have state.
+SystemRandom neg bits ! ValueError number of bits must be non-negative
+module doc first Random variable generators.

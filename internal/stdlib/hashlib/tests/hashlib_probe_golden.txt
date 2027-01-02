@@ -1,0 +1,98 @@
+dir ['_hashlib', 'algorithms_available', 'algorithms_guaranteed', 'blake2b', 'blake2s', 'file_digest', 'md5', 'new', 'pbkdf2_hmac', 'scrypt', 'sha1', 'sha224', 'sha256', 'sha384', 'sha3_224', 'sha3_256', 'sha3_384', 'sha3_512', 'sha512', 'shake_128', 'shake_256']
+_hashlib _hashlib
+digest md5 900150983cd24fb0d6963f7d28e17f72
+digest sha1 a9993e364706816aba3e25717850c26c9cd0d89d
+digest sha224 23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7
+digest sha256 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+digest sha384 cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7
+digest sha512 ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
+digest sha3_224 e642824c3f8cf24ad09234ee7d3c766fc9a3a5168d0c94ad73b46fdf
+digest sha3_256 3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532
+digest sha3_384 ec01498288516fc926459f58e2c6ad8df9b473cb0fc08c2596da7cf0e49be4b298d88cea927ac7f539f1edf228376d25
+digest sha3_512 b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0
+digest blake2b ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923
+digest blake2s 508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982
+shake128 5881092dd818bf5cf8a3ddb793fbcba7
+shake256 483366601360a8771c6863080cc4114d
+algorithms_guaranteed ['blake2b', 'blake2s', 'md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha3_224', 'sha3_256', 'sha3_384', 'sha3_512', 'sha512', 'shake_128', 'shake_256']
+algorithms_available ['blake2b', 'blake2s', 'md5', 'md5-sha1', 'ripemd160', 'sha1', 'sha224', 'sha256', 'sha384', 'sha3_224', 'sha3_256', 'sha3_384', 'sha3_512', 'sha512', 'sha512_224', 'sha512_256', 'shake_128', 'shake_256', 'sm3']
+all ('md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512', 'blake2b', 'blake2s', 'sha3_224', 'sha3_256', 'sha3_384', 'sha3_512', 'shake_128', 'shake_256', 'new', 'algorithms_guaranteed', 'algorithms_available', 'file_digest', 'pbkdf2_hmac', 'scrypt')
+md5 is True
+sha256 is True
+blake2b is True
+pbkdf2 is True
+scrypt is True
+new types HASH HASHXOF blake2b
+new md5-sha1 = '900150983cd24fb0d6963f7d28e17f72a9993e364706816aba3e25717850c26c9cd0d89d'
+new sm3 = '66c7f0f462eeedd9d1f2d46bdc10e4e24167c4875cf2f7a2297da02b8f4ba8e0'
+new ripemd160 = '8eb208f7e05d987a9b044a8e98c6b087f15a0bfc'
+new sha512_224 = '4634270f707b6a54daae7530460842e20e37ed265ceee9a43e8924aa'
+new sha512_256 = '53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23'
+new sha3-256 = '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532'
+new SHA3-256 = '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532'
+new blake2b512 = 'ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923'
+new shake128 ! TypeError hexdigest() missing required argument 'length' (pos 1)
+new attrs ('md5', 16, 64)
+shake attrs ('shake_128', 0, 168)
+blake attrs ('blake2b', 64, 128)
+new data kw ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+new upper ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+openssl usedforsecurity ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+HASH mro HASH ['HASH', 'object']
+HASHXOF mro HASHXOF ['HASHXOF', 'HASH', 'object']
+HASH doc 'A hash is an object used to calculate a checksum of a string of information.\n\nMethods:\n\nupdate() -- updates the current digest with an additional string\ndigest() -- return the current digest value\nhexdigest() -- return the current digest as a string of hexadecimal digits\ncopy() -- return a copy of the current hash object\n\nAttributes:\n\nname -- the hash algorithm being used by this object\ndigest_size -- number of bytes in this hashes output'
+HASHXOF doc 'A hash is an object used to calculate a checksum of a string of information.\n\nMethods:\n\nupdate() -- updates the current digest with an additional string\ndigest(length) -- return the current digest value\nhexdigest(length) -- return the current digest as a string of hexadecimal digits\ncopy() -- return a copy of the current hash object\n\nAttributes:\n\nname -- the hash algorithm being used by this object\ndigest_size -- number of bytes in this hashes output'
+HASH methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+HASHXOF methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+constructors ['md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha3_224', 'sha3_256', 'sha3_384', 'sha3_512', 'sha512', 'shake_128', 'shake_256']
+openssl names ['blake2b', 'blake2s', 'md5', 'md5-sha1', 'ripemd160', 'sha1', 'sha224', 'sha256', 'sha384', 'sha3_224', 'sha3_256', 'sha3_384', 'sha3_512', 'sha512', 'sha512_224', 'sha512_256', 'shake_128', 'shake_256', 'sm3']
+fips 0
+new ! TypeError new() missing required argument 'name' (pos 1)
+new int ! TypeError new() argument 'name' must be str, not int
+new unknown ! UnsupportedDigestmodError [digital envelope routines] unsupported hash algorithm nope
+new bad kw ! TypeError new() got an unexpected keyword argument 'foo'
+new str data ! TypeError Strings must be encoded before hashing
+openssl bad kw ! TypeError openssl_sha256() got an unexpected keyword argument 'foo'
+openssl two args ! TypeError openssl_sha256() takes at most 1 positional argument (2 given)
+openssl str ! TypeError Strings must be encoded before hashing
+update str ! TypeError Strings must be encoded before hashing
+update none ! TypeError HASH.update() takes exactly one argument (0 given)
+update kw ! TypeError HASH.update() takes no keyword arguments
+digest arg ! TypeError HASH.digest() takes no arguments (1 given)
+copy arg ! TypeError HASH.copy() takes no arguments (1 given)
+copy kw ! TypeError HASH.copy() takes no keyword arguments
+set name ! AttributeError attribute 'name' of '_hashlib.HASH' objects is not writable
+HASH call ! TypeError cannot create '_hashlib.HASH' instances
+HASHXOF call ! TypeError cannot create '_hashlib.HASHXOF' instances
+new unknown hashlib ! ValueError unsupported hash algorithm nope
+new hashlib int ! TypeError new() argument 'name' must be str, not int
+md5 str update ! TypeError Strings must be encoded before hashing
+md5 str ! TypeError Strings must be encoded before hashing
+md5 usedforsecurity = '900150983cd24fb0d6963f7d28e17f72'
+compare eq = True
+compare str = True
+compare mixed ! TypeError a bytes-like object is required, not 'str'
+compare int ! TypeError unsupported operand types(s) or combination of types: 'int' and 'int'
+compare arity ! TypeError compare_digest expected 2 arguments, got 1
+compare kw ! TypeError _hashlib.compare_digest() takes no keyword arguments
+pbkdf2 1 = '120fb6cffcf8b32c43e7225256c4f837'
+pbkdf2 default = 'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43'
+pbkdf2 md5 = '4be3d687bfd2830f'
+pbkdf2 sha512 = 'abc073be888c36bf213a3b669e2bc892ee18f6c6'
+pbkdf2 sha3 = '70a407b50bf4c8c238d6e4c1795b09fa'
+pbkdf2 blake2b = '8c2ca3e38a51fb40cf37f83d66231ce2'
+pbkdf2 unknown ! UnsupportedDigestmodError [digital envelope routines] unsupported hash algorithm nope
+pbkdf2 iters 0 ! ValueError iteration value must be greater than 0.
+pbkdf2 dklen 0 ! ValueError key length must be greater than 0.
+pbkdf2 str ! TypeError a bytes-like object is required, not 'str'
+pbkdf2 name int ! TypeError pbkdf2_hmac() argument 'hash_name' must be str, not int
+scrypt = '7182d9be80a0294c8e594e789a33dc95'
+scrypt NaCl = 'fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b373162'
+scrypt mem ! ValueError [digital envelope routines] memory limit exceeded
+scrypt n1 ! ValueError n must be a power of 2
+scrypt n3 ! ValueError n must be a power of 2
+scrypt r0 ! ValueError invalid parameter combination for n, r, p, and maxmem
+scrypt dk0 ! ValueError dklen must be at least 1 and at most 2147483647
+scrypt str ! TypeError a bytes-like object is required, not 'str'
+file_digest ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad 900150983cd24fb0d6963f7d28e17f72
+file_digest bad ! ValueError '123' is not a file-like object in binary reading mode.

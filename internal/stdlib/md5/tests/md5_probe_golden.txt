@@ -1,0 +1,29 @@
+dir ['MD5Type', '_GIL_MINSIZE', 'md5']
+type _md5 md5 None
+gil 2048
+digest 900150983cd24fb0d6963f7d28e17f72 900150983cd24fb0d6963f7d28e17f72
+attrs md5 16 64
+methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+empty d41d8cd98f00b204e9800998ecf8427e
+incremental (None, None, '900150983cd24fb0d6963f7d28e17f72')
+copy (None, '187ef4436122d1cc2f40dc2b92f0eba0', '187ef4436122d1cc2f40dc2b92f0eba0')
+bytearray 900150983cd24fb0d6963f7d28e17f72
+memoryview 900150983cd24fb0d6963f7d28e17f72
+data kw 900150983cd24fb0d6963f7d28e17f72
+usedforsecurity 900150983cd24fb0d6963f7d28e17f72
+md5 doc 'Return a new MD5 hash object; optionally initialized with a string.'
+bad kw ! TypeError md5() got an unexpected keyword argument 'foo'
+two args ! TypeError md5() takes at most 1 positional argument (2 given)
+str data ! TypeError Strings must be encoded before hashing
+int data ! TypeError object supporting the buffer API required
+str update ! TypeError Strings must be encoded before hashing
+update none ! TypeError md5.update() takes exactly one argument (0 given)
+update kw ! TypeError md5.update() takes no keyword arguments
+digest arg ! TypeError md5.digest() takes no arguments (1 given)
+hexdigest arg ! TypeError md5.hexdigest() takes no arguments (1 given)
+copy arg ! TypeError copy() takes no arguments
+set name ! AttributeError attribute 'name' of '_md5.md5' objects is not writable
+set digest_size ! AttributeError attribute 'digest_size' of '_md5.md5' objects is not writable
+set block_size ! AttributeError attribute 'block_size' of '_md5.md5' objects is not writable
+del name ! AttributeError attribute 'name' of '_md5.md5' objects is not writable
+type call ! TypeError cannot create '_md5.md5' instances

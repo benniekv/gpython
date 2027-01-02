@@ -1,0 +1,73 @@
+dir ['HMAC', '__builtins__', '__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__', '_compute_digest_fallback', '_functype', '_get_digest_constructor', '_hashopenssl', '_hmac', '_is_shake_constructor', '_select_blocksize', 'compare_digest', 'digest', 'digest_size', 'new', 'trans_36', 'trans_5C']
+functype True _hashlib _hmac None
+compare is True
+new 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+new name hmac-sha256
+new attrs ('hmac-sha256', 32, 64)
+digest 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+update copy (None, '816dc143d150ac4a446cbd659c42917ede6a0d7d5bdcc9e910807699bd284cfd', '816dc143d150ac4a446cbd659c42917ede6a0d7d5bdcc9e910807699bd284cfd')
+direct 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+default msg 5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0
+digestmod kw 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+callable mod 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+blake2b 87e0b1bf02148b65ea0184887d84f6a601a07c1deef251ab2593ea43a93a44783aa640a1faeb6897811544b07ee2af0efa705d21ec27b3b33a1aac53e0d1f49f
+digest blake2b 87e0b1bf02148b65ea0184887d84f6a601a07c1deef251ab2593ea43a93a44783aa640a1faeb6897811544b07ee2af0efa705d21ec27b3b33a1aac53e0d1f49f
+algo md5 4e4748e62b463521f6775fbf921234b5
+algo sha1 2088df74d5f2146b48146caf4965377e9d0be3a4
+algo sha224 a0b5eecae3f74f0561a8da6f389f78f1a3895c8c183c31c1756d7925
+algo sha256 6e9ef29b75fffc5b7abae527d58fdadb2fe42e7219011976917343065f58ed4a
+algo sha384 0fd3ae3237be98c64a075b7394989fc6789f31788fada42eada85ee6698bde2feae20b66271b67544b9062c773b2d86f
+algo sha512 e477384d7ca229dd1426e64b63ebf2d36ebd6d7e669a6735424e72ea6c01d3f8b56eb39c36d8232f5427999b8d1a3f9cd1128fc69f4d75b434216810fa367e98
+algo sha3_224 d67a1f6c06fba02851bdb27bb78463f805b63f34bfbc7ebb8bf24016
+algo sha3_256 0f43852a24d5597a8200312a95993991581679d63264f1b1ad4b5ccac7fe8ba4
+algo sha3_384 be48b7a82bf3dda2dc743a584e7a7d6375a664e611d240a6c951f3d15e18666fc6d4b3e31f8d6c44caec98667209aa31
+algo sha3_512 4b733ae1713d83ed27e49527a1e4ce032ecad6657e82403b42c31f901f00bdc306fdc5d1e4b664530e9c691a01070d85e6479be0b9c43b28e0ed7740f90628cf
+algo blake2b 04e9ada930688cde75eec939782eed653073dd621d7643f813702976257cf037d325b50eedd417c01b6ad1f978fbe2980a93d27d854044e8626df6fa279d6680
+algo blake2s bba8fa28708ae80d249e317318c95c859f3f77512be23910d5094d9110454d6f
+long key b5245971beb52a5a986812c4666a05c735bf5bb7aba32eae2192adad605df4112d6c285d1c46cf81ccb7ab8c2c3b7b3c6793216909b5add05223ed21f24cdb1e
+compare True False True False
+trans 5c5d5e5f58595a5b 3637343532333031
+_hmac dir ['HMAC', 'UnknownHashError', '_GIL_MINSIZE', 'compute_blake2b_32', 'compute_blake2s_32', 'compute_digest', 'compute_md5', 'compute_sha1', 'compute_sha224', 'compute_sha256', 'compute_sha384', 'compute_sha3_224', 'compute_sha3_256', 'compute_sha3_384', 'compute_sha3_512', 'compute_sha512', 'new']
+_hmac new 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+_hmac attrs ('hmac-sha256', 32, 64, 'HMAC')
+_hmac update kw (None, '4fc3b7eaf34d7e594a6f51d9517ba543abf41067b27587ffd82ba3584e4d3cdd')
+_hmac repr ['<sha256', 'HMAC']
+_hmac compute 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628 87e0b1bf02148b65ea0184887d84f6a601a07c1deef251ab2593ea43a93a44783aa640a1faeb6897811544b07ee2af0efa705d21ec27b3b33a1aac53e0d1f49f
+_hmac compute all ['18e3548c', '102900b7', 'afea5964', '2d93cbc1', '3bba95ff', '1e4b55b9', 'aa12d966', '56b616fe', '658c6896', 'f30b9721', '87e0b1bf', '77320856']
+_hmac msg none 5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0
+hmac_new 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+hmac_new attrs ('hmac-sha256', 32, 64, 'HMAC')
+hmac_new repr ['<sha256', 'HMAC']
+hmac_digest 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+hmac_new func 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+hmac_new kw 2d93cbc1be167bcb1637a4a23cbff01a7878f0c50ee833954ea5221bb1b8c628
+hmac_new default 5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0
+unknown ! ValueError unsupported hash algorithm nope
+key str ! TypeError key: expected bytes or bytearray, but got 'str'
+shake ! ValueError unsupported hash algorithm shake_128
+missing mod ! TypeError Missing required argument 'digestmod'.
+digest unknown ! ValueError unsupported hash algorithm nope
+_hmac unknown ! UnknownHashError unsupported hash algorithm nope
+_hmac blake ! ValueError invalid HACL* algorithm
+_hmac missing mod ! TypeError new() missing 1 required argument 'digestmod'
+_hmac key str ! TypeError Strings must be encoded before hashing
+_hmac compute args ! TypeError compute_sha256 expected 2 arguments, got 1
+_hmac compute kw ! TypeError _hmac.compute_sha256() takes no keyword arguments
+_hmac compute digest args ! TypeError compute_digest() missing required argument 'digest' (pos 3)
+_hmac HMAC call ! TypeError cannot create '_hmac.HMAC' instances
+_hmac update none ! TypeError update() missing required argument 'msg' (pos 1)
+_hmac update two ! TypeError update() takes at most 1 argument (2 given)
+_hmac update str ! TypeError Strings must be encoded before hashing
+_hmac digest kw ! TypeError HMAC.digest() takes no keyword arguments
+_hmac copy arg ! TypeError copy() takes no arguments
+_hmac set name ! AttributeError attribute 'name' of '_hmac.HMAC' objects is not writable
+hmac_new missing key ! TypeError hmac_new() missing required argument 'key' (pos 1)
+hmac_new no mod ! TypeError Missing required parameter 'digestmod'.
+hmac_new key str ! TypeError a bytes-like object is required, not 'str'
+hmac_new msg int ! TypeError object supporting the buffer API required
+hmac_new unknown ! UnsupportedDigestmodError [digital envelope routines] unsupported hash algorithm nope
+hmac_new shake ! UnsupportedDigestmodError [digital envelope routines] unsupported hash algorithm shake_128
+hmac_digest no mod ! TypeError hmac_digest() missing required argument 'digest' (pos 3)
+hashlib HMAC call ! TypeError cannot create '_hashlib.HMAC' instances
+unknown subclass = True
+unsupported subclass = True

@@ -1,0 +1,35 @@
+dir ['Enum', 'MAX', 'NAMESPACE_DNS', 'NAMESPACE_OID', 'NAMESPACE_URL', 'NAMESPACE_X500', 'NIL', 'RESERVED_FUTURE', 'RESERVED_MICROSOFT', 'RESERVED_NCS', 'RFC_4122', 'SafeUUID', 'UUID', '_AIX', '_GETTERS', '_LINUX', '_MAC_DELIM', '_MAC_OMITS_LEADING_ZEROES', '_OS_GETTERS', '_RFC_4122_CLEARFLAGS_MASK', '_RFC_4122_VERSION_1_FLAGS', '_RFC_4122_VERSION_3_FLAGS', '_RFC_4122_VERSION_4_FLAGS', '_RFC_4122_VERSION_5_FLAGS', '_RFC_4122_VERSION_6_FLAGS', '_RFC_4122_VERSION_7_FLAGS', '_RFC_4122_VERSION_8_FLAGS', '_UINT_128_MAX', '_UuidCreate', '__author__', '__builtins__', '__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__', '_arp_getnode', '_find_mac_near_keyword', '_find_mac_under_heading', '_generate_time_safe', '_get_command_stdout', '_has_stable_extractable_node', '_ifconfig_getnode', '_ip_getnode', '_is_universal', '_lanscan_getnode', '_last_counter_v7', '_last_timestamp', '_last_timestamp_v6', '_last_timestamp_v7', '_netstat_getnode', '_node', '_parse_mac', '_random_getnode', '_simple_enum', '_unix_getnode', '_uuid', '_uuid7_get_counter_and_tail', '_windll_getnode', 'bytes_', 'getnode', 'int_', 'main', 'os', 'sys', 'time', 'uuid1', 'uuid3', 'uuid4', 'uuid5', 'uuid6', 'uuid7', 'uuid8']
+str 12345678-1234-5678-1234-567812345678
+repr UUID('12345678-1234-5678-1234-567812345678')
+hex 12345678123456781234567812345678
+urn urn:uuid:12345678-1234-5678-1234-567812345678
+bytes 12345678123456781234567812345678
+bytes_le 78563412341278561234567812345678
+fields 305419896 4660 22136 18 52 95073701484152
+fields2 466142576285865592 4660
+int 24197857161011715162171839636988778104
+version None variant reserved for NCS compatibility is_safe SafeUUID.unknown
+cmp True True True
+from bytes 12345678-1234-5678-1234-567812345678
+from bytes_le 12345678-1234-5678-1234-567812345678
+from fields 12345678-1234-5678-1234-567812345678
+from int 12345678-1234-5678-1234-567812345678
+from hex 12345678-1234-5678-1234-567812345678
+from urn 12345678-1234-5678-1234-567812345678
+hash eq True
+bad hex ! ValueError badly formed hexadecimal UUID string
+bad len ! ValueError badly formed hexadecimal UUID string
+uuid3 6fa459ea-ee8a-3ca4-894e-db77e160355e 7935d8ac-2ea5-3068-9fc4-a9a1550d3d61
+uuid5 886313e1-3b8a-5372-9b90-0c9aee199e5d 1447fa61-5277-5fef-a9b3-fbc6e44f4af3
+nil max 00000000-0000-0000-0000-000000000000 ffffffff-ffff-ffff-ffff-ffffffffffff 0 340282366920938463463374607431768211455
+consts 6ba7b810-9dad-11d1-80b4-00c04fd430c8 6ba7b812-9dad-11d1-80b4-00c04fd430c8 6ba7b811-9dad-11d1-80b4-00c04fd430c8 6ba7b814-9dad-11d1-80b4-00c04fd430c8
+safeenum [('safe', 0), ('unsafe', -1), ('unknown', None)]
+reserved reserved for NCS compatibility specified in RFC 4122 reserved for Microsoft compatibility reserved for future definition
+uuid1 1 specified in RFC 4122 20015998343868 4660
+uuid4 4 specified in RFC 4122 16
+uuid6 6 specified in RFC 4122 16
+uuid7 7 specified in RFC 4122 16
+uuid8 8 specified in RFC 4122 16
+uuid7 monotonic True
+getnode True
+uuid module attrs None None False None

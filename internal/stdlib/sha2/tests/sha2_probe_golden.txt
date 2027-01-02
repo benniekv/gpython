@@ -1,0 +1,54 @@
+dir ['SHA224Type', 'SHA256Type', 'SHA384Type', 'SHA512Type', '_GIL_MINSIZE', 'sha224', 'sha256', 'sha384', 'sha512']
+gil 2048
+sha224 type _sha2 SHA224Type None
+sha224 digest 23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7 23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7
+sha224 attrs sha224 28 64
+sha224 methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+sha224 empty d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f
+sha224 incremental (None, None, '23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7')
+sha224 copy (None, 'db3cda86d4429a1d39c148989566b38f7bda0156296bd364ba2f878b', 'db3cda86d4429a1d39c148989566b38f7bda0156296bd364ba2f878b')
+sha224 ba 23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7
+sha224 bad kw ! TypeError sha224() got an unexpected keyword argument 'foo'
+sha224 two args ! TypeError sha224() takes at most 1 positional argument (2 given)
+sha224 str ! TypeError Strings must be encoded before hashing
+sha224 set name ! AttributeError attribute 'name' of '_sha2.SHA224Type' objects is not writable
+sha224 type call ! TypeError cannot create '_sha2.SHA224Type' instances
+sha256 type _sha2 SHA256Type None
+sha256 digest ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256 attrs sha256 32 64
+sha256 methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+sha256 empty e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sha256 incremental (None, None, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+sha256 copy (None, 'fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603', 'fb8e20fc2e4c3f248c60c39bd652f3c1347298bb977b8b4d5903b85055620603')
+sha256 ba ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256 bad kw ! TypeError sha256() got an unexpected keyword argument 'foo'
+sha256 two args ! TypeError sha256() takes at most 1 positional argument (2 given)
+sha256 str ! TypeError Strings must be encoded before hashing
+sha256 set name ! AttributeError attribute 'name' of '_sha2.SHA256Type' objects is not writable
+sha256 type call ! TypeError cannot create '_sha2.SHA256Type' instances
+sha384 type _sha2 SHA384Type None
+sha384 digest cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7 cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7
+sha384 attrs sha384 48 128
+sha384 methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+sha384 empty 38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b
+sha384 incremental (None, None, 'cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7')
+sha384 copy (None, 'c7be03ba5bcaa384727076db0018e99248e1a6e8bd1b9ef58a9ec9dd4eeebb3f48b836201221175befa74ddc3d35afdd', 'c7be03ba5bcaa384727076db0018e99248e1a6e8bd1b9ef58a9ec9dd4eeebb3f48b836201221175befa74ddc3d35afdd')
+sha384 ba cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7
+sha384 bad kw ! TypeError sha384() got an unexpected keyword argument 'foo'
+sha384 two args ! TypeError sha384() takes at most 1 positional argument (2 given)
+sha384 str ! TypeError Strings must be encoded before hashing
+sha384 set name ! AttributeError attribute 'name' of '_sha2.SHA384Type' objects is not writable
+sha384 type call ! TypeError cannot create '_sha2.SHA384Type' instances
+sha512 type _sha2 SHA512Type None
+sha512 digest ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
+sha512 attrs sha512 64 128
+sha512 methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+sha512 empty cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e
+sha512 incremental (None, None, 'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f')
+sha512 copy (None, '2d408a0717ec188158278a796c689044361dc6fdde28d6f04973b80896e1823975cdbf12eb63f9e0591328ee235d80e9b5bf1aa6a44f4617ff3caf6400eb172d', '2d408a0717ec188158278a796c689044361dc6fdde28d6f04973b80896e1823975cdbf12eb63f9e0591328ee235d80e9b5bf1aa6a44f4617ff3caf6400eb172d')
+sha512 ba ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
+sha512 bad kw ! TypeError sha512() got an unexpected keyword argument 'foo'
+sha512 two args ! TypeError sha512() takes at most 1 positional argument (2 given)
+sha512 str ! TypeError Strings must be encoded before hashing
+sha512 set name ! AttributeError attribute 'name' of '_sha2.SHA512Type' objects is not writable
+sha512 type call ! TypeError cannot create '_sha2.SHA512Type' instances

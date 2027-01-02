@@ -1,0 +1,17 @@
+dir ['SHA1Type', '_GIL_MINSIZE', 'sha1']
+type _sha1 sha1 None
+gil 2048
+digest a9993e364706816aba3e25717850c26c9cd0d89d a9993e364706816aba3e25717850c26c9cd0d89d
+attrs sha1 20 64
+methods ['block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+empty da39a3ee5e6b4b0d3255bfef95601890afd80709
+incremental (None, None, 'a9993e364706816aba3e25717850c26c9cd0d89d')
+copy (None, 'da23614e02469a0d7c7bd1bdab5c9c474b1904dc', 'da23614e02469a0d7c7bd1bdab5c9c474b1904dc')
+bytearray a9993e364706816aba3e25717850c26c9cd0d89d
+memoryview a9993e364706816aba3e25717850c26c9cd0d89d
+bad kw ! TypeError sha1() got an unexpected keyword argument 'foo'
+two args ! TypeError sha1() takes at most 1 positional argument (2 given)
+str data ! TypeError Strings must be encoded before hashing
+str update ! TypeError Strings must be encoded before hashing
+set name ! AttributeError attribute 'name' of '_sha1.sha1' objects is not writable
+type call ! TypeError cannot create '_sha1.sha1' instances

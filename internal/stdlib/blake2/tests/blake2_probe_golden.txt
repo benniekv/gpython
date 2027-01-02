@@ -1,0 +1,83 @@
+dir ['BLAKE2B_MAX_DIGEST_SIZE', 'BLAKE2B_MAX_KEY_SIZE', 'BLAKE2B_PERSON_SIZE', 'BLAKE2B_SALT_SIZE', 'BLAKE2S_MAX_DIGEST_SIZE', 'BLAKE2S_MAX_KEY_SIZE', 'BLAKE2S_PERSON_SIZE', 'BLAKE2S_SALT_SIZE', '_GIL_MINSIZE', 'blake2b', 'blake2s']
+doc '_blake2 provides BLAKE2b and BLAKE2s for hashlib\n'
+gil 2048
+blake2b type _blake2 blake2b 'Return a new BLAKE2b hash object.'
+blake2b attrs blake2b 64 128 64 64 16 16
+blake2b methods ['MAX_DIGEST_SIZE', 'MAX_KEY_SIZE', 'PERSON_SIZE', 'SALT_SIZE', 'block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+blake2b digest ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923 ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923
+blake2b empty 786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce
+blake2b key 5c6a9a4ae911c02fb7e71a991eb9aea371ae993d4842d206e6020d46f5e41358c6d5c277c110ef86c959ed63e6ecaaaceaaff38019a43264ae06acf73b9550b1
+blake2b digest16 cf4ab791c62b8d2b2109c90275287816
+blake2b salt 741da35e336798cdf5bd0aafd027a35545c6d04776104b8f984e2a833017b608c1addd535d63e02544695c37863073e42141004a81129a94cc3f6ad93560c62b
+blake2b person 27bc717363d2733a06ab9f4bba598cf96d2aad24ae951c492cd4e73d392fde6091c4ffc79bf1ff3e30bdadfe05c41b59909ca078d2bcced0064412cf1609f0d8
+blake2b last 0c72c218c5d1c50f3f4abb0645c1a1178c901c6995d3e2cb70c3c5572c9ad1fa4bdc2d8f59db5ab0debce9ed4c043ed2713954b333ca07b815d91218ac3e3de4
+blake2b tree 9f88b9dc9fd1386e6aebc2b681c566b632707b13c7f101b62cd0e3669189fd6215251bf45042f86a1d4c9538a922e0d0
+blake2b incremental (None, None, 'ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923')
+blake2b copy (None, 'b32c0573d242b3a987d8f66bd43266b7925cefab3a854950641a81ef6a3f4b97928443850545770f64abac2a75f18475653fa3d9a52c66a840da3b8617ae9607', 'b32c0573d242b3a987d8f66bd43266b7925cefab3a854950641a81ef6a3f4b97928443850545770f64abac2a75f18475653fa3d9a52c66a840da3b8617ae9607')
+blake2b ba ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923
+blake2b mv ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923
+blake2b data kw ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923
+blake2b digest 0 ! ValueError digest_size for blake2b must be between 1 and 64 bytes, got 0
+blake2b digest over ! ValueError digest_size for blake2b must be between 1 and 64 bytes, got 65
+blake2b key over ! ValueError maximum key length is 64 bytes, got 65
+blake2b salt over ! ValueError maximum salt length is 16 bytes, got 17
+blake2b person over ! ValueError maximum person length is 16 bytes, got 17
+blake2b salt str ! TypeError a bytes-like object is required, not 'str'
+blake2b fanout ! ValueError 'fanout' must be between 0 and 255
+blake2b depth ! ValueError 'depth' must be between 1 and 255
+blake2b leaf neg ! ValueError Cannot convert negative int
+blake2b leaf big ! OverflowError 'leaf_size' is too large
+blake2b offset neg ! ValueError Cannot convert negative int
+blake2b node depth ! ValueError 'node_depth' must be between 0 and 255
+blake2b inner ! ValueError 'inner_size' must be between 0 and 64
+blake2b bad kw ! TypeError blake2b() got an unexpected keyword argument 'foo'
+blake2b two args ! TypeError blake2b() takes at most 1 positional argument (2 given)
+blake2b dup data ! TypeError argument for blake2b() given by name ('data') and position (1)
+blake2b update kw ! TypeError blake2b.update() takes no keyword arguments
+blake2b update none ! TypeError blake2b.update() takes exactly one argument (0 given)
+blake2b update two ! TypeError blake2b.update() takes exactly one argument (2 given)
+blake2b digest arg ! TypeError blake2b.digest() takes no arguments (1 given)
+blake2b copy arg ! TypeError copy() takes no arguments
+blake2b set name ! AttributeError attribute 'name' of '_blake2.blake2b' objects is not writable
+blake2b set digest_size ! AttributeError attribute 'digest_size' of '_blake2.blake2b' objects is not writable
+blake2s type _blake2 blake2s 'Return a new BLAKE2s hash object.'
+blake2s attrs blake2s 32 64 32 32 8 8
+blake2s methods ['MAX_DIGEST_SIZE', 'MAX_KEY_SIZE', 'PERSON_SIZE', 'SALT_SIZE', 'block_size', 'copy', 'digest', 'digest_size', 'hexdigest', 'name', 'update']
+blake2s digest 508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982 508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982
+blake2s empty 69217a3079908094e11121d042354a7c1f55b6482ca1a51e1b250dfd1ed0eef9
+blake2s key 3f9723437b033bf0c1f4df43cafd0776068cb0a95912de13f3b2952a3aba764d
+blake2s digest16 aa4938119b1dc7b87cbad0ffd200d0ae
+blake2s salt 1234969f0bfb2ac92b14e506a9631ca9e69b59d25fd347bee113685e5e7f4efb
+blake2s person 71e4f65576ae3f985d2aac77ce4483b2fc507cb2ed1c0435288d366a18e1192e
+blake2s last 0cd963e07a356b1bc4d4f4426b6162488f04452932e2e8a08b5347d49422ee3f
+blake2s tree 093b3cb6119666b90bdcd8999d24ad09
+blake2s incremental (None, None, '508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982')
+blake2s copy (None, '19c3ebeed2ee90063cb5a8a4dd700ed7e5852dfc6108c84fac85888682a18f0e', '19c3ebeed2ee90063cb5a8a4dd700ed7e5852dfc6108c84fac85888682a18f0e')
+blake2s ba 508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982
+blake2s mv 508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982
+blake2s data kw 508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982
+blake2s digest 0 ! ValueError digest_size for blake2s must be between 1 and 32 bytes, got 0
+blake2s digest over ! ValueError digest_size for blake2s must be between 1 and 32 bytes, got 33
+blake2s key over ! ValueError maximum key length is 32 bytes, got 33
+blake2s salt over ! ValueError maximum salt length is 8 bytes, got 9
+blake2s person over ! ValueError maximum person length is 8 bytes, got 9
+blake2s salt str ! TypeError a bytes-like object is required, not 'str'
+blake2s fanout ! ValueError 'fanout' must be between 0 and 255
+blake2s depth ! ValueError 'depth' must be between 1 and 255
+blake2s leaf neg ! ValueError Cannot convert negative int
+blake2s leaf big ! OverflowError 'leaf_size' is too large
+blake2s offset neg ! ValueError Cannot convert negative int
+blake2s node depth ! ValueError 'node_depth' must be between 0 and 255
+blake2s inner ! ValueError 'inner_size' must be between 0 and 32
+blake2s bad kw ! TypeError blake2s() got an unexpected keyword argument 'foo'
+blake2s two args ! TypeError blake2s() takes at most 1 positional argument (2 given)
+blake2s dup data ! TypeError argument for blake2s() given by name ('data') and position (1)
+blake2s update kw ! TypeError blake2s.update() takes no keyword arguments
+blake2s update none ! TypeError blake2s.update() takes exactly one argument (0 given)
+blake2s update two ! TypeError blake2s.update() takes exactly one argument (2 given)
+blake2s digest arg ! TypeError blake2s.digest() takes no arguments (1 given)
+blake2s copy arg ! TypeError copy() takes no arguments
+blake2s set name ! AttributeError attribute 'name' of '_blake2.blake2s' objects is not writable
+blake2s set digest_size ! AttributeError attribute 'digest_size' of '_blake2.blake2s' objects is not writable
+blake2s offset over ! OverflowError 'node_offset' is too large
+blake2b offset big = '5471689fe9233dcb79ce446bcff595949fc24ebb8f8f7055463e01e2cb29e90de2d0f7a846e120cf97b18edabff18860c12da21af984d2814d85c77c40c5271b'
