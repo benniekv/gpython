@@ -1,0 +1,21 @@
+counts 58
+public ['NamedTemporaryFile', 'SpooledTemporaryFile', 'TMP_MAX', 'TemporaryDirectory', 'TemporaryFile', '_O_TMPFILE_WORKS', '_Random', '_RandomNameSequence', '_TemporaryFileCloser', '_TemporaryFileWrapper', '_allocate_lock', '_bin_openflags', '_candidate_tempdir_list', '_dont_follow_symlinks', '_errno', '_exists', '_functools', '_get_candidate_names', '_get_default_tempdir', '_gettempdir', '_infer_return_type', '_io', '_mkstemp_inner', '_name_sequence', '_nofollow_mode', '_once_lock', '_os', '_resetflags', '_resetperms', '_resetperms_at', '_resetperms_fd', '_rmtree_use_dir_fd', '_sanitize_params', '_shutil', '_stat', '_sys', '_text_openflags', '_thread', '_types', '_warnings', '_weakref', 'gettempdir', 'gettempdirb', 'gettempprefix', 'gettempprefixb', 'mkdtemp', 'mkstemp', 'mktemp', 'tempdir', 'template']
+all ['NamedTemporaryFile', 'SpooledTemporaryFile', 'TMP_MAX', 'TemporaryDirectory', 'TemporaryFile', 'gettempdir', 'gettempdirb', 'gettempprefix', 'gettempprefixb', 'mkdtemp', 'mkstemp', 'mktemp', 'tempdir']
+consts 20 tmp True True
+mkdtemp True True
+gettempdir False
+mkstemp True True True True
+mkstemp_data abc
+TemporaryFile 1 b'' False
+TemporaryFile_closed True
+NamedTemporaryFile True True True True 1
+NamedTemporaryFile_gone False
+Spooled False b''
+Spooled_roll True b''
+TemporaryDirectory True True
+TemporaryDirectory_gone False
+mkstemp_bytes True True True
+mkstemp_mix TypeError Can't mix bytes and non-bytes in path components.
+mkdtemp_mix TypeError Can't mix bytes and non-bytes in path components.
+mktemp deprecated
+DONE

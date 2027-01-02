@@ -1,0 +1,35 @@
+counts 60
+public ['ALLOW_MISSING', 'ALL_BUT_LAST', '_get_sep', '_varpattern', '_varsub', '_varsubb', 'abspath', 'altsep', 'basename', 'commonpath', 'commonprefix', 'curdir', 'defpath', 'devnull', 'dirname', 'errno', 'exists', 'expanduser', 'expandvars', 'extsep', 'genericpath', 'getatime', 'getctime', 'getmtime', 'getsize', 'isabs', 'isdevdrive', 'isdir', 'isfile', 'isjunction', 'islink', 'ismount', 'join', 'lexists', 'normcase', 'normpath', 'os', 'pardir', 'pathsep', 'realpath', 'relpath', 'samefile', 'sameopenfile', 'samestat', 'sep', 'split', 'splitdrive', 'splitext', 'splitroot', 'stat', 'supports_unicode_filenames', 'sys']
+supports_unicode False
+split '/a/b/c.py' ('/a/b', 'c.py') ('', '/a/b/c.py') ('/a/b/c', '.py') /a/b c.py /a/b/c.py True
+split '/a/b/' ('/a/b', '') ('', '/a/b/') ('/a/b/', '') /a/b  /a/b True
+split 'a//b///c' ('a//b', 'c') ('', 'a//b///c') ('a//b///c', '') a//b c a/b/c False
+split '' ('', '') ('', '') ('', '')   . False
+split '.' ('', '.') ('', '.') ('.', '')  . . False
+split '..' ('', '..') ('', '..') ('..', '')  .. .. False
+split '//x/y' ('//x', 'y') ('', '//x/y') ('//x/y', '') //x y //x/y True
+split '///x' ('///', 'x') ('', '///x') ('///x', '') /// x /x True
+split 'a/./b/../c' ('a/./b/..', 'c') ('', 'a/./b/../c') ('a/./b/../c', '') a/./b/.. c a/c False
+split 'foo.tar.gz' ('', 'foo.tar.gz') ('', 'foo.tar.gz') ('foo.tar', '.gz')  foo.tar.gz foo.tar.gz False
+split '.bashrc' ('', '.bashrc') ('', '.bashrc') ('.bashrc', '')  .bashrc .bashrc False
+split 'a.b/c' ('a.b', 'c') ('', 'a.b/c') ('a.b/c', '') a.b c a.b/c False
+split '.' ('', '.') ('', '.') ('.', '')  . . False
+join a/b/c /b /b a/ b /
+join_bytes b'a/b'
+commonprefix /usr/l ab  
+commonpath /a/b/c /a/b /a/b
+commonpath /a/b /a/b/c /a/b
+commonpath /a/x /a/y /a
+commonpath a/b a a
+commonpath a a/b a
+commonpath   
+commonpath a  
+relpath b/c . b/c ../../a/b
+normcase AbC/Def b'AbC'
+expanduser True
+expandvars /home/bennie/x '${NOPE_P63}' $NOPE_P63/x /home/bennie
+errors ValueError Can't mix absolute and relative paths ValueError commonpath() arg is an empty sequence 
+predicates True False True False True True True True True True
+abspath True True
+realpath <tmp>/f.txt <tmp>/f.txt
+DONE

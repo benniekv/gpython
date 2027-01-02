@@ -1,0 +1,32 @@
+counts 183
+public ['E2BIG', 'EACCES', 'EADDRINUSE', 'EADDRNOTAVAIL', 'EADV', 'EAFNOSUPPORT', 'EAGAIN', 'EALREADY', 'EBADE', 'EBADF', 'EBADFD', 'EBADMSG', 'EBADR', 'EBADRQC', 'EBADSLT', 'EBFONT', 'EBUSY', 'ECANCELED', 'ECHILD', 'ECHRNG', 'ECOMM', 'ECONNABORTED', 'ECONNREFUSED', 'ECONNRESET', 'EDEADLK', 'EDEADLOCK', 'EDESTADDRREQ', 'EDOM', 'EDOTDOT', 'EDQUOT', 'EEXIST', 'EFAULT', 'EFBIG', 'EHOSTDOWN', 'EHOSTUNREACH', 'EHWPOISON', 'EIDRM', 'EILSEQ', 'EINPROGRESS', 'EINTR', 'EINVAL', 'EIO', 'EISCONN', 'EISDIR', 'EISNAM', 'EKEYEXPIRED', 'EKEYREJECTED', 'EKEYREVOKED', 'EL2HLT', 'EL2NSYNC', 'EL3HLT', 'EL3RST', 'ELIBACC', 'ELIBBAD', 'ELIBEXEC', 'ELIBMAX', 'ELIBSCN', 'ELNRNG', 'ELOOP', 'EMEDIUMTYPE', 'EMFILE', 'EMLINK', 'EMSGSIZE', 'EMULTIHOP', 'ENAMETOOLONG', 'ENAVAIL', 'ENETDOWN', 'ENETRESET', 'ENETUNREACH', 'ENFILE', 'ENOANO', 'ENOBUFS', 'ENOCSI', 'ENODATA', 'ENODEV', 'ENOENT', 'ENOEXEC', 'ENOKEY', 'ENOLCK', 'ENOLINK', 'ENOMEDIUM', 'ENOMEM', 'ENOMSG', 'ENONET', 'ENOPKG', 'ENOPROTOOPT', 'ENOSPC', 'ENOSR', 'ENOSTR', 'ENOSYS', 'ENOTBLK', 'ENOTCONN', 'ENOTDIR', 'ENOTEMPTY', 'ENOTNAM', 'ENOTRECOVERABLE', 'ENOTSOCK', 'ENOTSUP', 'ENOTTY', 'ENOTUNIQ', 'ENXIO', 'EOPNOTSUPP', 'EOVERFLOW', 'EOWNERDEAD', 'EPERM', 'EPFNOSUPPORT', 'EPIPE', 'EPROTO', 'EPROTONOSUPPORT', 'EPROTOTYPE', 'ERANGE', 'EREMCHG', 'EREMOTE', 'EREMOTEIO', 'ERESTART', 'ERFKILL', 'EROFS', 'ESHUTDOWN', 'ESOCKTNOSUPPORT', 'ESPIPE', 'ESRCH', 'ESRMNT', 'ESTALE', 'ESTRPIPE', 'ETIME', 'ETIMEDOUT', 'ETOOMANYREFS', 'ETXTBSY', 'EUCLEAN', 'EUNATCH', 'EUSERS', 'EWOULDBLOCK', 'EXDEV', 'EXFULL', 'Path', 'PosixPath', 'PurePath', 'PurePosixPath', 'PureWindowsPath', 'S_IMODE', 'S_ISBLK', 'S_ISCHR', 'S_ISDIR', 'S_ISFIFO', 'S_ISLNK', 'S_ISREG', 'S_ISSOCK', 'Sequence', 'UnsupportedOperation', 'WindowsPath', '_Info', '_PathParents', '_STAT_RESULT_ERROR', '_StringGlobber', '_copy_info', '_no_recurse_symlinks', '_os', 'chain', 'copyfile2', 'copyfileobj', 'ensure_different_files', 'ensure_distinct_paths', 'errorcode', 'grp', 'io', 'ntpath', 'operator', 'os', 'posixpath', 'pwd', 'shutil', 'sys', 'vfsopen', 'vfspath']
+dunders ['__all__', '__builtins__', '__doc__', '__file__', '__loader__', '__name__', '__package__', '__path__', '__spec__']
+pure /usr/lib/python3.15/os.py PurePosixPath('/usr/lib/python3.15/os.py') os.py .py ['.py'] os /usr/lib/python3.15 ('/', 'usr', 'lib', 'python3.15', 'os.py') /  / /usr/lib/python3.15/os.py
+pure2 a/b/c /c a/b/x/y False True a/../b
+parents ['/usr/lib/python3.15', '/usr/lib', '/usr', '/'] /usr/lib/python3.15/x.py /usr/lib/python3.15/os.txt /usr/lib/python3.15/x.py x
+match True True True False
+relative b/c c True
+pure_errors ValueError '/a' is not in the subpath of '/b'
+hash True True True
+parse True True
+write 6 hello
+ 5 b'bytes' True True False
+stat 5 True True
+iterdir ['f.txt', 'h.py', 'sub']
+glob ['h.py'] ['h.py', 'sub/g.py']
+mkdir True True
+touch t True
+rename <tmp>/r.txt True False
+replace <tmp>/h.py b'bytes'
+symlink True h.py bytes True
+samefile True
+owner True
+chmod None 0o600
+relpath <tmp>/a/b a/b
+home_expand True
+open_modes abc b'abc'
+walk [('<tmp>', ['a', 'sub'], ['h.py', 'lnk', 'm.txt', 't']), ('<tmp>/a', ['b'], []), ('<tmp>/a/b', [], []), ('<tmp>/sub', [], ['g.py'])]
+unlink True False
+rmdir True True
+missing False
+DONE

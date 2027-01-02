@@ -1,0 +1,10 @@
+counts 26
+public ['FileInput', 'GenericAlias', '_state', '_test', 'close', 'filelineno', 'filename', 'fileno', 'hook_compressed', 'hook_encoded', 'input', 'io', 'isfirstline', 'isstdin', 'lineno', 'nextfile', 'os', 'sys']
+lines [('one', '<tmp>/a.txt', 1, 1, True), ('two', '<tmp>/a.txt', 2, 2, False), ('three', '<tmp>/b.txt', 3, 1, True)]
+input_state <tmp>/b.txt False 3 1
+readline one
+next one two three
+hook one
+inplace ['ALPHA', 'BETA']
+input_bad FileNotFoundError [Errno 2] No such file or directory: '<tmp>/missing'
+DONE

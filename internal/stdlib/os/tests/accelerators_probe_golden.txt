@@ -1,0 +1,67 @@
+surface errno 140 ['E2BIG', 'EACCES', 'EADDRINUSE', 'EADDRNOTAVAIL', 'EADV', 'EAFNOSUPPORT', 'EAGAIN', 'EALREADY', 'EBADE', 'EBADF', 'EBADFD', 'EBADMSG', 'EBADR', 'EBADRQC', 'EBADSLT', 'EBFONT', 'EBUSY', 'ECANCELED', 'ECHILD', 'ECHRNG', 'ECOMM', 'ECONNABORTED', 'ECONNREFUSED', 'ECONNRESET', 'EDEADLK', 'EDEADLOCK', 'EDESTADDRREQ', 'EDOM', 'EDOTDOT', 'EDQUOT', 'EEXIST', 'EFAULT', 'EFBIG', 'EHOSTDOWN', 'EHOSTUNREACH', 'EHWPOISON', 'EIDRM', 'EILSEQ', 'EINPROGRESS', 'EINTR', 'EINVAL', 'EIO', 'EISCONN', 'EISDIR', 'EISNAM', 'EKEYEXPIRED', 'EKEYREJECTED', 'EKEYREVOKED', 'EL2HLT', 'EL2NSYNC', 'EL3HLT', 'EL3RST', 'ELIBACC', 'ELIBBAD', 'ELIBEXEC', 'ELIBMAX', 'ELIBSCN', 'ELNRNG', 'ELOOP', 'EMEDIUMTYPE', 'EMFILE', 'EMLINK', 'EMSGSIZE', 'EMULTIHOP', 'ENAMETOOLONG', 'ENAVAIL', 'ENETDOWN', 'ENETRESET', 'ENETUNREACH', 'ENFILE', 'ENOANO', 'ENOBUFS', 'ENOCSI', 'ENODATA', 'ENODEV', 'ENOENT', 'ENOEXEC', 'ENOKEY', 'ENOLCK', 'ENOLINK', 'ENOMEDIUM', 'ENOMEM', 'ENOMSG', 'ENONET', 'ENOPKG', 'ENOPROTOOPT', 'ENOSPC', 'ENOSR', 'ENOSTR', 'ENOSYS', 'ENOTBLK', 'ENOTCONN', 'ENOTDIR', 'ENOTEMPTY', 'ENOTNAM', 'ENOTRECOVERABLE', 'ENOTSOCK', 'ENOTSUP', 'ENOTTY', 'ENOTUNIQ', 'ENXIO', 'EOPNOTSUPP', 'EOVERFLOW', 'EOWNERDEAD', 'EPERM', 'EPFNOSUPPORT', 'EPIPE', 'EPROTO', 'EPROTONOSUPPORT', 'EPROTOTYPE', 'ERANGE', 'EREMCHG', 'EREMOTE', 'EREMOTEIO', 'ERESTART', 'ERFKILL', 'EROFS', 'ESHUTDOWN', 'ESOCKTNOSUPPORT', 'ESPIPE', 'ESRCH', 'ESRMNT', 'ESTALE', 'ESTRPIPE', 'ETIME', 'ETIMEDOUT', 'ETOOMANYREFS', 'ETXTBSY', 'EUCLEAN', 'EUNATCH', 'EUSERS', 'EWOULDBLOCK', 'EXDEV', 'EXFULL', 'errorcode'] ['__doc__', '__loader__', '__name__', '__package__', '__spec__']
+surface _stat 75 ['SF_APPEND', 'SF_ARCHIVED', 'SF_DATALESS', 'SF_FIRMLINK', 'SF_IMMUTABLE', 'SF_NOUNLINK', 'SF_SETTABLE', 'SF_SNAPSHOT', 'ST_ATIME', 'ST_CTIME', 'ST_DEV', 'ST_GID', 'ST_INO', 'ST_MODE', 'ST_MTIME', 'ST_NLINK', 'ST_SIZE', 'ST_UID', 'S_ENFMT', 'S_IEXEC', 'S_IFBLK', 'S_IFCHR', 'S_IFDIR', 'S_IFDOOR', 'S_IFIFO', 'S_IFLNK', 'S_IFMT', 'S_IFPORT', 'S_IFREG', 'S_IFSOCK', 'S_IFWHT', 'S_IMODE', 'S_IREAD', 'S_IRGRP', 'S_IROTH', 'S_IRUSR', 'S_IRWXG', 'S_IRWXO', 'S_IRWXU', 'S_ISBLK', 'S_ISCHR', 'S_ISDIR', 'S_ISDOOR', 'S_ISFIFO', 'S_ISGID', 'S_ISLNK', 'S_ISPORT', 'S_ISREG', 'S_ISSOCK', 'S_ISUID', 'S_ISVTX', 'S_ISWHT', 'S_IWGRP', 'S_IWOTH', 'S_IWRITE', 'S_IWUSR', 'S_IXGRP', 'S_IXOTH', 'S_IXUSR', 'UF_APPEND', 'UF_COMPRESSED', 'UF_DATAVAULT', 'UF_HIDDEN', 'UF_IMMUTABLE', 'UF_NODUMP', 'UF_NOUNLINK', 'UF_OPAQUE', 'UF_SETTABLE', 'UF_TRACKED', 'filemode'] ['__doc__', '__loader__', '__name__', '__package__', '__spec__']
+surface fcntl 80 ['DN_ACCESS', 'DN_ATTRIB', 'DN_CREATE', 'DN_DELETE', 'DN_MODIFY', 'DN_MULTISHOT', 'DN_RENAME', 'FASYNC', 'FD_CLOEXEC', 'FICLONE', 'FICLONERANGE', 'F_ADD_SEALS', 'F_DUPFD', 'F_DUPFD_CLOEXEC', 'F_EXLCK', 'F_GETFD', 'F_GETFL', 'F_GETLEASE', 'F_GETLK', 'F_GETLK64', 'F_GETOWN', 'F_GETOWN_EX', 'F_GETPIPE_SZ', 'F_GETSIG', 'F_GET_FILE_RW_HINT', 'F_GET_RW_HINT', 'F_GET_SEALS', 'F_NOTIFY', 'F_OFD_GETLK', 'F_OFD_SETLK', 'F_OFD_SETLKW', 'F_OWNER_PGRP', 'F_OWNER_PID', 'F_OWNER_TID', 'F_RDLCK', 'F_SEAL_FUTURE_WRITE', 'F_SEAL_GROW', 'F_SEAL_SEAL', 'F_SEAL_SHRINK', 'F_SEAL_WRITE', 'F_SETFD', 'F_SETFL', 'F_SETLEASE', 'F_SETLK', 'F_SETLK64', 'F_SETLKW', 'F_SETLKW64', 'F_SETOWN', 'F_SETOWN_EX', 'F_SETPIPE_SZ', 'F_SETSIG', 'F_SET_FILE_RW_HINT', 'F_SET_RW_HINT', 'F_SHLCK', 'F_UNLCK', 'F_WRLCK', 'LOCK_EX', 'LOCK_MAND', 'LOCK_NB', 'LOCK_READ', 'LOCK_RW', 'LOCK_SH', 'LOCK_UN', 'LOCK_WRITE', 'RWH_WRITE_LIFE_EXTREME', 'RWH_WRITE_LIFE_LONG', 'RWH_WRITE_LIFE_MEDIUM', 'RWH_WRITE_LIFE_NONE', 'RWH_WRITE_LIFE_NOT_SET', 'RWH_WRITE_LIFE_SHORT', 'fcntl', 'flock', 'ioctl', 'lockf'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface grp 10 ['getgrall', 'getgrgid', 'getgrnam', 'struct_group'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface pwd 9 ['getpwall', 'getpwnam', 'getpwuid', 'struct_passwd'] ['__doc__', '__loader__', '__name__', '__package__', '__spec__']
+surface resource 35 ['RLIMIT_AS', 'RLIMIT_CORE', 'RLIMIT_CPU', 'RLIMIT_DATA', 'RLIMIT_FSIZE', 'RLIMIT_MEMLOCK', 'RLIMIT_MSGQUEUE', 'RLIMIT_NICE', 'RLIMIT_NOFILE', 'RLIMIT_NPROC', 'RLIMIT_OFILE', 'RLIMIT_RSS', 'RLIMIT_RTPRIO', 'RLIMIT_RTTIME', 'RLIMIT_SIGPENDING', 'RLIMIT_STACK', 'RLIM_INFINITY', 'RLIM_SAVED_CUR', 'RLIM_SAVED_MAX', 'RUSAGE_CHILDREN', 'RUSAGE_SELF', 'RUSAGE_THREAD', 'error', 'getpagesize', 'getrlimit', 'getrusage', 'prlimit', 'setrlimit', 'struct_rusage'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface termios 249 ['B0', 'B1000000', 'B110', 'B115200', 'B1152000', 'B1200', 'B134', 'B150', 'B1500000', 'B1800', 'B19200', 'B200', 'B2000000', 'B230400', 'B2400', 'B2500000', 'B300', 'B3000000', 'B3500000', 'B38400', 'B4000000', 'B460800', 'B4800', 'B50', 'B500000', 'B57600', 'B576000', 'B600', 'B75', 'B921600', 'B9600', 'BRKINT', 'BS0', 'BS1', 'BSDLY', 'CBAUD', 'CBAUDEX', 'CDSUSP', 'CEOF', 'CEOL', 'CEOT', 'CERASE', 'CFLUSH', 'CIBAUD', 'CINTR', 'CKILL', 'CLNEXT', 'CLOCAL', 'CQUIT', 'CR0', 'CR1', 'CR2', 'CR3', 'CRDLY', 'CREAD', 'CRPRNT', 'CRTSCTS', 'CS5', 'CS6', 'CS7', 'CS8', 'CSIZE', 'CSTART', 'CSTOP', 'CSTOPB', 'CSUSP', 'CWERASE', 'ECHO', 'ECHOCTL', 'ECHOE', 'ECHOK', 'ECHOKE', 'ECHONL', 'ECHOPRT', 'EXTA', 'EXTB', 'EXTPROC', 'FF0', 'FF1', 'FFDLY', 'FIOASYNC', 'FIOCLEX', 'FIONBIO', 'FIONCLEX', 'FIONREAD', 'FLUSHO', 'HUPCL', 'ICANON', 'ICRNL', 'IEXTEN', 'IGNBRK', 'IGNCR', 'IGNPAR', 'IMAXBEL', 'INLCR', 'INPCK', 'IOCSIZE_MASK', 'IOCSIZE_SHIFT', 'ISIG', 'ISTRIP', 'IUCLC', 'IUTF8', 'IXANY', 'IXOFF', 'IXON', 'NCC', 'NCCS', 'NL0', 'NL1', 'NLDLY', 'NOFLSH', 'N_MOUSE', 'N_PPP', 'N_SLIP', 'N_STRIP', 'N_TTY', 'OCRNL', 'OFDEL', 'OFILL', 'OLCUC', 'ONLCR', 'ONLRET', 'ONOCR', 'OPOST', 'PARENB', 'PARMRK', 'PARODD', 'PENDIN', 'TAB0', 'TAB1', 'TAB2', 'TAB3', 'TABDLY', 'TCFLSH', 'TCGETA', 'TCGETS', 'TCIFLUSH', 'TCIOFF', 'TCIOFLUSH', 'TCION', 'TCOFLUSH', 'TCOOFF', 'TCOON', 'TCSADRAIN', 'TCSAFLUSH', 'TCSANOW', 'TCSBRK', 'TCSBRKP', 'TCSETA', 'TCSETAF', 'TCSETAW', 'TCSETS', 'TCSETSF', 'TCSETSW', 'TCXONC', 'TIOCCONS', 'TIOCEXCL', 'TIOCGETD', 'TIOCGICOUNT', 'TIOCGLCKTRMIOS', 'TIOCGPGRP', 'TIOCGSERIAL', 'TIOCGSOFTCAR', 'TIOCGWINSZ', 'TIOCINQ', 'TIOCLINUX', 'TIOCMBIC', 'TIOCMBIS', 'TIOCMGET', 'TIOCMIWAIT', 'TIOCMSET', 'TIOCM_CAR', 'TIOCM_CD', 'TIOCM_CTS', 'TIOCM_DSR', 'TIOCM_DTR', 'TIOCM_LE', 'TIOCM_RI', 'TIOCM_RNG', 'TIOCM_RTS', 'TIOCM_SR', 'TIOCM_ST', 'TIOCNOTTY', 'TIOCNXCL', 'TIOCOUTQ', 'TIOCPKT', 'TIOCPKT_DATA', 'TIOCPKT_DOSTOP', 'TIOCPKT_FLUSHREAD', 'TIOCPKT_FLUSHWRITE', 'TIOCPKT_NOSTOP', 'TIOCPKT_START', 'TIOCPKT_STOP', 'TIOCSCTTY', 'TIOCSERCONFIG', 'TIOCSERGETLSR', 'TIOCSERGETMULTI', 'TIOCSERGSTRUCT', 'TIOCSERGWILD', 'TIOCSERSETMULTI', 'TIOCSERSWILD', 'TIOCSER_TEMT', 'TIOCSETD', 'TIOCSLCKTRMIOS', 'TIOCSPGRP', 'TIOCSSERIAL', 'TIOCSSOFTCAR', 'TIOCSTI', 'TIOCSWINSZ', 'TOSTOP', 'VDISCARD', 'VEOF', 'VEOL', 'VEOL2', 'VERASE', 'VINTR', 'VKILL', 'VLNEXT', 'VMIN', 'VQUIT', 'VREPRINT', 'VSTART', 'VSTOP', 'VSUSP', 'VSWTC', 'VSWTCH', 'VT0', 'VT1', 'VTDLY', 'VTIME', 'VWERASE', 'XCASE', 'XTABS', '_POSIX_VDISABLE', 'error', 'tcdrain', 'tcflow', 'tcflush', 'tcgetattr', 'tcgetwinsize', 'tcsendbreak', 'tcsetattr', 'tcsetwinsize'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface syslog 46 ['LOG_ALERT', 'LOG_AUTH', 'LOG_AUTHPRIV', 'LOG_CONS', 'LOG_CRIT', 'LOG_CRON', 'LOG_DAEMON', 'LOG_DEBUG', 'LOG_EMERG', 'LOG_ERR', 'LOG_FTP', 'LOG_INFO', 'LOG_KERN', 'LOG_LOCAL0', 'LOG_LOCAL1', 'LOG_LOCAL2', 'LOG_LOCAL3', 'LOG_LOCAL4', 'LOG_LOCAL5', 'LOG_LOCAL6', 'LOG_LOCAL7', 'LOG_LPR', 'LOG_MAIL', 'LOG_MASK', 'LOG_NDELAY', 'LOG_NEWS', 'LOG_NOTICE', 'LOG_NOWAIT', 'LOG_ODELAY', 'LOG_PERROR', 'LOG_PID', 'LOG_SYSLOG', 'LOG_UPTO', 'LOG_USER', 'LOG_UUCP', 'LOG_WARNING', 'closelog', 'openlog', 'setlogmask', 'syslog'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface mmap 46 ['ACCESS_COPY', 'ACCESS_DEFAULT', 'ACCESS_READ', 'ACCESS_WRITE', 'ALLOCATIONGRANULARITY', 'MADV_DODUMP', 'MADV_DOFORK', 'MADV_DONTDUMP', 'MADV_DONTFORK', 'MADV_DONTNEED', 'MADV_FREE', 'MADV_HUGEPAGE', 'MADV_HWPOISON', 'MADV_MERGEABLE', 'MADV_NOHUGEPAGE', 'MADV_NORMAL', 'MADV_RANDOM', 'MADV_REMOVE', 'MADV_SEQUENTIAL', 'MADV_UNMERGEABLE', 'MADV_WILLNEED', 'MAP_32BIT', 'MAP_ANON', 'MAP_ANONYMOUS', 'MAP_DENYWRITE', 'MAP_EXECUTABLE', 'MAP_NORESERVE', 'MAP_POPULATE', 'MAP_PRIVATE', 'MAP_SHARED', 'MAP_STACK', 'MS_ASYNC', 'MS_INVALIDATE', 'MS_SYNC', 'PAGESIZE', 'PROT_EXEC', 'PROT_READ', 'PROT_WRITE', 'error', 'mmap'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface select 39 ['EPOLLERR', 'EPOLLET', 'EPOLLEXCLUSIVE', 'EPOLLHUP', 'EPOLLIN', 'EPOLLMSG', 'EPOLLONESHOT', 'EPOLLOUT', 'EPOLLPRI', 'EPOLLRDBAND', 'EPOLLRDHUP', 'EPOLLRDNORM', 'EPOLLWAKEUP', 'EPOLLWRBAND', 'EPOLLWRNORM', 'EPOLL_CLOEXEC', 'PIPE_BUF', 'POLLERR', 'POLLHUP', 'POLLIN', 'POLLMSG', 'POLLNVAL', 'POLLOUT', 'POLLPRI', 'POLLRDBAND', 'POLLRDHUP', 'POLLRDNORM', 'POLLWRBAND', 'POLLWRNORM', 'epoll', 'error', 'poll', 'select'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+surface _posixsubprocess 7 ['fork_exec'] ['__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+errno_sample 2 13 17 22 32 20 21 38 ENOENT EACCES 131
+_stat_consts 32768 16384 40960 256 128 64 1838 40960 drwxr-xr-x -rw-r--r-- ?rwsr-xr-x -rwxr-sr-x drwxrwxrwt lrwxrwxrwx prw-r--r-- brw-r--r-- crw-r--r-- srw-r--r-- ?---------
+grp_shape ['count', 'gr_gid', 'gr_mem', 'gr_name', 'gr_passwd', 'index', 'n_fields', 'n_sequence_fields', 'n_unnamed_fields']
+grp_self True True True
+grp_missing ! KeyError "getgrnam(): name not found: 'no-such-group-p63'"
+pwd_shape ['count', 'index', 'n_fields', 'n_sequence_fields', 'n_unnamed_fields', 'pw_dir', 'pw_gecos', 'pw_gid', 'pw_name', 'pw_passwd', 'pw_shell', 'pw_uid']
+pwd_self True True True
+pwd_missing ! KeyError "getpwnam(): name not found: 'no-such-user-p63'"
+resource_consts 7 0 0 -1 True
+resource_limits 2 True True
+rusage_shape 16 True True ['count', 'index', 'n_fields', 'n_sequence_fields', 'n_unnamed_fields', 'ru_idrss', 'ru_inblock', 'ru_isrss', 'ru_ixrss', 'ru_majflt', 'ru_maxrss', 'ru_minflt', 'ru_msgrcv', 'ru_msgsnd', 'ru_nivcsw', 'ru_nsignals', 'ru_nswap', 'ru_nvcsw', 'ru_oublock', 'ru_stime', 'ru_utime']
+resource_bad ! ValueError invalid resource specified
+resource_error True
+termios_consts 21505 21506 32 8 2 1 1 6 5 13 tcflow
+termios_dir_count 249
+termios_error error termios True
+syslog_masks 0 1 7 8 24 1 2 8 31 1 1
+syslog_setlogmask 255 15 True
+syslog_calls None None None
+mmap_consts 4096 4096 1 2 3 0 1 2 32 1 2 True
+mmap_anon 16 16 0 True
+mmap_rw b'hello' -1 -1 None b'llolo!'
+mmap_read b'll' 111 b'lo!\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+mmap_item b'ABC' 66
+mmap_oob ! ValueError seek out of range
+mmap_resize_shared ! ValueError mmap: can't expand a shared anonymous mapping
+mmap_closed True
+mmap_closed_read ! ValueError mmap closed or invalid
+mmap_file 10 b'0123' 8 None
+mmap_empty ! OSError [Errno 22] Invalid argument
+mmap_badfd ! OSError [Errno 9] Bad file descriptor
+select_consts 1 4 8 16 32 1 4 8 524288 4096 True
+select_empty ([], [], [])
+select_pipe True [] [] True True
+poll_reg None [(True, 1)] None [(True, 1)]
+poll_unreg None KeyError
+epoll False True [(True, True)]
+epoll_mod [(True, True)] None
+epoll_closed True
+epoll_closed_fd ! ValueError I/O operation on closed epoll object
+fcntl_flags False 1
+fcntl_setfd 0 True
+flock None None
+lockf None
+lockf_bad ! ValueError unrecognized lockf argument
+fcntl_bad ! OSError [Errno 9] Bad file descriptor
+pty_attr 7 32 True True True
+pty_winsize None (30, 100)
+pty_io 3 b'hi\n'
+pty_calls None None
+pty_pgrp ! OSError [Errno 25] Inappropriate ioctl for device
+pty_sendbreak None
+pty_tty True True
+pty_pts True None None
+subprocess_surface ['fork_exec']
+DONE

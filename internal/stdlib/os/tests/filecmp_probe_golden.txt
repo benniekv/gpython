@@ -1,0 +1,13 @@
+counts 24
+public ['BUFSIZE', 'DEFAULT_IGNORES', 'GenericAlias', '_cache', '_cmp', '_do_cmp', '_filter', '_sig', 'clear_cache', 'cmp', 'cmpfiles', 'demo', 'dircmp', 'filterfalse', 'os', 'stat']
+dunders ['__all__', '__builtins__', '__doc__', '__file__', '__loader__', '__name__', '__package__', '__spec__']
+cmp True False False True
+cmp_missing FileNotFoundError [Errno 2] No such file or directory: '<tmp>/missing'
+cmpfiles ['same.txt'] ['diff.txt'] ['missing.txt']
+dircmp_attrs <tmp>/dir1 <tmp>/dir2 True True
+dircmp_sets ['only1.txt'] ['only2.txt'] ['diff.txt', 'same.txt', 'sub'] ['diff.txt', 'same.txt'] ['sub']
+dircmp_diff ['diff.txt'] ['same.txt'] []
+dircmp_sub ['sub'] ['deep.txt']
+report ['diff <tmp>/dir1 <tmp>/dir2', "Only in <tmp>/dir1 : ['only1.txt']", "Only in <tmp>/dir2 : ['only2.txt']", "Identical files : ['same.txt']", "Differing files : ['diff.txt']", "Common subdirectories : ['sub']"]
+same_files_default True
+DONE

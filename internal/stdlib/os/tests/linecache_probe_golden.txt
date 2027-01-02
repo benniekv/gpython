@@ -1,0 +1,12 @@
+counts 24
+public ['_bless_my_loader', '_getline_from_code', '_getlines_from_code', '_interactive_cache', '_make_key', '_make_lazycache_entry', '_read_from_archive', '_register_code', '_source_unavailable', 'cache', 'checkcache', 'clearcache', 'getline', 'getlines', 'lazycache', 'updatecache']
+getline '# comment\n' 'x = 1\n' 'print(x)\n' '' ''
+getlines ['# comment\n', 'x = 1\n', '\n', 'print(x)\n']
+cache_entry 26 float ['# comment\n', 'x = 1\n', '\n', 'print(x)\n'] <tmp>/mod.py
+missing [] '' ''
+checkcache None False
+lazycache False False
+clearcache None 0
+lazycache_line 'lazy = 1\n' True
+relative 'rel = 2\n'
+DONE

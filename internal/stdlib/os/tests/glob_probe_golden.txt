@@ -1,0 +1,27 @@
+counts 42 23
+glob_public ['_GlobberBase', '_StringGlobber', '_compile_pattern', '_dir_open_flags', '_glob0', '_glob1', '_glob2', '_iglob', '_isdir', '_ishidden', '_isrecursive', '_iterdir', '_join', '_lexists', '_listdir', '_no_recurse_symlinks', '_rlistdir', '_special_parts', 'contextlib', 'escape', 'fnmatch', 'functools', 'glob', 'has_magic', 'iglob', 'itertools', 'magic_check', 'magic_check_bytes', 'operator', 'os', 're', 'stat', 'sys', 'translate']
+fnmatch_public ['_compile_pattern', '_join_translated_parts', '_re_escape', '_re_setops_sub', '_translate', 'filter', 'filterfalse', 'fnmatch', 'fnmatchcase', 'functools', 'itertools', 'os', 'posixpath', 're', 'translate']
+fnmatch True True True True ['a.py', 'c.py'] ['b.txt']
+translate * (?s:.*)\z
+translate ? (?s:.)\z
+translate [abc] (?s:[abc])\z
+translate [!abc] (?s:[^abc])\z
+translate [a-z] (?s:[a-z])\z
+translate *.py (?s:.*\.py)\z
+translate a?b (?s:a.b)\z
+translate [[] (?s:[\[])\z
+translate_eq True
+fmatch True
+glob ['a.py', 'b.py'] ['a.py', 'b.py'] ['c.txt'] ['.hidden']
+glob_abs ['a.py', 'b.py']
+glob_sub ['sub/d.py', 'sub/e.txt']
+glob_rec ['a.py', 'b.py', 'sub/d.py']
+glob_rec_txt ['c.txt', 'sub/e.txt']
+glob_root ['d.py'] ['sub/d.py']
+glob_escape ['a.py']
+glob_bytes [b'a.py', b'b.py']
+iglob ['c.txt']
+glob_none []
+glob_has_magic True False
+glob_magic_check a[[]b]c
+DONE
