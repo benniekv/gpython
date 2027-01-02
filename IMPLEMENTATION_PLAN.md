@@ -6746,8 +6746,9 @@ and the per-component CPython mapping are
 - Goal: reimplement `internal/vm/vm.go`, `eval.go`, `jumptable.go`,
   `opcodes.go`, `builtin.go` (and the generated `stringer.go` regenerated
   through `make generate-stringer`) as GPL-2.0-only files aligned with
-  CPython's `Python/ceval.c`, `Python/bytecodes.c`, `Python/opcode_targets`
-  and `Python/bltinmodule.c`.
+  CPython's `Python/ceval.c`, `Python/bytecodes.c`, `Python/opcode_targets.h`
+  and the `eval`/`exec` part of `Python/bltinmodule.c` (the builtins module
+  globals are phase 113).
 - Touches: those files and `vm_test.go`.
 - Exit: as phase 105; the gpython opcode numbering stays (plan phase 17's
   recorded deviation); `make generate-stringer` reproduces the generated
@@ -6797,9 +6798,10 @@ and the per-component CPython mapping are
   and the packages `builtin`, `sys`, `math`, `os`, `time`, `array`, `marshal`,
   `glob`, `string`, `tempfile`, with the packages Part F has already replaced
   left as they are) as GPL-2.0-only files aligned with CPython's
-  `Modules/bltinmodule.c`, `Modules/sysmodule.c`, `Modules/mathmodule.c`,
-  `Modules/posixmodule.c`, `Modules/timemodule.c`, `Modules/arraymodule.c`,
-  `Modules/_marshal.c` and the pure-Python stdlib references for the rest.
+  `Python/bltinmodule.c` (the builtins module globals),
+  `Python/sysmodule.c`, `Modules/mathmodule.c`, `Modules/posixmodule.c`,
+  `Modules/timemodule.c`, `Modules/arraymodule.c`, `Python/marshal.c` and the
+  pure-Python stdlib references for the rest.
 - Touches: those packages and their legacy tests.
 - Exit: as phase 105; each module's `dir()` and differential probe unchanged.
 - Verify: `go test -tags=ci ./internal/stdlib/...`; `make difftest`.
@@ -6809,7 +6811,7 @@ and the per-component CPython mapping are
 ### Phase 114 - Entry points, tools, repl, gpytest and examples
 
 - Goal: reimplement the remaining legacy files (`cmd/gpython/main.go`,
-  `version.go`, `cmd/web/main.go`, `cmd/tokcmp/corpus.go`,
+  `version.go`, `cmd/web/main.go`,
   `internal/repl/repl.go`, `internal/repl/cli/cli.go`,
   `internal/gpytest/runtests.go`, `internal/python/run.go`,
   `internal/importbootstrap/import.go`, `internal/pyio/file.go`,

@@ -40,6 +40,7 @@ Read in this order. Each file assumes the ones before it.
 | 19 | `02-language-upgrade/13-cpython-tools.md` | **The CPython Tools and Programs inventory**: every top-level entry of `Tools/` and `Programs/` at v3.15.2 with files and bytes, the carry into `cmd/<name>/`, conceptual and not-applicable dispositions, the reverse-engineered carried tools, the closed `peg_generator` record, the `freeze`/`jit` feasibility notes and phases 95 (`cmd/`) and 96 (`cmd/freeze`) |
 | 20 | `02-language-upgrade/14-lib-embed.md` | **Embedding `Lib/` in the gpython binary**: the Go 1.27 `go:embed` rules for `Lib/`, measured probes (pattern list vs `all:Lib`, binary size, build time, `Lib/test`), the root-package placement, the `embed.FS` mount on `sys.path`, the runtime integration design and phase 94 |
 | 21 | `01-module-system/04-cpython-import-architecture.md` | **The two-layer CPython 3.15.2 import architecture and the gpython refactor map**: C core plus `_imp`, frozen bootstrap provenance, the pure-Python `importlib` package, pipeline steps, the module-level view, the gpython component map, the `internal/importbootstrap` facade, recorded deviations and verification probes |
+| 22 | `02-language-upgrade/15-cpython-aligned-gpl2-reimplementation.md` | **The GPL-2.0 CPython-aligned reimplementation**: the licence plan and per-file header, the alignment rule, the complete 126-file legacy BSD inventory with its CPython 3.15.2 component mapping and line counts, the measured gaps and recorded deviations, phases 104 to 114 and the risks |
 
 ## The three workstreams
 
