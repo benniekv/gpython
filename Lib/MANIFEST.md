@@ -113,6 +113,9 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_decimal` | `internal/stdlib/decimal` (`_decimal` accelerator, phase 61; re-exports the carried `Lib/_pydecimal.py`) | none (C module, no `Lib/` source) |
 | `_statistics` | `internal/stdlib/statistics` (`_statistics` accelerator, phase 61) | none (C module, no `Lib/` source) |
 | `_math_integer` | `internal/stdlib/mathint` (`_math_integer` accelerator, phase 61; registered also as `math.integer`) | none (C module, no `Lib/` source) |
+| `_datetime` | `internal/stdlib/datetime` (`_datetime` accelerator, phase 62; re-exports the carried `Lib/_pydatetime.py`) | none (C module, no `Lib/` source) |
+| `_locale` | `internal/stdlib/locale` (`_locale` accelerator, phase 62) | none (C module, no `Lib/` source) |
+| `_zoneinfo` | `internal/stdlib/zoneinfo` (`_zoneinfo` accelerator, phase 62; re-exports the carried `Lib/zoneinfo/_zoneinfo.py`) | none (C module, no `Lib/` source) |
 | `cmath` | `internal/stdlib/cmath` (phase 61) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
@@ -132,6 +135,7 @@ kept for the owning phase.
 | `io` | `internal/stdlib/stdio` | `Lib/io.py` | phase 52 (carried io.py is blocked on `_collections_abc`) |
 | `inspect` | `internal/stdlib/inspect` (minimal) | `Lib/inspect.py` | phase 65 |
 | `annotationlib` | `internal/stdlib/annotationlib` (minimal, pulled forward in phase 57) | `Lib/annotationlib.py` | phase 75 |
+| `sysconfig` | `internal/stdlib/sysconfig` (minimal, pulled forward in phase 62) | `Lib/sysconfig/` | phase 74 |
 
 The C-dependency inventory, migration rules, the phase 93 disposition table
 (all 93 extension modules: 8 Go, 74 owned by Part F phases, 4 pure-Python
@@ -152,7 +156,14 @@ file; CPython 3.15.3 has no `_uuid` extension module (importing it raises
 registered by `internal/stdlib/decimal` and re-exports the carried
 `Lib/_pydecimal.py` classes and functions at the C accelerator's 48-name surface
 (there is no Go libmpdec port); `decimal` is the carried `Lib/decimal.py`, which
-imports `_decimal`. Every
+imports `_decimal`. Phase 62 adds the Go accelerator modules `_datetime`,
+`_zoneinfo` and `_locale` and leaves `datetime`, `calendar`, `zoneinfo` and
+`locale` as carried `Lib/` sources; `_datetime` re-exports the carried
+`Lib/_pydatetime.py` classes (no C date/time port) and `_zoneinfo` re-exports
+the carried `Lib/zoneinfo/_zoneinfo.py` class with a built-in UTC TZif map
+because gpython has no IANA database. Phase 62 also adds the minimal
+`internal/stdlib/sysconfig` shadow module that `Lib/zoneinfo/_tzpath.py`
+imports; it shadows the carried `Lib/sysconfig/` until phase 74. Every
 file under `Lib/` except this manifest is still byte-identical to the
 v3.15.2 archive. Phase 93 evaluated the four rule-3 pure-Python fallbacks
 (`_pydatetime.py`, `_pydecimal.py`, `_pyio.py`, `_py_warnings.py`) and

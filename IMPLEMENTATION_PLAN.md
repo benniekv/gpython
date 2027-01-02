@@ -286,12 +286,12 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 130 `tests/` files under CPython 3.15.3 and `bin/gpython`: 123 pass on both, 0 fail on both, 3 disagreements (vm/tests/decorators.py the PEP 614 oracle case, plus py/tests/int.py and stdlib/math/tests/mathtests.py which now assert stale 3.4 behaviour gpython no longer has), 4 oracle failures; phase 3 started with 44 files (measured 2027-01-02 after phase 61) | measured 2027-01-02 |
+| Differential harness | `make difftest` runs the 136 `tests/` files under CPython 3.15.3 and `bin/gpython`: 129 pass on both, 0 fail on both, 3 disagreements (vm/tests/decorators.py the PEP 614 oracle case, plus py/tests/int.py and stdlib/math/tests/mathtests.py which now assert stale 3.4 behaviour gpython no longer has), 4 oracle failures; phase 3 started with 44 files (measured 2027-01-02 after phase 62) | measured 2027-01-02 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), `_md5`/`_sha1`/`_sha2`/`_sha3`/`_blake2`/`_hmac`/`_hashlib`/`_random` in `md5`/`sha1`/`sha2`/`sha3`/`blake2`/`hmac`/`hashlib`/`random` with the carried `hashlib`/`hmac`/`secrets`/`uuid`/`random` modules (phase 60), the full 3.15 `math` and `cmath` modules with `_decimal` in `decimal`, `_statistics` in `statistics` and `_math_integer` in `mathint` loading the carried `decimal`/`fractions`/`numbers`/`statistics` (phase 61), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`, `hashlib`, `hmac`, `secrets`, `uuid`, `random`, `decimal`, `fractions`, `numbers`, `statistics`, `_pydecimal`, `_pylong`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 152 files and 189512 tokens with 0 differences (re-measured 2027-01-02 after phase 61 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
-| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 259 failing detail lines (the phase 0 baseline was 751; phases 20-61 fixed 492 of them) | measured 2027-01-02 |
+| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), `_md5`/`_sha1`/`_sha2`/`_sha3`/`_blake2`/`_hmac`/`_hashlib`/`_random` in `md5`/`sha1`/`sha2`/`sha3`/`blake2`/`hmac`/`hashlib`/`random` with the carried `hashlib`/`hmac`/`secrets`/`uuid`/`random` modules (phase 60), the full 3.15 `math` and `cmath` modules with `_decimal` in `decimal`, `_statistics` in `statistics` and `_math_integer` in `mathint` loading the carried `decimal`/`fractions`/`numbers`/`statistics` (phase 61), the full 3.15 `time` with `_datetime` in `datetime`, `_zoneinfo` in `zoneinfo`, `_locale` in `locale` and a minimal `sysconfig` shadow loading the carried `datetime`/`calendar`/`zoneinfo`/`locale`/`_strptime` (phase 62), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`, `hashlib`, `hmac`, `secrets`, `uuid`, `random`, `decimal`, `fractions`, `numbers`, `statistics`, `_pydecimal`, `_pylong`, `datetime`, `_pydatetime`, `calendar`, `zoneinfo`, `locale`, `_strptime`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 158 files and 196672 tokens with 0 differences (re-measured 2027-01-02 after phase 62 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
+| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 246 failing detail lines (the phase 0 baseline was 751; phases 20-62 fixed 505 of them) | measured 2027-01-02 |
 
 `make test` is not green today: the recorded baseline failures are
 `internal/parser` `TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
@@ -307,7 +307,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (259 failing after phase 61).
+detail lines (246 failing after phase 62).
 
 ## The phase table
 
@@ -409,7 +409,7 @@ D must be done, and the language features its modules need must be present.
 | 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Done (code 35e5e4e, tests 484bb79) |
 | 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Done (code 7e2945e, tests 73b4f4d) |
 | 61 | decimal, fractions, numbers, statistics, math, cmath | 7, 58 | Done (code f8ade3e, tests 90d4c8e) |
-| 62 | datetime, time, calendar, zoneinfo, locale | 53, 58 | Not started |
+| 62 | datetime, time, calendar, zoneinfo, locale | 53, 58 | Done (code 3e1675c, tests 2cd001d) |
 | 63 | os, posixpath, pathlib, glob, fnmatch, shutil, tempfile, filecmp, fileinput, linecache | 52, 53 | Not started |
 | 64 | subprocess, signal, platform, shlex, argparse, getopt, cmd, getpass, netrc, configparser, gettext | 63 | Not started |
 | 65 | logging, traceback, inspect, dis, token, tokenize, symtable, ast | 59 | Not started |
@@ -5563,6 +5563,101 @@ that engine is written for this phase.
 - Go accelerators: `_datetime`, `_zoneinfo`, `_locale`; `time` replaces the
   Go `time`. Modules: `datetime`, `time`, `calendar`, `zoneinfo`, `locale`.
 - Spec: inventory, Category 1 and the hybrid-modules table.
+- State: done on 2027-01-02 (code 3e1675c, tests 2cd001d; pre-phase HEAD
+  3d64930). All five modules and the three accelerators import on
+  `bin/gpython`; the six CPython 3.15.3 generated probes (time, calendar,
+  strptime, datetime, zoneinfo, locale) are byte-identical under `python3.15`
+  and `bin/gpython`.
+  - Modules and accelerators: `internal/stdlib/time` replaces the Go `time`
+    with the full 44-name 3.15 surface (`module.go`, `structtime.go`,
+    `convert.go`, `strftime.go`, `strptime.go`, `clocks.go`, `value.go`,
+    `docs_time.go`; `time.go` deleted): struct_time as a tuple subclass with
+    tm_zone/tm_gmtoff and the measured sequence/compare/hash/add/mul
+    contract, gmtime/localtime/mktime/asctime/ctime, C-locale strftime with
+    pad flags and composites, strptime delegating to carried `_strptime`,
+    time/time_ns, the monotonic/perf_counter/process_time/thread_time clocks
+    and their `_ns` forms, sleep, clock_gettime/gettime/settime/getres and
+    their `_ns` forms, the clock constants, get_clock_info, tzset and the
+    timezone/altzone/daylight/tzname variables, pthread_getcpuclockid, with
+    CPython's error texts and docstrings. `internal/stdlib/datetime`
+    registers `_datetime` (15 names) re-exporting the carried
+    `Lib/_pydatetime.py` classes and constants with the measured C spellings
+    (IsoCalendarDate repr, timezone() TypeError) plus a `datetime_CAPI`
+    placeholder; `internal/stdlib/zoneinfo` registers `_zoneinfo` (7 names)
+    over the carried `Lib/zoneinfo/_zoneinfo.py` with built-in TZif data for
+    UTC/Etc/UTC/GMT, a built-in available_timezones set and a plain-dict
+    cache (phase 74 owns the real weakref); `internal/stdlib/locale`
+    registers `_locale` (82 names: 64 measured glibc constants, locale.Error,
+    setlocale, localeconv, nl_langinfo including the C-locale CODESET table,
+    strcoll, strxfrm, getencoding and the gettext family). The carried
+    `Lib/datetime.py`, `calendar.py`, `zoneinfo/`, `locale.py` and
+    `_strptime.py` load unchanged. `sys.stdlib_module_names` is regenerated
+    to 231 names.
+  - Oracle surface measured on python3.15 (3.15.3): `dir()` counts datetime
+    18, time 44, calendar 84, zoneinfo 19, locale 121, `_datetime` 15,
+    `_zoneinfo` 7, `_locale` 82, `_strptime` 38. All dir sets match except
+    the recorded deviations below.
+  - Prerequisites pulled forward: a minimal `internal/stdlib/sysconfig`
+    shadow (`get_config_var`, `get_config_vars`, TZPATH ""; phase 74 owns the
+    full module), minimal `os.path` (join/normpath/isabs/isfile) and
+    `os.fspath` in `os/path.go` (phase 63 owns os/posixpath), `_thread`
+    `LockType`/`allocate_lock`/`release`/`locked` backed by a real mutex
+    (needed by `Lib/_strptime.py`; phase 67 owns threading), `sre` parseIndex
+    accepting heap int subclasses, `NewTypeFlags` clearing the base READY
+    bits so Go subclasses get a real MRO, and `Str` dispatching to a Python
+    exception subclass `__str__` before the Go one. `internal/pytypes/internal.go`
+    is split into `attr.go` (666 to 310 lines).
+  - Deviations and FIXME sites: `_pydatetime` classes instead of the C types
+    (same precedent as `_pydecimal`); datetime wording-only differences
+    (strftime(int), date.fromordinal(0), datetime.now(1), attribute errors)
+    and the `datetime_CAPI` placeholder; `time` uses the monotonic wall clock
+    for process_time/thread_time, an OSError errno text without the errno
+    attribute, and C-locale strftime only; `zoneinfo` has TZPATH `()`, a
+    built-in UTC TZif map instead of the IANA database and the plain-dict
+    cache; `locale` is C/POSIX only with an env CODESET and gettext identity
+    and Linux constant numbers. FIXME sites:
+    `internal/stdlib/time/module.go:17,21,25`, `time/clocks.go:397`,
+    `locale/module.go:17,20,22`, `locale/data.go:12`,
+    `datetime/module.go:20,24,35`, `zoneinfo/module.go:23,28,71`,
+    `sysconfig/module.go:10`, `os/path.go:24`; the pre-existing
+    `type.go:1312` (`__slots__`) stays.
+  - SMOKE-FIX sites recorded at the fix site: `sre/pattern.go:278` (import
+    `_strptime` failed on `_ZeroSentinel`), `pytypes/type.go:335`
+    (`_locale.Error` had an empty MRO and was not catchable),
+    `pytypes/internal.go:242` (IllegalMonthError str printed "13"),
+    `locale/funcs.go:390` (`bind_textdomain_codeset(None)` printed NoneType).
+  - Tests: six CPython 3.15.3 generated probes and goldens under
+    `internal/stdlib/{time,datetime,zoneinfo,locale}/tests/` with their Go
+    probe tests, the Go unit tests (`time/phase62_test.go`,
+    `phase62_clocks_test.go`, `locale/phase62_test.go`, `zoneinfo_test.go`,
+    `sysconfig_test.go`, `thread/lock_test.go`, `os/path_test.go`,
+    `sre/phase62_test.go`), `pytypes/phase62_test.go`, the contract updates
+    in `lib_import_probe_test.go`, `lib_tree_test.go` and `stdlib_test.go`,
+    and the regenerated corpus golden (158 files, 196,672 tokens).
+  - Coverage (`go test -tags=ci -cover`): time 91.9% (excluding the stale
+    TestTime), locale 94.4%, datetime 100.0%, zoneinfo 100.0%, sysconfig
+    100.0%, thread 92.5%, os 78.3%, sre 88.3%, stdlib 66.0%, sys 30.0%,
+    pytypes 78.3%, cmd/generate-stdlib-module-names 88.9%.
+  - Smoke (2027-01-02): `go build ./...`, `go vet ./...`, `gofmt -l -s .`
+    clean; `make build` ok; the six probes match `python3.15` byte-for-byte
+    from a scratch directory; `make test`: 48 top-level `--- FAIL:` lines
+    (baseline 47), 250 subtest FAIL lines (was 263) and 246 `gpytest.go`
+    detail lines (was 259); `make difftest` is 136 files: 129 pass on both,
+    0 fail on both, 3 disagree, 4 oracle failures (was 130 files 123/0/3/4).
+  - Changed existing test outcomes (causes), not edited per hard rule 3: the
+    new failing `internal/stdlib/time` `TestTime` pins the removed
+    `time.clock` functions (Python 3.4 contract; CPython 3.15 removed them);
+    `TestRecreatedTestString` now passes (it dropped from the failing set).
+  - Open items recorded for the person: accept the `_pydatetime`/`_zoneinfo`
+    re-export deviations or schedule a native port; accept TZPATH-empty and
+    the built-in UTC zone data and the C-only locale; update the stale
+    `internal/stdlib/time/testdata/test.py` contract test in a test-only
+    commit.
+  - What phase 63 starts from: working `datetime`, `time`, `calendar`,
+    `zoneinfo`, `locale`, `_datetime`, `_zoneinfo`, `_locale`, `_strptime`;
+    a minimal `sysconfig` shadow; minimal `os.path`/`os.fspath`; `_thread`
+    LockType/allocate_lock; 231 `sys.stdlib_module_names`; the 158-file
+    corpus golden; no new go.mod dependency.
 
 ### Phase 63 - os, posixpath, pathlib and files
 
