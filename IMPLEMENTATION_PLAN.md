@@ -286,12 +286,12 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 104 `tests/` files under CPython 3.15.3 and `bin/gpython`: 97 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-01 after phase 58) | measured 2027-01-01 |
+| Differential harness | `make difftest` runs the 116 `tests/` files under CPython 3.15.3 and `bin/gpython`: 109 pass on both, 0 fail on both, 1 disagreement (vm/tests/decorators.py, the PEP 614 oracle case), 6 oracle failures (the stale 3.4 tests); phase 3 started with 44 files (measured 2027-01-02 after phase 59) | measured 2027-01-02 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 126 files and 163712 tokens with 0 differences (re-measured 2027-01-01 after phase 58 regenerated the golden with CPython 3.15.3) | measured 2027-01-01 |
-| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 551 failing detail lines (the phase 0 baseline was 751; phases 20-27 fixed 200 of them) | measured 2026-12-30 |
+| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 138 files and 171723 tokens with 0 differences (re-measured 2027-01-02 after phase 59 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
+| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 331 failing detail lines (the phase 0 baseline was 751; phases 20-59 fixed 420 of them) | measured 2027-01-02 |
 
 `make test` is not green today: the recorded baseline failures are
 `internal/parser` `TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
@@ -307,7 +307,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (339 failing after phase 58).
+detail lines (331 failing after phase 59).
 
 ## The phase table
 
@@ -406,7 +406,7 @@ D must be done, and the language features its modules need must be present.
 | 56 | abc, contextlib, enum, types, warnings | 55 | Done (code b2f4213, tests d403df8) |
 | 57 | typing and dataclasses | 56, 28, 30 | Done (code c92aa3f, tests f6a1ed2) |
 | 58 | struct, json, csv, base64 | 5, 6, 55 | Done (code f3a6132, tests 0c8f302) |
-| 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Not started |
+| 59 | unicodedata, string, string.templatelib, textwrap, keyword, copy, reprlib, difflib, pprint, graphlib, tomllib | 53, 31 | Done (code 35e5e4e, tests 484bb79) |
 | 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Not started |
 | 61 | decimal, fractions, numbers, statistics, math, cmath | 7, 58 | Not started |
 | 62 | datetime, time, calendar, zoneinfo, locale | 53, 58 | Not started |
@@ -5252,6 +5252,113 @@ that engine is written for this phase.
   `tomllib`.
 - Spec: inventory, "Text and Unicode"; `01-language-gap.md` 3.15 stdlib
   additions.
+- State: done on 2027-01-02 (code 35e5e4e, tests 484bb79; pre-phase HEAD
+  afa61ee). All eleven modules import on `bin/gpython`; their CPython
+  3.15.3 generated differential probes are byte-identical under `python3.15`
+  and `bin/gpython`.
+  - Packages and disposition: `internal/stdlib/unicodedata` is the Go module
+    on the generated Unicode 17.0.0 tables (`args.go`, `database.go`,
+    `doc.go`, `grapheme.go`, `module.go`, `names.go`, `normalize.go`,
+    `props.go`): `category`, `bidirectional`, `combining`, `mirrored`,
+    `east_asian_width`, `decomposition`, `decimal`/`digit`/`numeric`,
+    `name`/`lookup`, `normalize`/`is_normalized`, `block`,
+    `grapheme_cluster_break`, `indic_conjunct_break`,
+    `extended_pictographic`, `isxidstart`/`isxidcontinue`, `iter_graphemes`,
+    the `UCD` and `ucd_3_2_0` 3.2.0 databases, the segment iterator and
+    types, with CPython's error texts and ranges. `internal/stdlib/string`
+    now implements and registers only the `_string` accelerator
+    (`formatter_parser`, `formatter_field_name_split`); the old Go `string`
+    module `string.go` is deleted and the carried `Lib/string/__init__.py`
+    and `Lib/string/templatelib.py` load unchanged.
+    `internal/stdlib/templatelib/register.go` (the phase 31 frozen shim) is
+    deleted; `string.templatelib` is the carried module on top of the
+    existing Go `Template`/`Interpolation`/`TemplateIter` types.
+    `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`,
+    `graphlib` and `tomllib` are carried `Lib/` sources in Go package
+    directories that hold only their `doc.go` and tests (`copy`, `difflib`,
+    `graphlib`, `keyword`, `pprint`, `reprlib`, `textwrap`, `tomllib`).
+    `sys.stdlib_module_names` is regenerated to 216 names (adds `_string`
+    and `unicodedata`; the carried `string` package moves out of the
+    Go-provided exclusion, recorded in `Lib/MANIFEST.md`: 2,610 files, 2,028
+    `.py`, 237 subdirectories, 52,084,106 bytes).
+  - Oracle surface measured on python3.15 (3.15.3): `dir()` counts
+    `unicodedata` 30, `string` 24, `string.templatelib` 25, `textwrap` 16,
+    `keyword` 12, `copy` 25, `reprlib` 16, `difflib` 35, `pprint` 24,
+    `graphlib` 14, `tomllib` 13, `_string` 7; `unicodedata.unidata_version`
+    `17.0.0` and `ucd_3_2_0.unidata_version` `3.2.0`. The unicodedata probe
+    compared 1,400+ code-point property rows, 16,000 normalization cases,
+    lookup aliases/named sequences, Hangul/CJK/Tangut ranges and grapheme
+    slices. Format parser errors matched (`unmatched '{' in format spec`,
+    `expected '}' before end of string`, `Single '}' encountered in format
+    string`, `Single '{' encountered in format string`, `Missing ']' in
+    format string`, `Empty attribute`); `format()` errors matched
+    (`format expected at least 1 argument, got 0`, `format() takes no
+    keyword arguments`, `format() argument 2 must be str, not int`); the
+    reduction protocol yields the CPython five-tuple / protocol-0 args and
+    `C().__getstate__()` is `None`; the tomllib probe covers types, tables,
+    dates, errors and parse hooks.
+  - Prerequisites pulled forward: `%` mapping keys and `*` width/precision in
+    `internal/pytypes/string_percent.go` (phase 55 follow-up; textwrap
+    unblocked; logging/unittest/venv now stop at `_tokenize`, phase 65);
+    non-string dict pair keys in `dict_new.go` (old string-element TypeError
+    kept by FIXME); minimal `_weakref` additions (`ref`, `ReferenceType`,
+    `ProxyType`, `CallableProxyType`, `getweakrefcount`, `getweakrefs`,
+    `_remove_dead_weakref`) in `internal/stdlib/weakref` (phase 74 owns full
+    weak semantics); `sys.version_info` ordering/equality against a tuple and
+    the real recursion limit get/set in `sys_recursion.go` (phase 74 owns
+    the full sys rewrite); builtin `repr` validation and `format()` in
+    `builtin/format_repr.go`; object `__getstate__`, `__reduce_ex__`,
+    `_reconstructor`, `__newobj__` in `object_dunders.go` (phase 66 owns
+    pickle); per-type `__repr__` descriptors in `repr_dunders.go` (pprint
+    dispatch); tuple subclass rich comparisons (difflib Match ordering),
+    `bytearray.copy` (copy), unbound string method receiver
+    (`string_unbound.go`), `FOR_ITER` error propagation (`vm/for_iter.go`),
+    and `itertools.chain` argument copy.
+  - FIXME sites recorded at the code: `unicodedata/module.go:199` (capsule
+    absent), `:237` (`__builtins__` instead of `__file__`), `:249`
+    (Property instead of a member descriptor); `string/module.go:28`
+    (`__builtins__` extra); `tomllib/doc.go:8` (`_re` visible);
+    `pytypes/dict_new.go:57`; phase 66 `object_dunders.go:134,169,198`;
+    phase 74 `weakref/module.go:17,48,61,73,85` and `ref.go:29`.
+  - SMOKE-FIX sites recorded at the fix site: `bytearray_methods.go:101`
+    (copy.copy(bytearray) AttributeError), `dict_new.go:14` (dict(zip)
+    dropped non-string keys), `object_dunders.go:171,192` (copy lost the
+    state and called the class), `string_percent.go:130`
+    (`unsupported format character '(' (0x28)` for textwrap/logging/
+    unittest), `builtin/format_repr.go:22,47` (reprlib non-str repr;
+    string.Formatter NameError format), `itertools/simple.go:341`
+    (filterfalse/chain NoneType), `vm/for_iter.go:7` (FOR_ITER swallowed a
+    non-StopIteration error); regression test
+    `itertools/chain_args_test.go`.
+  - Remaining `dir()` differences: `tomllib` has an extra `_re` (14 vs 13),
+    `_string` has an extra `__builtins__` (8 vs 7), `unicodedata` has
+    `__builtins__` where CPython has `__file__` (count 30 both).
+  - Tests: eleven CPython 3.15.3 generated differential probes and goldens
+    under `internal/stdlib/<module>/tests/` with their Go probe tests,
+    `unicodedata/internals_test.go`, `string/string_internal_test.go`,
+    `pytypes/phase59_prereqs_test.go` and its Python probe, the builtin, sys,
+    weakref and vm phase 59 tests, the itertools chain argument regression
+    test, the contract updates in `lib_import_probe_test.go`,
+    `lib_tree_test.go`, `stdlib_test.go` and `template_test.go`, and the
+    regenerated scanner corpus golden (138 files, 171,723 tokens).
+  - Coverage (`go test -tags=ci -cover`): pytypes 78.7%, unicodedata 88.8%,
+    string 91.8%, templatelib 88.4%, sys 36.8%, weakref 76.7%, builtin
+    68.0%, collections 67.1%, itertools 86.0%, vm 84.9%.
+  - Smoke (2027-01-02): `go build ./...`, `go vet ./...`, `gofmt -l -s .`
+    clean; `make build` ok; no new go.mod dependency; the 11 probes match
+    `python3.15` byte-for-byte; `make test`: 45 top-level `--- FAIL:` lines
+    (was 46), 333 subtest FAIL lines (was 341) and 331 `gpytest.go` detail
+    lines (was 339), no new failing test name (`TestRecreatedTestString`
+    moved from failing to passing); `make difftest` is 116 files: 109 pass on
+    both, 0 fail on both, 1 disagree (`internal/vm/tests/decorators.py`), 6
+    oracle failures (was 104/97; the 12 new probes pass on both).
+  - What phase 60 starts from: `string` and `string.templatelib` carried
+    sources in `Lib/`, Go `internal/stdlib/string` as `_string`, the
+    `unicodedata` Go module, working `copy`/`textwrap`/`tomllib`/`difflib`/
+    `pprint`/`reprlib`/`graphlib`/`keyword`, `weakref` import helpers,
+    `sys.version_info` ordering and recursion limits, object reduction
+    hooks, and 216 `stdlib_module_names`; `logging`/`unittest`/`venv` now
+    stop at the missing `_tokenize` (phase 65).
 
 ### Phase 60 - hashlib, hmac, secrets, uuid, random
 

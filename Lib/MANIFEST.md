@@ -35,12 +35,12 @@ not counted):
 
 | Measure | Value |
 |---|---:|
-| Files | 2,608 |
-| Python files (`.py`) | 2,026 |
+| Files | 2,610 |
+| Python files (`.py`) | 2,028 |
 | Non-Python files (data, scripts, test fixtures) | 582 |
-| Subdirectories (below `Lib/`) | 236 |
-| Top-level entries (`files` + `directories`) | 181 |
-| Total file bytes | 52,070,491 |
+| Subdirectories (below `Lib/`) | 237 |
+| Top-level entries (`files` + `directories`) | 182 |
+| Total file bytes | 52,084,106 |
 | `Lib/test/` files | 1,819 (1,302 `.py`, 168 subdirectories, 36,554,552 bytes) |
 
 No `__pycache__` directory, `.pyc` file, symlink, `lib-dynload` directory or
@@ -56,7 +56,6 @@ Every top-level `Lib/` entry that was not carried, with its reason:
 |---|---|---:|---|
 | `site-packages/` | directory | 1 | Installed-layout artefact; contains only `README.txt`. Not standard-library source. |
 | `importlib/` | package directory | 27 | The top-level module `importlib` is Go-provided today: `internal/importlib` carries CPython 3.15's `importlib`, `importlib._abc`, `importlib.abc`, `importlib.machinery` and `importlib.util` as embedded source. The whole package is excluded by the top-level-module rule; the remaining 3.15 submodules (`resources`, `metadata`, `readers`, `simple`, `_bootstrap*`) are not carried here and are owned by Part F phase 51. |
-| `string/` | package directory | 2 | The top-level module `string` is Go-provided (`internal/stdlib/string`). The directory holds `__init__.py` and `templatelib.py`; excluding the package means `string.templatelib` is not carried and must be handled by the Go `string` package or a later phase (phase 59). |
 | `abc.py` | file | 1 | `abc` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim (phase 56 owns the full module). |
 | `types.py` | file | 1 | `types` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim. |
 | `glob.py` | file | 1 | `glob` is Go-provided by `internal/stdlib/glob`. |
@@ -89,7 +88,6 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `marshal` | `internal/stdlib/marshal` | none (C module, no `Lib/` source) |
 | `math` | `internal/stdlib/math` | none (C module, no `Lib/` source) |
 | `os` | `internal/stdlib/os` | `os.py` |
-| `string` | `internal/stdlib/string` | `string/` (package) |
 | `sys` | `internal/stdlib/sys` | none (C module, no `Lib/` source) |
 | `tempfile` | `internal/stdlib/tempfile` | `tempfile.py` |
 | `time` | `internal/stdlib/time` | none (C module, no `Lib/` source) |
@@ -102,6 +100,8 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_struct` | `internal/stdlib/struct` (`_struct` accelerator, phase 58) | none (C module, no `Lib/` source) |
 | `_json` | `internal/stdlib/json` (`_json` accelerator, phase 58) | none (C module, no `Lib/` source) |
 | `_csv` | `internal/stdlib/csv` (`_csv` accelerator, phase 58) | none (C module, no `Lib/` source) |
+| `_string` | `internal/stdlib/string` (`_string` accelerator, phase 59) | none (C module, no `Lib/` source) |
+| `unicodedata` | `internal/stdlib/unicodedata` (phase 59) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
 | `importlib.abc` | `internal/importlib` | `importlib/` |
@@ -128,7 +128,8 @@ fallbacks, 7 unsupported) and the measured import probe are in
 
 ## Deviations
 
-None as of 2026-12-30 (phase 93). No carried `.py` file has been edited: every
+None as of 2026-12-30 (phase 93); phase 59 added the two carried `Lib/string`
+files from the same v3.15.2 archive and changed no carried `.py` file. Every
 file under `Lib/` except this manifest is still byte-identical to the
 v3.15.2 archive. Phase 93 evaluated the four rule-3 pure-Python fallbacks
 (`_pydatetime.py`, `_pydecimal.py`, `_pyio.py`, `_py_warnings.py`) and
