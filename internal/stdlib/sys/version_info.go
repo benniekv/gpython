@@ -96,6 +96,79 @@ func (v *versionInfo) M__repr__() (pytypes.Object, error) {
 // M__str__ returns the same text as repr.
 func (v *versionInfo) M__str__() (pytypes.Object, error) { return v.M__repr__() }
 
+// sequenceOther returns the five-field tuple of other when other is a tuple
+// or a sys.version_info, and ok false otherwise.
+//
+// CPython exposes sys.version_info as a tuple struct sequence, so ordering and
+// equality compare its fields against a plain tuple. Comparing with any other
+// type returns NotImplemented, which Python turns into the usual TypeError for
+// ordering and False for equality.
+func (v *versionInfo) sequenceOther(other pytypes.Object) (pytypes.Tuple, bool) {
+	switch o := other.(type) {
+	case pytypes.Tuple:
+		return o, true
+	case *versionInfo:
+		return o.fields(), true
+	}
+	return nil, false
+}
+
+// M__eq__ compares the version_info fields with a tuple or another
+// version_info.
+func (v *versionInfo) M__eq__(other pytypes.Object) (pytypes.Object, error) {
+	b, ok := v.sequenceOther(other)
+	if !ok {
+		return pytypes.NotImplemented, nil
+	}
+	return pytypes.Tuple(v.fields()).M__eq__(b)
+}
+
+// M__ne__ compares the version_info fields with a tuple or another
+// version_info.
+func (v *versionInfo) M__ne__(other pytypes.Object) (pytypes.Object, error) {
+	b, ok := v.sequenceOther(other)
+	if !ok {
+		return pytypes.NotImplemented, nil
+	}
+	return pytypes.Tuple(v.fields()).M__ne__(b)
+}
+
+// M__lt__ implements sys.version_info < tuple, lexicographically.
+func (v *versionInfo) M__lt__(other pytypes.Object) (pytypes.Object, error) {
+	b, ok := v.sequenceOther(other)
+	if !ok {
+		return pytypes.NotImplemented, nil
+	}
+	return pytypes.Tuple(v.fields()).M__lt__(b)
+}
+
+// M__le__ implements sys.version_info <= tuple, lexicographically.
+func (v *versionInfo) M__le__(other pytypes.Object) (pytypes.Object, error) {
+	b, ok := v.sequenceOther(other)
+	if !ok {
+		return pytypes.NotImplemented, nil
+	}
+	return pytypes.Tuple(v.fields()).M__le__(b)
+}
+
+// M__gt__ implements sys.version_info > tuple, lexicographically.
+func (v *versionInfo) M__gt__(other pytypes.Object) (pytypes.Object, error) {
+	b, ok := v.sequenceOther(other)
+	if !ok {
+		return pytypes.NotImplemented, nil
+	}
+	return pytypes.Tuple(v.fields()).M__gt__(b)
+}
+
+// M__ge__ implements sys.version_info >= tuple, lexicographically.
+func (v *versionInfo) M__ge__(other pytypes.Object) (pytypes.Object, error) {
+	b, ok := v.sequenceOther(other)
+	if !ok {
+		return pytypes.NotImplemented, nil
+	}
+	return pytypes.Tuple(v.fields()).M__ge__(b)
+}
+
 // Interface checks for versionInfo.
 var (
 	_ pytypes.Object       = (*versionInfo)(nil)
@@ -105,4 +178,10 @@ var (
 	_ pytypes.I__getitem__ = (*versionInfo)(nil)
 	_ pytypes.I__repr__    = (*versionInfo)(nil)
 	_ pytypes.I__str__     = (*versionInfo)(nil)
+	_ pytypes.I__eq__      = (*versionInfo)(nil)
+	_ pytypes.I__ne__      = (*versionInfo)(nil)
+	_ pytypes.I__lt__      = (*versionInfo)(nil)
+	_ pytypes.I__le__      = (*versionInfo)(nil)
+	_ pytypes.I__gt__      = (*versionInfo)(nil)
+	_ pytypes.I__ge__      = (*versionInfo)(nil)
 )

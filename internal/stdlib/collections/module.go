@@ -66,5 +66,8 @@ func init() {
 	} {
 		mustReady(t)
 	}
+	pytypes.InstallReprMethod(dequeType)
+	pytypes.InstallReprMethod(defaultdictType)
+	pytypes.InstallReprMethod(orderedDictType)
 	pytypes.RegisterModule(collectionsModule)
 }

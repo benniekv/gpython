@@ -1760,13 +1760,7 @@ func do_JUMP_ABSOLUTE(vm *Vm, target int32) error {
 // (3.15 adds POP_ITER after END_FOR for its virtual iterators; gpython's
 // single iterator slot makes END_FOR the pop of the iterator itself).
 func do_FOR_ITER(vm *Vm, delta int32) error {
-	r, finished := pytypes.Next(vm.TOP())
-	if finished != nil {
-		vm.frame.Lasti += delta
-	} else {
-		vm.PUSH(r)
-	}
-	return nil
+	return vm.forIter(delta)
 }
 
 // Loads the global named co_names[namei] onto the stack.

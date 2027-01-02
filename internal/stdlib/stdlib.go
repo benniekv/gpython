@@ -49,6 +49,7 @@ import (
 	_ "github.com/go-python/gpython/internal/stdlib/time"
 	_ "github.com/go-python/gpython/internal/stdlib/types"
 	_ "github.com/go-python/gpython/internal/stdlib/typing"
+	_ "github.com/go-python/gpython/internal/stdlib/unicodedata"
 	_ "github.com/go-python/gpython/internal/stdlib/warnings"
 	_ "github.com/go-python/gpython/internal/stdlib/weakref"
 

@@ -38,6 +38,12 @@ func init() {
 	TupleType.Dict.Set("__getitem__", MustNewMethod("__getitem__", tupleDunderGetitem, 0, "Return self[key]."))
 	TupleType.Dict.Set("__iter__", MustNewMethod("__iter__", tupleDunderIter, 0, "Implement iter(self)."))
 	TupleType.Dict.Set("__repr__", MustNewMethod("__repr__", tupleDunderRepr, 0, "Return repr(self)."))
+	TupleType.Dict.Set("__eq__", MustNewMethod("__eq__", tupleDunderEq, 0, "Return self==value."))
+	TupleType.Dict.Set("__ne__", MustNewMethod("__ne__", tupleDunderNe, 0, "Return self!=value."))
+	TupleType.Dict.Set("__lt__", MustNewMethod("__lt__", tupleDunderLt, 0, "Return self<value."))
+	TupleType.Dict.Set("__le__", MustNewMethod("__le__", tupleDunderLe, 0, "Return self<=value."))
+	TupleType.Dict.Set("__gt__", MustNewMethod("__gt__", tupleDunderGt, 0, "Return self>value."))
+	TupleType.Dict.Set("__ge__", MustNewMethod("__ge__", tupleDunderGe, 0, "Return self>=value."))
 }
 
 // callTypeNew is the __new__ step of type.__call__. A builtin type uses its Go
@@ -242,4 +248,84 @@ func tupleDunderRepr(self Object, args Tuple) (Object, error) {
 		return nil, ExceptionNewf(TypeError, "expected 0 arguments, got %d", len(rest))
 	}
 	return items.M__repr__()
+}
+
+// tupleRichReceiver resolves the receiver and the comparison operand of a
+// tuple rich comparison method for tuple subclasses (namedtuple relies on
+// inheriting tuple ordering, as difflib's Match does).
+func tupleRichReceiver(name string, self Object, args Tuple) (Tuple, Object, error) {
+	items, rest, err := tupleItemsReceiver(name, self, args)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(rest) != 1 {
+		return nil, nil, ExceptionNewf(TypeError,
+			"expected 1 argument, got %d", len(rest))
+	}
+	return items, rest[0], nil
+}
+
+// tupleCompareOther returns the items of other when it is a tuple or tuple
+// subclass, so a namedtuple compares with tuples and other namedtuples.
+func tupleCompareOther(other Object) (Tuple, bool) {
+	return tupleInstanceItems(other)
+}
+
+// tupleDunderEq implements tuple.__eq__ for tuple subclass instances.
+func tupleDunderEq(self Object, args Tuple) (Object, error) {
+	items, other, err := tupleRichReceiver("__eq__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	b, ok := tupleCompareOther(other)
+	if !ok {
+		return NotImplemented, nil
+	}
+	return items.M__eq__(b)
+}
+
+// tupleDunderNe implements tuple.__ne__ for tuple subclass instances.
+func tupleDunderNe(self Object, args Tuple) (Object, error) {
+	items, other, err := tupleRichReceiver("__ne__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	b, ok := tupleCompareOther(other)
+	if !ok {
+		return NotImplemented, nil
+	}
+	return items.M__ne__(b)
+}
+
+// tupleDunderOrder compares a tuple subclass instance with another tuple.
+func tupleDunderOrder(name, op string, self Object, args Tuple) (Object, error) {
+	items, other, err := tupleRichReceiver(name, self, args)
+	if err != nil {
+		return nil, err
+	}
+	b, ok := tupleCompareOther(other)
+	if !ok {
+		return NotImplemented, nil
+	}
+	return tupleCompare(items, b, op)
+}
+
+// tupleDunderLt implements tuple.__lt__ for tuple subclass instances.
+func tupleDunderLt(self Object, args Tuple) (Object, error) {
+	return tupleDunderOrder("__lt__", "<", self, args)
+}
+
+// tupleDunderLe implements tuple.__le__ for tuple subclass instances.
+func tupleDunderLe(self Object, args Tuple) (Object, error) {
+	return tupleDunderOrder("__le__", "<=", self, args)
+}
+
+// tupleDunderGt implements tuple.__gt__ for tuple subclass instances.
+func tupleDunderGt(self Object, args Tuple) (Object, error) {
+	return tupleDunderOrder("__gt__", ">", self, args)
+}
+
+// tupleDunderGe implements tuple.__ge__ for tuple subclass instances.
+func tupleDunderGe(self Object, args Tuple) (Object, error) {
+	return tupleDunderOrder("__ge__", ">=", self, args)
 }

@@ -51,7 +51,7 @@ func init() {
 		pytypes.MustNewMethod("eval", pytypes.InternalMethodEval, 0, eval_doc),
 		pytypes.MustNewMethod("exec", pytypes.InternalMethodExec, 0, exec_doc),
 		pytypes.MustNewMethod("exit", builtin_exit, 0, exit_doc),
-		// pytypes.MustNewMethod("format", builtin_format, 0, format_doc),
+		pytypes.MustNewMethod("format", builtin_format, 0, format_doc),
 		pytypes.MustNewMethod("getattr", builtin_getattr, 0, getattr_doc),
 		pytypes.MustNewMethod("globals", pytypes.InternalMethodGlobals, 0, globals_doc),
 		pytypes.MustNewMethod("hasattr", builtin_hasattr, 0, hasattr_doc),
@@ -210,10 +210,6 @@ const repr_doc = `repr(object) -> string
 
 Return the canonical string representation of the object.
 For most object types, eval(repr(object)) == object.`
-
-func builtin_repr(self pytypes.Object, obj pytypes.Object) (pytypes.Object, error) {
-	return pytypes.Repr(obj)
-}
 
 const pow_doc = `pow(x, y[, z]) -> number
 

@@ -102,10 +102,102 @@ func objectDunderInit(self Object, args Tuple, kwargs StringDict) (Object, error
 	return None, nil
 }
 
-// objectDunderReduceEx implements object.__reduce_ex__(self, protocol). The
-// result is the minimal (class, ()) pair; full pickling belongs to phase 66.
-// FIXME phase 66: object.__reduce_ex__ does not implement pickle's copyreg
-// reduction protocol.
+// newObjMethod is the callable object.__reduce_ex__ returns as the factory
+// for protocol >= 2. CPython returns copyreg.__newobj__, which calls
+// cls.__new__(cls, *args); gpython cannot import a Python module from the
+// leaf pytypes package, so this Go method performs the same call.
+var newObjMethod = MustNewMethod("__newobj__", objectNewObj, 0, "Return cls.__new__(cls, *args).")
+
+// objectNewObj implements the copyreg.__newobj__(cls, *args) callable.
+func objectNewObj(self Object, args Tuple) (Object, error) {
+	if len(args) < 1 {
+		return nil, ExceptionNewf(TypeError, "__newobj__() missing 1 required positional argument: 'cls'")
+	}
+	cls, ok := args[0].(*Type)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "__newobj__() argument 1 must be a type, not %s", args[0].Type().Name)
+	}
+	newFn, err := GetAttrString(cls, "__new__")
+	if err != nil {
+		return nil, err
+	}
+	callArgs := make(Tuple, 0, len(args))
+	callArgs = append(callArgs, cls)
+	callArgs = append(callArgs, args[1:]...)
+	return Call(newFn, callArgs, StringDict{})
+}
+
+// objectReconstructor is the protocol 0/1 reduction factory returned by
+// object.__reduce_ex__. It mirrors copyreg._reconstructor's object-base path:
+// call cls.__new__(cls, state) on the base.
+//
+// FIXME phase 66: CPython returns the copyreg._reconstructor Python function
+// itself; this Go method has the same call behaviour and argument shape but a
+// different identity and repr, which full pickle support must reconcile.
+var objectReconstructor = MustNewMethod("_reconstructor", objectReconstruct, 0,
+	"Create an object of cls using base.__new__.")
+
+// objectReconstruct implements copyreg._reconstructor(cls, base, state).
+func objectReconstruct(self Object, args Tuple) (Object, error) {
+	if len(args) != 3 {
+		return nil, ExceptionNewf(TypeError,
+			"_reconstructor() takes exactly 3 arguments (%d given)", len(args))
+	}
+	cls, ok := args[0].(*Type)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "_reconstructor() argument 1 must be a type, not %s", args[0].Type().Name)
+	}
+	if args[1] == ObjectType {
+		return objectNewObj(nil, Tuple{cls})
+	}
+	base, ok := args[1].(*Type)
+	if !ok {
+		return nil, ExceptionNewf(TypeError, "_reconstructor() argument 2 must be a type, not %s", args[1].Type().Name)
+	}
+	newFn, err := GetAttrString(base, "__new__")
+	if err != nil {
+		return nil, err
+	}
+	return Call(newFn, Tuple{cls, args[2]}, StringDict{})
+}
+
+// objectDunderGetState implements object.__getstate__(self). It returns the
+// instance dictionary for a heap class instance with attributes and None
+// otherwise, matching CPython 3.15's object.__getstate__ for a class without
+// slots.
+//
+// FIXME phase 66: __slots__ state, the default 3.11+ object.__getstate__
+// tuple form for slots and the getstate caching buffer remain for pickle.
+// SMOKE-FIX: copy.copy(C(5)) returned C(1) because object.__getstate__ was
+// absent, so copy._reconstruct could not restore the instance dictionary.
+func objectDunderGetState(self Object, args Tuple) (Object, error) {
+	recv, rest, err := dunderReceiver("__getstate__", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if err := dunderNoArgs("object.__getstate__", rest); err != nil {
+		return nil, err
+	}
+	if t, ok := recv.(*Type); ok && t.ObjectType != nil && t.ObjectType != TypeType {
+		if t.Dict.Len() == 0 {
+			return None, nil
+		}
+		return t.Dict.Copy(), nil
+	}
+	return None, nil
+}
+
+// objectDunderReduceEx implements object.__reduce_ex__(self, protocol).
+//
+// SMOKE-FIX: copy.copy(C(5)) returned C(1) and copy.deepcopy of a class whose
+// __init__ takes arguments raised TypeError, because __reduce_ex__ returned
+// only (class, ()) with no state and called the class instead of
+// __new__. This now returns the __newobj__ factory, the state dictionary and
+// the protocol-2 five-tuple shape, which is what copy._reconstruct consumes.
+//
+// FIXME phase 66: the protocol 0/1 _reconstructor shape, __slots__ state,
+// dispatch_table overrides, listiter/dictiter and pickle's exact copyreg
+// function identities remain for phase 66.
 func objectDunderReduceEx(self Object, args Tuple) (Object, error) {
 	recv, rest, err := dunderReceiver("__reduce_ex__", self, args)
 	if err != nil {
@@ -114,7 +206,24 @@ func objectDunderReduceEx(self Object, args Tuple) (Object, error) {
 	if len(rest) != 1 {
 		return nil, ExceptionNewf(TypeError, "object.__reduce_ex__() takes exactly one argument (%d given)", len(rest))
 	}
-	return Tuple{recv.Type(), Tuple{}}, nil
+	protocol, err := MakeGoInt64(rest[0])
+	if err != nil {
+		return nil, err
+	}
+	var state Object = None
+	if getter, err := GetAttrString(recv, "__getstate__"); err == nil {
+		state, err = Call(getter, Tuple{}, StringDict{})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if dict, ok := state.(StringDict); ok && dict.Len() == 0 {
+		state = None
+	}
+	if protocol >= 2 {
+		return Tuple{newObjMethod, Tuple{recv.Type()}, state, None, None}, nil
+	}
+	return Tuple{objectReconstructor, Tuple{recv.Type(), ObjectType, None}, state}, nil
 }
 
 // typeDunderRepr implements type.__repr__(cls) as <class 'module.Name'>.
@@ -302,6 +411,8 @@ func init() {
 		"Default object formatter."))
 	ObjectType.Dict.Set("__reduce_ex__", MustNewMethod("__reduce_ex__", objectDunderReduceEx, 0,
 		"Helper for pickle."))
+	ObjectType.Dict.Set("__getstate__", MustNewMethod("__getstate__", objectDunderGetState, 0,
+		"Return the state of the object for pickling."))
 	TypeType.Dict.Set("__repr__", MustNewMethod("__repr__", typeDunderRepr, 0,
 		"Return repr(self)."))
 	TypeType.Dict.Set("__str__", MustNewMethod("__str__", typeDunderStr, 0,

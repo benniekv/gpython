@@ -10,9 +10,9 @@
 // and Objects/interpolationobject.c with the module name string.templatelib,
 // identity equality and hashing, read-only attributes and a TemplateIter that
 // interleaves the strings tuple with the interpolations tuple skipping empty
-// strings.  This file implements the same measured surface in Go; the small
-// string.templatelib module shim that exposes them is registered in this
-// package's init until the full string package carry (phase 59).
+// strings. This file implements the same measured surface in Go; the module
+// itself is the carried Lib/string/templatelib.py since phase 59, which
+// exposes the Go Template and Interpolation types.
 // Package templatelib implements the PEP 750 string.templatelib runtime
 // objects: Template, Interpolation, TemplateIter and convert.
 package templatelib

@@ -374,29 +374,6 @@ func sys_getswitchinterval(self pytypes.Object, args pytypes.Tuple) (pytypes.Obj
 	return nil, pytypes.NotImplementedError
 }
 
-const setrecursionlimit_doc = `setrecursionlimit(n)
-
-Set the maximum depth of the Python interpreter stack to n.  This
-limit prevents infinite recursion from causing an overflow of the C
-stack and crashing Python.  The highest possible limit is platform-
-dependent.`
-
-func sys_setrecursionlimit(self pytypes.Object, args pytypes.Tuple) (pytypes.Object, error) {
-	// int new_limit;
-	// if (!PyArg_ParseTuple(args, "i:setrecursionlimit", &new_limit)) {
-	//     return nil;
-	// }
-	// if (new_limit <= 0) {
-	//     PyErr_SetString(PyExc_ValueError,
-	//                     "recursion limit must be positive");
-	//     return nil;
-	// }
-	// Py_SetRecursionLimit(new_limit);
-	// Py_INCREF(Py_None);
-	// return Py_None;
-	return nil, pytypes.NotImplementedError
-}
-
 // const hash_info_doc = `hash_info
 //
 // A struct sequence providing parameters used for computing
@@ -444,17 +421,6 @@ func sys_setrecursionlimit(self pytypes.Object, args pytypes.Tuple) (pytypes.Obj
 //     }
 //     return hash_info;
 // }
-
-const getrecursionlimit_doc = `getrecursionlimit()
-
-Return the current value of the recursion limit, the maximum depth
-of the Python interpreter stack.  This limit prevents infinite
-recursion from causing an overflow of the C stack and crashing Python.`
-
-func sys_getrecursionlimit(self pytypes.Object) (pytypes.Object, error) {
-	// return PyLong_FromLong(Py_GetRecursionLimit());
-	return nil, pytypes.NotImplementedError
-}
 
 const getsizeof_doc = `getsizeof(object, default) -> int
 

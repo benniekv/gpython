@@ -182,61 +182,6 @@ func (d StringDict) Items() []DictItem {
 	return items
 }
 
-// DictNew implements dict(): an empty dict with no argument, a copy of a
-// mapping (a StringDict or a frozendict), pairs from an iterable, and keyword
-// arguments. A frozendict argument is copied through its items, so
-// dict(frozendict) works without the string-keyed iterable path seeing keys.
-func DictNew(metatype *Type, args Tuple, kwargs StringDict) (Object, error) {
-	if len(args) > 1 {
-		return nil, ExceptionNewf(TypeError, "dict expects at most one argument")
-	}
-	out := NewStringDict()
-	if len(args) == 1 {
-		// dict(mapping) copies the mapping. This used to run every
-		// argument through SequenceList and fail with "TypeError:
-		// 'non-tuple sequence'" for a dict argument, although dictDoc
-		// documents `dict(mapping)`; found by the phase 1 test
-		// internal/pytypes/tests/dict_update.py (`dict(d)`).
-		if mapping, ok := dictPayload(args[0]); ok {
-			for _, item := range mapping.Items() {
-				out.Set(item.Key, item.Value)
-			}
-		} else if frozen, ok := args[0].(*FrozenDict); ok {
-			for _, item := range frozen.Items() {
-				out.Set(item.Key, item.Value)
-			}
-		} else if proxy, ok := args[0].(*MappingProxy); ok {
-			// dict(mappingproxy) copies a class __dict__ view; typing's
-			// get_type_hints calls dict(vars(cls)).
-			for _, item := range proxy.Mapping().ObjectItems() {
-				if err := out.SetObject(item.Key, item.Value); err != nil {
-					return nil, err
-				}
-			}
-		} else {
-			arg := args[0]
-			seq, err := SequenceList(arg)
-			if err != nil {
-				return nil, err
-			}
-			for _, i := range seq.Items {
-				switch z := i.(type) {
-				case Tuple:
-					if zStr, ok := z[0].(String); ok {
-						out.Set(string(zStr), z[1])
-					}
-				default:
-					return nil, ExceptionNewf(TypeError, "non-tuple sequence")
-				}
-			}
-		}
-	}
-	for _, item := range kwargs.Items() {
-		out.Set(item.Key, item.Value)
-	}
-	return out, nil
-}
-
 // Type of this StringDict object
 func (o StringDict) Type() *Type {
 	return StringDictType

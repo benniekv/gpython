@@ -338,7 +338,13 @@ func chainNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringD
 	if kwargs.Len() != 0 {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "chain() takes no keyword arguments")
 	}
-	outer := pytypes.NewIterator(pytypes.Tuple(args))
+	// SMOKE-FIX: TestDataclassesProbe failed with TypeError "'NoneType' object
+	// is not iterable" in dataclasses._create_slots, which builds
+	// itertools.filterfalse(..., itertools.chain(field_names, ...)). The VM
+	// passes an argument tuple that aliases the value stack, and chain's outer
+	// iterator kept the slice after the call returned, so the enclosing
+	// filterfalse call overwrote it. Copy the arguments before retaining them.
+	outer := pytypes.NewIterator(pytypes.Tuple(args.Copy()))
 	return newChain(outer), nil
 }
 

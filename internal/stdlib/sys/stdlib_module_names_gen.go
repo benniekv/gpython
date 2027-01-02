@@ -46,6 +46,7 @@ var StdlibModuleNames = []string{
 	"_pyrepl",
 	"_sitebuiltins",
 	"_sre",
+	"_string",
 	"_strptime",
 	"_struct",
 	"_thread",
@@ -210,6 +211,7 @@ var StdlibModuleNames = []string{
 	"turtledemo",
 	"types",
 	"typing",
+	"unicodedata",
 	"unittest",
 	"urllib",
 	"uuid",
@@ -227,5 +229,5 @@ var StdlibModuleNames = []string{
 	"zoneinfo",
 }
 
-// StdlibModuleCount is the number of names in StdlibModuleNames (214).
-const StdlibModuleCount = 214
+// StdlibModuleCount is the number of names in StdlibModuleNames (216).
+const StdlibModuleCount = 216

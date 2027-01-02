@@ -96,8 +96,34 @@ func byteArrayTranslateData(obj Object) ([]byte, error) {
 	return nil, bytesLikeError(obj)
 }
 
+// byteArrayCopy implements bytearray.copy().
+//
+// SMOKE-FIX: copy.copy(bytearray(b'abc')) failed with AttributeError "'type'
+// has no attribute 'copy'" because Lib/copy.py calls cls.copy(x) for its
+// builtin container list; the receiver helper accepts both the bound call and
+// the unbound bytearray.copy(x) form.
+func byteArrayCopy(self Object, args Tuple) (Object, error) {
+	recv, rest, err := dunderReceiver("copy", self, args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 0 {
+		return nil, ExceptionNewf(TypeError, "copy() takes no arguments (%d given)", len(rest))
+	}
+	a, ok := recv.(*ByteArray)
+	if !ok {
+		return nil, ExceptionNewf(TypeError,
+			"descriptor 'copy' for 'bytearray' objects doesn't apply to a '%s' object", recv.Type().Name)
+	}
+	out := make([]byte, len(a.data))
+	copy(out, a.data)
+	return &ByteArray{data: out}, nil
+}
+
 // init registers the pulled-forward bytearray methods.
 func init() {
 	ByteArrayType.Dict.Set("translate", MustNewMethod("translate", byteArrayTranslate, 0,
 		"translate(table, /, delete=b'') -> bytearray"))
+	ByteArrayType.Dict.Set("copy", MustNewMethod("copy", byteArrayCopy, 0,
+		"Return a copy of the bytearray."))
 }
