@@ -31,9 +31,11 @@ func hashFloat(f float64) int64 {
 		return -314159
 	}
 	if math.IsNaN(f) {
-		// CPython hashes NaN from its bit pattern; this deterministic fallback
-		// keeps the old FNV hash for NaN until phase 61 settles NaN hash
-		// values against CPython's platform-dependent pattern.
+		// Deviation from CPython 3.15: CPython hashes a NaN from the address
+		// of the converted double, which varies between processes. gpython
+		// hashes the bit pattern instead so hash(nan) is deterministic.
+		// FIXME phase 61: no process-stable CPython NaN hash exists; kept as a
+		// documented deviation (probes never print a NaN hash).
 		bits := math.Float64bits(f)
 		var h uint64 = 14695981039346656037
 		for i := 0; i < 8; i++ {
@@ -79,19 +81,44 @@ func hashFloat(f float64) int64 {
 	return h
 }
 
-// hashBigInt returns a stable hash for a BigInt. Values that fit int64 hash
-// like the equal Int; the rest hash their decimal text. SMOKE-FIX: json
-// encoding of a dict with a BigInt key needed hashObject to accept BigInt.
-// FIXME phase 61: reproduce CPython's big-int modular hash exactly.
-func hashBigInt(v *BigInt) int64 {
-	if (*big.Int)(v).IsInt64() {
-		return (*big.Int)(v).Int64()
+// pyHashModulus is CPython's _PyHASH_MODULUS, the prime 2**61-1 used for
+// integer and float hashing on a 64-bit platform.
+const pyHashModulus = int64(1<<61 - 1)
+
+// hashLong returns CPython's hash for the integer value x: the absolute value
+// reduced modulo 2**61-1, negated for a negative x, with -1 mapped to -2.
+func hashLong(x *big.Int) int64 {
+	if x.Sign() == 0 {
+		return 0
 	}
-	s := (*big.Int)(v).String()
-	var h uint64 = 14695981039346656037
-	for i := 0; i < len(s); i++ {
-		h ^= uint64(s[i])
-		h *= 1099511628211
+	neg := x.Sign() < 0
+	m := new(big.Int).Abs(x)
+	m.Mod(m, big.NewInt(pyHashModulus))
+	h := int64(m.Uint64())
+	if neg {
+		h = -h
+	}
+	if h == -1 {
+		h = -2
+	}
+	return h
+}
+
+// hashBigInt returns CPython 3.15's hash for a BigInt through the shared
+// big-integer modular hash.
+func hashBigInt(v *BigInt) int64 {
+	return hashLong((*big.Int)(v))
+}
+
+// hashComplex returns CPython 3.15's _Py_HashComplex: the real hash plus
+// _PyHASH_IMAG (1000003) times the imaginary hash, wrapped to a signed word,
+// with -1 mapped to -2.
+func hashComplex(z complex128) int64 {
+	re := hashFloat(real(z))
+	im := hashFloat(imag(z))
+	h := uint64(re) + 1000003*uint64(im)
+	if int64(h) == -1 {
+		return -2
 	}
 	return int64(h)
 }
@@ -172,11 +199,13 @@ func hashObject(obj Object) (int64, error) {
 		}
 		return 0, nil
 	case Int:
-		return int64(v), nil
+		return hashLong(big.NewInt(int64(v))), nil
 	case Float:
 		return hashFloat(float64(v)), nil
 	case *BigInt:
 		return hashBigInt(v), nil
+	case Complex:
+		return hashComplex(complex128(v)), nil
 	case String:
 		// FNV-1a; deterministic, unlike CPython's randomised SipHash.
 		var h uint64 = 14695981039346656037

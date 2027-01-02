@@ -40,6 +40,13 @@ func ObjectIsTrue(o Object) (cmp bool, err error) {
 	case I__len__:
 		res, err = t.M__len__()
 	case *Type:
+		// SMOKE-FIX: class objects such as int and str were looked up through
+		// their own instance __bool__ method, recursing until a stack
+		// overflow once MakeBool delegated to ObjectIsTrue. A class object is
+		// truthy unless its metaclass defines __bool__.
+		if t.IsClass() {
+			return true, nil
+		}
 		var ok bool
 		if res, ok, err = TypeCall0(o, "__bool__"); ok {
 			break

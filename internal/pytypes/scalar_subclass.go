@@ -22,7 +22,10 @@ func scalarValue(o Object) Object {
 	if t.ObjectType.IsSubtype(IntType) && t.IntVal != nil {
 		return t.IntVal
 	}
-	if t.ObjectType.IsSubtype(StringType) && t.StrVal != "" {
+	// SMOKE-FIX: an empty str subclass was not unwrapped by scalarValue, so
+	// ObjectIsTrue recursed through scalarDunderBool until a stack overflow
+	// during the decimal import.
+	if t.ObjectType.IsSubtype(StringType) {
 		return t.StrVal
 	}
 	return o

@@ -38,12 +38,32 @@ func (ei *EnumerateIterator) Type() *pytypes.Type {
 }
 
 // EnumerateTypeNew
+// SMOKE-FIX: statistics.geometric_mean raised TypeError "enumerate() does not
+// take keyword arguments" for enumerate(..., start=1); CPython accepts start
+// as a keyword and rejects other keywords with the invalid-keyword message.
 func EnumerateNew(metatype *pytypes.Type, args pytypes.Tuple, kwargs pytypes.StringDict) (pytypes.Object, error) {
 	var iterable pytypes.Object
 	var start pytypes.Object
-	err := pytypes.UnpackTuple(args, kwargs, "enumerate", 1, 2, &iterable, &start)
-	if err != nil {
-		return nil, err
+	if len(args) > 2 {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "enumerate() takes at most 2 arguments (%d given)", len(args))
+	}
+	if len(args) >= 1 {
+		iterable = args[0]
+	}
+	if len(args) >= 2 {
+		start = args[1]
+	}
+	for _, item := range kwargs.Items() {
+		if item.Key != "start" {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "'%s' is an invalid keyword argument for enumerate()", item.Key)
+		}
+		if len(args) >= 2 {
+			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "argument for enumerate() given by name ('start') and position (2)")
+		}
+		start = item.Value
+	}
+	if iterable == nil {
+		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "enumerate() missing required argument 'iterable' (pos 1)")
 	}
 
 	if start == nil {

@@ -56,7 +56,14 @@ func callTypePow(a Object, b, c Object) (Object, bool, error) {
 	if t.ObjectType.Lookup("__pow__") == nil {
 		return nil, false, nil
 	}
-	res, ok, err := TypeCall(t, "__pow__", Tuple{t, b, c}, StringDict{})
+	// SMOKE-FIX: a Python __pow__(self, other) with two parameters got a
+	// third None argument from binary **; omit the omitted modulus just as
+	// CPython's slot_nb_power does.
+	args := Tuple{t, b, c}
+	if c == None {
+		args = Tuple{t, b}
+	}
+	res, ok, err := TypeCall(t, "__pow__", args, StringDict{})
 	if !ok {
 		return nil, false, nil
 	}

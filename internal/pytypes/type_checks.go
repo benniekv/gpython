@@ -48,11 +48,22 @@ func typeDunderSubclasscheck(self Object, args Tuple, kwargs StringDict) (Object
 	return NewBool(ok), nil
 }
 
+// builtinIntCovers reports whether base is int and sub is one of gpython's
+// separate Go representation types for Python int: bool and bigint. It is the
+// SMOKE-FIX for isinstance(value, int) returning false for bigint/bool in
+// Lib/_pydecimal.py, which broke Decimal(2**100) and Decimal(True).
+func builtinIntCovers(base, sub *Type) bool {
+	return base == IntType && (sub == BoolType || sub == BigIntType)
+}
+
 // typeSubclassCheckOne checks subclass against cls without metaclass hooks.
 func typeSubclassCheckOne(cls *Type, subclass Object) (bool, error) {
 	sub, ok := subclass.(*Type)
 	if !ok || !sub.IsClass() {
 		return false, ExceptionNewf(TypeError, "issubclass() arg 1 must be a class")
+	}
+	if builtinIntCovers(cls, sub) {
+		return true, nil
 	}
 	return sub.IsSubtype(cls), nil
 }
@@ -75,6 +86,9 @@ func typeDunderInstancecheck(self Object, args Tuple, kwargs StringDict) (Object
 	instance := rest[0]
 	if instance == nil || instance.Type() == nil {
 		return False, nil
+	}
+	if builtinIntCovers(cls, instance.Type()) {
+		return True, nil
 	}
 	return NewBool(instance.Type().IsSubtype(cls)), nil
 }

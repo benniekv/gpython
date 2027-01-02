@@ -323,6 +323,17 @@ func init() {
 			return String(self.(*Method).Name), nil
 		},
 	})
+	MethodType.Dict.Set("__module__", &Property{
+		Fget: func(self Object) (Object, error) {
+			m := self.(*Method)
+			if m.Module != nil {
+				if name, ok := m.Module.Globals.Get("__name__"); ok {
+					return name, nil
+				}
+			}
+			return None, nil
+		},
+	})
 }
 
 // Make sure it satisfies the interface

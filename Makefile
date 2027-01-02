@@ -278,11 +278,12 @@ generate-importlib: ## Regenerate internal/importlib/sources.go from CPython 3.1
 	@gofmt -w -s $(ROOT)/internal/importlib/sources.go
 
 .PHONY: generate-arithmetic
-generate-arithmetic: ## Regenerate internal/pytypes/arithmetic.go
+generate-arithmetic: ## Regenerate internal/pytypes/arithmetic.go and arithmetic_compare.go
 	@echo "  internal/pytypes/arithmetic.go"
+	@echo "  internal/pytypes/arithmetic_compare.go"
 	@cd $(ROOT)/internal/pytypes && $(GO) run gen.go
-	@gofmt -w -s $(ROOT)/internal/pytypes/arithmetic.go
-	@$(MAKE) --no-print-directory _add-license FILES=internal/pytypes/arithmetic.go
+	@gofmt -w -s $(ROOT)/internal/pytypes/arithmetic.go $(ROOT)/internal/pytypes/arithmetic_compare.go
+	@$(MAKE) --no-print-directory _add-license "FILES=internal/pytypes/arithmetic.go internal/pytypes/arithmetic_compare.go"
 
 .PHONY: generate-grammar
 generate-grammar: $(GOYACC) ## Regenerate internal/parser/y.go from internal/parser/grammar.y

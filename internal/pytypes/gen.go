@@ -15,6 +15,7 @@ import (
 )
 
 const filename = "arithmetic.go"
+const compareFilename = "arithmetic_compare.go"
 
 type Ops []struct {
 	Name                string
@@ -73,21 +74,29 @@ var data = Data{
 }
 
 func main() {
-	t := template.Must(template.New("main").Parse(program))
-	out, err := os.Create(filename)
+	writeFile(program, filename)
+	writeFile(compareProgram, compareFilename)
+}
+
+// writeFile executes a template into name, gofmt-formats it, and exits on
+// failure. The comparison functions live in their own generated file so that
+// each generated output stays smaller.
+func writeFile(tmpl, name string) {
+	t := template.Must(template.New(name).Parse(tmpl))
+	out, err := os.Create(name)
 	if err != nil {
-		log.Fatalf("Failed to open %q: %v", filename, err)
+		log.Fatalf("Failed to open %q: %v", name, err)
 	}
 	if err := t.Execute(out, data); err != nil {
 		log.Fatal(err)
 	}
 	err = out.Close()
 	if err != nil {
-		log.Fatalf("Failed to close %q: %v", filename, err)
+		log.Fatalf("Failed to close %q: %v", name, err)
 	}
-	err = exec.Command("go", "fmt", filename).Run()
+	err = exec.Command("go", "fmt", name).Run()
 	if err != nil {
-		log.Fatalf("Failed to gofmt %q: %v", filename, err)
+		log.Fatalf("Failed to gofmt %q: %v", name, err)
 	}
 }
 
@@ -158,6 +167,20 @@ func {{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object {{ if .TwoRet
 		}
 	}
 {{ end }}
+{{ if .TwoReturnParameters }}
+	if p, q, ok, err := pyClassDivMod(a, b); err != nil {
+		return nil, nil, err
+	} else if ok {
+		return p, q, nil
+	}
+{{ end }}
+{{ if .Ternary }}
+	if res, ok, err := pyClassPow(a, b, c); err != nil {
+		return nil, err
+	} else if ok {
+		return res, nil
+	}
+{{ end }}
 	// Now using b to r{{.Name}} if different in type to a
 	if {{ if .Ternary }} c == None && {{ end }} a.Type() != b.Type() {
 		if B, ok := b.(I__r{{.Name}}__); ok {
@@ -177,6 +200,20 @@ func {{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object {{ if .TwoRet
 			if res != NotImplemented {
 				return res, nil
 			}
+		}
+{{ end }}
+{{ if .TwoReturnParameters }}
+		if p, q, ok, err := pyClassRDivMod(a, b); err != nil {
+			return nil, nil, err
+		} else if ok {
+			return p, q, nil
+		}
+{{ end }}
+{{ if .Ternary }}
+		if res, ok, err := pyClassRPow(a, b); err != nil {
+			return nil, err
+		} else if ok {
+			return res, nil
 		}
 {{ end }}
 	}
@@ -209,6 +246,14 @@ func I{{.Title}}(a, b {{ if .Ternary }}, c{{ end }} Object) (Object, error) {
 }
 {{end}}
 {{end}}
+`
+
+var compareProgram = `// Automatically generated - DO NOT EDIT
+// Regenerate with: go generate
+
+// Comparison operations
+
+package pytypes
 
 {{ range .ComparisonOps }}
 // {{.Title}} two python objects returning a boolean result

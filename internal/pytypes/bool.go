@@ -39,6 +39,42 @@ func (a Bool) M__index__() (Int, error) {
 	return Int(0), nil
 }
 
+// M__int__ implements int(True) and int(False), the int() conversion of a
+// bool. CPython's bool inherits __int__ from int; gpython's BoolType does not
+// inherit from IntType, so Bool carries the conversion itself.
+//
+// SMOKE-FIX: importing Lib/_pydecimal.py raised TypeError "unsupported
+// operand type(s) for int: 'bool'" at int(s in traps); MakeInt found no
+// __int__ on Bool (covered by phase61_prereqs_test.go TestIntOfBool).
+func (a Bool) M__int__() (Object, error) {
+	if a {
+		return Int(1), nil
+	}
+	return Int(0), nil
+}
+
+// M__abs__ returns 1 for True and 0 for False, as abs(bool) does in CPython
+// where bool inherits int.__abs__.
+//
+// SMOKE-FIX: Decimal(True) raised TypeError "unsupported operand type(s) for
+// abs: 'bool'" because Lib/_pydecimal.py calls abs(value) on an int.
+func (a Bool) M__abs__() (Object, error) {
+	return a.M__int__()
+}
+
+// M__pos__ returns the int value of a bool.
+func (a Bool) M__pos__() (Object, error) {
+	return a.M__int__()
+}
+
+// M__neg__ returns -1 for True and 0 for False.
+func (a Bool) M__neg__() (Object, error) {
+	if a {
+		return Int(-1), nil
+	}
+	return Int(0), nil
+}
+
 func (a Bool) M__str__() (Object, error) {
 	return a.M__repr__()
 }

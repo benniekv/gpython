@@ -30,31 +30,16 @@ func AttributeName(keyObj Object) (string, error) {
 // neither __len__() nor __bool__(), all its instances are considered
 // true.
 func MakeBool(a Object) (Object, error) {
-	if _, ok := a.(Bool); ok {
-		return a, nil
+	// SMOKE-FIX: not B() returned False for a Python class whose __bool__
+	// returned False, because MakeBool only checked the Go I__bool__ and
+	// I__len__ interfaces and never looked up __bool__ on Python classes.
+	// _pydecimal relies on `if not self` for zero Decimals; delegate to
+	// ObjectIsTrue, which performs the Python-class lookup.
+	truth, err := ObjectIsTrue(a)
+	if err != nil {
+		return nil, err
 	}
-
-	if A, ok := a.(I__bool__); ok {
-		res, err := A.M__bool__()
-		if err != nil {
-			return nil, err
-		}
-		if res != NotImplemented {
-			return res, nil
-		}
-	}
-
-	if B, ok := a.(I__len__); ok {
-		res, err := B.M__len__()
-		if err != nil {
-			return nil, err
-		}
-		if res != NotImplemented {
-			return MakeBool(res)
-		}
-	}
-
-	return True, nil
+	return NewBool(truth), nil
 }
 
 // Turns a into a go int if possible
@@ -497,11 +482,21 @@ func SetAttrString(self Object, key string, value Object) (Object, error) {
 		}
 	}
 
-	// If we have __setattr__ then use that
+	// If we have __setattr__ then use that. A class object's own
+	// __setattr__ is the instance hook for its instances, not the hook for
+	// assigning attributes on the class; assigning on a class goes through the
+	// metaclass, and when that is the plain type the class dictionary is set
+	// directly below.
+	// SMOKE-FIX: patching Context._raise_error in the _decimal initializer
+	// reached Lib/_pydecimal.py Context.__setattr__ with the class object as
+	// self and raised AttributeError.
 	if I, ok := self.(I__setattr__); ok {
 		return I.M__setattr__(key, value)
-	} else if res, ok, err := TypeCall2(self, "__setattr__", String(key), value); ok {
-		return res, err
+	}
+	if _, isClass := self.(*Type); !isClass || self.Type() != TypeType {
+		if res, ok, err := TypeCall2(self, "__setattr__", String(key), value); ok {
+			return res, err
+		}
 	}
 
 	// Otherwise set the attribute in the instance dictionary if
@@ -547,12 +542,16 @@ func DeleteAttrString(self Object, key string) error {
 		}
 	}
 
-	// If we have __delattr__ then use that
+	// If we have __delattr__ then use that, with the same class-object rule as
+	// SetAttrString above.
 	if I, ok := self.(I__delattr__); ok {
 		_, err := I.M__delattr__(key)
 		return err
-	} else if _, ok, err := TypeCall1(self, "__delattr__", String(key)); ok {
-		return err
+	}
+	if _, isClass := self.(*Type); !isClass || self.Type() != TypeType {
+		if _, ok, err := TypeCall1(self, "__delattr__", String(key)); ok {
+			return err
+		}
 	}
 
 	// Otherwise delete the attribute from the instance dictionary

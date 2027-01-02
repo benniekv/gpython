@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-var ComplexType = ObjectType.NewType("complex64", "complex(real[, imag]) -> complex number\n\nCreate a complex number from a real part and an optional imaginary part.\nThis is equivalent to (real + imag*1j) where imag defaults to 0.", ComplexNew, nil)
+var ComplexType = ObjectType.NewType("complex", "complex(real[, imag]) -> complex number\n\nCreate a complex number from a real part and an optional imaginary part.\nThis is equivalent to (real + imag*1j) where imag defaults to 0.", ComplexNew, nil)
 
 type Complex complex128
 
@@ -146,12 +146,46 @@ func convertToComplex(other Object) (Complex, bool) {
 	return 0, false
 }
 
-func (a Complex) M__str__() (Object, error) {
-	return String(fmt.Sprintf("(%g%+gj)", real(complex128(a)), imag(complex128(a)))), nil
+// formatComplexPart formats one component of a complex number the way
+// CPython 3.15's complex_repr does: short float repr with a trailing ".0"
+// removed, inf/nan spelled lowercase.
+func formatComplexPart(f float64) string {
+	switch {
+	case math.IsNaN(f):
+		return "nan"
+	case math.IsInf(f, 1):
+		return "inf"
+	case math.IsInf(f, -1):
+		return "-inf"
+	}
+	s, err := Float(f).M__repr__()
+	if err != nil {
+		return fmt.Sprintf("%v", f)
+	}
+	text := string(s.(String))
+	text = strings.TrimSuffix(text, ".0")
+	return text
 }
 
+// M__str__ returns CPython's complex repr text.
+func (a Complex) M__str__() (Object, error) {
+	return a.M__repr__()
+}
+
+// M__repr__ returns CPython 3.15's complex number representation.
 func (a Complex) M__repr__() (Object, error) {
-	return a.M__str__()
+	re := real(complex128(a))
+	im := imag(complex128(a))
+	reStr := formatComplexPart(re)
+	imStr := formatComplexPart(im)
+	negIm := math.Signbit(im) && !math.IsNaN(im)
+	if re == 0 && !math.Signbit(re) {
+		return String(imStr + "j"), nil
+	}
+	if negIm {
+		return String("(" + reStr + imStr + "j)"), nil
+	}
+	return String("(" + reStr + "+" + imStr + "j)"), nil
 }
 
 func (a Complex) M__neg__() (Object, error) {
@@ -389,6 +423,9 @@ func init() {
 		cnj := cmplx.Conj(complex128(self.(Complex)))
 		return Complex(cnj), nil
 	}, 0, "conjugate() -> Returns the complex conjugate."))
+	ComplexType.Dict.Set("__hash__", MustNewMethod("__hash__", func(self Object) (Object, error) {
+		return Int(hashComplex(complex128(self.(Complex)))), nil
+	}, 0, "Return hash(self)."))
 }
 
 // Check interface is satisfied

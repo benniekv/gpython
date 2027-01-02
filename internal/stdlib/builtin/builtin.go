@@ -1014,10 +1014,8 @@ func isinstance(obj pytypes.Object, classOrTuple pytypes.Object) (pytypes.Bool, 
 			}
 			return pytypes.NewBool(res), nil
 		}
-		if obj.Type().IsSubtype(class) {
-			return true, nil
-		}
-		return false, nil
+		return pytypes.NewBool(obj.Type().IsSubtype(class) ||
+			(class == pytypes.IntType && intCoversType(obj.Type()))), nil
 	}
 }
 
@@ -1049,7 +1047,8 @@ func issubclass(sub, classOrTuple pytypes.Object) (pytypes.Bool, error) {
 			}
 			return pytypes.NewBool(res), nil
 		}
-		return pytypes.NewBool(subType.IsSubtype(class)), nil
+		return pytypes.NewBool(subType.IsSubtype(class) ||
+			(class == pytypes.IntType && intCoversType(subType))), nil
 	case pytypes.Tuple:
 		for _, item := range class {
 			res, err := issubclass(sub, item)

@@ -86,11 +86,9 @@ func updateFromMapping(d *DefaultDict, src pytypes.Object) error {
 		if !ok || len(pair) != 2 {
 			return pytypes.ExceptionNewf(pytypes.ValueError, "dictionary update sequence element has length != 2")
 		}
-		key, ok := pair[0].(pytypes.String)
-		if !ok {
-			return pytypes.ExceptionNewf(pytypes.TypeError, "cannot convert dictionary key of type '%s' to a string key", pair[0].Type().Name)
+		if err := d.dict.SetObject(pair[0], pair[1]); err != nil {
+			return err
 		}
-		d.dict.Set(string(key), pair[1])
 	}
 }
 
@@ -111,38 +109,47 @@ func ddSelf(self pytypes.Object, args pytypes.Tuple, name string) (*DefaultDict,
 
 // M__getitem__ returns the value for key, calling the factory for a missing
 // key and storing the result.
+//
+// SMOKE-FIX: statistics.pvariance/variance/pstdev/stdev raised TypeError
+// "cannot convert dictionary key of type 'int' to a string key" because their
+// defaultdict(int) maps denominator ints; defaultdict keys now use the
+// generalized StringDict object-key methods.
 func (d *DefaultDict) M__getitem__(key pytypes.Object) (pytypes.Object, error) {
-	s, ok := key.(pytypes.String)
-	if ok {
-		if value, found := d.dict.Get(string(s)); found {
-			return value, nil
-		}
-		if d.factory == pytypes.None {
-			return nil, pytypes.ExceptionNewf(pytypes.KeyError, "%v", key)
-		}
-		value, err := pytypes.Call(d.factory, pytypes.Tuple{}, pytypes.StringDict{})
-		if err != nil {
-			return nil, err
-		}
-		d.dict.Set(string(s), value)
+	value, found, err := d.dict.GetObject(key)
+	if err != nil {
+		return nil, err
+	}
+	if found {
 		return value, nil
 	}
-	return nil, pytypes.ExceptionNewf(pytypes.TypeError, "cannot convert dictionary key of type '%s' to a string key", key.Type().Name)
+	if d.factory == pytypes.None {
+		return nil, pytypes.ExceptionNewf(pytypes.KeyError, "%v", key)
+	}
+	value, err = pytypes.Call(d.factory, pytypes.Tuple{}, pytypes.StringDict{})
+	if err != nil {
+		return nil, err
+	}
+	if err := d.dict.SetObject(key, value); err != nil {
+		return nil, err
+	}
+	return value, nil
 }
 
 // M__setitem__ sets key to value.
 func (d *DefaultDict) M__setitem__(key, value pytypes.Object) (pytypes.Object, error) {
-	s, ok := key.(pytypes.String)
-	if !ok {
-		return nil, pytypes.ExceptionNewf(pytypes.KeyError, "FIXME can only have string keys!: %v", key)
+	if err := d.dict.SetObject(key, value); err != nil {
+		return nil, err
 	}
-	d.dict.Set(string(s), value)
 	return pytypes.None, nil
 }
 
 // M__delitem__ deletes key.
 func (d *DefaultDict) M__delitem__(key pytypes.Object) (pytypes.Object, error) {
-	if s, ok := key.(pytypes.String); ok && d.dict.Delete(string(s)) {
+	found, err := d.dict.DeleteObject(key)
+	if err != nil {
+		return nil, err
+	}
+	if found {
 		return pytypes.None, nil
 	}
 	return nil, pytypes.ExceptionNewf(pytypes.KeyError, "%v", key)
@@ -151,23 +158,28 @@ func (d *DefaultDict) M__delitem__(key pytypes.Object) (pytypes.Object, error) {
 // M__len__ returns the number of entries.
 func (d *DefaultDict) M__len__() (pytypes.Object, error) { return pytypes.Int(d.dict.Len()), nil }
 
+// ddKeySlice returns the keys as a tuple in insertion order.
+func (d *DefaultDict) ddKeySlice() pytypes.Tuple {
+	pairs := d.dict.ObjectItems()
+	out := make(pytypes.Tuple, len(pairs))
+	for i, p := range pairs {
+		out[i] = p.Key
+	}
+	return out
+}
+
 // M__iter__ yields the keys.
 func (d *DefaultDict) M__iter__() (pytypes.Object, error) {
-	keys := d.dict.Keys()
-	out := make(pytypes.Tuple, len(keys))
-	for i, k := range keys {
-		out[i] = pytypes.String(k)
-	}
-	return pytypes.NewIterator(out), nil
+	return pytypes.NewIterator(d.ddKeySlice()), nil
 }
 
 // M__contains__ reports whether key is present.
 func (d *DefaultDict) M__contains__(key pytypes.Object) (pytypes.Object, error) {
-	if s, ok := key.(pytypes.String); ok {
-		_, found := d.dict.Get(string(s))
-		return pytypes.NewBool(found), nil
+	found, err := d.dict.ContainsObject(key)
+	if err != nil {
+		return nil, err
 	}
-	return pytypes.False, nil
+	return pytypes.NewBool(found), nil
 }
 
 // M__repr__ returns defaultdict(factory, {items}).
@@ -215,10 +227,12 @@ func ddGetMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringD
 	if len(rest) < 1 || len(rest) > 2 {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "get expected 1 or 2 arguments, got %d", len(rest))
 	}
-	if s, ok := rest[0].(pytypes.String); ok {
-		if value, found := d.dict.Get(string(s)); found {
-			return value, nil
-		}
+	value, found, gerr := d.dict.GetObject(rest[0])
+	if gerr != nil {
+		return nil, gerr
+	}
+	if found {
+		return value, nil
 	}
 	if len(rest) == 2 {
 		return rest[1], nil
@@ -232,12 +246,7 @@ func ddKeysMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.String
 	if err != nil {
 		return nil, err
 	}
-	keys := d.dict.Keys()
-	out := make(pytypes.Tuple, len(keys))
-	for i, k := range keys {
-		out[i] = pytypes.String(k)
-	}
-	return pytypes.NewIterator(out), nil
+	return pytypes.NewIterator(d.ddKeySlice()), nil
 }
 
 // ddValuesMethod implements defaultdict.values().
@@ -246,7 +255,7 @@ func ddValuesMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.Stri
 	if err != nil {
 		return nil, err
 	}
-	items := d.dict.Items()
+	items := d.dict.ObjectItems()
 	out := make(pytypes.Tuple, len(items))
 	for i, item := range items {
 		out[i] = item.Value
@@ -264,10 +273,10 @@ func ddItemsMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.Strin
 	if err != nil {
 		return nil, err
 	}
-	items := d.dict.Items()
+	items := d.dict.ObjectItems()
 	out := make(pytypes.Tuple, len(items))
 	for i, item := range items {
-		out[i] = pytypes.Tuple{pytypes.String(item.Key), item.Value}
+		out[i] = pytypes.Tuple{item.Key, item.Value}
 	}
 	return pytypes.NewIterator(out), nil
 }
@@ -300,11 +309,15 @@ func ddPopMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.StringD
 	if len(rest) < 1 || len(rest) > 2 {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "pop expected 1 or 2 arguments, got %d", len(rest))
 	}
-	if s, ok := rest[0].(pytypes.String); ok {
-		if value, found := d.dict.Get(string(s)); found {
-			d.dict.Delete(string(s))
-			return value, nil
+	value, found, gerr := d.dict.GetObject(rest[0])
+	if gerr != nil {
+		return nil, gerr
+	}
+	if found {
+		if _, err := d.dict.DeleteObject(rest[0]); err != nil {
+			return nil, err
 		}
+		return value, nil
 	}
 	if len(rest) == 2 {
 		return rest[1], nil
@@ -318,13 +331,15 @@ func ddPopitemMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.Str
 	if err != nil {
 		return nil, err
 	}
-	items := d.dict.Items()
+	items := d.dict.ObjectItems()
 	if len(items) == 0 {
 		return nil, pytypes.ExceptionNewf(pytypes.KeyError, "%v", "popitem(): dictionary is empty")
 	}
 	last := items[len(items)-1]
-	d.dict.Delete(last.Key)
-	return pytypes.Tuple{pytypes.String(last.Key), last.Value}, nil
+	if _, err := d.dict.DeleteObject(last.Key); err != nil {
+		return nil, err
+	}
+	return pytypes.Tuple{last.Key, last.Value}, nil
 }
 
 // ddSetdefaultMethod implements defaultdict.setdefault(key, default=None).
@@ -336,18 +351,20 @@ func ddSetdefaultMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.
 	if len(rest) < 1 || len(rest) > 2 {
 		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "setdefault expected 1 or 2 arguments, got %d", len(rest))
 	}
-	s, ok := rest[0].(pytypes.String)
-	if !ok {
-		return nil, pytypes.ExceptionNewf(pytypes.TypeError, "cannot convert dictionary key of type '%s' to a string key", rest[0].Type().Name)
+	value, found, gerr := d.dict.GetObject(rest[0])
+	if gerr != nil {
+		return nil, gerr
 	}
-	if value, found := d.dict.Get(string(s)); found {
+	if found {
 		return value, nil
 	}
-	value := pytypes.Object(pytypes.None)
+	value = pytypes.Object(pytypes.None)
 	if len(rest) == 2 {
 		value = rest[1]
 	}
-	d.dict.Set(string(s), value)
+	if err := d.dict.SetObject(rest[0], value); err != nil {
+		return nil, err
+	}
 	return value, nil
 }
 
@@ -399,12 +416,14 @@ func ddFromkeysMethod(self pytypes.Object, args pytypes.Tuple, kwargs pytypes.St
 			}
 			return nil, err
 		}
-		s, ok := item.(pytypes.String)
-		if !ok {
-			return nil, pytypes.ExceptionNewf(pytypes.TypeError, "cannot convert dictionary key of type '%s' to a string key", item.Type().Name)
+		found, gerr := out.dict.ContainsObject(item)
+		if gerr != nil {
+			return nil, gerr
 		}
-		if _, found := out.dict.Get(string(s)); !found {
-			out.dict.Set(string(s), value)
+		if !found {
+			if err := out.dict.SetObject(item, value); err != nil {
+				return nil, err
+			}
 		}
 	}
 }
