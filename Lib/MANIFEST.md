@@ -8,7 +8,10 @@ not implement as Go libraries. The rule is:
 > interpreter core) and must not be duplicated in `Lib/`.
 
 The source is CPython **v3.15.2**'s `Lib/` directory, byte-for-byte. No file
-under `Lib/` other than this manifest was edited after copying. Where a module
+under `Lib/` other than this manifest was edited after copying. Phase 63
+restores `os.py`, `glob.py` and `tempfile.py` from the same v3.15.2 archive
+because those modules are now carried pure-Python modules over the new `posix`
+accelerator; the old Go `os`, `glob` and `tempfile` modules were retired. Where a module
 needed to change, that change belongs to the migration phase described in
 `specs/02-language-upgrade/12-cpython-lib.md`.
 
@@ -35,12 +38,12 @@ not counted):
 
 | Measure | Value |
 |---|---:|
-| Files | 2,610 |
-| Python files (`.py`) | 2,028 |
+| Files | 2,613 |
+| Python files (`.py`) | 2,031 |
 | Non-Python files (data, scripts, test fixtures) | 582 |
 | Subdirectories (below `Lib/`) | 237 |
-| Top-level entries (`files` + `directories`) | 182 |
-| Total file bytes | 52,084,106 |
+| Top-level entries (`files` + `directories`) | 185 |
+| Total file bytes | 52,183,223 |
 | `Lib/test/` files | 1,819 (1,302 `.py`, 168 subdirectories, 36,554,552 bytes) |
 
 No `__pycache__` directory, `.pyc` file, symlink, `lib-dynload` directory or
@@ -58,9 +61,6 @@ Every top-level `Lib/` entry that was not carried, with its reason:
 | `importlib/` | package directory | 27 | The top-level module `importlib` is Go-provided today: `internal/importlib` carries CPython 3.15's `importlib`, `importlib._abc`, `importlib.abc`, `importlib.machinery` and `importlib.util` as embedded source. The whole package is excluded by the top-level-module rule; the remaining 3.15 submodules (`resources`, `metadata`, `readers`, `simple`, `_bootstrap*`) are not carried here and are owned by Part F phase 51. |
 | `abc.py` | file | 1 | `abc` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim (phase 56 owns the full module). |
 | `types.py` | file | 1 | `types` is registered in Go by `py/frozen_importlib.go` as the minimal importlib shim. |
-| `glob.py` | file | 1 | `glob` is Go-provided by `internal/stdlib/glob`. |
-| `os.py` | file | 1 | `os` is Go-provided by `internal/stdlib/os`. The pure-Python `posixpath.py` (`os.path`) stays in `Lib/`. |
-| `tempfile.py` | file | 1 | `tempfile` is Go-provided by `internal/stdlib/tempfile`. |
 
 Policy exclusions applied on copy (none of the compiled ones were present in
 the archive): `__pycache__/` directories, `*.pyc` files, `lib-dynload/`,
@@ -84,12 +84,9 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `array` | `internal/stdlib/array` | none (C module in CPython, no `Lib/` source) |
 | `binascii` | `internal/stdlib/binascii` | none (C module, no `Lib/` source) |
 | `builtins` | `internal/stdlib/builtin` | none (C module, no `Lib/` source) |
-| `glob` | `internal/stdlib/glob` | `glob.py` |
 | `marshal` | `internal/stdlib/marshal` | none (C module, no `Lib/` source) |
 | `math` | `internal/stdlib/math` | none (C module, no `Lib/` source) |
-| `os` | `internal/stdlib/os` | `os.py` |
 | `sys` | `internal/stdlib/sys` | none (C module, no `Lib/` source) |
-| `tempfile` | `internal/stdlib/tempfile` | `tempfile.py` |
 | `time` | `internal/stdlib/time` | none (C module, no `Lib/` source) |
 | `_imp` | `py/imp.go` | none |
 | `_frozen_importlib` | `py/frozen_importlib.go` | none |
@@ -116,6 +113,20 @@ enforces (`internal/stdlib/lib_tree_test.go`).
 | `_datetime` | `internal/stdlib/datetime` (`_datetime` accelerator, phase 62; re-exports the carried `Lib/_pydatetime.py`) | none (C module, no `Lib/` source) |
 | `_locale` | `internal/stdlib/locale` (`_locale` accelerator, phase 62) | none (C module, no `Lib/` source) |
 | `_zoneinfo` | `internal/stdlib/zoneinfo` (`_zoneinfo` accelerator, phase 62; re-exports the carried `Lib/zoneinfo/_zoneinfo.py`) | none (C module, no `Lib/` source) |
+| `_posixsubprocess` | `internal/stdlib/posixsubprocess` (`_posixsubprocess` accelerator, phase 63) | none (C module, no `Lib/` source) |
+| `_stat` | `internal/stdlib/stat` (`_stat` accelerator, phase 63) | none (C module, no `Lib/` source) |
+| `_tokenize` | `internal/stdlib/tokenize` (`_tokenize` accelerator, phase 63; token iteration deferred to phase 65) | none (C module, no `Lib/` source) |
+| `atexit` | `internal/stdlib/atexit` (minimal phase 63 pull-forward; exit hooks owned by phase 74) | none (C module, no `Lib/` source) |
+| `errno` | `internal/stdlib/errno` (phase 63) | none (C module, no `Lib/` source) |
+| `fcntl` | `internal/stdlib/fcntl` (phase 63) | none (C module, no `Lib/` source) |
+| `grp` | `internal/stdlib/grp` (phase 63) | none (C module, no `Lib/` source) |
+| `mmap` | `internal/stdlib/mmap` (phase 63) | none (C module, no `Lib/` source) |
+| `posix` | `internal/stdlib/os` (`posix` accelerator, phase 63) | none (C module, no `Lib/` source) |
+| `pwd` | `internal/stdlib/pwd` (phase 63) | none (C module, no `Lib/` source) |
+| `resource` | `internal/stdlib/resource` (phase 63) | none (C module, no `Lib/` source) |
+| `select` | `internal/stdlib/select` (phase 63) | none (C module, no `Lib/` source) |
+| `syslog` | `internal/stdlib/syslog` (phase 63) | none (C module, no `Lib/` source) |
+| `termios` | `internal/stdlib/termios` (phase 63) | none (C module, no `Lib/` source) |
 | `cmath` | `internal/stdlib/cmath` (phase 61) | none (C module, no `Lib/` source) |
 | `importlib` | `internal/importlib` (embedded CPython 3.15 source) | `importlib/` |
 | `importlib._abc` | `internal/importlib` | `importlib/` |
@@ -170,6 +181,19 @@ v3.15.2 archive. Phase 93 evaluated the four rule-3 pure-Python fallbacks
 recorded their blockers and owning Part F phases in
 `specs/02-language-upgrade/12-cpython-lib.md` Part 3 instead of stubbing
 them.
+
+Phase 63 adds the carried `Lib/os.py`, `Lib/glob.py` and `Lib/tempfile.py`
+from the same v3.15.2 archive and retires the old Go `internal/stdlib/os`,
+`internal/stdlib/glob` and `internal/stdlib/tempfile` modules; `os` is now the
+carried pure-Python module over the Go `posix` accelerator. It adds the Go
+accelerators `posix` (`internal/stdlib/os`), `_stat`, `_posixsubprocess`,
+`fcntl`, `grp`, `pwd`, `resource`, `termios`, `syslog`, `mmap` and `select`,
+plus `errno`, a minimal `atexit` and `_tokenize` pulled forward from phase 74
+and phase 65. `pty` remains the carried `Lib/pty.py`; `stat.py`, `posixpath.py`,
+`pathlib/`, `fnmatch.py`, `shutil.py`, `filecmp.py`, `fileinput.py` and
+`linecache.py` are carried `Lib/` sources. Windows-only `nt`, `winreg` and
+`msvcrt` stay out of scope; the Linux x86_64 `posix` layout is implemented.
+Every carried `.py` file remains byte-identical to the v3.15.2 archive.
 
 Every future migration edit is recorded here with this column set: original
 v3.15.2 tag file, C extension replaced, Go package or fallback used, and date.

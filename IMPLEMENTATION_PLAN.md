@@ -286,12 +286,12 @@ Measured on 2026-12-29 at the commit this file was added to, re-measured on
 | Python exception subclasses | instantiate, str() and raise like CPython 3.15 after phase 3; before that `raise D('x')` was TypeError (measured 2026-12-29) | measured 2026-12-29 |
 | AST node types | the 24 gap names are implemented: TryStar (24), the ten match/pattern nodes (25), AsyncFunctionDef/AsyncFor/AsyncWith/Await (26), TypeAlias/TypeVar/TypeVarTuple/ParamSpec (28), TemplateStr/Interpolation (31); still missing are FunctionType and TypeIgnore (measured 2026-12-30 against python3.15's ast classes) | `05-code-gap-analysis.md` Gap 5 |
 | Statement coverage | per package (go test -tags=ci -cover, measured 2026-12-30 after phase 28): ast 70.8%, py 77.9%, internal/parser 76.6%, symtable 90.2%, compile 92.3%, vm 85.4%, repl 98.2%, cmd/gpython 24.6%, internal/stdlib/* 40.8%-97.4% (marshal 40.8%, array 97.4%); phase 0 baseline was 20.8% overall (`make cover` is red on the recorded failing tests and writes bin/cover.out, which `go tool cover -func` rejects while the carried grammar.y entry is in it) | measured 2026-12-30 |
-| Differential harness | `make difftest` runs the 136 `tests/` files under CPython 3.15.3 and `bin/gpython`: 129 pass on both, 0 fail on both, 3 disagreements (vm/tests/decorators.py the PEP 614 oracle case, plus py/tests/int.py and stdlib/math/tests/mathtests.py which now assert stale 3.4 behaviour gpython no longer has), 4 oracle failures; phase 3 started with 44 files (measured 2027-01-02 after phase 62) | measured 2027-01-02 |
+| Differential harness | `make difftest` runs the 147 `tests/` files under CPython 3.15.3 and `bin/gpython`: 139 pass on both, 0 fail on both, 4 disagreements (vm/tests/decorators.py the PEP 614 oracle case, py/tests/int.py and stdlib/math/tests/mathtests.py which assert stale 3.4 behaviour, and py/tests/meta_path.py which fails only with the host site-packages on PYTHONPATH), 4 oracle failures; phase 3 started with 44 files (measured 2027-01-02 after phase 63) | measured 2027-01-02 |
 | Differential harness (before) | `py3test.py` named `python3.4` and could not run; `make difftest` was not in `make check` | measured 2026-12-29 |
 | Web target | `repl/web/main.go` imports `github.com/gopherjs/gopherwasm/js` v1.1.0 | measured 2026-12-29 |
-| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), `_md5`/`_sha1`/`_sha2`/`_sha3`/`_blake2`/`_hmac`/`_hashlib`/`_random` in `md5`/`sha1`/`sha2`/`sha3`/`blake2`/`hmac`/`hashlib`/`random` with the carried `hashlib`/`hmac`/`secrets`/`uuid`/`random` modules (phase 60), the full 3.15 `math` and `cmath` modules with `_decimal` in `decimal`, `_statistics` in `statistics` and `_math_integer` in `mathint` loading the carried `decimal`/`fractions`/`numbers`/`statistics` (phase 61), the full 3.15 `time` with `_datetime` in `datetime`, `_zoneinfo` in `zoneinfo`, `_locale` in `locale` and a minimal `sysconfig` shadow loading the carried `datetime`/`calendar`/`zoneinfo`/`locale`/`_strptime` (phase 62), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`, `hashlib`, `hmac`, `secrets`, `uuid`, `random`, `decimal`, `fractions`, `numbers`, `statistics`, `_pydecimal`, `_pylong`, `datetime`, `_pydatetime`, `calendar`, `zoneinfo`, `locale`, `_strptime`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
-| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 158 files and 196672 tokens with 0 differences (re-measured 2027-01-02 after phase 62 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
-| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 246 failing detail lines (the phase 0 baseline was 751; phases 20-62 fixed 505 of them) | measured 2027-01-02 |
+| gpython stdlib | 30 Go-homed modules under `internal/stdlib/`: the 11 early modules (`array`, `binascii`, `builtin`, `glob`, `marshal`, `math`, `os`, `string`, `sys`, `tempfile`, `time`), `io` and `_io` in `stdio` (phase 52), `_codecs` in `codecs` (phase 53), `_sre` in `sre` (phase 54), `itertools`, `_operator`, `_collections`, `_functools`, `_heapq`, `_bisect` with minimal `_thread`/`_weakref` shims (phase 55), `abc`/`_abc`, `types`/`_types`, `warnings`/`_warnings` and the minimal `contextvars`/`inspect` shims (phase 56), the `_typing` accelerator with the minimal `annotationlib` shim (phase 57), the `unicodedata` Go module and `_string` in `string` with the carried `string`/`string.templatelib` sources (phase 59), `_md5`/`_sha1`/`_sha2`/`_sha3`/`_blake2`/`_hmac`/`_hashlib`/`_random` in `md5`/`sha1`/`sha2`/`sha3`/`blake2`/`hmac`/`hashlib`/`random` with the carried `hashlib`/`hmac`/`secrets`/`uuid`/`random` modules (phase 60), the full 3.15 `math` and `cmath` modules with `_decimal` in `decimal`, `_statistics` in `statistics` and `_math_integer` in `mathint` loading the carried `decimal`/`fractions`/`numbers`/`statistics` (phase 61), the full 3.15 `time` with `_datetime` in `datetime`, `_zoneinfo` in `zoneinfo`, `_locale` in `locale` and a minimal `sysconfig` shadow loading the carried `datetime`/`calendar`/`zoneinfo`/`locale`/`_strptime` (phase 62), the `posix` accelerator in `os` (the old Go os/glob/tempfile modules deleted, the carried `os`/`glob`/`tempfile` restored) with `_stat`, `_posixsubprocess`, `fcntl`, `grp`, `pwd`, `resource`, `termios`, `syslog`, `mmap`, `select`, `errno`, minimal `atexit` and `_tokenize`, and `internal/pystructseq` (phase 63), plus the carried pure-Python modules they load (`operator`, `collections`, `functools`, `heapq`, `bisect`, `codecs`, `encodings`, `contextlib`, `enum`, `warnings`, `typing`, `dataclasses`, `string`, `textwrap`, `keyword`, `copy`, `reprlib`, `difflib`, `pprint`, `graphlib`, `tomllib`, `hashlib`, `hmac`, `secrets`, `uuid`, `random`, `decimal`, `fractions`, `numbers`, `statistics`, `_pydecimal`, `_pylong`, `datetime`, `_pydatetime`, `calendar`, `zoneinfo`, `locale`, `_strptime`, `os`, `posixpath`, `pathlib`, `glob`, `fnmatch`, `shutil`, `tempfile`, `filecmp`, `fileinput`, `linecache`, `pty`) and the Go bootstrap shim packages `internal/stdlib/imp` (`_imp`) and `internal/stdlib/frozenimportlib` (`_frozen_importlib`, `_frozen_importlib_external`) | `ls internal/stdlib/` |
+| Hand-written parser | the scanner (`internal/parser/tokens.go`, `scanner.go`, `scanner_api.go`, `scanner_fstring.go`) and the comparison tool (`cmd/tokcmp/`) are the production token source the pegen-generated parser consumes since the phase 92 switch; phase 38 closed the token layer: `TestScannerTokens` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/scanner_tokens_golden.jsonl` and passes all 28 cases; phase 39 closed the corpus comparison: `TestScannerCorpus` compares the scanner with the CPython 3.15.2 `tokenize` golden in `internal/parser/testdata/corpus_tokens_golden.jsonl` over 167 files and 207586 tokens with 0 differences (re-measured 2027-01-02 after phase 63 regenerated the golden with CPython 3.15.3) | measured 2027-01-02 |
+| CPython test suite | `specs/04-cpython-testing/`: framework, support and runner reverse engineered, 433-module inventory, 23 module specs with every case (3,832 cases); the `internal/gpytest` harness with 1,298 recreated assertions of 287 cases now reports 215 failing detail lines (the phase 0 baseline was 751; phases 20-63 fixed 536 of them) | measured 2027-01-02 |
 
 `make test` is not green today: the recorded baseline failures are
 `internal/parser` `TestGrammar`, `TestActionTypeParamsUnsupported` (it pinned the old
@@ -307,7 +307,7 @@ two walrus-comprehension cases, `internal/vm` `TestNewOpcodeStubs` and
 Init ModuleSpec; spec 04 section 4.4 correction 2 makes Init the bare module
 creation step, diagnosis open), `internal/repl` `TestREPL`,
 `internal/stdlib/builtin` `TestPhase4Aiter`, and the `internal/gpytest`
-detail lines (246 failing after phase 62).
+detail lines (215 failing after phase 63).
 
 ## The phase table
 
@@ -410,7 +410,7 @@ D must be done, and the language features its modules need must be present.
 | 60 | hashlib, hmac, secrets, uuid, random | 6, 55 | Done (code 7e2945e, tests 73b4f4d) |
 | 61 | decimal, fractions, numbers, statistics, math, cmath | 7, 58 | Done (code f8ade3e, tests 90d4c8e) |
 | 62 | datetime, time, calendar, zoneinfo, locale | 53, 58 | Done (code 3e1675c, tests 2cd001d) |
-| 63 | os, posixpath, pathlib, glob, fnmatch, shutil, tempfile, filecmp, fileinput, linecache | 52, 53 | Not started |
+| 63 | os, posixpath, pathlib, glob, fnmatch, shutil, tempfile, filecmp, fileinput, linecache | 52, 53 | Done (code a0538d3, tests 43eecb9) |
 | 64 | subprocess, signal, platform, shlex, argparse, getopt, cmd, getpass, netrc, configparser, gettext | 63 | Not started |
 | 65 | logging, traceback, inspect, dis, token, tokenize, symtable, ast | 59 | Not started |
 | 66 | pickle, copyreg, marshal, shelve, dbm | 52, 58 | Not started |
@@ -5666,6 +5666,104 @@ that engine is written for this phase.
   `os` 3.15 (replaces the Go `os`), `posixpath`, `pathlib`, `glob`,
   `fnmatch`, `shutil`, `tempfile`, `filecmp`, `fileinput`, `linecache`.
 - Spec: inventory, "OS interface"; `01-language-gap.md` PEP 686.
+- State: done on 2027-01-02 (code a0538d3, tests 43eecb9; pre-phase HEAD
+  b174807). All ten Python modules and the accelerators import on
+  `bin/gpython`; eleven CPython 3.15.3 generated probes are byte-identical
+  under `python3.15` and `bin/gpython`.
+  - Modules and accelerators: the carried `Lib/os.py`, `Lib/glob.py` and
+    `Lib/tempfile.py` are restored from the CPython v3.15.2 archive
+    (`posixpath.py`, `pathlib/`, `fnmatch.py`, `shutil.py`, `filecmp.py`,
+    `fileinput.py`, `linecache.py` and `pty.py` were already carried). The
+    old Go `os`/`glob`/`tempfile` modules are deleted. `internal/stdlib/os`
+    registers the `posix` accelerator (382 names: Linux x86_64 constant
+    tables, stat/statvfs/statx, open/read/write/lseek/close, dup/dup2/pipe,
+    mkdir/rmdir/unlink/rename/link/symlink/readlink, chdir/fchdir/getcwd,
+    listdir/scandir, access/chmod/chown/utime/truncate/fsync, environ,
+    getpid/getppid/getuid/geteuid/getgid/getegid, times/uname/umask,
+    nice/sched_*, sysconf/confstr, terminal_size, fdopen helpers, pty
+    helpers, urandom, minimal posix_spawn; fork/forkpty report ENOSYS).
+    New accelerators: `_stat` in `stat` (75 names), `_posixsubprocess` in
+    `posixsubprocess` (7 names; basic fork_exec verified with /bin/true),
+    `fcntl` (80), `grp` (10), `pwd` (9), `resource` (35), `termios` (249),
+    `syslog` (46), `mmap` (46), `select` (39, package `pyselect`) and
+    `errno` (140); minimal `atexit` and `_tokenize` modules are registered.
+    `internal/pystructseq` implements structseq types for stat_result,
+    statvfs_result, statx_result, uname_result, times_result, waitid_result,
+    terminal_size, sched_param, DirEntry, struct_group, struct_passwd and
+    struct_rusage. `sys.stdlib_module_names` is regenerated to 245 names.
+  - Oracle surface measured on python3.15 (3.15.3): `dir()` counts os 451,
+    posix 382, posixpath 60, pathlib 183, glob 42, fnmatch 23, shutil 89,
+    tempfile 58, filecmp 24, fileinput 26, linecache 24, pty 27, `_stat` 75,
+    `_posixsubprocess` 7, fcntl 80, grp 10, pwd 9, resource 35, termios 249,
+    syslog 46, mmap 46, select 39, errno 140. Measured error texts matched
+    by the probes: OSError str format, stat path TypeError, `os.chdir(1)`
+    NotADirectoryError, select negative-timeout ValueError, mmap.resize
+    errors, fcntl.lockf flags, epoll.poll argument order, resource
+    RLIM_INFINITY, termios tcgetwinsize order.
+  - Prerequisites pulled forward: `_io` basetype subclassing, open() with an
+    opener callback, integer-fd open, memoryview writes, fileno delegation
+    through the buffered and text layers, stream instance attributes and the
+    locale encoding name (stdio); list/tuple `__contains__`; `str(bytes,
+    encoding)` and `bytes(str, encoding, errors)`; OSError errno/subclass/
+    strerror attributes and `str()`; per-context handled exception state
+    across VM calls; sys.audit (no-op), sys.builtin_module_names and
+    sys._get_cpu_count_config (phase 74 owns the rebuilt sys); collections
+    `_tuplegetter.__doc__` setter.
+  - Deviations and FIXME sites: Linux x86_64 constant tables; fork/forkpty
+    ENOSYS and minimal posix_spawn (`os/process_exec.go:81`,
+    `os/pty.go:132`); `_posixsubprocess` close_fds/preexec/uid/gid deferred
+    (`posixsubprocess/module.go:18,225`, phase 64); statx synthesised from
+    stat (`os/types.go:192`); struct_rusage a distinct type
+    (`os/types_more.go:22`); static errno table (`errno/module.go:14`);
+    atexit callbacks not run at shutdown (`atexit/atexit.go:15`, phase 74);
+    `_tokenize` TokenizerIter iteration (`tokenize/module.go:15,62`, phase
+    65); sys audit/cpu config (`sys/sys_phase63.go:25,33`); Windows-only
+    nt/winreg/msvcrt intentionally absent.
+  - SMOKE-FIX sites recorded at the fix site: `pytypes/string.go:271`,
+    `bytes_new_phase63.go:11`, `list_contains_phase63.go:10`,
+    `exception.go` OSError hook (`exception_os_hooks.go`),
+    `handled_exception.go`, `vm/eval.go:1966`, `vm/eval_handled.go:14`,
+    `stdio/open.go:43,87,205`, `stdio/errors.go:141`, `stdio/textio.go:60`,
+    `stdio/types.go:184`, `stdio/methods_fileno.go:28`,
+    `os/process_sched.go:312`, `os/fdio_term.go:75`,
+    `collections/tuplegetter.go:57`.
+  - Tests: eleven CPython 3.15.3 generated probes and goldens under
+    `internal/stdlib/os/tests/` with `phase63_probe_test.go` and
+    `phase63_go_test.go`; Go unit tests for errno, fcntl, grp, pwd, resource,
+    termios, syslog, mmap, select, posixsubprocess, atexit, tokenize,
+    pystructseq, stdio, pytypes and sys; the Go-provided list update in
+    `lib_tree_test.go`; the removed old Go os/glob/tempfile tests deleted
+    with their modules; the regenerated corpus golden (167 files, 207,586
+    tokens).
+  - Coverage (`go test -tags=ci -cover`): errno 100.0%, stat 92.4%, fcntl
+    75.6%, grp 82.5%, pwd 81.4%, resource 62.4%, termios 74.6%, syslog 90.3%,
+    mmap 65.4%, select 72.0%, posixsubprocess 71.9%, atexit 97.9%, tokenize
+    82.4%, pystructseq 77.1%, stdio 78.9%, os 31.4%, pytypes 78.8%,
+    collections 66.7%, sys 28.9%.
+  - Smoke (2027-01-02): `go build ./...`, `go vet ./...`, `gofmt -l -s .`
+    clean; `make build` ok; the eleven probes match `python3.15`
+    byte-for-byte; `make test`: 55 top-level `--- FAIL:` lines (baseline 48),
+    239 subtest FAIL lines (was 250) and 215 `gpytest.go` detail lines (was
+    246); `make difftest` is 147 files: 139 pass on both, 0 fail on both, 4
+    disagree, 4 oracle failures (was 136/129/0/3/4; the new disagreement is
+    `internal/pytypes/tests/meta_path.py`, which fails only when the harness
+    PYTHONPATH points at the host interpreter's site-packages).
+  - Changed existing test outcomes (causes), not edited per hard rule 3: the
+    stdlib `TestRegisteredModules` and `TestLibImportProbeMissingAccelerators`
+    tables still name the retired Go glob/os/tempfile modules; stdio
+    `TestOpenAndOpenFD` and builtin `TestOpenOpenerNotImplemented` still
+    expect the phase 33 `NotImplementedError` for `opener=str` (open now
+    implements opener and CPython's TypeError is raised); `internal/stdlib/os`
+    `TestOs` expects the old Go os chdir TypeError; `TestUrandom` checks the
+    old Go `os` module implementation; `cmd/freeze`
+    `TestWalkClosureExtraExcludeAndErrors` expects `_stat` unresolved. All
+    await the person's test-only update.
+  - What phase 64 starts from: the full Linux posix accelerator and the
+    carried os/posixpath/pathlib/file* stack importing and passing its
+    probes; `_posixsubprocess` with a basic fork_exec; `os.fork`/`os.forkpty`
+    ENOSYS and minimal posix_spawn; minimal atexit and _tokenize; a no-op
+    sys.audit; 245 `sys.stdlib_module_names`; the 167-file corpus golden; no
+    new go.mod dependency.
 
 ### Phase 64 - subprocess, signal and the command line
 
